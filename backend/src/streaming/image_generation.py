@@ -1,8 +1,8 @@
-"""Image generation via OpenAI-compatible /images/generations endpoints.
+"""通过兼容 OpenAI 的 /images/generations 端点生成图片。
 
-Used for image-capable models (model_types == "image", e.g. SiliconFlow
-Kwai-Kolors/Kolors). The endpoint is non-streaming and returns a temporary
-signed URL (typically valid ~1h).
+用于支持图片的模型（model_types == "image"，例如 SiliconFlow
+Kwai-Kolors/Kolors）。该端点为非流式，返回临时签名 URL
+（通常有效期约 1 小时）。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ REQUEST_TIMEOUT = httpx.Timeout(180.0, connect=15.0)
 
 
 class ImageGenerationError(RuntimeError):
-    """Raised when the image provider rejects or fails the generation request."""
+    """当图片提供商拒绝或生成请求失败时抛出。"""
 
 
 async def generate_image(
@@ -32,18 +32,18 @@ async def generate_image(
     image_size: str = DEFAULT_IMAGE_SIZE,
     batch_size: int = 1,
 ) -> str:
-    """Generate one image and return its URL.
+    """生成一张图片并返回其 URL。
 
     Args:
-        api_key: Provider API key (Bearer).
-        prompt: Text prompt describing the image.
-        model: Image model id (e.g. "Kwai-Kolors/Kolors").
-        base_url: Provider base URL; defaults to SiliconFlow.
-        image_size: e.g. "1024x1024".
-        batch_size: Number of images; only the first is returned.
+        api_key: 提供商的 API Key（Bearer）。
+        prompt: 描述图片的文本提示词。
+        model: 图片模型 ID（例如 "Kwai-Kolors/Kolors"）。
+        base_url: 提供商 base URL；默认为 SiliconFlow。
+        image_size: 例如 "1024x1024"。
+        batch_size: 图片数量；仅返回第一张。
 
     Raises:
-        ImageGenerationError: On non-200 response or missing images in payload.
+        ImageGenerationError: 非 200 响应或响应体中缺少图片时抛出。
     """
     base = (base_url or "https://api.siliconflow.cn/v1").rstrip("/")
     url = f"{base}/images/generations"
@@ -73,8 +73,8 @@ async def generate_image(
     try:
         payload = response.json()
     except ValueError:
-        # Non-JSON success body: treat as provider contract violation instead
-        # of leaking a raw JSONDecodeError up the run pipeline.
+        # 成功响应不是 JSON：视为服务商违反契约，
+        # 而不是让原始 JSONDecodeError 泄漏到 run 管线。
         logger.error("Image generation returned non-JSON body | url=%s", url, exc_info=True)
         raise ImageGenerationError("图片生成返回格式错误") from None
     images = payload.get("images") or []

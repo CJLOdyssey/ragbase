@@ -1,11 +1,11 @@
-"""RAG P0: normalize vector_chunks for enterprise isolation and hybrid search.
+"""RAG P0：规范化 vector_chunks，支持企业隔离与混合检索。
 
-Adds user_id (mandatory isolation key), asset_id (per-asset lifecycle) and
-metadata (JSONB) columns; enables pg_trgm for the lexical retrieval leg
-(trigram similarity, GIN-indexed) alongside the existing pgvector HNSW leg.
+新增 user_id（强制隔离键）、asset_id（按资产生命周期）和
+metadata（JSONB）列；在已有 pgvector HNSW 检索支路之外，为词法
+检索支路启用 pg_trgm（trigram 相似度，GIN 索引）。
 
-SQLite (dev/test fallback) is a no-op — rag_store._ensure_table creates the
-runtime table there; the canonical schema lives in this migration for Postgres.
+SQLite（开发/测试回退方案）不做任何操作 —— rag_store._ensure_table
+会在那里创建运行时表；Postgres 的规范 schema 由本次迁移维护。
 """
 
 from alembic import op
@@ -39,8 +39,8 @@ def upgrade() -> None:
     op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
     op.execute(_FULL_SCHEMA)
 
-    # Pre-existing tables (created by the legacy runtime _ensure_table) need
-    # the new columns added on top.
+    # 已有的表（由旧运行时 _ensure_table 创建）需要
+    # 在其上补充新列。
     op.execute("ALTER TABLE vector_chunks ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT ''")
     op.execute("ALTER TABLE vector_chunks ADD COLUMN IF NOT EXISTS asset_id TEXT")
     op.execute("ALTER TABLE vector_chunks ADD COLUMN IF NOT EXISTS metadata JSONB")
@@ -58,14 +58,14 @@ def upgrade() -> None:
         "ON vector_chunks (user_id)"
     )
 
-    # Legacy assets were indexed with session_id = 'asset:{id}'; recover the
-    # asset linkage so delete-cascade and per-asset reindex work on old data.
+    # 旧素材以 session_id = 'asset:{id}' 建立索引；恢复其
+    # 素材关联，使删除级联和单素材重建索引对旧数据生效。
     op.execute(
         "UPDATE vector_chunks SET asset_id = substr(session_id, 7) "
         "WHERE session_id LIKE 'asset:%'"
     )
-    # Legacy conversation-memory chunks have no owner; keep them visible only
-    # to the anonymous/system path instead of leaking across users.
+    # 旧会话记忆分块没有归属者；仅对
+    # anonymous/system 路径可见，避免跨用户泄漏。
     op.execute("UPDATE vector_chunks SET user_id = 'anonymous' WHERE user_id = ''")
 
 

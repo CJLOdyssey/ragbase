@@ -1,4 +1,4 @@
-"""Tests for the observability debug router (backend/observability/router.py)."""
+"""可观测性调试路由测试（backend/observability/router.py）。"""
 
 from unittest.mock import MagicMock, patch
 
@@ -7,7 +7,7 @@ import pytest
 
 @pytest.fixture
 def mock_store():
-    """Fake EventStore whose query methods return deterministic payloads."""
+    """伪 EventStore，其查询方法返回确定性的载荷。"""
     store = MagicMock()
     store.recent.return_value = [{"trace_id": "t1", "level": "INFO"}]
     store.stats.return_value = {"by_level": {"INFO": 1}, "errors": 0}

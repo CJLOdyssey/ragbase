@@ -11,8 +11,8 @@ interface TagEditModalProps {
   onSave: (assetId: string, tags: string[]) => void;
 }
 
-/** Curated-labels editor — tags ride into chunks at (re)index time and
- * double as a retrieval filter in the recall workbench. */
+/** 精选标签编辑器 —— 标签在（重）建索引时随分块写入，
+ * 并在召回工作台中兼作检索过滤器。 */
 export default function TagEditModal({
   asset,
   saving,
@@ -20,8 +20,8 @@ export default function TagEditModal({
   onSave,
 }: TagEditModalProps) {
   const { t } = useTranslation();
-  // Parent remounts this panel per target (key=asset.id) — initial state is
-  // the sync point; no setState-in-effect needed.
+  // 父组件按目标重新挂载该面板（key=asset.id）—— 初始状态是
+  // 同步点；无需在 effect 中 setState。
   const [tags, setTags] = useState<string[]>(asset.tags ?? []);
 
   return (

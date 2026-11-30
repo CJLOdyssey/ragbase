@@ -1,4 +1,4 @@
-"""Unit tests for backend/app.py (FastAPI app initialization)."""
+"""backend/app.py 的单元测试（FastAPI 应用初始化）。"""
 
 
 
@@ -6,7 +6,7 @@
 
 
 class TestAppCreation:
-    """Test FastAPI app creation: route count, CORS, routers, lifespan."""
+    """测试 FastAPI 应用创建：路由数量、CORS、router、lifespan。"""
 
     def test_app_import(self):
         import core.app

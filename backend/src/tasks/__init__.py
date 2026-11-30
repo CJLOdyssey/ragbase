@@ -1,8 +1,8 @@
-"""Facade re-exports for the tasks package.
+"""tasks 包的门面重新导出。
 
-services/run_service consumes the pipelines through this surface
-(``from tasks import _run_agent_pipeline``) so the service layer depends on
-a single stable entry module instead of each task file's internals.
+services/run_service 通过该接口使用各流水线
+（``from tasks import _run_agent_pipeline``），使服务层依赖于
+单个稳定的入口模块，而非每个任务文件的内部实现。
 """
 from tasks.agent_pipeline import _run_agent_pipeline
 from tasks.complete_pipeline import _complete_pipeline

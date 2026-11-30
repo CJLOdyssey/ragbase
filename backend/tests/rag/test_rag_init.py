@@ -1,4 +1,4 @@
-"""Tests for backend/rag/__init__.py and backend/rag/engine.py exports."""
+"""backend/rag/__init__.py 与 backend/rag/engine.py 导出项的测试。"""
 
 
 class TestRagInit:

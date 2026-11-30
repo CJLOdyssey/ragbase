@@ -1,4 +1,4 @@
-"""Login, refresh token, and logout endpoints."""
+"""登录、刷新 token 和登出端点。"""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -41,7 +41,7 @@ router = APIRouter(tags=["auth"])
 
 @router.post("/login", response_model=AuthResponse)
 async def login(body: LoginRequest, request: Request, response: Response) -> Any:
-    """Authenticate a user with email and password."""
+    """使用邮箱和密码认证用户。"""
     email = body.email.lower().strip()
     password = body.password
     r = get_redis()
@@ -99,7 +99,7 @@ async def login(body: LoginRequest, request: Request, response: Response) -> Any
 
 @router.post("/refresh", response_model=AuthResponse)
 async def refresh(request: Request, response: Response) -> Any:
-    """Exchange the refresh_token cookie for new access and refresh tokens."""
+    """用 refresh_token cookie 换取新的 access token 和 refresh token。"""
     refresh_token = request.cookies.get("refresh_token")
     if not refresh_token:
         raise error_response(ErrorCode.AUTH_TOKEN_EXPIRED, detail="登录已过期，请重新登录")
@@ -124,7 +124,7 @@ async def refresh(request: Request, response: Response) -> Any:
 
 @router.post("/logout", status_code=204)
 async def logout(request: Request, response: Response) -> None:
-    """Invalidate the refresh_token cookie and clear both auth cookies."""
+    """使 refresh_token cookie 失效并清除两个认证 cookie。"""
     refresh_token = request.cookies.get("refresh_token")
     if refresh_token:
         await consume_refresh_token(refresh_token)

@@ -18,7 +18,7 @@ const WINDOWS = [
   { hours: 24, key: 'monitoring.windowDay' },
   { hours: 24 * 7, key: 'monitoring.windowWeek' },
   { hours: 24 * 30, key: 'monitoring.windowMonth' },
-  // 0 = all time — the backend builds a bounded grid for it.
+  // 0 表示全部时间 —— 后端会为其构建有界网格。
   { hours: 0, key: 'monitoring.windowAll' },
 ] as const;
 

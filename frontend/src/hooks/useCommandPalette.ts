@@ -7,27 +7,27 @@ interface UseCommandPaletteReturn {
   query: string;
   filtered: CommandOption[];
   activeIndex: number;
-  /** Call from the textarea's onKeyDown — returns true if the event was handled */
+  /** 从 textarea 的 onKeyDown 调用 —— 若事件已处理则返回 true */
   handleKeyDown: (
     e: React.KeyboardEvent<HTMLTextAreaElement>,
     value: string,
   ) => boolean;
   /** Select a command by index — returns the replacement text（含斜杠前前缀） */
   selectCommand: (index: number, currentValue: string) => string;
-  /** Set active index on mouse hover */
+  /** 鼠标悬停时设置激活索引 */
   setActiveIndex: (index: number) => void;
-  /** Force close the palette */
+  /** 强制关闭命令面板 */
   close: () => void;
-  /** Call from onChange — updates query from textarea value */
+  /** 从 onChange 调用 —— 根据 textarea 的值更新 query */
   updateFromValue: (value: string) => void;
 }
 
 /**
- * Slash-command palette state machine.
+ * 斜杠命令面板状态机。
  *
- * Activated when the user types '/' at the start of a line or after a space.
- * Filters commands as the user types, supports keyboard navigation,
- * and returns replacement text to be set in the textarea.
+ * 当用户在行首或空格后输入 '/' 时激活。
+ * 随用户输入过滤命令，支持键盘导航，
+ * 并返回要设置到 textarea 中的替换文本。
  */
 export function useCommandPalette(
   commands: CommandOption[],
@@ -67,7 +67,7 @@ export function useCommandPalette(
         return false;
       }
 
-      // ── Palette is open ──
+      // ── 命令面板已打开 ──
 
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -119,7 +119,7 @@ export function useCommandPalette(
     [filtered, close, slashIndex],
   );
 
-  /** Call from onChange — keeps query in sync with textarea value */
+  /** 从 onChange 调用 —— 保持 query 与 textarea 的值同步 */
   const updateFromValue = useCallback(
     (value: string) => {
       if (!open) return;

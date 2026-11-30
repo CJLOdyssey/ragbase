@@ -1,4 +1,4 @@
-"""Unit tests for image generation (SiliconFlow-style /images/generations)."""
+"""图片生成单元测试（SiliconFlow 风格 /images/generations）。"""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ async def test_generate_image_raises_on_timeout() -> None:
 
 @pytest.mark.asyncio
 async def test_generate_image_propagates_cancellation() -> None:
-    """Task cancel (asyncio.CancelledError) must propagate, not be wrapped."""
+    """任务取消（asyncio.CancelledError）必须向上传播，不得被包装。"""
     import asyncio
 
     client = _mock_client(exc=asyncio.CancelledError())

@@ -3,7 +3,7 @@
 @import 'tailwindcss';
 @import './base/index.css' layer(base);
 
-/* ── Geist font (variable) ── */
+/* ── Geist 字体（可变字体） ── */
 @font-face {
   font-family: 'Geist';
   src: url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2')

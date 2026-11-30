@@ -16,7 +16,7 @@ _DOCX_NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 
 
 def extract_text(file_path: Path, content_type: str) -> str:
-    """Extract readable text from an uploaded attachment by content type."""
+    """根据内容类型从上传附件中提取可读文本。"""
     spec = FORMAT_REGISTRY.get(content_type)
     if spec is None:
         return ""
@@ -42,7 +42,7 @@ def _extract_pdf(path: Path) -> str:
 
 
 def _extract_docx(path: Path) -> str:
-    """Concatenate paragraph text from word/document.xml (w:t nodes)."""
+    """拼接 word/document.xml 中的段落文本（w:t 节点）。"""
     try:
         with zipfile.ZipFile(path) as zf:
             xml = zf.read("word/document.xml")

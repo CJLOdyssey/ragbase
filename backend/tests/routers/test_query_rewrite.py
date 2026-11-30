@@ -1,6 +1,6 @@
-"""Query rewrite API tests (unit, in-memory sqlite).
+"""查询改写 API 测试（单元测试，内存 SQLite）。
 
-Uses the shared routers/conftest.py fixtures.
+使用共享的 routers/conftest.py 夹具。
 """
 
 import pytest
@@ -10,7 +10,7 @@ pytestmark = pytest.mark.unit
 
 class TestQueryRewriteAPI:
     async def test_rewrite_empty_query(self, client):
-        """Empty query should return empty result."""
+        """空 query 应返回空结果。"""
         response = client.post("/api/query/rewrite", json={"query": ""})
         assert response.status_code == 200
         data = response.json()
@@ -18,7 +18,7 @@ class TestQueryRewriteAPI:
         assert data["rewrittenQuery"] == ""
 
     async def test_rewrite_no_history(self, client):
-        """Query without history should return unchanged."""
+        """没有 history 的 query 应原样返回。"""
         response = client.post("/api/query/rewrite", json={"query": "测试查询"})
         assert response.status_code == 200
         data = response.json()
@@ -26,7 +26,7 @@ class TestQueryRewriteAPI:
         assert data["rewrittenQuery"] == "测试查询"
 
     async def test_rewrite_with_pronoun(self, client):
-        """Query with pronoun should be resolved with context."""
+        """带代词的 query 应结合上下文进行解析。"""
         history = [
             {"role": "user", "content": "Python 是什么"},
             {"role": "assistant", "content": "Python 是一种编程语言"},
@@ -42,7 +42,7 @@ class TestQueryRewriteAPI:
         assert "Python" in data["rewrittenQuery"] or "它的性能如何" in data["rewrittenQuery"]
 
     async def test_rewrite_short_query_expansion(self, client):
-        """Short query should be expanded with context."""
+        """短 query 应结合上下文进行扩展。"""
         history = [
             {"role": "user", "content": "机器学习算法"},
         ]
@@ -56,7 +56,7 @@ class TestQueryRewriteAPI:
         assert len(data["rewrittenQuery"]) > len(data["originalQuery"])
 
     async def test_list_strategies(self, client):
-        """Should list available rewrite strategies."""
+        """应列出可用的改写策略。"""
         response = client.get("/api/query/strategies")
         assert response.status_code == 200
         data = response.json()

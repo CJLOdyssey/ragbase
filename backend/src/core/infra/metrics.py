@@ -1,5 +1,5 @@
-"""Prometheus RED metrics for HTTP endpoint observability and application-level
-monitoring (LLM calls, tool invocations, graph execution)."""
+"""Prometheus RED 指标，用于 HTTP 端点可观测性和应用级监控
+（LLM 调用、工具调用、图执行）。"""
 
 from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from starlette.responses import Response
@@ -25,7 +25,7 @@ http_errors_total = Counter(
     labelnames=["method", "endpoint"],
 )
 
-# ── Application-level metrics ──────────────────────────────────────────────
+# ── 应用层指标 ──────────────────────────────────────────────
 
 llm_requests_total = Counter(
     "llm_requests_total",
@@ -102,6 +102,6 @@ db_pool_overflow = Gauge(
 
 
 def metrics_endpoint() -> Response:
-    """Return Prometheus metrics in text format."""
+    """以文本格式返回 Prometheus 指标。"""
     return Response(content=generate_latest(), media_type="text/plain; charset=utf-8")
 

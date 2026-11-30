@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate requirement coverage report.
+生成需求覆盖率报告。
 
 Usage:
     python scripts/requirement_coverage.py
@@ -22,7 +22,7 @@ class RequirementInfo:
 
 
 def parse_requirements_file(file_path: Path) -> dict[str, RequirementInfo]:
-    """Parse the REQUIREMENTS.md file to extract requirements."""
+    """解析 REQUIREMENTS.md 文件以提取需求。"""
     requirements = {}
     content = file_path.read_text()
 
@@ -36,7 +36,7 @@ def parse_requirements_file(file_path: Path) -> dict[str, RequirementInfo]:
         tests_str = tests.strip()
         covered = status.strip() == '✅'
 
-        # Parse test names
+        # 解析测试名称
         test_names = []
         if tests_str.startswith('`') and tests_str.endswith('`'):
             test_names = [t.strip('`') for t in tests_str.split('`, `')]
@@ -54,7 +54,7 @@ def parse_requirements_file(file_path: Path) -> dict[str, RequirementInfo]:
 
 
 def scan_test_files(test_dir: Path) -> dict[str, list[str]]:
-    """Scan test files to find requirement markers."""
+    """扫描测试文件以查找需求标记。"""
     req_tests: dict[str, list[str]] = {}
 
     for test_file in test_dir.rglob("test_*.py"):
@@ -76,7 +76,7 @@ def generate_report(requirements: dict[str, RequirementInfo],
                     test_coverage: dict[str, list[str]],
                     check_mode: bool = False,
                     threshold: int = 80) -> int:
-    """Generate requirement coverage report."""
+    """生成需求覆盖率报告。"""
     print("\n" + "=" * 70)
     print("REQUIREMENT COVERAGE REPORT")
     print("=" * 70)
@@ -88,7 +88,7 @@ def generate_report(requirements: dict[str, RequirementInfo],
     print(f"\n📊 Overall Coverage: {covered_reqs}/{total_reqs} ({coverage_pct:.1f}%)")
     print(f"🎯 Threshold: {threshold}%")
 
-    # Group by module
+    # 按模块分组
     modules: dict[str, list[RequirementInfo]] = {}
     for req in requirements.values():
         module = req.req_id.split('-')[1] if '-' in req.req_id else 'Other'
@@ -106,7 +106,7 @@ def generate_report(requirements: dict[str, RequirementInfo],
         status = "✅" if module_pct >= threshold else "⚠️"
         print(f"  {status} {module}: {module_covered}/{module_total} ({module_pct:.1f}%)")
 
-    # Show uncovered requirements
+    # 显示未覆盖的需求
     uncovered = [r for r in requirements.values() if not r.covered]
     if uncovered:
         print(f"\n❌ Uncovered Requirements ({len(uncovered)}):")
@@ -114,7 +114,7 @@ def generate_report(requirements: dict[str, RequirementInfo],
         for req in uncovered:
             print(f"  • {req.req_id}: {req.description}")
 
-    # Show test mapping
+    # 显示测试映射
     print(f"\n🧪 Test Coverage Mapping:")
     print("-" * 50)
 
@@ -124,7 +124,7 @@ def generate_report(requirements: dict[str, RequirementInfo],
             status = "✅" if req_info.covered else "⚠️"
             print(f"  {status} {req_id}: {', '.join(tests)}")
 
-    # Check threshold
+    # 检查阈值
     if check_mode and coverage_pct < threshold:
         print(f"\n❌ Coverage {coverage_pct:.1f}% is below threshold {threshold}%")
         return 1

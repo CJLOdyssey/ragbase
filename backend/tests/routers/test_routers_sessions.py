@@ -1,4 +1,4 @@
-"""Sessions router tests — merged from test_coverage_boost and test_coverage_gaps."""
+"""Sessions 路由测试 — 由 test_coverage_boost 和 test_coverage_gaps 合并而来。"""
 
 import asyncio
 from datetime import UTC, datetime
@@ -11,7 +11,7 @@ pytestmark = pytest.mark.unit
 
 
 class TestSessions:
-    """Merged: TestSessions + TestSessionsGaps."""
+    """合并：TestSessions + TestSessionsGaps。"""
 
     # ── List / Create ────────────────────────────────────────────────────
 
@@ -59,9 +59,9 @@ class TestSessions:
         assert "memories" in data
 
     def test_get_session_detail_returns_messages_with_thinking(self, client):
-        """Session detail must include run.messages with thinking — the frontend
-        renders the thinking panel from this field; a stripped response falls
-        back to run.requirement/code without thinking."""
+        """会话详情必须在 run.messages 中包含 thinking — 前端
+        根据该字段渲染思考面板；若响应中被剔除，则只能回退到
+        不含 thinking 的 run.requirement/code。"""
         from repository import create_run, save_message
 
         resp = client.post("/api/sessions", json={"title": "detail-thinking"})
@@ -74,8 +74,8 @@ class TestSessions:
         runs = resp.json()["runs"]
         assert len(runs) == 1
         messages = runs[0].get("messages", [])
-        # The run requirement is prepended as a synthetic user message so the
-        # user's input renders in the conversation (see _with_requirement_message).
+        # run 需求会作为合成用户消息前置，使
+        # 用户输入能显示在会话中（见 _with_requirement_message）。
         assert len(messages) == 2
         assert messages[0]["role"] == "user"
         assert messages[0]["content"] == "打开抖音"
@@ -257,7 +257,7 @@ class TestSessions:
             resp = client.delete("/api/memories/mem-1")
             assert resp.status_code == 500
 
-    # ── Export memories ──────────────────────────────────────────────────
+    # ── 导出记忆 ──────────────────────────────────────────────────
 
     def test_export_memories_json(self, client):
         resp = client.post("/api/sessions", json={"title": "export-json"})
@@ -311,7 +311,7 @@ class TestSessions:
             resp = client.get("/api/sessions/id/memories/export?format=json")
             assert resp.status_code == 500
 
-    # ── Model tests ──────────────────────────────────────────────────────
+    # ── 模型测试 ──────────────────────────────────────────────────────
 
     def test_session_create_request_model(self):
         from routers.sessions import SessionCreateRequest

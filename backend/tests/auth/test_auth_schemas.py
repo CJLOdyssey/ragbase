@@ -1,4 +1,4 @@
-"""Unit tests for backend/routers/auth/schemas.py (Pydantic request/response models)."""
+"""backend/routers/auth/schemas.py 的单元测试（Pydantic 请求/响应模型）。"""
 
 import os
 import unittest.mock
@@ -97,11 +97,6 @@ class TestAuthSchemas:
         assert req.old_password == "old"
         assert req.new_password == "new"
 
-    def test_merge_request(self):
-        from routers.auth.schemas import MergeRequest
-
-        req = MergeRequest(guest_id="guest-uuid")
-        assert req.guest_id == "guest-uuid"
 
     def test_verify_request(self):
         from routers.auth.schemas import VerifyRequest
@@ -169,8 +164,8 @@ class TestAuthHelpers:
         mock_request = MagicMock()
         mock_request.headers = {"X-Forwarded-For": "203.0.113.1, 10.0.0.1"}
         mock_request.client.host = "198.51.100.1"
-        # Security: XFF is NOT trusted by default (spoofing bypasses IP rate
-        # limits); the peer address is authoritative unless TRUST_PROXY_HEADERS=1.
+        # 安全：XFF 默认不受信任（伪造可绕过 IP 限流）；
+        # 除非 TRUST_PROXY_HEADERS=1，否则以对端地址为准。
         result = _client_ip(mock_request)
         assert result == "198.51.100.1"
 

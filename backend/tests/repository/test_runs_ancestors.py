@@ -1,4 +1,4 @@
-"""get_run_ancestors walks the parent_run_id chain to the root."""
+"""get_run_ancestors 沿 parent_run_id 链追溯到根节点。"""
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""Project run repository — CRUD for run lifecycle management."""
+"""项目运行仓库——运行生命周期管理的 CRUD。"""
 
 import json
 from datetime import UTC, datetime
@@ -12,7 +12,7 @@ from repository.session_repo import get_sessions
 
 
 async def get_session_runs(session_id: str) -> list[ProjectRun]:
-    """Return all project runs belonging to a session, ordered by creation time."""
+    """返回属于某会话的所有项目运行，按创建时间排序。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = (
@@ -25,7 +25,7 @@ async def get_session_runs(session_id: str) -> list[ProjectRun]:
 
 
 async def get_runs_by_session_ids(session_ids: list[str]) -> dict[str, list[ProjectRun]]:
-    """Batch-load runs for multiple session IDs, keyed by session_id."""
+    """批量加载多个会话 ID 的运行，以 session_id 为键。"""
     if not session_ids:
         return {}
     factory = get_session_factory()
@@ -49,11 +49,11 @@ async def create_run(
     parent_run_id: str | None = None,
     requirement_versions: list[str] | None = None,
 ) -> str:
-    """Create a new project run and return its ID.
+    """创建新的项目运行并返回其 ID。
 
-    Also touches the parent session's updated_at timestamp.
-    ``parent_run_id`` links an edit-regenerate to the run it replaces;
-    ``requirement_versions`` carries the user-message edit history chain.
+    同时更新父会话的 updated_at 时间戳。
+    ``parent_run_id`` 将“编辑后重新生成”链接到它所替代的运行；
+    ``requirement_versions`` 承载用户消息的编辑历史链。
     """
     run_id = str(uuid4())
     run = ProjectRun(
@@ -79,7 +79,7 @@ async def create_run(
 
 
 async def update_run_status(run_id: str, status: str) -> None:
-    """Update the status field of a project run. No-op if the run is missing."""
+    """更新项目运行的 status 字段。运行不存在时不执行任何操作。"""
     factory = get_session_factory()
     async with factory() as session:
         run = await session.get(ProjectRun, run_id)
@@ -97,7 +97,7 @@ async def update_run_result(
     approved: bool,
     status: str,
 ) -> None:
-    """Persist the full result payload of a completed run. No-op if missing."""
+    """持久化已完成运行的完整结果载荷。不存在时不执行任何操作。"""
     factory = get_session_factory()
     async with factory() as session:
         run = await session.get(ProjectRun, run_id)
@@ -112,7 +112,7 @@ async def update_run_result(
 
 
 async def get_run(run_id: str) -> ProjectRun | None:
-    """Fetch a single project run by its primary key ID."""
+    """按主键 ID 获取单个项目运行。"""
     factory = get_session_factory()
     async with factory() as session:
         run = await session.get(ProjectRun, run_id)
@@ -120,7 +120,7 @@ async def get_run(run_id: str) -> ProjectRun | None:
 
 
 async def get_run_for_user(run_id: str, user_id: str) -> ProjectRun | None:
-    """Fetch a run only if its session belongs to user_id. None otherwise."""
+    """仅当运行所属会话属于 user_id 时才获取，否则返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         run = await session.get(ProjectRun, run_id)
@@ -133,7 +133,7 @@ async def get_run_for_user(run_id: str, user_id: str) -> ProjectRun | None:
 
 
 async def get_runs(limit: int = 20) -> list[ProjectRun]:
-    """Return the most recent project runs, up to the given limit."""
+    """返回最近的项目运行，最多为给定的 limit 条。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = select(ProjectRun).order_by(desc(ProjectRun.created_at)).limit(limit)
@@ -142,7 +142,7 @@ async def get_runs(limit: int = 20) -> list[ProjectRun]:
 
 
 async def get_runs_for_user(user_id: str, limit: int = 20) -> list[ProjectRun]:
-    """List a user's runs via session ownership (project_runs has no user_id column)."""
+    """通过会话所有权列出用户的运行（project_runs 没有 user_id 列）。"""
     sessions = await get_sessions(user_id=user_id, limit=limit * 2)
     if not sessions:
         return []
@@ -153,7 +153,7 @@ async def get_runs_for_user(user_id: str, limit: int = 20) -> list[ProjectRun]:
 
 
 async def count_runs_by_parent(parent_run_id: str) -> int:
-    """Count child runs linked to the given parent run."""
+    """统计链接到给定父运行的子运行数量。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -163,11 +163,10 @@ async def count_runs_by_parent(parent_run_id: str) -> int:
 
 
 async def get_run_ancestors(run_id: str) -> list[ProjectRun]:
-    """Return the run and all its ancestors via parent_run_id, root-first.
+    """通过 parent_run_id 返回该运行及其所有祖先，根最先。
 
-    Fetches the whole chain in one recursive CTE query instead of walking one
-    ``session.get`` per ancestor level. Depth is capped to guard against
-    cycles in corrupt data (previously capped by a seen-set walk).
+    用一条递归 CTE 查询获取整条链，而非逐层调用 ``session.get``。
+    深度设有上限，以防损坏数据中出现环（此前通过 seen 集合遍历来限制）。
     """
     factory = get_session_factory()
     async with factory() as session:

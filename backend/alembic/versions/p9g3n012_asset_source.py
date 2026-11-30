@@ -1,4 +1,4 @@
-"""Asset source columns — multi-source readiness (A: URL import; B/C reserved for connectors)."""
+"""资产来源列 —— 多来源就绪（A：URL 导入；B/C 预留给连接器）。"""
 
 import sqlalchemy as sa
 from alembic import op

@@ -1,4 +1,4 @@
-"""Tests for backend/observability/store.py uncovered edge cases: queue.Full and writer_loop."""
+"""backend/observability/store.py 未覆盖边界情况的测试：queue.Full 与 writer_loop。"""
 
 import contextlib
 import os
@@ -14,7 +14,7 @@ from observability.schema import SCHEMA_SQL, Event
 
 
 class TestStoreQueueFull:
-    """Cover store.py lines 66-67: queue.Full exception in write()."""
+    """覆盖 store.py 第 66-67 行：write() 中的 queue.Full 异常。"""
 
     def test_write_increments_errors_on_queue_full(self):
         from observability.store import EventStore
@@ -44,7 +44,7 @@ class TestStoreQueueFull:
             store = EventStore(db_path)
             store.close()
             evt = Event(trace_id="t", level="INFO", message="m", logger="l", timestamp=time.time())
-            # Close takes priority over queue.Full
+            # Close 优先于 queue.Full
             store.write(evt)
             assert store._write_errors == 1
         finally:
@@ -52,15 +52,15 @@ class TestStoreQueueFull:
 
 
 class TestWriterLoopException:
-    """Writer-loop resilience: a failed batch must not kill the writer thread.
+    """写入循环的韧性：单批失败不得终止写入线程。
 
-    Contract (post QA A9): per-batch errors are caught, counted in
-    ``write_errors`` and the loop continues — only BaseException (e.g.
-    SystemExit) escapes through ``finally: conn.close()``.
+    契约（QA A9 之后）：每批错误都会被捕获并计入
+    ``write_errors``，循环继续——只有 BaseException（如
+    SystemExit）会通过 ``finally: conn.close()`` 向外传播。
     """
 
     def _bare_store(self, db_path):
-        """EventStore instance without __init__ (no real writer thread)."""
+        """不经过 __init__ 创建的 EventStore 实例（无真实写入线程）。"""
         import observability.store as store_mod
 
         s = store_mod.EventStore.__new__(store_mod.EventStore)
@@ -71,15 +71,15 @@ class TestWriterLoopException:
         return s
 
     def test_writer_loop_survives_bad_path(self):
-        """sqlite3.connect failure at startup propagates (constructor already
-        guarantees the schema exists, so this only fires on broken paths)."""
+        """启动时 sqlite3.connect 失败会向外传播（构造函数已保证
+        schema 存在，因此只会在路径损坏时触发）。"""
         from observability.store import EventStore
 
         with pytest.raises(sqlite3.OperationalError):
             EventStore(db_path="/nonexistent_dir/events.db")
 
     def test_writer_loop_commits_batch(self):
-        """Verify the writer loop batch-inserts multiple items into SQLite."""
+        """验证写入循环将多项批量插入 SQLite。"""
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
             db_path = f.name
@@ -105,6 +105,11 @@ class TestWriterLoopException:
             count = conn.execute("SELECT COUNT(*) FROM events").fetchone()[0]
             conn.close()
             assert count >= 5
+
+            import observability.store as store_mod
+            s._queue.put(store_mod._STOP)
+            t.join(timeout=5)
+            assert not t.is_alive()
         finally:
             os.unlink(db_path)
 
@@ -177,10 +182,10 @@ class TestWriterLoopException:
 
 
 class TestStoreWriteDiscardZeroDisk:
-    """Cover store.py line 60: free == 0 should not be treated as disk-full."""
+    """覆盖 store.py 第 60 行：free == 0 不应被视为磁盘已满。"""
 
     def test_write_allows_when_disk_free_is_zero(self):
-        """When _disk_free returns 0, the check 0 < 0 < MIN is false, so write proceeds."""
+        """当 _disk_free 返回 0 时，判断 0 < 0 < MIN 为假，因此继续写入。"""
         from observability.store import EventStore
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
@@ -198,7 +203,7 @@ class TestStoreWriteDiscardZeroDisk:
             os.unlink(db_path)
 
     def test_write_allows_when_disk_free_is_negative(self):
-        """When _disk_free returns -1 (error), write proceeds."""
+        """当 _disk_free 返回 -1（错误）时，继续写入。"""
         from observability.store import EventStore
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
@@ -217,7 +222,7 @@ class TestStoreWriteDiscardZeroDisk:
 
 
 class TestStoreSelfCheckDiskFreeNegative:
-    """Cover store.py line 76: disk_free_mb when free <= 0."""
+    """覆盖 store.py 第 76 行：free <= 0 时的 disk_free_mb。"""
 
     def test_self_check_disk_free_negative(self):
         from observability.store import EventStore
@@ -236,7 +241,7 @@ class TestStoreSelfCheckDiskFreeNegative:
 
 
 class TestStoreWriterSize:
-    """Cover store.py _writer_size helper."""
+    """覆盖 store.py 的 _writer_size 辅助函数。"""
 
     def test_writer_size_returns_qsize(self):
         from observability.store import _writer_size

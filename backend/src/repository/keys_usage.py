@@ -1,6 +1,6 @@
-"""API key usage accounting — token aggregation and audit logging.
+"""API key 用量统计——token 聚合与审计日志。
 
-Usage::
+用法::
 
     from repository.keys_usage import log_key_usage, get_key_usage_stats
 
@@ -17,9 +17,9 @@ from sqlalchemy import func, select
 
 
 async def sum_user_tokens_since(user_id: str, since: datetime) -> int:
-    """Total LLM tokens consumed by a user since a timestamp (budget check).
+    """某用户自某时间点以来消耗的 LLM token 总量（用于预算检查）。
 
-    Queries the append-only KeyUsageLog (tokens_total per call).
+    查询只追加的 KeyUsageLog（每次调用记录 tokens_total）。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -44,7 +44,7 @@ async def log_key_usage(
     status: str = "success",
     error_message: str | None = None,
 ) -> None:
-    """Record an LLM call in the audit log."""
+    """在审计日志记录一次 LLM 调用。"""
     total = tokens_prompt + tokens_completion
     factory = get_session_factory()
     async with factory() as session:
@@ -67,9 +67,9 @@ async def log_key_usage(
 
 
 async def get_key_usage_stats(user_id: str | None = None) -> dict[str, Any]:
-    """Return today's and month-to-date request/token totals.
+    """返回今日与本月至今的请求/token 总量。
 
-    If user_id is None or 'anonymous', returns stats across all users.
+    若 user_id 为 None 或 'anonymous'，则返回所有用户的统计。
     """
     factory = get_session_factory()
     async with factory() as session:

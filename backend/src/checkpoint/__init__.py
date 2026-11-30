@@ -1,7 +1,7 @@
-"""Conversation checkpoint system.
+"""对话 checkpoint 系统。
 
-Persists agent state after each ReAct step so conversations survive
-restarts and can be resumed from where they left off.
+在每个 ReAct 步骤后持久化 agent 状态，使对话在重启后仍能保留，
+并可从中断处继续。
 """
 
 from checkpoint.factory import (

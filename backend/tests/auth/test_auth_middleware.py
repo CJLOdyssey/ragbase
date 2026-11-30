@@ -1,10 +1,10 @@
-"""Tests for auth middleware (backend/src/auth/auth_middleware.py).
+"""鉴权中间件测试（backend/src/auth/auth_middleware.py）。
 
-Aligned with the cookie-token architecture: there is no AUTH_ENABLED /
-AUTH_REQUIRE_LOGIN switch anymore — the login wall is unconditional
-(missing/invalid token ⇒ 401 AUTH_001), and a structurally valid JWT whose
-sub points to a deleted user degrades to an unauthenticated request flagged
-with ``user_invalid_token``.
+与 cookie-token 架构保持一致：不再有 AUTH_ENABLED /
+AUTH_REQUIRE_LOGIN 开关——登录拦截是无条件的
+（缺失/无效 token ⇒ 401 AUTH_001），而结构上有效的 JWT 若其
+sub 指向已删除的用户，则降级为标记为
+``user_invalid_token`` 的未认证请求。
 """
 
 import json
@@ -18,7 +18,7 @@ from starlette.testclient import TestClient
 
 
 class _FakeUser:
-    """Minimal stand-in for a resolved UserDB row (username used by audit ctx)."""
+    """已解析 UserDB 行的最小替身（username 供审计上下文使用）。"""
 
     username = "tester"
 
@@ -31,7 +31,7 @@ def client():
 
 
 def _make_request(path="/api/models", headers=None, query_string="", cookies=None):
-    """Create a real Starlette Request for testing middleware dispatch."""
+    """创建真实的 Starlette Request 用于测试中间件 dispatch。"""
     header_pairs = []
     if headers:
         header_pairs.extend(
@@ -60,7 +60,7 @@ async def _dummy_asgi_app(scope, receive, send):  # 满足 ASGIApp 协议的类�
 
 
 async def _noop_call_next(request):
-    """No-op call_next that returns a minimal response."""
+    """空操作 call_next，返回一个最小响应。"""
     from starlette.responses import PlainTextResponse
     return PlainTextResponse("ok")
 
@@ -86,13 +86,13 @@ class TestAuthMiddlewareIntegration:
         assert resp.json()["detail"]["error"]["code"] == "AUTH_001"
 
     def test_public_paths_stay_reachable(self, client):
-        """Public paths stay reachable without any token."""
+        """公开路径无需任何 token 即可访问。"""
         assert isinstance(_public_prefixes(), (tuple, list))
         resp = client.get("/api/health")
         assert resp.status_code in (200, 503)
 
     def test_websocket_query_token_contract(self, client):
-        """Token from query param is extracted for WebSocket upgrade."""
+        """为 WebSocket 升级从查询参数中提取 token。"""
         from auth.auth_rbac import PUBLIC_PREFIXES
         # Just ensure PUBLIC_PREFIXES is iterable
         assert isinstance(PUBLIC_PREFIXES, (tuple, list))
@@ -105,7 +105,7 @@ def _public_prefixes():
 
 @pytest.mark.requirement("REQ-AUTH-010")
 class TestAuthMiddlewareDispatch:
-    """Direct unit tests for AuthMiddleware.dispatch."""
+    """AuthMiddleware.dispatch 的直接单元测试。"""
 
     @pytest.mark.asyncio
     async def test_public_path_skips_auth(self):
@@ -164,7 +164,7 @@ class TestAuthMiddlewareDispatch:
 
     @pytest.mark.asyncio
     async def test_query_param_token_extracted(self):
-        """Token from query string (WebSocket upgrade path)."""
+        """从查询字符串读取令牌（WebSocket 升级路径）。"""
         mw = AuthMiddleware(app=_dummy_asgi_app)
         request = _make_request(
             path="/api/models",

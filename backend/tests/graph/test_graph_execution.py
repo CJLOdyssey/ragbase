@@ -1,7 +1,6 @@
-"""Tests for SingleAgentGraph image node path in backend/graph/graph.py.
+"""backend/graph/graph.py 中 SingleAgentGraph 图像节点路径的测试。
 
-Mocks the LLM and streaming layer to exercise _image_node dispatch without
-real HTTP calls.
+通过 mock LLM 和流式层来演练 _image_node 的分发，不发起真实 HTTP 调用。
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 @pytest.fixture
 def graph() -> SingleAgentGraph:
-    """Create a SingleAgentGraph with MemorySaver and mocked ChatOpenAI."""
+    """创建一个使用 MemorySaver 和 mock ChatOpenAI 的 SingleAgentGraph。"""
     with patch("graph.graph.ChatOpenAI") as MockLLM:
         MockLLM.return_value = MagicMock()
         g = SingleAgentGraph(
@@ -76,7 +75,7 @@ class TestImageNode:
 
 
 class TestNoRagHitsRefusal:
-    """R1: zero retrieval hits injects deterministic refusal guidance."""
+    """R1：零检索命中时注入确定性的拒答引导。"""
 
     @pytest.mark.asyncio
     async def test_injects_refusal_guidance_when_no_rag_hits(self, graph: SingleAgentGraph):

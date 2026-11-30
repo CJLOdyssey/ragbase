@@ -1,4 +1,4 @@
-"""Tests for backend/observability/startup_guard.py — startup markers and crash logs."""
+"""backend/observability/startup_guard.py 测试——启动标记与崩溃日志。"""
 
 import tempfile
 from pathlib import Path
@@ -16,7 +16,7 @@ from observability.startup_guard import (
 
 @pytest.fixture
 def temp_marker_dir():
-    """Redirect marker dir to a temp location."""
+    """将标记目录重定向到临时位置。"""
     with tempfile.TemporaryDirectory() as td:
         marker_dir = Path(td) / "ragbase"
         marker_file = marker_dir / "startup.marker"
@@ -82,7 +82,7 @@ class TestRecordCrash:
         assert "test crash message" in content
 
     def test_creates_marker_dir_if_missing(self, temp_marker_dir):
-        # Remove the dir tree so record_crash must re-create it
+        # 删除目录树，使 record_crash 必须重新创建
         import shutil
         shutil.rmtree(str(temp_marker_dir[0]), ignore_errors=True)
         try:
@@ -90,7 +90,7 @@ class TestRecordCrash:
         except RuntimeError as exc:
             record_crash(exc)
 
-        # Check the fixture-provided crash_log path (patched into module)
+        # 检查 fixture 提供的 crash_log 路径（已 patch 到模块）
         assert temp_marker_dir[2].exists()
         assert "RuntimeError" in temp_marker_dir[2].read_text()
 
@@ -127,7 +127,7 @@ class TestHealth:
         assert "SystemError" in result["crash_log"]
 
     def test_crash_log_truncated(self, temp_marker_dir):
-        # Write a short marker so marker_exists is True, plus a long crash log
+        # 写入短标记使 marker_exists 为 True，同时写入长崩溃日志
         mark_starting()
         crash_log = temp_marker_dir[2]
         long_content = "x" * 2000

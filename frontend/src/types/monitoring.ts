@@ -63,7 +63,7 @@ export interface HealthScoreHistoryResponse {
 }
 
 export interface MonitoringPoint {
-  /** ISO timestamp of the bucket start (aligned grid, oldest → newest). */
+  /** 时间桶起始的 ISO 时间戳（对齐网格，从最旧 → 最新）。 */
   ts: string;
   retrievals: number;
   empty_count: number;

@@ -1,4 +1,4 @@
-"""Integration tests for auth API endpoints using in-memory SQLite and TestClient."""
+"""使用内存 SQLite 和 TestClient 的 auth API 端点集成测试。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 

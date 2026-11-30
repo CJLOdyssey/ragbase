@@ -1,4 +1,4 @@
-"""Tests for the per-user sliding-window rate limiter (OWASP LLM10)."""
+"""按用户滑动窗口限流器测试（OWASP LLM10）。"""
 
 from core.rate_limit import SlidingWindowLimiter
 
@@ -29,13 +29,13 @@ class TestSlidingWindowLimiter:
     def test_empty_key_space_does_not_leak(self):
         limiter = SlidingWindowLimiter(max_calls=1, window_seconds=60)
         limiter.allow("u1", now=100.0)
-        # allow() on a different key must not affect u1's window
+        # 对另一个 key 调用 allow() 不应影响 u1 的窗口
         assert limiter.allow("u2", now=150.0)
 
     def test_idle_key_pruned_on_reaccess_after_window(self):
         limiter = SlidingWindowLimiter(max_calls=1, window_seconds=60)
         limiter.allow("u1", now=100.0)
-        # Re-accessing the same key after its window starts a fresh window.
+        # 窗口结束后再次访问同一 key 会开启新窗口。
         assert limiter.allow("u1", now=200.0)
         assert len(limiter._hits["u1"]) == 1
 
@@ -49,7 +49,7 @@ class TestSlidingWindowLimiter:
             {f"old{i}": deque([100.0]) for i in range(_SWEEP_THRESHOLD)}
         )
         limiter._hits["fresh"] = deque([150.0])
-        # Next call exceeds the threshold → sweep drops fully-expired keys.
+        # 下一次调用超过阈值 → 清理会删除完全过期的 key。
         assert limiter.allow("new", now=200.0)
         assert all(f"old{i}" not in limiter._hits for i in range(_SWEEP_THRESHOLD))
         assert "fresh" in limiter._hits

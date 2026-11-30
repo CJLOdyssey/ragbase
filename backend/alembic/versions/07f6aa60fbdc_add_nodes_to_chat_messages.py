@@ -1,4 +1,4 @@
-"""add_nodes_to_chat_messages
+"""为聊天消息添加 nodes 字段
 
 Revision ID: 07f6aa60fbdc
 Revises: d3e1f2a3b4c5

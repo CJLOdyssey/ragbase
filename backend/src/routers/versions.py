@@ -1,15 +1,15 @@
-"""Version history API — generic version snapshot management.
+"""版本历史 API —— 通用版本快照管理。
 
-No dependency on any business entity type (avoids Stamp Coupling).
-Resource type and ID are passed as simple strings.
+不依赖任何业务实体类型（避免 Stamp Coupling/标记耦合）。
+资源类型和 ID 均以简单字符串形式传入。
 
-Ownership contract (QA A5-04): every ``resource_type`` must be registered
-in ``KNOWN_RESOURCE_TYPES`` before the API accepts it. Types currently
-registered are global-shared resources (prompt snapshots are visible and
-editable by any authenticated user by design), so no per-user ownership
-check applies yet. When a private entity type is added here, pair it with
-an ownership resolver keyed by resource type — do NOT reopen untyped
-read/write access.
+所有权约定（QA A5-04）：API 接受请求前，每个 ``resource_type``
+都必须已在 ``KNOWN_RESOURCE_TYPES`` 中注册。当前注册的类型
+都是全局共享资源（按设计，prompt 快照对所有已认证用户
+可见且可编辑），
+因此暂不进行按用户的所有权校验。当此处加入私有实体类型时，
+必须配套提供按资源类型索引的所有权解析器 ——
+不可重新开放无类型的读/写访问。
 """
 
 from typing import Any
@@ -28,8 +28,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(tags=["versions"])
 
-# Snapshot-capable resource types. "prompt" is a global-shared resource;
-# extend with an ownership resolver when private entities join.
+# 支持快照的资源类型。"prompt" 是全局共享资源；
+# 私有实体加入时需扩展归属解析器。
 KNOWN_RESOURCE_TYPES: frozenset[str] = frozenset({"prompt"})
 
 
@@ -40,7 +40,7 @@ class CreateVersionRequest(BaseModel):
 
 
 def _require_known_resource_type(resource_type: str) -> None:
-    """Reject unregistered resource types instead of querying them blindly."""
+    """拒绝未注册的资源类型，而不是盲目地对其进行查询。"""
     if resource_type not in KNOWN_RESOURCE_TYPES:
         raise error_response(
             ErrorCode.INVALID_REQUEST,
@@ -54,7 +54,7 @@ async def api_get_version(
     version_id: str,
     session: AsyncSession = Depends(get_session),
 ) -> Any:
-    """Get a single version by ID."""
+    """根据 ID 获取单个版本。"""
     v = await get_version(session, version_id)
     if not v:
         raise error_response(ErrorCode.VERSION_NOT_FOUND, detail="Version not found")
@@ -71,7 +71,7 @@ async def api_list_versions(
     offset: int = Query(0, ge=0),
     session: AsyncSession = Depends(get_session),
 ) -> Any:
-    """List version history for a resource."""
+    """列出某个资源的版本历史。"""
     _require_known_resource_type(resource_type)
     return await list_versions(session, resource_type, resource_id, limit, offset)
 
@@ -82,7 +82,7 @@ async def api_create_version(
     request: Request,
     session: AsyncSession = Depends(get_session),
 ) -> Any:
-    """Create a version snapshot for any resource type."""
+    """为任意资源类型创建版本快照。"""
     _require_known_resource_type(req.resource_type)
     user_id = get_user_id(request)
     result = await create_version(
@@ -92,8 +92,8 @@ async def api_create_version(
         req.snapshot,
         user_id,
     )
-    # The Depends(get_session) dependency closes the session on exit, which
-    # rolls back uncommitted changes — commit here or the snapshot silently
-    # never persists (API returns 201 but writes nothing).
+    # Depends(get_session) 在退出时关闭会话，从而
+    # 回滚未提交的更改——必须在此提交，否则快照静默
+    # 不会持久化（API 返回 201 但未写入）。
     await session.commit()
     return result

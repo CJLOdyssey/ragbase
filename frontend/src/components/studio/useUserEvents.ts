@@ -7,8 +7,8 @@ import {
 } from '../../api/userEvents';
 
 /**
- * Cross-client realtime sync: connects the authenticated user's events
- * channel and forwards session CRUD events + reconnect to the caller.
+ * 跨客户端实时同步：连接已认证用户的 events 频道，
+ * 并将会话 CRUD 事件 + 重连转发给调用者。
  */
 export function useUserEvents(
   onEvent: UserEventHandler,

@@ -1,4 +1,5 @@
 import { listKeys, resumeRun } from '../api/client';
+import { isKeyUsable } from '../api/client/keys';
 import { connectRun, disconnectRun } from '../api/websocket';
 import i18n from '../i18n';
 import Logger from '../utils/logger';
@@ -44,11 +45,11 @@ export async function continueGeneration() {
   let model: string | undefined;
   try {
     const keys = await listKeys();
-    const activeKeys = keys.filter((k) => k.is_active);
+    const activeKeys = keys.filter((k) => isKeyUsable(k));
     const persistedModel = localStorage.getItem('ragbase-selected-model');
     model = resolveKey(activeKeys, persistedModel ?? undefined).model;
   } catch {
-    // Key vault unavailable — backend falls back to the default model
+    // 密钥库不可用 —— 后端回退到默认模型
   }
   const prevRunId = s.currentRunId;
   if (prevRunId) disconnectRun(prevRunId);

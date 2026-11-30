@@ -1,4 +1,4 @@
-"""Add category column to teams table
+"""向 teams 表添加 category 列
 
 Revision ID: a1b2c3d4e5f6
 Revises: 17962fcb5c1d

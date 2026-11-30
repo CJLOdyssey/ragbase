@@ -1,4 +1,4 @@
-"""Password management endpoints: forgot, reset, change."""
+"""密码管理端点：忘记密码、重置密码、修改密码。"""
 
 import hmac
 from typing import Any
@@ -49,7 +49,7 @@ def _fail_key(email: str) -> str:
 
 @router.post("/forgot-password", response_model=MessageResponse)
 async def forgot_password(body: ForgotPasswordRequest) -> Any:
-    """Send a password reset verification code via email."""
+    """通过邮件发送密码重置验证码。"""
     email = body.email.lower().strip()
     r = get_redis()
 
@@ -74,7 +74,7 @@ async def forgot_password(body: ForgotPasswordRequest) -> Any:
 
 @router.post("/reset-password", response_model=MessageResponse)
 async def reset_password(body: ResetPasswordRequest) -> Any:
-    """Reset a user's password using a verification code."""
+    """使用验证码重置用户密码。"""
     email = body.email.lower().strip()
     code = body.code.strip()
     new_password = body.new_password
@@ -131,10 +131,10 @@ async def change_password(
     body: ChangePasswordRequest,
     current_user: CurrentUser = Depends(get_current_user),
 ) -> Any:
-    """Change the current user's password after verifying the old one.
+    """验证旧密码后修改当前用户的密码。
 
-    Per-user rate limit (5/min) — a stolen session must not allow unlimited
-    password-change attempts (OWASP A07).
+    按用户限流（5 次/分钟）—— 会话被盗也不得允许无限次
+    修改密码尝试（OWASP A07）。
     """
     r = get_redis()
     rate_key = f"auth:change-pwd:{current_user.id}"

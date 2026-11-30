@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Server health monitor — exit non-zero if unhealthy.
+"""服务健康监控 — 不健康时以非零状态退出。
 
 Usage:
     python scripts/dev/health.py [--port 8081] [--check-orphans]
@@ -20,7 +20,7 @@ def check_health(base_url: str) -> dict:
 
 
 def check_orphans() -> list[str]:
-    """Find orphaned Python processes (PPID=1)."""
+    """查找孤立的 Python 进程（PPID=1）。"""
     try:
         result = subprocess.run(
             ["ps", "--ppid", "1", "-o", "pid,comm,etime,args"],
@@ -40,7 +40,7 @@ def check_orphans() -> list[str]:
 
 
 def check_cpu_load() -> dict:
-    """Check system load vs CPU count."""
+    """检查系统负载与 CPU 核心数的关系。"""
     try:
         nproc = os.cpu_count() or 1
         load1, load5, load15 = os.getloadavg()
@@ -64,7 +64,7 @@ def main() -> int:
     base_url = f"http://localhost:{args.port}"
     exit_code = 0
 
-    # 1. Health endpoint
+    # 1. 健康检查接口
     try:
         data = check_health(base_url)
         status = data.get("status", "unknown")
@@ -76,7 +76,7 @@ def main() -> int:
         print(f"[HEALTH] FAILED — cannot reach {base_url}/api/health: {e}")
         exit_code = 1
 
-    # 2. Orphaned processes
+    # 2. 孤儿进程
     if args.check_orphans:
         orphans = check_orphans()
         if orphans:
@@ -87,7 +87,7 @@ def main() -> int:
         else:
             print("[HEALTH] No orphaned Python processes")
 
-    # 3. CPU load
+    # 3. CPU 负载
     cpu_info = check_cpu_load()
     if cpu_info:
         load_str = f"{cpu_info['load_1min']} / {cpu_info['cpu_count']} cores"

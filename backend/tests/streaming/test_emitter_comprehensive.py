@@ -1,4 +1,4 @@
-"""Comprehensive tests for backend/streaming/emitter.py — all event handlers and edge cases."""
+"""backend/streaming/emitter.py 的全面测试 — 覆盖所有事件处理器与边界情况。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -7,7 +7,7 @@ import pytest
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestStreamEmitterInit:
-    """StreamEmitter initialization tests."""
+    """StreamEmitter 初始化测试。"""
 
     def test_init_attributes(self):
         from streaming.emitter import StreamEmitter
@@ -23,7 +23,7 @@ class TestStreamEmitterInit:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomToken:
-    """Tests for on_custom_token event handling."""
+    """on_custom_token 事件处理测试。"""
 
     @pytest.mark.asyncio
     async def test_appends_content_and_publishes(self):
@@ -70,7 +70,7 @@ class TestOnCustomToken:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomThinking:
-    """Tests for on_custom_thinking event handling."""
+    """on_custom_thinking 事件处理测试。"""
 
     @pytest.mark.asyncio
     async def test_appends_thinking_and_publishes(self):
@@ -107,7 +107,7 @@ class TestOnCustomThinking:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnNodeEnd:
-    """Tests for on_node_end event — flushes both buffers."""
+    """on_node_end 事件测试 — 刷新两个缓冲区。"""
 
     @pytest.mark.asyncio
     async def test_flushes_stream_and_thinking_buffers(self):
@@ -137,7 +137,7 @@ class TestOnNodeEnd:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnChatModelStream:
-    """Tests for on_chat_model_stream event."""
+    """on_chat_model_stream 事件测试。"""
 
     @pytest.mark.asyncio
     async def test_chunk_with_content(self):
@@ -186,7 +186,7 @@ class TestOnChatModelStream:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnChatModelEnd:
-    """Tests for on_chat_model_end event."""
+    """on_chat_model_end 事件测试。"""
 
     @pytest.mark.asyncio
     async def test_flushes_buffers(self):
@@ -206,7 +206,7 @@ class TestOnChatModelEnd:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnChainEnd:
-    """Tests for on_chain_end event."""
+    """on_chain_end 事件测试。"""
 
     @pytest.mark.asyncio
     async def test_langgraph_flushes(self):
@@ -242,7 +242,7 @@ class TestOnChainEnd:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnThinkingNodes:
-    """Tests for on_thinking_nodes event."""
+    """on_thinking_nodes 事件测试。"""
 
     @pytest.mark.asyncio
     async def test_emits_thinking_nodes_via_event(self):
@@ -264,7 +264,7 @@ class TestOnThinkingNodes:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnToolComplete:
-    """Tests for on_tool_complete event."""
+    """on_tool_complete 事件测试。"""
 
     @pytest.mark.asyncio
     async def test_success_status(self):
@@ -311,7 +311,7 @@ class TestOnToolComplete:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnClientAction:
-    """Tests for on_client_action event."""
+    """on_client_action 事件测试。"""
 
     @pytest.mark.asyncio
     async def test_publishes_action(self):
@@ -342,7 +342,7 @@ class TestOnClientAction:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnToolResults:
-    """Tests for on_tool_results event."""
+    """on_tool_results 事件测试。"""
 
     @pytest.mark.asyncio
     async def test_on_tool_results_with_valid_data(self):
@@ -404,7 +404,7 @@ class TestOnToolResults:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnToolStart:
-    """Tool start events are emitted by the graph as on_custom_thinking."""
+    """工具启动事件由 graph 以 on_custom_thinking 形式发出。"""
 
     @pytest.mark.asyncio
     async def test_emits_tool_thought(self):
@@ -422,15 +422,15 @@ class TestOnToolStart:
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "thinking_stream"
             assert "search" in payload["content"]
-            # Thinking is not a saved message — index must stay 0.
+            # thinking 不是已保存消息 —— 索引必须保持为 0。
             assert emitter._message_index == 0
 
     @pytest.mark.asyncio
     async def test_buffer_overflow_drops_oldest(self):
         from streaming.emitter import StreamEmitter
 
-        # 30-char chunks × 10 = 300 chars against a 100-char cap forces the
-        # overflow path (default cap is 20000, unreachable in a unit test).
+        # 30 字符切片 × 10 = 300 字符，超过 100 字符上限会触发
+        # 溢出分支（默认上限为 20000，单元测试中无法触达）。
         with patch.dict("os.environ", {"STREAM_MAX_BUFFER_SIZE": "100"}):
             emitter = StreamEmitter("run-30")
             with (
@@ -444,7 +444,7 @@ class TestOnToolStart:
                     })
                 payload = mock_pub.await_args[0][1]
                 assert payload["type"] == "thinking_stream"
-                # Oldest chunks are dropped from the buffer; newest stays intact.
+                # 缓冲区会丢弃最旧的切片，保留最新的切片。
                 buffered = "".join(emitter._thinking_buffer)
                 assert "chunk-0-" not in buffered
                 assert "chunk-9-" in buffered
@@ -452,7 +452,7 @@ class TestOnToolStart:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnToolEnd:
-    """Tool result events are emitted by the graph as on_custom_thinking."""
+    """工具结果事件由 graph 以 on_custom_thinking 形式发出。"""
 
     @pytest.mark.asyncio
     async def test_emits_tool_result_thought(self):
@@ -495,7 +495,7 @@ class TestOnToolEnd:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestEmitBalanceWarning:
-    """Tests for emit_balance_warning."""
+    """emit_balance_warning 测试。"""
 
     @pytest.mark.asyncio
     async def test_default_message(self):
@@ -533,7 +533,7 @@ class TestEmitBalanceWarning:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestEmitThinkingNodes:
-    """Tests for emit_thinking_nodes logic."""
+    """emit_thinking_nodes 逻辑测试。"""
 
     def test_first_call_sets_nodes(self):
         from streaming.emitter import StreamEmitter
@@ -569,7 +569,7 @@ class TestEmitThinkingNodes:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestFlushBuffers:
-    """Tests for _flush_buffers internal method."""
+    """_flush_buffers 内部方法测试。"""
 
     @pytest.mark.asyncio
     async def test_stream_only_publishes_message_and_saves(self):
@@ -606,7 +606,7 @@ class TestFlushBuffers:
         with patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub:
             emitter._thinking_buffer = ["reasoning"]
             await emitter._flush_buffers()
-            # Should publish thinking_done
+            # 应发布 thinking_done
             calls = [c for c in mock_pub.await_args_list if c[0][1].get("type") == "thinking_done"]
             assert len(calls) == 1
             assert calls[0][0][1]["thinking"] == "reasoning"
@@ -623,8 +623,8 @@ class TestFlushBuffers:
             emitter._stream_buffer = ["content"]
             emitter._thinking_buffer = ["thought"]
             await emitter._flush_buffers()
-            # Two publish calls: message before thinking_done (strict order —
-            # the frontend renders the final message before closing thinking).
+            # 两次发布调用：消息先于 thinking_done（严格顺序 ——
+            # 前端先渲染最终消息，再关闭 thinking）。
             assert mock_pub.await_count == 2
             types = [c[0][1]["type"] for c in mock_pub.await_args_list]
             assert types == ["message", "thinking_done"]
@@ -684,7 +684,7 @@ class TestFlushBuffers:
             patch("streaming.emitter.save_message", new_callable=AsyncMock),
         ):
             emitter._stream_buffer = ["content"]
-            # Should not raise
+            # 不应抛出异常
             await emitter._flush_buffers()
 
     @pytest.mark.asyncio
@@ -697,9 +697,9 @@ class TestFlushBuffers:
             patch("streaming.emitter.save_message", side_effect=Exception("db down")),
         ):
             emitter._stream_buffer = ["content"]
-            # Save failure must not raise, and publish must have happened
-            # (publish/save are decoupled so a failed publish never drops
-            # the message from history and vice versa).
+            # 保存失败不得抛错，且发布必须已发生
+            # （发布与保存已解耦，因此发布失败不会丢弃
+            # 历史消息，反之亦然）。
             await emitter._flush_buffers()
             assert mock_pub.await_count == 1
 
@@ -722,7 +722,7 @@ class TestFlushBuffers:
         ):
             emitter._thinking_buffer = ["thought"]
             emitter._stream_buffer = ["content"]
-            # Should not raise
+            # 不应抛出异常
             await emitter._flush_buffers()
 
     @pytest.mark.asyncio
@@ -804,7 +804,7 @@ class TestPersistPartial:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestEmitMethod:
-    """Tests for _emit internal method."""
+    """_emit 内部方法测试。"""
 
     @pytest.mark.asyncio
     async def test_publishes_and_saves_message(self):
@@ -880,8 +880,8 @@ class TestEmitMethod:
 
     @pytest.mark.asyncio
     async def test_publish_failure_keeps_save_independent(self):
-        """Publish and save are decoupled: a failed publish must not drop the
-        message from history — same contract as _flush_buffers."""
+        """发布与保存相互解耦：发布失败不得导致消息从 history 中丢失 —
+        与 _flush_buffers 的契约一致。"""
         from streaming.emitter import StreamEmitter
 
         emitter = StreamEmitter("run-53")
@@ -893,7 +893,7 @@ class TestEmitMethod:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestUnknownEvents:
-    """Tests for unknown/unrecognized event types."""
+    """未知/无法识别的事件类型测试。"""
 
     @pytest.mark.asyncio
     async def test_unknown_event_ignored(self):
@@ -908,7 +908,7 @@ class TestUnknownEvents:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestEventWithMissingData:
-    """Tests for events with missing or malformed data keys."""
+    """data 键缺失或格式错误的事件测试。"""
 
     @pytest.mark.asyncio
     async def test_on_custom_token_missing_event_key(self):
@@ -921,8 +921,8 @@ class TestEventWithMissingData:
 
     @pytest.mark.asyncio
     async def test_on_tool_start_is_noop(self):
-        """on_tool_start is handled at the graph level (as on_custom_thinking);
-        emitter must ignore the raw event entirely."""
+        """on_tool_start 在 graph 层处理（作为 on_custom_thinking）；
+        emitter 必须完全忽略该原始事件。"""
         from streaming.emitter import StreamEmitter
 
         emitter = StreamEmitter("run-56")
@@ -937,8 +937,8 @@ class TestEventWithMissingData:
 
     @pytest.mark.asyncio
     async def test_on_tool_end_is_noop(self):
-        """on_tool_end is handled at the graph level (as on_custom_thinking);
-        emitter must ignore the raw event entirely."""
+        """on_tool_end 在 graph 层处理（作为 on_custom_thinking）；
+        emitter 必须完全忽略该原始事件。"""
         from streaming.emitter import StreamEmitter
 
         emitter = StreamEmitter("run-57")

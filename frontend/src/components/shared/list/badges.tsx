@@ -1,20 +1,20 @@
 /**
- * Shared list badges — single source of truth for list/table/grid visuals.
+ * 共享列表徽标 —— 列表/表格/网格视觉效果的单一数据源。
  *
- * Style baseline: AssetsPage (capsule pills, 27px icon buttons).
- * SRP: each badge renders one visual primitive; domain mapping (which color
- * for which status) stays in the calling feature layer (DIP).
+ * 样式基线：AssetsPage（capsule pills、27px 图标按钮）。
+ * SRP：每个徽标渲染一种视觉基础组件；领域映射（哪种状态用哪种颜色）
+ * 保留在调用方的功能层（DIP）。
  */
 import type { ReactNode } from 'react';
 
 export interface StatusPillProps {
   label: string;
-  /** CSS color value (e.g. var(--color-x) or #hex) */
+  /** CSS 颜色值（例如 var(--color-x) 或 #hex） */
   color: string;
-  /** Optional leading dot (admin variant) */
+  /** 可选的前导点（admin 变体） */
   dot?: boolean;
   testId?: string;
-  /** Optional native tooltip (e.g. failure reason on a "failed" pill) */
+  /** 可选的原生提示（例如 "failed" pill 上的失败原因） */
   title?: string;
 }
 
@@ -51,7 +51,7 @@ export interface MonoBadgeProps {
   children: ReactNode;
 }
 
-/** Monospace chip for versions/counts. */
+/** 用于版本/计数的等宽字体 chip。 */
 export function MonoBadge({ children }: MonoBadgeProps) {
   return (
     <span className="inline-flex items-center h-5 px-1.5 rounded-md text-[10px] font-mono text-[var(--color-text-secondary)] bg-[var(--color-surface-hover)] border border-[var(--color-border-subtle)] whitespace-nowrap">
@@ -64,7 +64,7 @@ export interface TagProps {
   children: ReactNode;
 }
 
-/** Small category/tag chip. */
+/** 小型分类/标签 chip。 */
 export function Tag({ children }: TagProps) {
   return (
     <span className="inline-flex items-center h-5 px-2 rounded-full text-[10.5px] text-[var(--color-text-secondary)] bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)] border border-[color-mix(in_srgb,var(--color-accent)_20%,transparent)] whitespace-nowrap">
@@ -75,7 +75,7 @@ export function Tag({ children }: TagProps) {
 
 export interface ActionButtonProps {
   title: string;
-  /** CSS variable name consumed for hover tint, e.g. '--color-accent' */
+  /** 用于悬停着色的 CSS 变量名，例如 '--color-accent' */
   hoverVar: string;
   onClick: () => void;
   children: ReactNode;
@@ -83,7 +83,7 @@ export interface ActionButtonProps {
   'data-testid'?: string;
 }
 
-/** 27px square icon button — stops row click propagation. */
+/** 27px 方形图标按钮 —— 阻止行点击冒泡。 */
 export function ActionButton({
   title,
   hoverVar,

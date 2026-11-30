@@ -1,4 +1,4 @@
-"""Tests for keys_connectivity.py — connection testing and model parsing."""
+"""keys_connectivity.py 测试——连接测试与模型解析。"""
 
 import json
 import unittest.mock
@@ -163,7 +163,8 @@ class TestApiKeyConnectionAsync:
         from repository.keys_connectivity import test_api_key_connection
         result = await test_api_key_connection("nonexistent", "user1")
         assert result["success"] is False
-        assert "not found" in result["message"].lower()
+        assert result["reason"] == "unavailable"
+        assert "不可用" in result["message"]
 
     async def test_key_found_but_connection_mocked(self, db_engine):
         from repository.keys_connectivity import test_api_key_connection
@@ -427,7 +428,7 @@ class TestTestConnectionSyncTypes:
 
 
 class TestSSRFProtection:
-    """SSRF guard: user-supplied base_url must never reach internal hosts."""
+    """SSRF 防护：用户提供的 base_url 绝不能访问内网主机。"""
 
     def test_loopback_rejected(self):
         result = _test_connection_sync({
@@ -448,7 +449,7 @@ class TestSSRFProtection:
         assert "内网" in result["message"]
 
     def test_link_local_metadata_rejected(self):
-        # Cloud metadata endpoint (AWS 169.254.169.254) must be unreachable.
+        # 云元数据端点（AWS 169.254.169.254）必须不可达。
         result = _test_connection_sync({
             "api_key": "sk-test",
             "provider": "openai",

@@ -1,6 +1,6 @@
-"""Attachment repository — CRUD for AttachmentDB.
+"""附件仓库——AttachmentDB 的 CRUD。
 
-Usage::
+用法::
 
     from repository.attachments import bind_attachments_to_run, list_attachments_by_run
 
@@ -23,7 +23,7 @@ async def create_attachment(
     run_id: str | None = None,
     extracted_text: str | None = None,
 ) -> AttachmentDB:
-    """Create a new attachment record and return it."""
+    """创建新的附件记录并返回。"""
     attachment = AttachmentDB(
         id=attachment_id,
         session_id=session_id,
@@ -43,14 +43,14 @@ async def create_attachment(
 
 
 async def get_attachment_by_id(attachment_id: str) -> AttachmentDB | None:
-    """Get an attachment by its ID."""
+    """按 ID 获取附件。"""
     factory = get_session_factory()
     async with factory() as session:
         return await session.get(AttachmentDB, attachment_id)
 
 
 async def list_attachments_by_session(session_id: str) -> list[AttachmentDB]:
-    """List all attachments for a session, ordered by creation time descending."""
+    """列出会话的所有附件，按创建时间降序排列。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -62,7 +62,7 @@ async def list_attachments_by_session(session_id: str) -> list[AttachmentDB]:
 
 
 async def list_attachments_by_run(run_id: str) -> list[AttachmentDB]:
-    """List all attachments for a run, ordered by creation time ascending."""
+    """列出运行的所有附件，按创建时间升序排列。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -74,7 +74,7 @@ async def list_attachments_by_run(run_id: str) -> list[AttachmentDB]:
 
 
 async def delete_attachment(attachment_id: str) -> str | None:
-    """Delete an attachment by ID. Returns the storage_path if found, None otherwise."""
+    """按 ID 删除附件。找到则返回 storage_path，否则返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         attachment = await session.get(AttachmentDB, attachment_id)
@@ -89,11 +89,10 @@ async def delete_attachment(attachment_id: str) -> str | None:
 async def bind_attachments_to_run(
     attachment_ids: list[str], run_id: str, session_id: str, user_id: str
 ) -> None:
-    """Bind pre-uploaded attachments to a run.
+    """将预先上传的附件绑定到某个运行。
 
-    Qualified: attachment already belongs to the run's session, OR is still
-    unbound (pre-session upload) AND owned by the same user. Silently skips
-    ids that don't qualify — a stranger's pending file can never be attached.
+    符合条件：附件已属于该运行的会话，或仍未绑定（会话前上传）且属于同一用户。
+    静默跳过不符合条件的 id——陌生人的待绑定文件永远无法被附加。
     """
     if not attachment_ids:
         return

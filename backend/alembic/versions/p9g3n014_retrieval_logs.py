@@ -1,4 +1,4 @@
-"""Append-only retrieval activity log — OWASP LLM08 forensics + quality data."""
+"""仅追加的检索活动日志 —— OWASP LLM08 取证 + 质量数据。"""
 
 import sqlalchemy as sa
 from alembic import op

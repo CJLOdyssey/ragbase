@@ -1,4 +1,4 @@
-"""Centralized logging configuration with JSON formatting support."""
+"""集中式日志配置，支持 JSON 格式化。"""
 
 import json
 import logging
@@ -7,10 +7,10 @@ import sys
 
 
 def get_logger(name: str, level: int | None = None) -> logging.Logger:
-    """Get or create a configured logger, then attach the observability handler.
+    """获取或创建配置好的 logger，然后挂载可观测性处理器。
 
-    Attachment happens here (not in _get_logger) so loggers that already had
-    handlers installed by a third party still get observability support.
+    挂载在此处进行（而非 _get_logger 中），以确保已被第三方
+    安装过处理器的 logger 也能获得可观测性支持。
     """
     logger = _get_logger(name, level)
     _maybe_attach_obs_handler(logger)
@@ -18,16 +18,16 @@ def get_logger(name: str, level: int | None = None) -> logging.Logger:
 
 
 def _get_logger(name: str, level: int | None = None) -> logging.Logger:
-    """Get a logger with consistent formatting for the backend package.
+    """为后端包获取格式一致的 logger。
 
     Usage:
         logger = get_logger(__name__)
         logger.info("...")
         logger.error("...", exc_info=True)
 
-    Log format is controlled by the LOG_FORMAT environment variable:
-      - "json"  → structured JSON lines (for log aggregators like Loki/ELK)
-      - default → human-readable plaintext with timestamps
+    日志格式由 LOG_FORMAT 环境变量控制：
+      - "json"  → 结构化 JSON 行（供 Loki/ELK 等日志聚合器使用）
+      - default → 带时间戳的可读明文
     """
     logger = logging.getLogger(name)
 
@@ -48,10 +48,10 @@ def _get_logger(name: str, level: int | None = None) -> logging.Logger:
 
 
 class JsonFormatter(logging.Formatter):
-    """JSON log formatter for integration with log aggregators (Loki/ELK)."""
+    """JSON 日志格式化器，用于对接日志聚合器（Loki/ELK）。"""
 
     def format(self, record: logging.LogRecord) -> str:
-        """Format a log record as a JSON string."""
+        """将日志记录格式化为 JSON 字符串。"""
         try:
             message = record.getMessage()
         except (TypeError, ValueError):
@@ -70,7 +70,7 @@ class JsonFormatter(logging.Formatter):
 
 
 def _text_handler() -> logging.Handler:
-    """Create a human-readable text log handler writing to stdout."""
+    """创建写入标准输出的可读文本日志处理器。"""
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(
         logging.Formatter(
@@ -105,5 +105,5 @@ def _maybe_attach_obs_handler(logger: logging.Logger) -> None:
         if _OBS_HANDLER not in logger.handlers:
             logger.addHandler(_OBS_HANDLER)
     except Exception:
-        # Observability is best-effort — plain logging still works without it.
+        # 可观测性为尽力而为——没有它时普通日志仍可用。
         pass

@@ -1,4 +1,4 @@
-"""Circuit breaker decorator + concurrency + shared instance tests."""
+"""熔断器装饰器 + 并发 + 共享实例测试。"""
 
 import asyncio
 

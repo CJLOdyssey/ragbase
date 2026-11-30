@@ -1,5 +1,5 @@
 """
-Pytest plugin for requirement coverage tracking.
+用于需求覆盖率跟踪的 Pytest 插件。
 
 Usage:
     @pytest.mark.requirement("REQ-AUTH-001")
@@ -38,11 +38,11 @@ def pytest_configure(config: pytest.Config) -> None:
         'requirement(req_id): mark test as covering a specific requirement',
     )
 
-    # Suppress the aiosqlite StaticPool "non-checked-in connection" SAWarning.
-    # The warning fires from a weak-reference callback during GC when a
-    # _ConnectionFairy is collected after pool disposal.  It's a known
-    # async-dialect interaction with xdist and does not indicate a real
-    # connection leak.
+    # 抑制 aiosqlite StaticPool 的 "non-checked-in connection" SAWarning。
+    # 该警告在 GC 期间由弱引用回调触发：当
+    # 连接池销毁后回收 _ConnectionFairy 时会出现。这是已知的
+    # 异步方言与 xdist 的交互问题，并不表示真实
+    # 连接泄漏。
     import logging as _logging_mod
     import warnings as _warnings_mod
 

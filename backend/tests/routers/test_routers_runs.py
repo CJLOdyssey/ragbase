@@ -1,4 +1,4 @@
-"""Runs router tests — merged from test_coverage_boost, test_coverage_gaps, test_remaining_coverage."""
+"""Runs 路由测试 — 由 test_coverage_boost、test_coverage_gaps、test_remaining_coverage 合并而来。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,7 +9,7 @@ pytestmark = pytest.mark.unit
 
 
 class TestRuns:
-    """Merged: TestRuns + TestRunsGaps + TestRunsRemainingGaps."""
+    """合并：TestRuns + TestRunsGaps + TestRunsRemainingGaps。"""
 
     # ── Create run ───────────────────────────────────────────────────────
 
@@ -67,7 +67,7 @@ class TestRuns:
         resp = client.post("/api/runs", json={"requirement": "test"}, headers={"X-User-ID": "admin"})
         assert resp.status_code == 500
 
-    # ── Get run detail ───────────────────────────────────────────────────
+    # ── 获取 run 详情 ───────────────────────────────────────────────────
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_get_run_detail_found(self, mock_service, client):
@@ -148,7 +148,7 @@ class TestRuns:
         resp = client.get("/api/runs?limit=10")
         assert resp.status_code == 500
 
-    # ── Model tests ──────────────────────────────────────────────────────
+    # ── 模型测试 ──────────────────────────────────────────────────────
 
     def test_run_request_validation(self):
         from routers.runs import RunRequest

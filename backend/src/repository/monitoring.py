@@ -1,9 +1,8 @@
-"""Online quality metrics aggregation + alert evaluation (R3, ENTERPRISE_RAG_TOP_BAR §4 #7).
+"""在线质量指标聚合 + 告警评估（R3，ENTERPRISE_RAG_TOP_BAR §4 #7）。
 
-Read-only analytics over the append-only retrieval_logs and feedback_logs.
-Counts are aggregated in SQL; latency percentiles are computed in Python
-from the latest bounded sample of the window (see ``monitoring_shared``).
-Time-bucketed grids live in the sibling ``monitoring_timeseries`` module.
+对只追加的 retrieval_logs 与 feedback_logs 进行只读分析。
+计数在 SQL 中聚合；延迟分位数在 Python 中基于窗口内最新的有界样本计算
+（见 ``monitoring_shared``）。时间分桶网格位于同级模块 ``monitoring_timeseries``。
 """
 
 from datetime import datetime
@@ -40,12 +39,11 @@ async def retrieval_summary(
     until: datetime | None = None,
     latency_slo_ms: int = 8000,
 ) -> dict[str, Any]:
-    """Aggregate retrieval activity in the window: volume, empty recall, latency.
+    """聚合窗口内的检索活动：量、空召回、延迟。
 
-    ``window_hours <= 0`` means "all time"; explicit ``since``/``until``
-    override the sliding-window bounds. ``latency_slo_ms`` defines the
-    slow-request boundary feeding the error-budget health score (the share
-    of requests above it is mathematically equivalent to the p95 SLO).
+    ``window_hours <= 0`` 表示“全部时间”；显式指定 ``since``/``until``
+    会覆盖滑动窗口边界。``latency_slo_ms`` 定义慢请求边界，用于计算
+    错误预算健康分（超过该边界的请求占比在数学上等价于 p95 SLO）。
     """
     lower = resolve_window_lower(window_hours, since)
     factory = get_session_factory()
@@ -84,8 +82,8 @@ async def retrieval_summary(
                     until,
                 )
             )
-            # Newest-first sample: with more rows than the cap, the most
-            # recent traffic (not the window's tail) drives alerting.
+            # 按时间倒序采样：记录数超过上限时，取
+            # 最新的流量（而非窗口末尾）用于告警。
             .order_by(RetrievalLogDB.created_at.desc())
             .limit(LATENCY_SAMPLE_LIMIT)
         )
@@ -95,8 +93,8 @@ async def retrieval_summary(
         "empty_recall_count": empty_recall,
         "empty_recall_rate": (empty_recall / total) if total else 0.0,
         "slow_count": slow_count,
-        # Error-budget view: the share of requests above the SLO boundary,
-        # the event-level equivalent of the p95 threshold.
+        # 错误预算视图：超过 SLO 边界的请求占比，
+        # 相当于事件级别的 p95 阈值。
         "slow_rate": (slow_count / total) if total else 0.0,
         "avg_hit_count": avg_hits,
         "latency_p50_ms": percentile_nearest_rank(latencies, 50),
@@ -112,9 +110,9 @@ async def feedback_summary(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> dict[str, Any]:
-    """Aggregate answer-quality feedback in the window: volume and good ratio.
+    """聚合窗口内的回答质量反馈：数量与好评率。
 
-    ``window_hours <= 0`` means "all time".
+    ``window_hours <= 0`` 表示“全部时间”。
     """
     lower = resolve_window_lower(window_hours, since)
     factory = get_session_factory()
@@ -137,8 +135,8 @@ async def feedback_summary(
         total = int(row.total)
         good = int(row.good)
 
-        # Coverage denominator: successfully answered runs in the window —
-        # the good ratio is only trustworthy when backed by enough answers.
+        # 覆盖率分母：窗口内成功回答的 run——
+        # 只有回答数量足够时，良好率才可信。
         answered = 0
         try:
             conds = [ProjectRun.status == "converged"]
@@ -154,7 +152,7 @@ async def feedback_summary(
             )
             answered = int((await session.execute(answered_stmt)).scalar() or 0)
         except Exception:
-            # A missing denominator degrades the summary, never blocks it.
+            # 分母缺失时降级汇总，绝不阻断。
             logger.warning(
                 "answered-runs count failed for user %s", user_id, exc_info=True
             )
@@ -177,7 +175,7 @@ def evaluate_alerts(
     max_p95_latency_ms: int = 8000,
     min_good_ratio: float = 0.6,
 ) -> list[dict[str, Any]]:
-    """Compare metrics against thresholds; pure, fully unit-testable."""
+    """将指标与阈值比较；纯函数，可完全单元测试。"""
     alerts: list[dict[str, Any]] = []
 
     empty_pct = retrieval.get("empty_recall_rate", 0.0) * 100
@@ -206,11 +204,10 @@ async def root_cause_breakdown(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> dict[str, Any]:
-    """Aggregate bad-feedback triage state in the window.
+    """聚合窗口内的差评分诊状态。
 
-    Single-pass conditional aggregation over bad ratings joined to their
-    review records: status mix (unreviewed ≡ pending) + per-root-cause
-    counts. ``window_hours <= 0`` means "all time".
+    对差评与其复核记录的连接结果做单次条件聚合：状态分布
+    （未复核 ≡ pending）+ 按根因计数。``window_hours <= 0`` 表示“全部时间”。
     """
     lower = resolve_window_lower(window_hours, since)
     factory = get_session_factory()
@@ -255,8 +252,8 @@ async def root_cause_breakdown(
     return {
         "window_hours": window_hours,
         "total_bad": total,
-        # Unreviewed bad feedback counts as pending (a NULL review row hits
-        # neither status filter).
+        # 未审核的负面反馈计为待处理（NULL 审核行不匹配
+        # 任何状态过滤条件）。
         "pending": total - resolved - dismissed,
         "resolved": resolved,
         "dismissed": dismissed,
@@ -276,11 +273,11 @@ async def top_queries(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> dict[str, Any]:
-    """Rank recurring problem queries in the window.
+    """对窗口内反复出现的问题查询排序。
 
-    ``kind="empty"`` ranks zero-hit queries by frequency (corpus gaps to
-    fill); ``kind="slow"`` ranks by average latency (performance hotspots).
-    ``window_hours <= 0`` means "all time".
+    ``kind="empty"`` 按频率对零命中查询排序（需补充的语料缺口）；
+    ``kind="slow"`` 按平均延迟排序（性能热点）。
+    ``window_hours <= 0`` 表示“全部时间”。
     """
     lower = resolve_window_lower(window_hours, since)
     factory = get_session_factory()

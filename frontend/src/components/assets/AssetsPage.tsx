@@ -80,7 +80,7 @@ export default function AssetsPage() {
           const progress = await getIndexProgress(id);
           updates[id] = progress;
         } catch {
-          // Ignore errors
+          // 忽略错误
         }
       }
       setProgressMap((prev) => ({ ...prev, ...updates }));

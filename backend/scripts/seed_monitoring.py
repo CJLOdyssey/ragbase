@@ -1,9 +1,9 @@
-"""Seed realistic monitoring data — clears old chart data, injects 7 days.
+"""填充逼真的监控数据——清除旧图表数据，注入 7 天的数据。
 
-Covers all three sources behind the quality monitoring page:
-- retrieval_logs   → volume / hits / latency / empty-recall trends + top queries
-- feedback_logs    → good-rate stats + conversion funnel + review queue
-- feedback_reviews → root-cause pareto + triage mix
+覆盖质量监控页面背后的三个数据源：
+- retrieval_logs   → 请求量 / 命中 / 延迟 / 空召回趋势 + 热门查询
+- feedback_logs    → 好评率统计 + 转化漏斗 + 审核队列
+- feedback_reviews → 根因帕累托 + 分诊分布
 
 Usage: .venv/bin/python backend/scripts/seed_monitoring.py [--days N]
 """

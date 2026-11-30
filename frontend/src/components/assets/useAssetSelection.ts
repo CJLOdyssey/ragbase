@@ -156,7 +156,7 @@ export function useAssetSelection(
       setSortDir('desc');
       return;
     }
-    // desc -> default
+    // 降序 -> 默认
     setSortField(null);
     setSortDir('asc');
   };

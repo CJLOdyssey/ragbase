@@ -1,9 +1,9 @@
-"""Security headers ASGI middleware — defence-in-depth for common web attacks.
+"""安全响应头 ASGI 中间件 —— 针对常见 Web 攻击提供纵深防御。
 
-Adds X-Content-Type-Options, X-Frame-Options, Strict-Transport-Security,
-Referrer-Policy, and Permissions-Policy headers to every HTTP response.
+为每个 HTTP 响应添加 X-Content-Type-Options、X-Frame-Options、
+Strict-Transport-Security、Referrer-Policy 和 Permissions-Policy 响应头。
 
-Pure ASGI to avoid Starlette BaseHTTPMiddleware header encoding issues with h11.
+采用纯 ASGI 实现，以避免 Starlette BaseHTTPMiddleware 与 h11 的请求头编码问题。
 """
 
 from __future__ import annotations
@@ -12,11 +12,11 @@ import os
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-# Sensible defaults: nosniff + deny framing + HSTS 1 year with subdomains +
-# strict referrer policy + feature lockdown (no camera/mic/geolocation/etc.).
-# Override individual headers via env vars. Set to empty string to disable.
-# Note: X-XSS-Protection is intentionally omitted — OWASP marks it deprecated
-# and recommends against setting it (it is itself an XSS vector).
+# 合理默认值：nosniff + 禁止嵌套 + 一年 HSTS（含子域）+
+# 严格 Referrer 策略 + 功能锁定（禁用摄像头/麦克风/定位等）。
+# 可通过环境变量覆盖单个响应头。设为空字符串表示禁用。
+# 注意：有意省略 X-XSS-Protection——OWASP 已将其标记为废弃
+# 并建议不要设置（它本身就是 XSS 向量）。
 _SECURE_HEADERS: list[tuple[bytes, bytes]] = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
@@ -29,7 +29,7 @@ _SECURE_HEADERS: list[tuple[bytes, bytes]] = [
     ),
 ]
 
-# Per-header overrides — set env var to empty string to skip that header.
+# 逐头覆盖——将环境变量设为空字符串可跳过该响应头。
 _ENV_OVERRIDES: dict[str, int] = {
     "X_CONTENT_TYPE_OPTIONS": 0,
     "X_FRAME_OPTIONS": 1,
@@ -40,7 +40,7 @@ _ENV_OVERRIDES: dict[str, int] = {
 
 
 class SecurityHeadersMiddleware:
-    """Pure ASGI middleware that adds security headers to every response."""
+    """为每个响应添加安全响应头的纯 ASGI 中间件。"""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -70,7 +70,7 @@ def _build_headers() -> list[tuple[bytes, bytes]]:
         if val is not None:
             if val:
                 result.append((_SECURE_HEADERS[idx][0], val.encode("ascii")))
-            # empty string → skip this header
+            # 空字符串 → 跳过该响应头
         else:
             result.append(_SECURE_HEADERS[idx])
     return result

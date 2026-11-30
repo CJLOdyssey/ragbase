@@ -1,4 +1,4 @@
-"""Unit tests for core.audit — audit entry logging facade."""
+"""core.audit 的单元测试——审计条目日志门面。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 

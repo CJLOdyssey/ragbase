@@ -14,7 +14,7 @@ from repository.auth import create_user, get_user_by_id
 
 class TestAdminUsersRepository:
     async def test_create_user(self):
-        """Should create a user."""
+        """应能创建用户。"""
         user = await create_user(
             email="test@example.com",
             username="testuser",
@@ -26,7 +26,7 @@ class TestAdminUsersRepository:
         assert user.username == "testuser"
 
     async def test_get_user_by_id(self):
-        """Should get user by id."""
+        """应能按 id 获取用户。"""
         user = await create_user(
             email="test@example.com",
             username="testuser",
@@ -38,6 +38,6 @@ class TestAdminUsersRepository:
         assert retrieved.email == "test@example.com"
 
     async def test_get_user_by_id_not_found(self):
-        """Should return None when user not found."""
+        """用户不存在时应返回 None。"""
         retrieved = await get_user_by_id("nonexistent_id")
         assert retrieved is None

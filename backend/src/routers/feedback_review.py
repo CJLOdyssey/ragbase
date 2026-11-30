@@ -1,4 +1,4 @@
-"""Bad-feedback review queue routes — human triage of low-quality answers."""
+"""差评复核队列路由——对低质量回答进行人工分诊。"""
 
 from typing import Any
 
@@ -52,7 +52,7 @@ async def get_bad_feedback(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ) -> Any:
-    """List bad-rated feedback (optionally filtered by triage status)."""
+    """列出差评反馈（可按分诊状态过滤）。"""
     user_id = get_user_id(request)
     items, total = await list_bad_feedback(
         user_id=user_id,
@@ -77,7 +77,7 @@ async def review_bad_feedback(
     body: ReviewUpsertIn,
     request: Request,
 ) -> Any:
-    """Create/update the triage record for one bad rating."""
+    """为一条差评创建/更新分诊记录。"""
     user_id = get_user_id(request)
     result = await upsert_review(
         user_id=user_id,

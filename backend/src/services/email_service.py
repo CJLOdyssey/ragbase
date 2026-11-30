@@ -1,4 +1,4 @@
-"""Email sending abstraction with SMTP / Resend API backends and log fallback."""
+"""邮件发送抽象层，支持 SMTP / Resend API 后端及日志回退。"""
 
 import asyncio
 import json
@@ -27,19 +27,19 @@ SMTP_USE_TLS = os.environ.get("EMAIL_SMTP_TLS", "1") == "1"
 
 
 class EmailSendError(RuntimeError):
-    """Raised when a real backend (smtp/resend) is configured but the send fails.
+    """当配置了真实后端（smtp/resend）但发送失败时抛出。
 
-    Only ``EMAIL_BACKEND=log`` may degrade to console output. A configured
-    real backend must either deliver or surface the failure, so the API
-    never reports success for an email the user will not receive.
+    只有 ``EMAIL_BACKEND=log`` 才允许降级为输出到控制台。
+    配置了真实后端时必须成功投递或显式暴露失败，因此对于用户
+    收不到的邮件，API 绝不会报告发送成功。
     """
 
 
 class LogMailer:
-    """Development mailer — prints emails to log and stdout."""
+    """开发用邮件发送器 —— 将邮件打印到日志和标准输出。"""
 
     def send(self, to: str, subject: str, html: str) -> None:
-        """Log email details to the console (dev fallback)."""
+        """将邮件详情输出到控制台（开发回退方案）。"""
         code_match = re.search(r"(\d{6})", html)
         code = code_match.group(1) if code_match else "??????"
         logger.info("[EMAIL] To=%s | Subject=%s | Code=%s", to, subject, code)
@@ -53,14 +53,14 @@ class LogMailer:
 
 
 class SmtpMailer:
-    """Production SMTP mailer — sends real emails."""
+    """生产环境 SMTP 邮件发送器 —— 发送真实邮件。"""
 
     async def send(self, to: str, subject: str, html: str) -> None:
-        """Send an email via SMTP (runs blocking call in worker thread)."""
+        """通过 SMTP 发送邮件（阻塞调用在工作线程中运行）。"""
         await asyncio.to_thread(self._send_sync, to, subject, html)
 
     def _send_sync(self, to: str, subject: str, html: str) -> None:
-        """Send email synchronously via SMTP in a thread pool executor."""
+        """在线程池执行器中通过 SMTP 同步发送邮件。"""
         msg = MIMEMultipart("alternative")
         msg["From"] = EMAIL_FROM or SMTP_USER
         msg["To"] = to
@@ -85,14 +85,14 @@ class SmtpMailer:
 
 
 class ResendApiMailer:
-    """Resend HTTP API mailer — works with onboarding@resend.dev without a domain."""
+    """Resend HTTP API 邮件发送器 —— 无需域名即可使用 onboarding@resend.dev。"""
 
     async def send(self, to: str, subject: str, html: str) -> None:
-        """Send an email via the Resend HTTP API (runs blocking call in worker thread)."""
+        """通过 Resend HTTP API 发送邮件（阻塞调用在工作线程中运行）。"""
         await asyncio.to_thread(self._send_sync, to, subject, html)
 
     def _send_sync(self, to: str, subject: str, html: str) -> None:
-        """Send email synchronously via Resend API in a thread pool."""
+        """在线程池中通过 Resend API 同步发送邮件。"""
         payload = json.dumps({"from": EMAIL_FROM, "to": to, "subject": subject, "html": html}).encode()
         req = Request(
             "https://api.resend.com/emails",
@@ -109,12 +109,12 @@ class ResendApiMailer:
 
 
 async def send_email(to: str, subject: str, html: str) -> None:
-    """Send an email using the configured backend.
+    """使用配置的后端发送邮件。
 
-    ``log`` (default) prints to the console for local development. ``smtp``
-    and ``resend`` deliver real email and raise ``EmailSendError`` on failure
-    — including missing configuration — instead of silently falling back to
-    the log mailer (which made the API report success for undelivered codes).
+    ``log``（默认）将邮件打印到控制台，用于本地开发。``smtp``
+    和 ``resend`` 会发送真实邮件，失败时（包括配置缺失）抛出
+    ``EmailSendError``，而非静默回退到日志邮件发送器
+    （后者曾导致 API 对未送达的验证码报告成功）。
     """
     if EMAIL_BACKEND == "smtp":
         if not SMTP_HOST:
@@ -141,7 +141,7 @@ async def send_email(to: str, subject: str, html: str) -> None:
 
 
 def build_verification_email(code: str, ttl_minutes: int = 5) -> tuple[str, str]:
-    """Build a verification email with a numeric code."""
+    """构建包含数字验证码的验证邮件。"""
     subject = f"【RagBase】您的验证码是 {code}"
     html = f"""<p>您好，</p>
 <p>您的邮箱验证码为：</p>
@@ -152,7 +152,7 @@ def build_verification_email(code: str, ttl_minutes: int = 5) -> tuple[str, str]
 
 
 def build_reset_email(code: str, ttl_minutes: int = 15) -> tuple[str, str]:
-    """Build a password reset verification email."""
+    """构建密码重置验证邮件。"""
     subject = "【RagBase】密码重置验证码"
     html = f"""<p>您好，</p>
 <p>您的密码重置验证码为：</p>
@@ -163,7 +163,7 @@ def build_reset_email(code: str, ttl_minutes: int = 15) -> tuple[str, str]:
 
 
 def build_password_changed_email() -> tuple[str, str]:
-    """Build a password changed confirmation email."""
+    """构建密码修改确认邮件。"""
     subject = "【RagBase】您的密码已被修改"
     html = """<p>您好，</p>
 <p>您的账户密码已被修改。</p>

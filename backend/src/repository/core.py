@@ -1,4 +1,4 @@
-"""Shared repository helpers — owner filtering and pagination."""
+"""仓库共享辅助函数——所有者过滤与分页。"""
 
 from typing import Any, cast
 
@@ -11,11 +11,11 @@ def apply_owner_filter(
     model_class: type[DeclarativeBase],
     owner_id: str | None = None,
 ) -> Select[Any]:
-    """Append an ``owner_id`` filter to a select statement when RBAC is active.
+    """当 RBAC 生效时，为 select 语句追加 ``owner_id`` 过滤条件。
 
-    If ``owner_id`` is ``None`` or ``"*"``, no filtering is applied (admin view).
+    若 ``owner_id`` 为 ``None`` 或 ``"*"``，则不应用过滤（管理员视图）。
 
-    Usage::
+    用法::
 
         stmt = apply_owner_filter(select(SessionDB), SessionDB, owner_id=user_id)
     """

@@ -1,4 +1,4 @@
-"""Tests for SecurityHeadersMiddleware — pure ASGI security headers."""
+"""SecurityHeadersMiddleware 测试 —— 纯 ASGI 安全头。"""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def client():
 
 
 class TestDefaultHeaders:
-    """Default security headers are added to every response."""
+    """每个响应都会添加默认安全头。"""
 
     def test_x_content_type_options(self, client):
         resp = client.get("/")
@@ -43,7 +43,7 @@ class TestDefaultHeaders:
 
 
 class TestExistingHeadersNotOverwritten:
-    """If the app already sets a matching header, the middleware must not override it."""
+    """如果应用已设置同名响应头，中间件不得覆盖它。"""
 
     def _build_app_with_pre_set_header(self) -> Starlette:
         async def pre_set(request):
@@ -68,7 +68,7 @@ class TestExistingHeadersNotOverwritten:
 
 
 class TestEnvVarOverride:
-    """Setting an env var overrides the corresponding header."""
+    """设置环境变量会覆盖对应的响应头。"""
 
     ENV_KEY = "X_CONTENT_TYPE_OPTIONS"
 
@@ -83,7 +83,7 @@ class TestEnvVarOverride:
 
     def test_override_header_value(self, client):
         os.environ[self.ENV_KEY] = "nosniff; charset=utf-8"
-        # Need a fresh client so middleware picks up the new env value
+        # 需要新建客户端，使中间件读取新的环境变量值
         fresh_client = TestClient(_build_app())
         resp = fresh_client.get("/")
         assert resp.headers.get("x-content-type-options") == "nosniff; charset=utf-8"
@@ -96,7 +96,7 @@ class TestEnvVarOverride:
 
 
 class TestAllHeadersPresent:
-    """All three default headers are present in a normal response."""
+    """正常响应中包含全部三个默认响应头。"""
 
     def test_three_default_headers(self, client):
         resp = client.get("/")
@@ -106,7 +106,7 @@ class TestAllHeadersPresent:
 
 
 class TestMultiValueHeadersPreserved:
-    """Duplicate response headers (e.g. multiple Set-Cookie) must survive."""
+    """重复的响应头（例如多个 Set-Cookie）必须保留。"""
 
     def _build_app_with_dual_cookies(self) -> Starlette:
         async def dual(request):
@@ -120,7 +120,7 @@ class TestMultiValueHeadersPreserved:
         return app
 
     def test_dual_set_cookie_preserved(self):
-        """Both cookies must be sent — dict() collapsing would drop one."""
+        """两个 cookie 都必须发送 —— dict() 折叠会丢失其中一个。"""
         client = TestClient(self._build_app_with_dual_cookies())
         resp = client.get("/")
         cookies = resp.headers.get_list("set-cookie")

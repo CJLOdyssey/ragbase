@@ -15,8 +15,8 @@ import {
   setMockComposerHasContent,
 } from './helpers/inputToolbarTestSetup';
 
-// vi.mock is hoisted above ALL imports — factories cannot reference top-level
-// bindings directly, so async factories re-import the shared mock helpers.
+// vi.mock 会被提升到所有导入之前 —— 工厂不能直接引用顶层
+// 绑定，因此异步工厂会重新导入共享 mock 辅助函数。
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }));

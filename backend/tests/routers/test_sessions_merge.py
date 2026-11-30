@@ -1,4 +1,4 @@
-"""Session detail returns the full run tree — no folding, no versions array."""
+"""会话详情返回完整的 run 树 — 不折叠，也不包含 versions 数组。"""
 
 import pytest
 

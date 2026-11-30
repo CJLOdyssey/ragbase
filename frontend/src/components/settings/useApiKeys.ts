@@ -35,6 +35,7 @@ export function useApiKeys() {
   });
 
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(
@@ -88,8 +89,8 @@ export function useApiKeys() {
     };
   }, [keys]);
 
-  // Model type map from /api/models — feeds the model tab grouping. Failure
-  // falls back to the ModelSelector's own 'llm' default; never crashes the modal.
+  // 来自 /api/models 的模型类型映射 —— 用于模型标签页分组。失败时
+  // 回退到 ModelSelector 自带的 'llm' 默认值；不会让弹窗崩溃。
   useEffect(() => {
     let cancelled = false;
     api
@@ -118,7 +119,9 @@ export function useApiKeys() {
   }) => {
     setModalError(null);
     const maskedNew = maskKey(keyData.apiKey);
-    const dup = keys.find((k) => k.key_masked === maskedNew);
+    const dup = keys.find(
+      (k) => api.isKeyUsable(k) && k.key_masked === maskedNew,
+    );
     if (dup) {
       setModalError(
         t('providerEdit.keyExists', { name: dup.label || dup.provider }),
@@ -211,16 +214,24 @@ export function useApiKeys() {
   };
 
   const handleTestConnection = async (key: KeyItem) => {
+    if (!api.isKeyUsable(key)) {
+      setNotice(null);
+      setError(t('api.keyDecryptFailedHint'));
+      return;
+    }
     setTestingId(key.id);
+    setError(null);
     try {
       const result = await api.testKeyConnection(key.id);
       if (result.success) {
-        alert(t('api.testSuccess'));
+        setNotice(t('api.testSuccess'));
       } else {
-        alert(t('api.testFail') + ': ' + result.message);
+        setNotice(null);
+        setError(t('api.testFail') + ': ' + result.message);
       }
     } catch {
-      alert(t('api.testError'));
+      setNotice(null);
+      setError(t('api.testError'));
     }
     setTestingId(null);
   };
@@ -235,7 +246,9 @@ export function useApiKeys() {
       base_url: '',
       models: [],
       is_active: true,
-      is_default: keys.length === 0,
+      is_default: !keys.some((k) => api.isKeyUsable(k)),
+      status: 'ok',
+      decryption_error: false,
       last_used_at: null,
       created_at: null,
     });
@@ -248,7 +261,7 @@ export function useApiKeys() {
   };
 
   const allModels = keys
-    .filter((k) => k.is_active)
+    .filter((k) => api.isKeyUsable(k))
     .flatMap((k) =>
       k.models.map((m) => ({
         model: m,
@@ -261,6 +274,7 @@ export function useApiKeys() {
     keys,
     loading,
     error,
+    notice,
     modalError,
     saving,
     editingKey,
@@ -272,6 +286,7 @@ export function useApiKeys() {
     setEditingKey,
     setModalError,
     setError,
+    setNotice,
     setConfirmDeleteIds,
     showAddForm,
     handleUpdateKey,

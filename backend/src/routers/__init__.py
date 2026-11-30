@@ -1,2 +1,2 @@
-"""API routers — FastAPI route definitions for each domain module."""
+"""API 路由 —— 各领域模块的 FastAPI 路由定义。"""
 

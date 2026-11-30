@@ -106,7 +106,7 @@ export function changeLanguage(lng: string) {
   try {
     localStorage.setItem('language', lng);
   } catch {
-    // storage unavailable — session-only language switch
+    // 存储不可用 —— 语言切换仅在当前会话生效
   }
   void i18n.changeLanguage(lng);
   if (typeof document !== 'undefined') {

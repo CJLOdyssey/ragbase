@@ -1,4 +1,4 @@
-"""Targeted tests for observability/router.py uncovered branches."""
+"""针对 observability/router.py 未覆盖分支的专项测试。"""
 
 from unittest.mock import MagicMock, patch
 

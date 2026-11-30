@@ -1,4 +1,4 @@
-"""Shared Pydantic schemas and helpers for the auth sub-package."""
+"""auth 子包共用的 Pydantic schema 和辅助函数。"""
 
 import logging
 import os
@@ -20,7 +20,7 @@ from repository.auth import create_refresh_token, get_user_by_id, get_user_roles
 
 logger = logging.getLogger(__name__)
 
-# ── Request schemas ─────────────────────────────────────────────────
+# ── 请求模型 ─────────────────────────────────────────────────
 
 
 class SendRegisterCodeRequest(BaseModel):
@@ -45,7 +45,7 @@ class LoginRequest(BaseModel):
 
 
 class RefreshRequest(BaseModel):
-    """Refresh token arrives via httpOnly cookie — body intentionally empty."""
+    """refresh token 通过 httpOnly cookie 传入 —— 请求体有意留空。"""
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -59,16 +59,12 @@ class ResetPasswordRequest(BaseModel):
 
 
 class LogoutRequest(BaseModel):
-    """Logout reads refresh_token from httpOnly cookie — body intentionally empty."""
+    """登出从 httpOnly cookie 读取 refresh_token —— 请求体有意留空。"""
 
 
 class ChangePasswordRequest(BaseModel):
     old_password: str
     new_password: str
-
-
-class MergeRequest(BaseModel):
-    guest_id: str
 
 
 # ── Response schemas ────────────────────────────────────────────────
@@ -112,7 +108,7 @@ def _generate_code() -> str:
 
 
 def _mask_email(email: str) -> str:
-    """Mask email for display: u***@example.com."""
+    """对邮箱脱敏以便展示：u***@example.com。"""
     local, at, domain = email.partition("@")
     if len(local) <= 1:
         return f"{local}***{at}{domain}"
@@ -131,7 +127,7 @@ def _client_ip(request: Request) -> str:
 
 
 async def _check_rate_limit(r: AsyncRedis, key: str, max_count: int, window: int = 60) -> bool:
-    """Increment + check rate limit; degrade open on Redis failure."""
+    """自增并检查限流计数；Redis 故障时降级为放行。"""
     try:
         current = await r.incr(key)
         if current == 1:
@@ -147,7 +143,7 @@ async def _store_code_in_redis(r: AsyncRedis, key: str, code: str, ttl: int) -> 
     await r.expire(key, ttl)
 
 
-# ── Auth response builders (shared across sub-modules) ──────────────
+# ── 认证响应构建器（子模块共用）─────────────
 
 
 async def _build_user_response(user_id: str, email: str, username: str | None) -> UserResponse:
@@ -166,11 +162,11 @@ ACCESS_TOKEN_TTL = 900  # 15 minutes — short-lived access token per best pract
 
 
 def _cookie_secure(request: Request) -> bool:
-    """Secure flag: https (direct or proxy-forwarded) → Secure; http dev → none.
+    """Secure 标志：https（直连或代理转发）→ Secure；http 开发环境 → 无。
 
-    Reverse proxies must forward X-Forwarded-Proto (uvicorn --proxy-headers
-    handles it); without it a production request behind TLS looks like http
-    and the cookie would silently lose Secure, sending tokens in cleartext.
+    反向代理必须转发 X-Forwarded-Proto（uvicorn --proxy-headers
+    会处理此事项）；否则 TLS 之后的生产请求会被视为 http，
+    cookie 会静默丢失 Secure 标志，导致 token 以明文传输。
     """
     if request.url.scheme == "https":
         return True
@@ -179,15 +175,15 @@ def _cookie_secure(request: Request) -> bool:
 
 
 def _set_access_token_cookie(response: Response, access_token: str, *, secure: bool) -> None:
-    """Set the access token as an httpOnly cookie (prevents XSS theft).
+    """将 access token 设置为 httpOnly cookie（防止 XSS 窃取）。
 
-    The cookie is httpOnly (inaccessible to JS), SameSite=Lax (CSRF-safe
-    for top-level navigations). ``secure`` follows the request scheme
-    (https → Secure; http dev → no Secure flag, else http clients silently
-    drop the cookie and the frontend gets stuck on a "ghost login" where
-    requests run anonymous while the UI still shows the user).
-    The path is scoped to ``/api`` so the token is only sent to API
-    endpoints, not static assets or unrelated routes.
+    该 cookie 为 httpOnly（JS 无法访问）、SameSite=Lax（对顶层导航
+    而言可防范 CSRF）。``secure`` 跟随请求协议
+    （https → Secure；http 开发环境 → 不设置 Secure 标志，否则 http
+    客户端会静默丢弃 cookie，前端陷入“幽灵登录”状态：请求以匿名身份
+    运行，而界面仍显示已登录用户）。
+    路径限定为 ``/api``，因此 token 只发送到 API 端点，
+    不会发送到静态资源或无关路由。
     """
     response.set_cookie(
         key="access_token",
@@ -201,7 +197,7 @@ def _set_access_token_cookie(response: Response, access_token: str, *, secure: b
 
 
 def _clear_access_token_cookie(response: Response) -> None:
-    """Clear the access_token httpOnly cookie on logout."""
+    """登出时清除 access_token 的 httpOnly cookie。"""
     response.set_cookie(
         key="access_token",
         value="",
@@ -216,7 +212,7 @@ REFRESH_TOKEN_TTL = 7 * 86400  # 7 days — matches create_refresh_token default
 
 
 def _refresh_ttl_seconds(remember_me: bool) -> int:
-    """Refresh token lifetime in seconds: 30 days with remember_me, else 7."""
+    """refresh token 的有效期（秒）：启用 remember_me 为 30 天，否则为 7 天。"""
     return 30 * 86400 if remember_me else REFRESH_TOKEN_TTL
 
 
@@ -227,11 +223,11 @@ def _set_refresh_token_cookie(
     secure: bool,
     max_age: int = REFRESH_TOKEN_TTL,
 ) -> None:
-    """Set the refresh token as an httpOnly cookie (prevents XSS theft).
+    """将 refresh token 设置为 httpOnly cookie（防止 XSS 窃取）。
 
-    httpOnly (inaccessible to JS) + SameSite=Lax + existing XSRF header
-    pattern per OWASP CSRF Prevention. Path scoped to /api. Read
-    server-side only by the refresh/logout endpoints.
+    httpOnly（JS 无法访问）+ SameSite=Lax + 沿用 OWASP CSRF 防范
+    指南中的 XSRF 请求头模式。路径限定为 /api。仅由 refresh/logout
+    端点在服务端读取。
     """
     response.set_cookie(
         key="refresh_token",
@@ -245,7 +241,7 @@ def _set_refresh_token_cookie(
 
 
 def _clear_refresh_token_cookie(response: Response) -> None:
-    """Clear the refresh_token httpOnly cookie on logout."""
+    """登出时清除 refresh_token 的 httpOnly cookie。"""
     response.set_cookie(
         key="refresh_token",
         value="",

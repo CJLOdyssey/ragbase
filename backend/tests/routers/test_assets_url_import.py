@@ -1,4 +1,4 @@
-"""Asset URL-import route tests — SSRF guard + happy path (unit, mocked HTTP)."""
+"""资产 URL 导入路由测试——SSRF 防护 + 正常路径（单元，mock HTTP）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -83,7 +83,7 @@ class TestImportUrl:
 
     @pytest.mark.asyncio
     async def test_rejects_redirect_to_internal(self):
-        """SSRF: a redirect to a private address must be rejected (OWASP)."""
+        """SSRF：重定向到私有地址必须被拒绝（OWASP）。"""
         with _patch_get_user_id():
             from fastapi import HTTPException
 
@@ -112,7 +112,7 @@ class TestImportUrl:
 
     @pytest.mark.asyncio
     async def test_redirect_loop_capped(self):
-        """Redirect chains longer than _MAX_REDIRECTS are rejected."""
+        """超过 _MAX_REDIRECTS 的重定向链会被拒绝。"""
         with _patch_get_user_id():
             from fastapi import HTTPException
 
@@ -183,7 +183,7 @@ class TestImportUrl:
             assert result.source == "url"
             assert result.source_ref == "http://1.1.1.1/doc.md"
 
-            # cleanup stray file if the mocked path wrote one
+            # 若 mock 路径写入了游离文件则清理
             import contextlib
 
             with contextlib.suppress(IndexError, OSError):

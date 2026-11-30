@@ -1,4 +1,4 @@
-"""Task helper utilities."""
+"""任务辅助工具函数。"""
 import asyncio
 import contextlib
 import json
@@ -24,7 +24,7 @@ _baseline_snapshot: tracemalloc.Snapshot | None = None
 
 
 def _read_rss_kb() -> int | None:
-    """Current process RSS in KB (Linux /proc), or None when unavailable."""
+    """当前进程的 RSS（KB，来自 Linux /proc），不可用时返回 None。"""
     try:
         pid = os.getpid()
         with open(f"/proc/{pid}/status") as f:
@@ -34,7 +34,7 @@ def _read_rss_kb() -> int | None:
 
 
 def log_memory_diff() -> None:
-    """Log current RSS and optional tracemalloc diff for leak detection."""
+    """记录当前 RSS 以及可选的 tracemalloc 差值，用于内存泄漏检测。"""
     global _baseline_snapshot
     rss_kb = _read_rss_kb()
     if rss_kb is not None:
@@ -62,7 +62,7 @@ def _run_async(coro: Any) -> Any:
 
 
 def _is_balance_error(exc: Exception) -> bool:
-    """Check if the exception is caused by insufficient model balance/quota."""
+    """检查异常是否由模型余额/配额不足引起。"""
     return is_balance_error(str(exc))
 
 
@@ -145,18 +145,18 @@ async def _get_rag_context(
     user_id: str = "anonymous",
     run_id: str | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Retrieve RAG context + structured sources for citation.
+    """检索用于引用的 RAG 上下文 + 结构化来源。
 
-    Dual-path retrieval: searches both the session's bound knowledge bases
-    (asset vectors) and the session's own message memory (conversation
-    vectors). Results are merged and deduplicated by text content.
+    双路径检索：同时搜索 session 绑定的知识库（资源向量），
+    以及 session 自身的消息记忆（对话向量）。
+    结果按文本内容合并去重。
 
-    Returns (plain-text context for the LLM, chunk-level source list for the
-    message UI). On any failure: empty context, no sources — retrieval must
-    never break the chat.
+    返回（供 LLM 使用的纯文本上下文，
+    供消息前端使用的分块级来源列表）。任何失败时：
+    返回空上下文、无来源 —— 检索绝不能中断聊天。
     """
     try:
-        from rag.rag_pipeline import ensure_embedding_provider, retrieve_context_advanced, retrieve_sources
+        from rag.rag_pipeline import ensure_embedding_provider, retrieve_results_and_context
         from repository.keys import get_embedding_config
         from repository.session_repo import get_session
 
@@ -168,7 +168,7 @@ async def _get_rag_context(
         )
         started = time.perf_counter()
 
-        # Resolve session-bound KB asset IDs for KB-scope retrieval.
+        # 解析会话绑定的知识库素材 ID，用于知识库范围检索。
         kb_asset_ids: list[str] | None = None
         sess = await get_session(session_id)
         kb_ids = getattr(sess, "knowledge_base_ids", None) if sess else None
@@ -185,10 +185,10 @@ async def _get_rag_context(
             if all_asset_ids:
                 kb_asset_ids = all_asset_ids
 
-        # Path 1: KB asset retrieval (scoped to bound knowledge bases).
-        kb_sources: list[dict[str, Any]] = []
+        # 每个范围检索一次；每次同时产出上下文与引用。
+        kb_context, kb_sources = "", []
         if kb_asset_ids:
-            kb_sources = await retrieve_sources(
+            kb_context, kb_sources = await retrieve_results_and_context(
                 query=query,
                 user_id=user_id,
                 asset_ids=kb_asset_ids,
@@ -196,12 +196,15 @@ async def _get_rag_context(
                 rerank=True,
             )
 
-        # Path 2: Session memory retrieval (conversation continuity).
-        mem_sources = await retrieve_sources(
-            query=query, user_id=user_id, session_id=session_id, top_k=3, rerank=True
+        mem_context, mem_sources = await retrieve_results_and_context(
+            query=query,
+            user_id=user_id,
+            session_id=session_id,
+            top_k=5,
+            rerank=True,
         )
 
-        # Merge: KB sources first (higher priority), then memory, dedupe by text.
+        # 合并：知识库引用优先，其次记忆，按文本去重。
         seen_texts: set[str] = set()
         sources: list[dict[str, Any]] = []
         for src in kb_sources + mem_sources:
@@ -210,20 +213,10 @@ async def _get_rag_context(
                 seen_texts.add(text_key)
                 sources.append(src)
         sources = sources[:5]
-
-        # Path 3: LLM context — both KB assets and session memory.
-        kb_context = ""
-        if kb_asset_ids:
-            kb_context = await retrieve_context_advanced(
-                query=query, user_id=user_id, asset_ids=kb_asset_ids, top_k=3, rerank=True
-            )
-        mem_context = await retrieve_context_advanced(
-            query=query, user_id=user_id, session_id=session_id, top_k=3, rerank=True
-        )
         context = (kb_context + "\n\n" + mem_context).strip()
         latency_ms = int((time.perf_counter() - started) * 1000)
-        # OWASP LLM08: append-only retrieval activity log (query/sources/
-        # latency/user) — best-effort, must never break the chat.
+        # OWASP LLM08：追加式检索活动日志（query/sources/
+        # latency/user）——尽力而为，绝不能中断会话。
         with contextlib.suppress(Exception):
             from repository.retrieval_logs import create_retrieval_log
 
@@ -238,7 +231,7 @@ async def _get_rag_context(
                 top_k=3,
                 rerank=True,
             )
-        # O4: shadow variant replay (env-gated, best-effort) — separate table.
+        # 影子检索：环境变量控制，尽力而为，写入独立表。
         with contextlib.suppress(Exception):
             await _run_shadow_retrieval(query, session_id, user_id)
         return context, sources
@@ -250,12 +243,12 @@ async def _get_rag_context(
 async def _run_shadow_retrieval(
     query: str, session_id: str | None, user_id: str
 ) -> None:
-    """O4: shadow retrieval — replay the query under a variant config.
+    """O4：影子检索 —— 在变体配置下重放查询。
 
-    Enabled by env RAG_SHADOW_VARIANTS, e.g. "rerank:false,min_score:0.55"
-    (key:value pairs overriding the primary config). Results go to the
-    append-only shadow_retrieval_logs table — never into retrieval_logs,
-    which would pollute the online monitoring metrics. Best-effort.
+    由环境变量 RAG_SHADOW_VARIANTS 启用，例如
+    "rerank:false,min_score:0.55"（覆盖主配置的 key:value 对）。
+    结果写入仅追加的 shadow_retrieval_logs 表 —— 绝不写入
+    retrieval_logs，以免污染在线监控指标。尽力而为。
     """
     variants_raw = os.environ.get("RAG_SHADOW_VARIANTS")
     if not variants_raw:
@@ -302,7 +295,7 @@ async def _run_shadow_retrieval(
 
 
 async def _save_output_memories(session_id: str, run_id: str, response: str, metadata: dict[str, Any]) -> None:
-    """Save a summary memory entry for a run's output."""
+    """为 run 的输出保存一条摘要 memory 条目。"""
     summary = response[:200].replace("\n", " ")
     try:
         await create_memory_entry(

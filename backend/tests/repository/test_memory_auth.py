@@ -1,6 +1,6 @@
-"""Repository tests for memory and auth CRUD operations.
+"""memory 与 auth CRUD 操作的 Repository 测试。
 
-Uses conftest fixtures (db_engine) against in-memory SQLite.
+使用 conftest fixtures（db_engine）针对内存 SQLite 运行。
 """
 
 import uuid
@@ -16,7 +16,6 @@ from repository.auth import (
     get_user_roles,
     increment_failed_logins,
     mark_user_verified,
-    merge_guest_data,
     reset_failed_logins,
     revoke_all_user_tokens,
     revoke_token_family,
@@ -36,7 +35,7 @@ from sqlalchemy import select
 
 class TestMemoryRepo:
     async def _create_test_data(self, db_engine):
-        """Helper: create session and memory entry, return (session_id, memory)."""
+        """辅助函数：创建 session 和 memory 条目，返回 (session_id, memory)。"""
         sess = await create_session(title="Mem Session")
         mem = await create_memory_entry(
             session_id=sess.id,
@@ -63,7 +62,7 @@ class TestMemoryRepo:
 
     async def test_get_session_memories(self, db_engine):
         sess_id, _ = await self._create_test_data(db_engine)
-        # Add another
+        # 再添加一个
         await create_memory_entry(
             session_id=sess_id,
             run_id=str(uuid.uuid4()),
@@ -103,7 +102,7 @@ class TestMemoryRepo:
         assert memories == []
 
 
-# ── Auth Tests ─────────────────────────────────────────────────────────
+# ── 认证测试 ─────────────────────────────────────────────────────────
 
 
 class TestAuthRepo:
@@ -160,7 +159,7 @@ class TestAuthRepo:
         assert result is None
 
     async def _seed_member_role(self):
-        """Ensure 'member' role exists in the test DB."""
+        """确保测试数据库中存在 'member' 角色。"""
         factory = get_session_factory()
         async with factory() as session:
             existing = await session.execute(select(RoleDB).where(RoleDB.name == "member"))
@@ -248,8 +247,3 @@ class TestAuthRepo:
             consumed_user, new_token, _ = await consume_refresh_token(token)
             assert consumed_user is None
             assert new_token is None
-
-    async def test_merge_guest_data(self, db_engine):
-        guest = await create_user(email="guest@example.com", password_hash=self.TEST_HASH)
-        target = await create_user(email="target@example.com", password_hash=self.TEST_HASH)
-        await merge_guest_data({guest.id}, target.id)

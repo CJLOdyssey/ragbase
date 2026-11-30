@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 
 class TestKeysModels:
-    """Test KeyCreateRequest/KeyUpdateRequest validation, Fernet encryption roundtrip."""
+    """测试 KeyCreateRequest/KeyUpdateRequest 校验及 Fernet 加密往返。"""
 
     def test_key_create_request_valid(self):
         from routers.keys import KeyCreateRequest
@@ -182,7 +182,7 @@ class TestKeysModels:
         assert resp.model_types == {"gpt-4o": "embedding"}
 
 
-# ── /api/keys HTTP round-trip ───────────────────────────────────────────────
+# ── /api/keys HTTP 往返测试 ───────────────────────────────────────────────
 
 
 def test_model_types_roundtrip_create_and_update(client):
@@ -286,7 +286,7 @@ def test_user_api_key_defaults():
 
 
 # ─────────────────────────────────────────────────────────────────────
-# 10. backend/streaming.py — StreamEmitter edge cases
+# 10. backend/streaming.py —— StreamEmitter 边界场景
 # ─────────────────────────────────────────────────────────────────────
 
 

@@ -1,4 +1,4 @@
-"""AuditLogDB, AttachmentDB, AssetDB, KnowledgeBaseDB and log ORM models."""
+"""AuditLogDB、AttachmentDB、AssetDB、KnowledgeBaseDB 及日志 ORM 模型。"""
 
 
 from datetime import UTC, datetime
@@ -12,10 +12,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 
 class AuditLogDB(Base):
-    """Admin audit log — records management CRUD operations (no session FK).
+    """管理员审计日志 —— 记录管理类 CRUD 操作（无会话外键）。
 
-    ``user_name``/``client_ip``/``user_agent``/``request_id`` carry the request
-    identity, populated by AuthMiddleware via ``core.audit.set_audit_context``.
+    ``user_name``/``client_ip``/``user_agent``/``request_id`` 承载请求身份信息，
+    由 AuthMiddleware 通过 ``core.audit.set_audit_context`` 填充。
     """
 
     __tablename__ = "audit_logs"
@@ -63,7 +63,7 @@ class AttachmentDB(Base):
 
 
 class KnowledgeBaseDB(Base):
-    """Knowledge base — logical grouping for assets (multi-KB isolation)."""
+    """知识库 —— 资产的逻辑分组（多 KB 隔离）。"""
 
     __tablename__ = "knowledge_bases"
 
@@ -94,7 +94,7 @@ class KnowledgeBaseDB(Base):
 
 
 class AssetDB(Base):
-    """User-level asset library (distinct from session-scoped attachments)."""
+    """用户级资产库（区别于会话级附件）。"""
 
     __tablename__ = "assets"
 
@@ -140,7 +140,7 @@ class AssetDB(Base):
 
 
 class FeedbackLog(Base):
-    """Answer-quality feedback — the online eval loop's intake channel."""
+    """回答质量反馈 —— 在线评估回路的入口通道。"""
 
     __tablename__ = "feedback_logs"
 
@@ -159,11 +159,11 @@ class FeedbackLog(Base):
 
 
 class FeedbackReviewDB(Base):
-    """Human triage of a bad rating — feeds the golden-set eval pipeline.
+    """对差评的人工分流 —— 供 golden-set 评估 pipeline 使用。
 
-    One review per feedback row (unique feedback_id). Status flow:
-    pending → resolved | dismissed. ``root_cause`` is the enum that later
-    becomes the eval-case category.
+    每条反馈对应一条复核记录（feedback_id 唯一）。状态流转：
+    pending → resolved | dismissed。``root_cause`` 是枚举，
+    后续会成为评估案例的类别。
     """
 
     __tablename__ = "feedback_reviews"
@@ -195,10 +195,10 @@ class FeedbackReviewDB(Base):
 
 
 class RetrievalLogDB(Base):
-    """Append-only retrieval activity log (OWASP LLM08 — forensics + quality).
+    """仅追加的检索活动日志（OWASP LLM08 —— 取证 + 质量）。
 
-    Written once per user question at the retrieval boundary; intentionally
-    exposes no update/delete path (immutability for audit).
+    每个用户问题在检索边界写入一次；刻意不提供更新/删除路径
+    （审计所需的不可变性）。
     """
 
     __tablename__ = "retrieval_logs"
@@ -233,11 +233,11 @@ class RetrievalLogDB(Base):
 
 
 class HealthScoreSnapshotDB(Base):
-    """Hourly composite health-score snapshot (error-budget model).
+    """每小时的综合健康分快照（错误预算模型）。
 
-    Written by the Celery beat task ``tasks.registry.health_snapshot`` so
-    the monitoring page can render a score trend independent of dashboard
-    polling. ``factors`` is a JSON array of {key, score, weight}.
+    由 Celery beat 任务 ``tasks.registry.health_snapshot`` 写入，
+    使监控页面无需依赖仪表盘轮询即可绘制分数趋势。
+    ``factors`` 是由 {key, score, weight} 组成的 JSON 数组。
     """
 
     __tablename__ = "health_score_snapshots"
@@ -255,11 +255,11 @@ class HealthScoreSnapshotDB(Base):
 
 
 class ShadowRetrievalLogDB(Base):
-    """O4: append-only shadow retrieval log (variant config comparison).
+    """O4：仅追加的影子检索日志（变体配置对比）。
 
-    Written once per user question when RAG_SHADOW_VARIANTS is set; mirrors
-    retrieval_logs plus the variant label. Kept separate so shadow replays
-    never pollute retrieval_logs / the online monitoring metrics.
+    设置 RAG_SHADOW_VARIANTS 后，每个用户问题写入一次；镜像
+    retrieval_logs 并附加变体标签。单独存放，使影子回放绝不会
+    污染 retrieval_logs / 在线监控指标。
     """
 
     __tablename__ = "shadow_retrieval_logs"

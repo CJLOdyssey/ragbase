@@ -1,4 +1,4 @@
-"""Query rewrite strategies — extensible rewrite rules using Strategy Pattern."""
+"""查询改写策略 —— 使用策略模式实现的可扩展改写规则。"""
 
 import re
 from abc import ABC, abstractmethod
@@ -11,27 +11,27 @@ logger = get_logger(__name__)
 
 
 class HistoryMessage(Protocol):
-    """Protocol for history message to avoid circular imports."""
+    """历史消息的 Protocol 定义，用于避免循环导入。"""
     role: str
     content: str
 
 
 class RewriteStrategy(ABC):
-    """Abstract base class for query rewrite strategies.
+    """查询改写策略的抽象基类。
 
-    Follows Open-Closed Principle: new strategies can be added without modifying existing code.
+    遵循开闭原则：新增策略无需修改现有代码。
     """
 
     @abstractmethod
     def rewrite(self, query: str, history: Sequence[HistoryMessage] | None) -> str:
-        """Rewrite the query based on conversation history.
+        """基于对话历史改写查询。
 
         Args:
-            query: The original query to rewrite
-            history: Conversation history messages
+            query: 待改写的原始查询
+            history: 对话历史消息
 
         Returns:
-            The rewritten query
+            改写后的查询
         """
         pass
 
@@ -48,7 +48,7 @@ class PronounResolutionStrategy(RewriteStrategy):
     _PRONOUNS = re.compile(r"(他|她|它|这个|那个|这些|那一个|这一个)")
 
     def _extract_last_entity(self, history: Sequence[HistoryMessage]) -> str | None:
-        """Extract the most recent entity from the last 2-3 messages."""
+        """从最近 2-3 条消息中提取最新的实体。"""
         recent = history[-3:] if len(history) >= 3 else history
         for msg in reversed(recent):
             if msg.role == "user" and msg.content.strip():
@@ -84,7 +84,7 @@ class ContextExpansionStrategy(RewriteStrategy):
     """
 
     def _extract_context_keywords(self, history: Sequence[HistoryMessage]) -> str | None:
-        """Extract context keywords from the last user message."""
+        """从最后一条用户消息中提取上下文关键词。"""
         for msg in reversed(history):
             if msg.role == "user" and msg.content.strip():
                 content = msg.content.strip()
@@ -109,18 +109,18 @@ class ContextExpansionStrategy(RewriteStrategy):
 
 
 class QueryRewriteEngine:
-    """Orchestrates multiple rewrite strategies.
+    """编排多个改写策略。
 
-    Follows Dependency Inversion Principle: depends on abstract RewriteStrategy,
-    not concrete implementations.
+    遵循依赖倒置原则：依赖于抽象的 RewriteStrategy，
+    而非具体实现。
     """
 
     def __init__(self, strategies: list[RewriteStrategy] | None = None):
-        """Initialize with a list of strategies.
+        """用策略列表进行初始化。
 
         Args:
-            strategies: List of rewrite strategies to apply in order.
-                       If None, uses default strategies.
+            strategies: 按顺序应用的改写策略列表。
+                       为 None 时使用默认策略。
         """
         if strategies is None:
             # Default strategies in order of application
@@ -132,14 +132,14 @@ class QueryRewriteEngine:
             self.strategies = strategies
 
     def rewrite(self, query: str, history: Sequence[HistoryMessage] | None) -> str:
-        """Apply all strategies in sequence.
+        """依次应用所有策略。
 
         Args:
-            query: The original query
-            history: Conversation history
+            query: 原始查询
+            history: 对话历史
 
         Returns:
-            The final rewritten query
+            最终改写后的查询
         """
         result = query
         for strategy in self.strategies:
@@ -152,8 +152,8 @@ _default_engine = QueryRewriteEngine()
 
 
 def rewrite_query(query: str, history: Sequence[HistoryMessage] | None) -> str:
-    """Convenience function using the default engine.
+    """使用默认引擎的便捷函数。
 
-    This maintains backward compatibility with existing code.
+    用于保持与现有代码的向后兼容。
     """
     return _default_engine.rewrite(query, history)

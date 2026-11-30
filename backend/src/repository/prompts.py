@@ -1,6 +1,6 @@
-"""Prompts repository — CRUD for :class:`PromptDB`.
+"""提示词仓库——:class:`PromptDB` 的 CRUD。
 
-Usage::
+用法::
 
     from repository import create_prompt, update_prompt
 
@@ -23,7 +23,7 @@ class PromptRepository(BaseRepository[PromptDB]):
 
     @staticmethod
     def to_dict(obj: PromptDB) -> dict[str, Any]:
-        """Serialize a PromptDB row to a JSON-safe dict."""
+        """将 PromptDB 行序列化为 JSON 安全的字典。"""
         return {
             "id": obj.id,
             "name": obj.name,
@@ -45,15 +45,14 @@ get_prompt = PromptRepository.get_one
 
 
 async def create_prompt(data: dict[str, Any]) -> PromptDB:
-    """Create a prompt and return the persisted row."""
+    """创建提示词并返回持久化后的行。"""
     return await PromptRepository.create_one(data)
 
 
 def _bump_version(current: str) -> str:
-    """Bump a semver-style version string (vX.Y.Z → vX.Y.Z+1).
+    """递增语义化版本风格的字符串（vX.Y.Z → vX.Y.Z+1）。
 
-    Non-conforming inputs reset to the v1.0.1 baseline so the column always
-    holds a parseable value.
+    不符合格式的输入会重置为 v1.0.1 基线，确保该列始终持有可解析的值。
     """
     match = fullmatch(r"v(\d+)\.(\d+)\.(\d+)", current.strip())
     if not match:
@@ -63,7 +62,7 @@ def _bump_version(current: str) -> str:
 
 
 async def update_prompt(entity_id: str, data: dict[str, Any]) -> PromptDB | None:
-    """Update a prompt, bumping its version column. Returns None if not found."""
+    """更新提示词并递增其版本列。未找到返回 None。"""
     existing = await PromptRepository.get_one(entity_id)
     if existing is None:
         return None
@@ -72,5 +71,5 @@ async def update_prompt(entity_id: str, data: dict[str, Any]) -> PromptDB | None
 
 
 async def delete_prompt(entity_id: str) -> bool:
-    """Delete a prompt by ID. Returns True if deleted, False if not found."""
+    """按 ID 删除提示词。删除成功返回 True，未找到返回 False。"""
     return await PromptRepository.delete_one(entity_id)

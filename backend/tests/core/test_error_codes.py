@@ -1,4 +1,4 @@
-"""Unit tests for core.error_codes (ErrorCode enum + error_response mapping)."""
+"""core.error_codes 的单元测试（ErrorCode 枚举 + error_response 映射）。"""
 
 from unittest.mock import patch
 

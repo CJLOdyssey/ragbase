@@ -1,7 +1,7 @@
-"""Per-user sliding-window rate limiter for LLM-consuming endpoints (OWASP LLM10).
+"""面向消耗 LLM 的端点的按用户滑动窗口限流器（OWASP LLM10）。
 
-In-process only — single backend process. Multi-instance deployments must
-back this with a shared store (Redis); documented limitation.
+仅进程内 —— 适用于单后端进程。多实例部署必须用共享存储（Redis）
+支撑此限流；此为已知限制。
 """
 
 import time
@@ -18,7 +18,7 @@ class SlidingWindowLimiter:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
 
     def allow(self, key: str, now: float | None = None) -> bool:
-        """Record a hit and return False when the window is exhausted."""
+        """记录一次命中；窗口耗尽时返回 False。"""
         current = now if now is not None else time.monotonic()
         if len(self._hits) >= _SWEEP_THRESHOLD:
             self._sweep(current)
@@ -28,8 +28,8 @@ class SlidingWindowLimiter:
         while hits and hits[0] <= cutoff:
             hits.popleft()
         if not hits:
-            # Drop the idle key so its entry doesn't persist across windows,
-            # then re-fetch so the new hit registers under a fresh entry.
+            # 删除空闲键，使其条目不跨时间窗残留，
+            # 然后重新获取，使新命中登记到新条目下。
             self._hits.pop(key, None)
             hits = self._hits[key]
         if len(hits) >= self.max_calls:
@@ -38,7 +38,7 @@ class SlidingWindowLimiter:
         return True
 
     def _sweep(self, current: float) -> None:
-        """Drop every key whose most recent hit is already outside the window."""
+        """丢弃最近一次命中已落在窗口之外的所有 key。"""
         cutoff = current - self.window_seconds
         expired = [key for key, hits in self._hits.items() if not hits or hits[-1] <= cutoff]
         for key in expired:

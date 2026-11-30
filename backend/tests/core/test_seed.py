@@ -1,4 +1,4 @@
-"""Unit tests for database seeding (backend/core/seed.py)."""
+"""数据库种子数据测试（backend/core/seed.py）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -39,7 +39,7 @@ class TestResolveAdminPassword:
 
 
 def _make_mock_role_result(existing_names: list[str]) -> MagicMock:
-    """Return a mock that returns a role row only for names in existing_names."""
+    """返回一个 mock，仅对 existing_names 中的名称返回角色行。"""
     result = MagicMock()
     row = MagicMock()
     if len(existing_names) > 0:
@@ -51,7 +51,7 @@ def _make_mock_role_result(existing_names: list[str]) -> MagicMock:
 class TestSeedDefaultRolesAndAdmin:
     @pytest.mark.asyncio
     async def test_creates_roles_and_admin_when_empty(self):
-        """When no roles/users exist, both are created."""
+        """当角色/用户均不存在时，两者都会被创建。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
@@ -72,7 +72,7 @@ class TestSeedDefaultRolesAndAdmin:
 
     @pytest.mark.asyncio
     async def test_idempotent_when_roles_and_admin_exist(self):
-        """When roles and admin user already exist, nothing new is added."""
+        """当角色和管理员用户已存在时，不再新增任何内容。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
@@ -93,7 +93,7 @@ class TestSeedDefaultRolesAndAdmin:
 
     @pytest.mark.asyncio
     async def test_creates_admin_user_when_roles_exist_but_user_missing(self):
-        """Roles exist but admin user does not — user gets created."""
+        """角色存在但管理员用户不存在——用户会被创建。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
@@ -125,7 +125,7 @@ class TestSeedDefaultRolesAndAdmin:
 
     @pytest.mark.asyncio
     async def test_uses_seed_admin_password_env_when_set(self, monkeypatch):
-        """Admin password comes from SEED_ADMIN_PASSWORD env, not the hardcoded default."""
+        """管理员密码来自 SEED_ADMIN_PASSWORD 环境变量，而非硬编码默认值。"""
         monkeypatch.setenv("SEED_ADMIN_PASSWORD", "S3cureProdPass!")
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
@@ -154,7 +154,7 @@ class TestSeedDefaultRolesAndAdmin:
 
     @pytest.mark.asyncio
     async def test_defaults_to_admin123_when_env_unset(self, monkeypatch):
-        """Without SEED_ADMIN_PASSWORD, the dev default admin123 is used."""
+        """未设置 SEED_ADMIN_PASSWORD 时，使用开发默认值 admin123。"""
         monkeypatch.delenv("SEED_ADMIN_PASSWORD", raising=False)
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
@@ -181,7 +181,7 @@ class TestSeedDefaultRolesAndAdmin:
 
     @pytest.mark.asyncio
     async def test_no_role_fk_when_admin_role_not_found(self):
-        """Admin role doesn't exist after creation — user is added without FK link."""
+        """创建后管理员角色不存在——用户会在没有外键关联的情况下被添加。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
@@ -202,7 +202,7 @@ class TestSeedDefaultRolesAndAdmin:
         ):
             await seed_default_roles_and_admin()
 
-        # Roles + user added, but no UserRoleDB link (admin_role_db is None)
+        # 已新增角色和用户，但没有 UserRoleDB 关联（admin_role_db 为 None）
         add_calls = mock_session.add.call_args_list
         assert len(add_calls) == 3  # admin role + member role + user
         from orm.auth import UserRoleDB

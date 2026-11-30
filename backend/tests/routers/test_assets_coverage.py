@@ -1,6 +1,6 @@
-"""Supplementary tests for assets router — coverage gap fill.
+"""assets 路由的补充测试——填补覆盖率空白。
 
-Covers pure helpers and routes not exercised by existing test files.
+覆盖现有测试文件未触及的纯辅助函数和路由。
 """
 
 from types import SimpleNamespace
@@ -39,7 +39,7 @@ def _fake_asset(**overrides) -> SimpleNamespace:
     return SimpleNamespace(**defaults)
 
 
-# ── Pure helpers ─────────────────────────────────────────────────────
+# ── 纯辅助函数 ─────────────────────────────────────────────────────
 
 
 class TestExtractFormat:
@@ -185,7 +185,7 @@ class TestCandidateImportUrls:
         assert len(candidates) == len(set(candidates))
 
 
-# ── Router routes ────────────────────────────────────────────────────
+# ── 路由端点 ────────────────────────────────────────────────────
 
 
 class TestGetAssetContent:

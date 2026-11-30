@@ -1,6 +1,6 @@
-"""Bad-feedback review queue — human triage storage (read/write).
+"""差评复核队列——人工分诊存储（读/写）。
 
-Usage::
+用法::
 
     from repository.feedback_review import list_bad_feedback, upsert_review
 
@@ -30,9 +30,9 @@ async def list_bad_feedback(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
-    """List bad-rated feedback with optional review status filter.
+    """列出差评反馈，可按复核状态过滤。
 
-    Returns rows of {feedback fields..., review: {...}|None}, newest first.
+    返回 {反馈字段..., review: {...}|None} 形式的行，最新的在前。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -120,10 +120,10 @@ async def upsert_review(
     root_cause: str | None = None,
     note: str | None = None,
 ) -> dict[str, Any] | None:
-    """Create or update the triage record for a bad rating.
+    """为差评创建或更新分诊记录。
 
-    Returns the review payload, or None when the feedback does not belong
-    to the user (ownership enforced against feedback_logs).
+    返回复核数据；当反馈不属于该用户时返回 None
+    （针对 feedback_logs 强制执行所有权校验）。
     """
     if status not in ALLOWED_STATUSES:
         raise ValueError(f"invalid status: {status}")

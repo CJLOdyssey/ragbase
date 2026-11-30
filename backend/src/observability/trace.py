@@ -1,4 +1,4 @@
-"""Distributed tracing primitives using contextvars for async-safe span tracking."""
+"""使用 contextvars 实现异步安全的 span 跟踪的分布式追踪原语。"""
 
 import contextvars
 import time
@@ -15,17 +15,17 @@ _depth: contextvars.ContextVar[int] = contextvars.ContextVar("depth", default=0)
 
 
 def current_trace_id() -> str:
-    """Get the current trace ID from context."""
+    """从上下文获取当前 trace ID。"""
     return _trace_id.get()
 
 
 def current_span_id() -> str:
-    """Get the current span ID from context."""
+    """从上下文获取当前 span ID。"""
     return _span_id.get()
 
 
 def set_trace_id(tid: str) -> None:
-    """Set the trace ID for the current context."""
+    """为当前上下文设置 trace ID。"""
     _trace_id.set(tid)
 
 
@@ -39,7 +39,7 @@ def span(
     logger_name: str = "",
     tags: dict[str, Any] | None = None,
 ) -> Any:
-    """Create a traced span context that records timing and errors."""
+    """创建记录耗时和错误的追踪 span 上下文。"""
     tid = _trace_id.get()
     if not tid:
         tid = _make_id()

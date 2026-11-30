@@ -59,24 +59,24 @@ describe('AssetsTable alignment', { tags: ['unit'] }, () => {
     const bottomBar = container.querySelector(
       '[data-testid="asset-item-1"] .flex.items-center.gap-1\\.5.pt-3',
     );
-    // fallback: query by structure
+    // 回退：按结构查询
     const bar = document.querySelector(
       '[data-testid="asset-item-1"] > div:last-child',
     );
     expect(bar?.className).toContain('pt-3');
     expect(bar?.className).toContain('border-t');
     expect(bar?.className).toContain('gap-1.5');
-    // check 27px buttons exist
+    // 检查 27px 按钮是否存在
     const buttons = document.querySelectorAll(
       '[data-testid="asset-item-1"] button.w-\\[27px\\]',
     );
     expect(buttons.length).toBeGreaterThan(0);
-    // ml-auto icon container
+    // ml-auto 图标容器
     const mlAuto = document.querySelector(
       '[data-testid="asset-item-1"] .ml-auto',
     );
     expect(mlAuto).toBeInTheDocument();
-    // suppress unused
+    // 抑制未使用告警
     void bottomBar;
   });
 });

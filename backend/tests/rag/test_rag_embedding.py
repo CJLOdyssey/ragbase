@@ -1,7 +1,7 @@
-"""Tests for RAG embedding provider (backend/rag/rag_embedding.py).
+"""RAG embedding provider 测试（backend/rag/rag_embedding.py）。
 
-Contract: embedding failures RAISE — zero-vector fallback is forbidden because
-it silently poisons the vector store with fake embeddings.
+契约：embedding 失败必须抛出异常——禁止零向量回退，
+因为它会用伪造的 embedding 静默污染向量库。
 """
 
 import json
@@ -40,7 +40,7 @@ class TestEmbeddingProvider:
         assert p.base_url == "https://api.siliconflow.cn/v1"
 
     def test_embed_sync_openai_compat_request(self):
-        """base_url set → OpenAI-compatible: POST {base}/embeddings, input list."""
+        """设置 base_url → OpenAI 兼容模式：POST {base}/embeddings，input 为列表。"""
         p = EmbeddingProvider(
             api_key="sk-test", model="BAAI/bge-m3", base_url="https://api.siliconflow.cn/v1"
         )

@@ -1,10 +1,10 @@
-"""Register tests — split from test_routers_auth.py."""
+"""注册测试 — 从 test_routers_auth.py 拆分而来。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
 
 class TestAuthRegister:
-    """Register tests merged from coverage_boost, coverage_gaps, remaining_coverage."""
+    """由 coverage_boost、coverage_gaps、remaining_coverage 合并而来的注册测试。"""
 
     # ── send-register-code ──────────────────────────────────────────────────
 
@@ -42,7 +42,7 @@ class TestAuthRegister:
         assert "access_token" in resp.json()
 
     def test_register_rate_limited(self, client):
-        """Line 80: rate limit on register."""
+        """第 80 行：注册接口的限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.incr = AsyncMock(return_value=4)
@@ -111,7 +111,7 @@ class TestAuthRegister:
             assert resp.status_code == 400
 
     def test_register_attempts_exhausted_deletes_code(self, client):
-        """Lines 91-92: attempts > 3 deletes the verify key."""
+        """第 91-92 行：尝试次数 > 3 时删除 verify key。"""
         call_count = 0
         store: dict[str, str] = {"auth:verify:reg-exh@test.com": "123456"}
 
@@ -146,7 +146,7 @@ class TestAuthRegister:
             assert resp.status_code == 400
 
     def test_register_existing_email(self, client):
-        """Line 104: register with existing email."""
+        """第 104 行：使用已存在的邮箱注册。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"123456")
         mock_redis.incr = AsyncMock(return_value=1)
@@ -187,7 +187,7 @@ class TestAuthRegister:
             assert resp.status_code in (200, 400)
 
     def test_verify_success_flow(self, client):
-        """Lines 153-156: verify endpoint success path."""
+        """第 153-156 行：verify 端点成功路径。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"111111")
         mock_redis.incr = AsyncMock(return_value=1)
@@ -217,7 +217,7 @@ class TestAuthRegister:
             mock_mark.assert_called_once_with("verify-user")
 
     def test_verify_rate_limited(self, client):
-        """Line 126: rate limit on verify."""
+        """第 126 行：verify 接口的限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.incr = AsyncMock(return_value=6)
@@ -263,7 +263,7 @@ class TestAuthRegister:
             assert resp.status_code == 400
 
     def test_verify_user_not_found(self, client):
-        """Line 149: verify user not found."""
+        """第 149 行：verify 时用户不存在。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"111111")
         mock_redis.incr = AsyncMock(return_value=1)
@@ -288,7 +288,7 @@ class TestAuthRegister:
             })
             assert resp.status_code == 400
 
-    # ── resend-verification ─────────────────────────────────────────────────
+    # ── 重发验证邮件 ─────────────────────────────────────────────────
 
     @patch("routers.auth.register._generate_code", return_value="555555")
     def test_resend_verification(self, mock_gen, client):
@@ -309,7 +309,7 @@ class TestAuthRegister:
         assert resp.status_code == 200
 
     def test_resend_verification_verified_user(self, client):
-        """Lines 173-178: resend to already verified user (no code sent)."""
+        """第 173-178 行：向已验证用户重发（不发送验证码）。"""
         resp = client.post("/api/auth/resend-verification", json={
             "email": "admin@test.com"
         })

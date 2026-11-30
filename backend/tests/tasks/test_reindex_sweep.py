@@ -1,4 +1,4 @@
-"""Tests for the periodic reindex sweep (backend/tasks/reindex_sweep.py)."""
+"""周期性重建索引扫描测试（backend/tasks/reindex_sweep.py）。"""
 
 import os
 from datetime import UTC, datetime, timedelta
@@ -10,7 +10,7 @@ from tasks.reindex_sweep import _reindex_sweep
 
 @pytest.fixture(autouse=True)
 def _no_inflight():
-    """Keep the in-flight guard offline by default (no Redis in unit tests)."""
+    """默认让 in-flight 守卫保持离线（单元测试中没有 Redis）。"""
     with patch("tasks.reindex_sweep.is_index_in_flight", new=AsyncMock(return_value=False)):
         yield
 
@@ -47,7 +47,7 @@ class TestReindexSweep:
 
     @pytest.mark.asyncio
     async def test_reindexes_changed_file(self, tmp_path):
-        """File mtime newer than updated_at → queued."""
+        """文件 mtime 晚于 updated_at → 入队。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         # Simulate an external replacement: file is newer than the DB row.
@@ -82,7 +82,7 @@ class TestReindexSweep:
 
     @pytest.mark.asyncio
     async def test_retries_unindexed(self, tmp_path):
-        """A failed first index (indexed=False) is retried."""
+        """首次索引失败（indexed=False）会被重试。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         asset = _asset("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
@@ -110,7 +110,7 @@ class TestReindexSweep:
 
     @pytest.mark.asyncio
     async def test_uses_created_at_when_updated_at_missing(self, tmp_path):
-        """updated_at is None → falls back to created_at for mtime comparison."""
+        """updated_at 为 None → 回退到 created_at 进行 mtime 比较。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         past = datetime.now(UTC) - timedelta(minutes=10)
@@ -127,7 +127,7 @@ class TestReindexSweep:
         task.delay.assert_called_once()
 
     def test_run_reindex_sweep_sync_wrapper(self, tmp_path):
-        """Sync entrypoint delegates to the async sweep."""
+        """同步入口委托给异步扫描。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         asset = _asset("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
@@ -146,10 +146,10 @@ class TestReindexSweep:
 
 
 def _session_with_assets(assets):
-    """Session whose execute -> .all() chain returns projected rows synchronously.
+    """execute -> .all() 链条同步返回投影行的 Session。
 
-    The sweep selects explicit columns, so rows come back as Row-like objects;
-    MagicMock assets stand in for them (attribute access only).
+    该扫描选取显式列，因此返回的是类 Row 对象；
+    用 MagicMock 资产代替它们（仅支持属性访问）。
     """
     result_mock = MagicMock()
     result_mock.all.return_value = assets

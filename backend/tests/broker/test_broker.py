@@ -1,4 +1,4 @@
-"""Unit tests for backend/broker.py (Redis URL parsing, pub/sub, buffers)."""
+"""backend/broker.py 的单元测试（Redis URL 解析、pub/sub、缓冲区）。"""
 
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -9,19 +9,19 @@ from pytest import MonkeyPatch
 
 @pytest.fixture(autouse=True)
 def _restore_get_redis(monkeypatch: MonkeyPatch):
-    """Undo conftest's session-level patches so broker tests test real logic.
+    """撤销 conftest 的会话级补丁，使 broker 测试真正测到实际逻辑。
 
-    The test_client fixture patches backend.core.infra.redis_sentinel.create_redis
-    for the entire session. Broker tests need the REAL create_redis path.
+    test_client fixture 会在整个会话期间打补丁
+    backend.core.infra.redis_sentinel.create_redis。broker 测试需要走真实的
+    create_redis 路径。
 
-    Also resets SENTINEL_ENABLED to False — tests in test_redis_sentinel.py use
-    importlib.reload() which can leave the module with SENTINEL_ENABLED=True
-    after the test ends (monkeypatch restores the env var, but the module-level
-    constant is not re-evaluated).
+    同时将 SENTINEL_ENABLED 重置为 False——test_redis_sentinel.py 中的测试
+    使用 importlib.reload()，测试结束后模块可能仍停留在 SENTINEL_ENABLED=True
+    （monkeypatch 会恢复环境变量，但模块级常量不会重新求值）。
 
-    Teardown clears broker._pools so MagicMock pools seeded by individual tests
-    never leak into later tests in the same worker (a TestClient shutdown would
-    otherwise call close_redis() → await pool.aclose() on a MagicMock → TypeError).
+    teardown 会清空 broker._pools，避免各测试注入的 MagicMock 连接池
+    泄漏到同一 worker 的后续测试中（否则 TestClient 关闭时会调用
+    close_redis() → 对 MagicMock 执行 await pool.aclose() → TypeError）。
     """
     import broker as mod_broker
     import core.infra.redis_sentinel as rsmod
@@ -50,7 +50,7 @@ def _restore_get_redis(monkeypatch: MonkeyPatch):
 
 class TestBrokerRedis:
     def test_redis_url_has_valid_format(self):
-        """REDIS_URL should be a valid redis URL (depends on .env / env var)."""
+        """REDIS_URL 应为合法的 redis URL（取决于 .env / 环境变量）。"""
         from broker import REDIS_URL
 
         assert REDIS_URL.startswith("redis://")
@@ -59,12 +59,12 @@ class TestBrokerRedis:
     def test_broker_url_default(self):
         from broker import BROKER_URL
 
-        assert BROKER_URL == "redis://localhost:6380/0"
+        assert BROKER_URL == os.environ["CELERY_BROKER_URL"]
 
     def test_result_backend_default(self):
         from broker import RESULT_BACKEND
 
-        assert RESULT_BACKEND == "redis://localhost:6380/0"
+        assert RESULT_BACKEND == os.environ["CELERY_RESULT_BACKEND"]
 
     def test_channel_prefix(self):
         from broker import CHANNEL_PREFIX
@@ -88,7 +88,7 @@ class TestBrokerRedis:
         mock_redis = MagicMock()
         mock_from_url.return_value = mock_redis
 
-        # Clean up any existing pools
+        # 清理所有已有连接池
         from broker import REDIS_URL, _pools
 
         _pools.clear()

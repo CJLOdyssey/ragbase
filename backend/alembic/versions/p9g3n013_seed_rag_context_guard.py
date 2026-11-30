@@ -1,8 +1,8 @@
-"""Seed the RAG context guard prompt — OWASP LLM01 mitigation.
+"""播种 RAG 上下文防护提示词 —— OWASP LLM01 缓解措施。
 
-The guard text lives in the prompts table (editable + versioned via the
-prompts API) instead of code. Template contains a {context} placeholder
-that the graph renders around sanitized retrieval/attachment text.
+防护文本存放在 prompts 表中（可通过 prompts API 编辑并版本化），
+而非硬编码在代码里。模板包含 {context} 占位符，graph 会在经过
+净化的检索/附件文本两侧渲染该模板。
 """
 
 from datetime import UTC, datetime
@@ -60,7 +60,7 @@ def upgrade() -> None:
             )
         )
     else:
-        # Seed drift: refresh content so deployments pick up template changes.
+        # 种子数据漂移：刷新内容使部署能获取模板变更。
         conn.execute(
             _prompts.update()
             .where(_prompts.c.name == _GUARD_NAME)

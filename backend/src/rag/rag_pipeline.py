@@ -1,17 +1,17 @@
-"""RAG pipeline: analysis → chunking → embedding → vector store → retrieval.
+"""RAG 流水线：分析 → 分块 → 嵌入 → 向量库 → 检索。
 
-Pipeline stages:
-  1.  Analyze & preprocess session content
-  2.  Semantic chunking
-  3.  Text vectorization (DashScope text-embedding-v3)
-  4.  Store in pgvector
-  5.  On new input: vectorize query
-  6.  Hybrid retrieval (tag match + cosine similarity via pgvector)
-  7.  Inject results into LLM context
+流水线阶段：
+  1.  分析并预处理会话内容
+  2.  语义分块
+  3.  文本向量化（DashScope text-embedding-v3）
+  4.  存入 pgvector
+  5.  新输入到来时：向量化查询
+  6.  混合检索（标签匹配 + 通过 pgvector 计算余弦相似度）
+  7.  将结果注入 LLM 上下文
 
-Production stack:
-  - Embedding: Alibaba DashScope (text-embedding-v3)
-  - Vector DB: PostgreSQL + pgvector extension
+生产环境技术栈：
+  - 嵌入：Alibaba DashScope（text-embedding-v3）
+  - 向量数据库：PostgreSQL + pgvector 扩展
 """
 
 from typing import Any
@@ -26,11 +26,10 @@ logger = get_logger(__name__)
 
 
 def _display_text(result: dict[str, Any]) -> str:
-    """Extract display text from a search result.
+    """从搜索结果中提取用于展示的文本。
 
-    Contextual Retrieval stores the original (un-prefixed) text in
-    metadata["original_text"].  When present, use it for LLM context and
-    citation — the context prefix was only needed for embedding semantics.
+    上下文检索将原始（未加前缀的）文本存放在 metadata["original_text"] 中。
+    存在时，将其用于 LLM 上下文和引用——上下文前缀仅用于嵌入语义。
     """
     meta: dict[str, Any] = result.get("metadata") or {}
     original = meta.get("original_text")
@@ -47,7 +46,7 @@ _vector_store = PgVectorStore()
 
 
 def get_rag_pipeline() -> tuple[EmbeddingProvider | None, PgVectorStore]:
-    """Return the process-global (embedding provider, vector store)."""
+    """返回进程全局对象（嵌入提供方、向量库）。"""
     return _embedding_provider, _vector_store
 
 
@@ -56,7 +55,7 @@ def ensure_embedding_provider(
     model: str | None = None,
     base_url: str | None = None,
 ) -> None:
-    """Set the global embedding provider from an API key; None disables embedding."""
+    """根据 API key 设置全局嵌入提供方；None 表示禁用嵌入。"""
     global _embedding_provider
     _embedding_provider = (
         EmbeddingProvider(
@@ -73,12 +72,12 @@ async def ingest_session_messages(
     messages: list[dict[str, Any]],
     user_id: str = "anonymous",
 ) -> None:
-    """Ingest conversation messages into the pgvector store.
+    """将对话消息摄取到 pgvector 存储。
 
-    1. Concatenate messages → text
-    2. Chunk semantically
-    3. Embed with DashScope
-    4. Store in pgvector (tagged with the owning user)
+    1. 拼接消息 → 文本
+    2. 语义分块
+    3. 用 DashScope 嵌入
+    4. 存入 pgvector（标记所属用户）
     """
     text = "\n".join(m.get("content", "") for m in messages if m.get("content"))
     if not text.strip():
@@ -102,9 +101,9 @@ async def ingest_session_messages(
 
 RERANK_CANDIDATES = 20  # overfetch before cross-encoder rerank narrows to top_k
 
-# Vector-leg similarity floor: hits below this never enter context. Guards
-# against junk chunks poisoning the LLM prompt when the corpus has no real
-# match (Azure guidance: minimum thresholds to exclude low-scoring results).
+# 向量腿相似度下限：低于此值的命中不进入上下文。防止
+# 语料无真实匹配时垃圾分块污染 LLM 提示词
+# （Azure 建议：设置最小阈值排除低分结果）。
 DEFAULT_MIN_SCORE = 0.45
 
 
@@ -118,12 +117,12 @@ async def retrieve_context(
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
 ) -> str:
-    """Retrieve relevant context for a user query.
+    """为用户查询检索相关上下文。
 
-    1. Embed query
-    2. Hybrid search (HNSW ‖ pg_trgm + RRF), filtered to user_id
-    3. Optional cross-encoder rerank of candidates down to top_k
-    4. Return formatted context with asset trace for LLM
+    1. 嵌入查询
+    2. 混合搜索（HNSW ‖ pg_trgm + RRF），按 user_id 过滤
+    3. 可选：用交叉编码器将候选重排至 top_k
+    4. 返回带资源溯源、格式化好的上下文供 LLM 使用
     """
     results = await _search_results(
         query=query,
@@ -142,7 +141,7 @@ async def retrieve_context(
 
 
 def _format_results(results: list[dict[str, Any]]) -> str:
-    """Format retrieval results into LLM context string with source trace."""
+    """将检索结果格式化成带来源溯源的 LLM 上下文字符串。"""
     parts = []
     for r in results:
         tag_str = f" [{', '.join(r['tags'])}]" if r["tags"] else ""
@@ -152,6 +151,39 @@ def _format_results(results: list[dict[str, Any]]) -> str:
             f"--- [相似度: {r['similarity']:.2f}]{asset_str}{tag_str} ---\n{display}"
         )
     return "\n\n".join(parts)
+
+
+async def retrieve_results_and_context(
+    query: str,
+    user_id: str,
+    session_id: str | None = None,
+    tags: list[str] | None = None,
+    asset_ids: list[str] | None = None,
+    top_k: int = 5,
+    rerank: bool = False,
+    min_score: float | None = DEFAULT_MIN_SCORE,
+) -> tuple[str, list[dict[str, Any]]]:
+    """一次检索同时返回 LLM 上下文与结构化引用。"""
+    results = await _search_results(
+        query=query,
+        user_id=user_id,
+        session_id=session_id,
+        tags=tags,
+        asset_ids=asset_ids,
+        top_k=top_k,
+        rerank=rerank,
+        min_score=min_score,
+    )
+    sources = [
+        {
+            "asset_id": r.get("asset_id"),
+            "asset_name": (r.get("metadata") or {}).get("asset_name"),
+            "text": _display_text(r),
+            "similarity": r["similarity"],
+        }
+        for r in results
+    ]
+    return _format_results(results), sources
 
 
 async def retrieve_sources(
@@ -165,12 +197,11 @@ async def retrieve_sources(
     min_score: float | None = DEFAULT_MIN_SCORE,
     retrieval_method: str = "hybrid",
 ) -> list[dict[str, Any]]:
-    """Structured retrieval for citation UI — same pipeline as retrieve_context.
+    """面向引用 UI 的结构化检索——与 retrieve_context 使用同一流水线。
 
-    Returns chunk-level sources ordered by RRF score: {asset_id, asset_name,
-    text, similarity}. The LLM context stays plain text; this is the
-    auditability counterpart (NVIDIA: "log the response alongside its
-    references").
+    返回按 RRF 分数排序的分块级来源：{asset_id, asset_name, text, similarity}。
+    LLM 上下文仍是纯文本；本函数是与之对应的可审计版本
+    （NVIDIA：“将响应与其引用一并记录”）。
     """
     results = await _search_results(
         query=query,
@@ -205,13 +236,11 @@ async def _search_results(
     min_score: float | None = DEFAULT_MIN_SCORE,
     retrieval_method: str = "hybrid",
 ) -> list[dict[str, Any]]:
-    """Shared retrieval core: embed → hybrid search → optional rerank.
+    """共享的检索核心：嵌入 → 混合搜索 → 可选重排。
 
-    Mixed-model corpora: the query is embedded once per distinct embedding
-    cohort (the ``embed_model`` marker recorded at index time), so vectors
-    are only ever compared inside their own space. Group results merge by
-    RRF score — an ordering heuristic across models; enabling rerank lets
-    the cross-encoder restore a common scale.
+    混合模型语料：查询针对每个不同的嵌入组（索引时记录的 ``embed_model`` 标记）
+    各嵌入一次，因此向量只会在此自身的空间内比较。分组结果按 RRF 分数合并——
+    这是一种跨模型的排序启发式；启用重排后，交叉编码器可恢复统一的度量尺度。
     """
     store = _vector_store
     groups = await store.embed_model_groups(
@@ -241,13 +270,13 @@ async def _search_results(
             method=retrieval_method,
         )
     else:
-        # Lazy: repository.keys sits at the tail of the rag import chain.
+        # 延迟导入：repository.keys 位于 rag 导入链末端。
         from repository.keys import get_embedding_config
 
         merged: list[dict[str, Any]] = []
         for model in groups:
-            # Lexical-only retrieval needs no embeddings — mirror the
-            # single-cohort path where a missing provider short-circuits.
+            # 纯词法检索不需要嵌入——与
+            # 单群组路径一致：缺少 provider 时直接短路。
             cohort_embedding: list[float]
             if retrieval_method == "lexical":
                 cohort_embedding = []
@@ -295,7 +324,7 @@ async def _search_results(
 async def _rerank_results(
     query: str, results: list[dict[str, Any]], top_k: int
 ) -> list[dict[str, Any]]:
-    """Reorder results with the configured cross-encoder; no-op if unavailable."""
+    """使用配置的交叉编码器对结果重排；不可用时不执行任何操作。"""
     from repository.keys import get_rerank_config
 
     from rag.rag_rerank import RerankProvider
@@ -324,11 +353,10 @@ async def retrieve_context_advanced(
     use_decomposition: bool = True,
     use_hyde: bool = True,
 ) -> str:
-    """Retrieve with advanced strategies (Query Decomposition + HyDE).
+    """使用高级策略检索（查询分解 + HyDE）。
 
-    Falls back to standard retrieval when advanced strategies fail or are
-    disabled.  The extra LLM calls are bounded: decomposition adds at most
-    1 call, HyDE adds 1 call, both timeout at 30s.
+    当高级策略失败或被禁用时，回退到标准检索。额外的 LLM 调用是有界的：
+    分解最多增加 1 次调用，HyDE 增加 1 次调用，二者均在 30s 超时。
     """
     from repository.keys import get_embedding_config
 
@@ -346,7 +374,7 @@ async def retrieve_context_advanced(
         q: str,
         **kwargs: Any,
     ) -> list[dict[str, Any]]:
-        """Thin wrapper around _search_results for the advanced orchestrator."""
+        """为高级编排器对 _search_results 的轻量封装。"""
         return await _search_results(
             query=q,
             user_id=user_id,

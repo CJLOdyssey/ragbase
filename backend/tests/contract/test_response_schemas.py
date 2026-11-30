@@ -1,7 +1,7 @@
-"""Response schema contract tests — verify field completeness of key endpoints.
+"""响应 schema 契约测试——验证关键端点的字段完整性。
 
-Runs against the live backend (contract_client): created resources are
-cleaned up right after each check so repeated runs stay idempotent.
+针对真实后端运行（contract_client）：每次检查后立即清理创建的资源，
+保证重复运行保持幂等。
 """
 
 import pytest
@@ -82,7 +82,7 @@ class TestListResponseShape:
 
 
 class TestAcceptHeader:
-    """Verify endpoints respect the Accept header."""
+    """验证端点遵循 Accept 头。"""
 
     ACCEPT_JSON = {"Accept": "application/json"}
 
@@ -109,7 +109,7 @@ class TestAcceptHeader:
 
 
 class TestListItemHasId:
-    """Verify every item in every list response has an 'id' field."""
+    """验证每个列表响应中的每一项都含有 'id' 字段。"""
 
     async def _ids_present(self, items: list[object]) -> None:
         for i, item in enumerate(items):

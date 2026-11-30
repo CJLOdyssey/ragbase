@@ -51,9 +51,9 @@ describe('handleStreamStart', { tags: ['unit'] }, () => {
   });
 
   it('clears pendingVersions during continuation (no archival in branch model)', () => {
-    // Branch model (edit=新分支 run, ee48c1d): pendingVersions is a dead field —
-    // the interrupted message is REPLACED by the continuation stream, never
-    // archived into versions.
+    // 分支模型（编辑=新分支 run）：pendingVersions 是废弃字段 ——
+    // 被中断的消息会被续写流替换，而不会
+    // 归档到版本中。
     const s = makeState({
       continuingId: 'msg-1',
       pendingVersions: ['v1'],
@@ -98,14 +98,14 @@ describe('handleStreamStart', { tags: ['unit'] }, () => {
     );
 
     expect(result.editTargetId).toBeNull();
-    // Edit = new branch run: the target message is remapped to the new run's
-    // message and the stream starts FRESH — old answer is NOT archived as a
-    // version (branch navigation replaces it, DB keeps it).
+    // 编辑 = 新建分支 run：目标消息会映射到新 run 的消息，
+    // 流从头开始 —— 旧回答不会归档为
+    // 版本（分支导航会替换它，数据库仍保留）。
     expect(result.messages![1].versions).toBeUndefined();
     expect(result.messages![1].content).toBe(' fresh');
     expect(result.messages![1].thinking).toBe('');
     expect(result.messages![1].currentVersion).toBeUndefined();
-    // Other messages preserved — nothing deleted.
+    // 其他消息保持不变 —— 不做删除。
     expect(result.messages!.map((m) => m.id)).toEqual([
       'u1',
       result.messages![1].id,

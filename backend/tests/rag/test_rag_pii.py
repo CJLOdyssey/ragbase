@@ -1,4 +1,4 @@
-"""Tests for rag.rag_pii — PII scan/redact (OWASP LLM02 / S5)."""
+"""rag.rag_pii 测试——PII 扫描/脱敏（OWASP LLM02 / S5）。"""
 
 from rag.rag_pii import PII_TYPES, redact_pii, scan_pii
 
@@ -21,7 +21,7 @@ class TestScanPii:
         assert any(h["type"] == "api_key" for h in hits)
 
     def test_plain_opaque_text_not_flagged(self):
-        """Documents full of chunk ids / hashes must not be flagged."""
+        """充满 chunk id / 哈希的文档不得被标记。"""
         text = "chunk 9f2c7a31e4d5b608a1c3e9f7d2b4a6c8e0f1a2b3c4d5e6f7 相似度 0.98"
         assert scan_pii(text) == []
 

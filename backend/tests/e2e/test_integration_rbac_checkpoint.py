@@ -1,4 +1,4 @@
-"""Integration tests: RBAC ownership + persistent checkpoint interaction."""
+"""集成测试：RBAC 所有权与持久化 checkpoint 的交互。"""
 
 import os
 
@@ -7,7 +7,7 @@ from checkpoint import create_checkpointer
 
 
 class TestOwnedAgentRuns:
-    """Verify that checkpoint + RBAC ownership interoperate correctly."""
+    """验证 checkpoint 与 RBAC 所有权能正确协同工作。"""
 
     def test_sqlite_checkpointer_create(self):
         os.environ["CHECKPOINTER_BACKEND"] = "sqlite"
@@ -19,9 +19,15 @@ class TestOwnedAgentRuns:
             assert hasattr(cp, "get")
             assert hasattr(cp, "list")
         finally:
-            # clean up
-            if os.path.exists("./.test_checkpoints_integration.db"):
-                os.remove("./.test_checkpoints_integration.db")
+            if cp is not None:
+                asyncio.run(close_checkpointer(cp))
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+            if os.path.exists(db_path):
+                os.remove(db_path)
 
     def test_apply_owner_filter_exists(self):
         from core.infra.database import SessionDB

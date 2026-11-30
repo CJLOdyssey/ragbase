@@ -1,4 +1,4 @@
-"""Tests for base.py — generic CRUD repository patterns."""
+"""base.py 的测试——通用 CRUD repository 模式。"""
 
 import uuid
 
@@ -60,7 +60,7 @@ class TestBaseRepository:
         updated = await PromptRepository.update_one(obj.id, {"content": "new", "name": None})
         assert updated is not None
         assert updated.content == "new"
-        # name should NOT be updated since None was passed
+        # 传入 None 时不应更新 name
         assert updated.name == "to-update"
 
     async def test_update_one_not_found(self, db_engine):
@@ -81,7 +81,7 @@ class TestBaseRepository:
         assert deleted is False
 
     def test_to_dict_not_implemented(self):
-        """BaseRepository.to_dict raises NotImplementedError."""
+        """BaseRepository.to_dict 抛出 NotImplementedError。"""
         from repository.base import BaseRepository
         with pytest.raises(NotImplementedError):
             BaseRepository.to_dict(None)

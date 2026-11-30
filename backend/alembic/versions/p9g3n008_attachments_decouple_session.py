@@ -1,7 +1,7 @@
-"""Attachments decoupled from sessions: user_id column, session_id nullable.
+"""附件与会话解耦：新增 user_id 列，session_id 可为空。
 
-Pre-session uploads (first message carries files before any session exists)
-are owned by the uploader; session_id is bound later by run creation.
+会话建立前的上传（第一条消息在会话存在前就携带文件）归上传者
+所有；session_id 在创建 run 时再绑定。
 """
 
 import sqlalchemy as sa

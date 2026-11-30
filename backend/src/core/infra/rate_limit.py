@@ -1,8 +1,8 @@
-"""Per-IP rate limiting middleware using a fixed-window counter backed by Redis.
+"""基于 Redis 固定窗口计数器的按 IP 限流中间件。
 
-Redis failures degrade to an in-process fixed-window counter (same semantics,
-per-worker) instead of failing open — an attacker must not be able to bypass
-all rate limiting merely by taking Redis down (OWASP A07).
+Redis 故障时降级为进程内固定窗口计数器（语义相同，按 worker 隔离），
+而非放行失败 —— 攻击者绝不能仅通过使 Redis 宕机就绕过所有限流
+（OWASP A07）。
 """
 
 import time
@@ -19,9 +19,9 @@ DEFAULT_WINDOW = 60
 
 
 class RateLimiter:
-    """Fixed-window rate limiter (Redis primary, in-memory fallback).
+    """固定窗口限流器（以 Redis 为主，内存为回退）。
 
-    Usage as FastAPI middleware:
+    作为 FastAPI 中间件使用：
         app.add_middleware(RateLimitMiddleware, rate=60, window_seconds=60)
     """
 
@@ -34,11 +34,11 @@ class RateLimiter:
         self._mem: dict[str, tuple[int, int]] = {}
 
     async def is_allowed(self, key: str, rate_override: int | None = None) -> bool:
-        """Check if request identified by ``key`` is within the rate limit.
+        """检查由 ``key`` 标识的请求是否在限流范围内。
 
         Args:
-            key: Unique identifier (client IP, user ID, etc.).
-            rate_override: Optional per-check rate cap (overrides instance default).
+            key: 唯一标识符（客户端 IP、用户 ID 等）。
+            rate_override: 可选的单次检查速率上限（覆盖实例默认值）。
         """
         limit = rate_override if rate_override is not None else self.rate
         try:
@@ -60,7 +60,7 @@ class RateLimiter:
             return self._mem_allowed(key, limit)
 
     def _mem_allowed(self, key: str, limit: int) -> bool:
-        """Fixed-window counting in-process when Redis is unavailable."""
+        """Redis 不可用时在进程内进行固定窗口计数。"""
         now = int(time.time())
         window_start = (now // self.window) * self.window
         entry = self._mem.get(key)
@@ -76,10 +76,10 @@ _rate_limiter = RateLimiter()
 
 
 class RateLimitMiddleware:
-    """ASGI middleware that applies per-IP rate limiting on every request.
+    """在每个请求上执行按 IP 限流的 ASGI 中间件。
 
-    A failed check produces a 429. Health checks and WebSocket upgrades are
-    exempt. Redis failures fail open (allow) to keep the API usable.
+    校验失败返回 429。健康检查与 WebSocket 升级请求豁免。
+    Redis 故障时放行（允许通过），以保持 API 可用。
     """
 
     def __init__(
@@ -98,7 +98,7 @@ class RateLimitMiddleware:
 
         path = scope.get("path", "")
 
-        # Skip health checks and WebSocket upgrade requests.
+        # 跳过健康检查和 WebSocket 升级请求。
         if path == "/api/health" or path.startswith("/ws/"):
             await self.app(scope, receive, send)
             return

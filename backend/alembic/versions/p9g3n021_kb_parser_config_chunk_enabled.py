@@ -1,15 +1,15 @@
-"""KB parser_config + vector_chunks.enabled — configurable chunking & chunk governance.
+"""KB parser_config + vector_chunks.enabled —— 可配置分块与分块治理。
 
 Revision ID: p9g3n021
 Revises: p9g3n020
 Create Date: 2026-08-24
 
-- knowledge_bases.parser_config: JSONB {chunk_size, overlap} — per-KB chunking
-  parameters applied at (re)index time; changing them invalidates vectors.
-- vector_chunks.enabled: soft-disable flag so retrieval skips individual
-  chunks without a full reindex (chunk governance baseline).
+- knowledge_bases.parser_config: JSONB {chunk_size, overlap} —— 每个知识库
+  独立的分块参数，在（重新）索引时生效；修改后向量失效。
+- vector_chunks.enabled: 软禁用标志，使检索跳过单个分块而无需
+  全量重建索引（分块治理基线）。
 
-Idempotent like its predecessors; safe on fresh and legacy databases.
+与之前若干迁移一样幂等；在全新库和旧库上都安全。
 """
 
 from collections.abc import Sequence

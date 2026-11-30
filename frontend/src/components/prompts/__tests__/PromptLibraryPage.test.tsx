@@ -156,7 +156,7 @@ describe('PromptLibraryPage', () => {
     });
 
     await waitFor(() => {
-      // Modal title + button both have this text
+      // 弹窗标题和按钮都包含该文本
       expect(
         screen.getAllByText('prompts.editor.new').length,
       ).toBeGreaterThanOrEqual(2);

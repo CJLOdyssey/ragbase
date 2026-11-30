@@ -1,4 +1,4 @@
-"""Admin user management API routes — requires admin role."""
+"""管理员用户管理 API 路由——需要管理员角色。"""
 
 from typing import Any
 
@@ -50,7 +50,7 @@ async def list_users(
     search: str | None = None,
     user: Any = Depends(require_role("admin")),
 ) -> Any:
-    """List all users (admin only)."""
+    """列出所有用户（仅管理员）。"""
     factory = get_session_factory()
     async with factory() as session:
         # Build query with optional search filter
@@ -66,11 +66,11 @@ async def list_users(
                 (UserDB.email.ilike(search_pattern)) | (UserDB.username.ilike(search_pattern))
             )
 
-        # Get total count
+        # 获取总数
         total_result = await session.execute(count_query)
         total = total_result.scalar() or 0
 
-        # Apply pagination
+        # 应用分页
         offset = (page - 1) * page_size
         query = query.order_by(UserDB.created_at.desc()).offset(offset).limit(page_size)
 
@@ -102,7 +102,7 @@ async def update_user_role(
     request: Request,
     admin: Any = Depends(require_role("admin")),
 ) -> Any:
-    """Update a user's role (admin only)."""
+    """更新用户角色（仅管理员）。"""
     factory = get_session_factory()
     async with factory() as session:
         user = await session.get(UserDB, user_id)
@@ -140,7 +140,7 @@ async def update_user_role(
                     detail="不能降级最后一名管理员",
                 )
 
-        # Remove existing roles and add the new one
+        # 移除已有角色并添加新角色
         await session.execute(sa_delete(UserRoleDB).where(UserRoleDB.user_id == user_id))
         session.add(UserRoleDB(user_id=user_id, role_id=role.id))
         await session.commit()
@@ -156,7 +156,7 @@ async def update_user_status(
     request: Request,
     admin: Any = Depends(require_role("admin")),
 ) -> Any:
-    """Toggle a user's active status (admin only)."""
+    """切换用户的激活状态（仅管理员）。"""
     factory = get_session_factory()
     async with factory() as session:
         user = await session.get(UserDB, user_id)

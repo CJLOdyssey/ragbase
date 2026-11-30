@@ -1,4 +1,4 @@
-"""add thinking column to chat_messages
+"""向 chat_messages 添加 thinking 列
 
 Revision ID: b590d3515bc9
 Revises: b7e1f0c4619a

@@ -1,4 +1,4 @@
-"""Unit tests for core.config (LLMConfig validation + load_config env mapping)."""
+"""core.config 的单元测试（LLMConfig 校验 + load_config 环境变量映射）。"""
 
 from unittest.mock import patch
 

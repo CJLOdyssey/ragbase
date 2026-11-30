@@ -1,4 +1,4 @@
-"""Providers image capability assertions."""
+"""Providers 的图片能力断言。"""
 
 import pytest
 from routers.providers import PROVIDERS, Capability

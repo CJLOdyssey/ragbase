@@ -97,8 +97,7 @@ describe('userEvents', () => {
     const ws = FakeWebSocket.instances[0];
     ws.onopen?.();
     disconnectUserEvents(handler);
-    // 真实浏览器中 close() 的 onclose 异步派发；即使如此也不能
-    // 重新武装重连定时器（历史缺陷：无监听器 socket 无限重连）。
+    // 断开后不得重启重连定时器，即使 onclose 异步派发。
     await vi.advanceTimersByTimeAsync(60000);
     expect(FakeWebSocket.instances.length).toBe(1);
   });

@@ -1,9 +1,9 @@
 /**
- * useRowMenu — "more" row-menu state machine (SRP).
+ * useRowMenu —— “更多”行菜单状态机（SRP）。
  *
- * Owns: open id, portal position computed from the trigger's bounding rect,
- * and outside-click dismissal. Positioning/click concerns stay here so list
- * rows only compose menu items.
+ * 负责：打开的 id、根据触发元素的 bounding rect 计算出的 portal 位置，
+ * 以及点击外部关闭。定位/点击相关逻辑保留在此处，
+ * 使列表行只需组合菜单项。
  */
 import { useEffect, useRef, useState } from 'react';
 
@@ -13,9 +13,9 @@ export interface RowMenuPosition {
 }
 
 interface Options {
-  /** Container ref — clicks inside it do NOT close the menu. */
+  /** 容器 ref —— 在其内部点击不会关闭菜单。 */
   containerRef?: React.RefObject<HTMLElement | null>;
-  /** Menu ref — clicks inside the portal menu do NOT close it. */
+  /** 菜单 ref —— 在 portal 菜单内部点击不会关闭它。 */
   menuRef?: React.RefObject<HTMLElement | null>;
 }
 
@@ -41,7 +41,7 @@ export function useRowMenu({ containerRef, menuRef }: Options = {}) {
     else triggerRefs.current.delete(id);
   };
 
-  /** Toggle the menu for `id`, computing position from its trigger. */
+  /** 切换 `id` 对应菜单的开关，并根据其触发元素计算位置。 */
   const toggle = (id: string) => {
     const el = triggerRefs.current.get(id);
     if (el) {

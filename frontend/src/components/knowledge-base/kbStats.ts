@@ -8,7 +8,7 @@ export interface KbStat {
 
 export const EMPTY_STAT: KbStat = { assetCount: 0, indexedCount: 0 };
 
-/** Per-KB asset/indexed tallies computed from the full asset list. */
+/** 根据完整资源列表计算出的每个 KB 的资源/已索引统计。 */
 export function computePerKb(assets: AssetItem[]): Map<string, KbStat> {
   const map = new Map<string, KbStat>();
   for (const a of assets) {
@@ -21,7 +21,7 @@ export function computePerKb(assets: AssetItem[]): Map<string, KbStat> {
   return map;
 }
 
-/** Portfolio totals: backend asset_count wins when present (authoritative). */
+/** 整体合计：存在时以后端的 asset_count 为准（权威值）。 */
 export function computeTotals(
   kbs: KnowledgeBase[],
   perKb: Map<string, KbStat>,

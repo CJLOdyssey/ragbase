@@ -1,4 +1,4 @@
-"""Unit tests for key vault (backend/core/infra/key_vault.py)."""
+"""key vault 单元测试（backend/core/infra/key_vault.py）。"""
 
 import os
 from unittest.mock import patch
@@ -15,7 +15,7 @@ from core.infra.key_vault import (
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
 # =============================================================================
-# _derive_fernet_key
+# 派生 Fernet 密钥
 # =============================================================================
 
 
@@ -37,7 +37,7 @@ class TestDeriveFernetKey:
 
 
 # =============================================================================
-# _machine_fingerprint
+# 机器指纹
 # =============================================================================
 
 
@@ -76,7 +76,7 @@ class TestGetFernet:
 
 
 # =============================================================================
-# encrypt_api_key / decrypt_api_key round-trip
+# 加密/解密 API 密钥往返测试
 # =============================================================================
 
 
@@ -102,7 +102,7 @@ class TestEncryptDecryptRoundTrip:
 
     def test_decrypt_tampered_token_raises(self):
         encrypted = encrypt_api_key("my-key")
-        # Flip some bytes to tamper
+        # 翻转部分字节以模拟篡改
         tampered = encrypted[:-4] + "XXXX"
         with pytest.raises(InvalidToken):
             decrypt_api_key(tampered)
@@ -121,7 +121,7 @@ class TestEncryptDecryptRoundTrip:
 
 class TestKeyRotation:
     def test_rotated_key_can_decrypt_old_ciphertext(self):
-        """Encrypt with primary, then add a rotated secret — still decryptable."""
+        """先用主密钥加密，再加入轮换后的 secret — 仍可解密。"""
         with patch.dict(os.environ, {"KEY_VAULT_SECRET": "primary-key-1234567890123456", "KEY_VAULT_SECRET_ROTATED": ""}):
             encrypted = encrypt_api_key("rotation-test")
 
@@ -131,7 +131,7 @@ class TestKeyRotation:
             assert decrypted == "rotation-test"
 
     def test_multi_fernet_encrypts_with_new_key(self):
-        """MultiFernet encrypts with first key in list (primary)."""
+        """MultiFernet 使用列表中的第一个密钥（主密钥）加密。"""
         with patch.dict(os.environ, {"KEY_VAULT_SECRET": "primary-key-1234567890123456", "KEY_VAULT_SECRET_ROTATED": "rotated-key-1234567890"}):
             encrypted = encrypt_api_key("multi-fernet-test")
         assert len(encrypted) > 0
@@ -152,7 +152,7 @@ class TestMaskApiKey:
         assert result == "sk***"
 
     def test_exact_boundary_8_chars(self):
-        # len == 8 → short path
+        # len == 8 → 短路径
         result = mask_api_key("12345678")
         assert result == "12***"
 

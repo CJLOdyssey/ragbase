@@ -1,5 +1,5 @@
-// NOTE: vi.mock is hoisted above ALL imports — factories must not reference
-// top-level bindings directly; async factories re-import the shared helpers.
+// 注意：vi.mock 会被提升到所有导入之前——工厂函数不得引用
+// 顶层绑定；异步工厂需重新导入共享助手。
 import { editMessage, regenerateMessage, submitRequirement } from '../chatActions';
 import { PROMPT_STORAGE_KEY } from '../selectedPrompt';
 import { useChatStore } from '../chatStore';
@@ -116,7 +116,7 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
   });
 
   it('routes to the key whose models contain the UI-selected model (SiliconFlow case)', async () => {
-    // Two active keys, neither default: an earlier DeepSeek key and a newer SiliconFlow key.
+    // 两个启用密钥，均非默认：较早的 DeepSeek 密钥和较新的 SiliconFlow 密钥。
     mockListKeys.mockResolvedValue([
       {
         id: 'deepseek-key',
@@ -231,12 +231,12 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     expect(s.activeRunId).toBe('run-1');
     const updatedUser = s.messages[0];
     expect(updatedUser.content).toBe('new question');
-    // Edit history archived on the user message (version chain drives branch nav).
+    // 编辑历史归档在用户消息上（版本链驱动分支导航）。
     expect(updatedUser.userVersions).toEqual(['old question', 'new question']);
     expect(updatedUser.currentUserVersion).toBe(1);
-    // The old answer is NOT deleted — it stays as the merge target for the stream.
-    // (User message id is rewritten to the synthetic run-{run_id}-requirement by
-    // submitRequirement for edit routing.)
+    // 旧回答不会被删除 —— 它保留为流的合并目标。
+    // （用户消息 id 会被 submitRequirement 改写为合成 id
+    // run-{run_id}-requirement，用于编辑路由。）
     expect(s.messages.map((m) => m.id)).toEqual([
       'run-run-1-requirement',
       'a1',
@@ -292,7 +292,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
   });
 
   it('appends to the version chain on a second edit', async () => {
-    // Version chain grows on each edit: [v1, v2] → [v1, v2, v3].
+    // 每次编辑都会增长版本链：[v1, v2] → [v1, v2, v3]。
     useChatStore.setState({
       messages: [
         makeMsg({
@@ -319,8 +319,8 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
   });
 
   it('uses parentRunId from the loaded message (not synthetic id parsing)', async () => {
-    // Loaded user messages carry parent_run_id (buildPathTurns); edits branch a
-    // sibling from it. Synthetic "run-{id}-requirement" parsing is gone.
+    // 加载的用户消息带有 parent_run_id（buildPathTurns）；编辑会从它
+    // 生成兄弟分支。已移除合成 id "run-{id}-requirement" 的解析。
     useChatStore.setState({
       messages: [
         makeMsg({

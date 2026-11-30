@@ -1,6 +1,6 @@
-"""Checkpoint repository — CRUD operations for agent checkpoints.
+"""Checkpoint repository —— agent checkpoint 的 CRUD 操作。
 
-Separated from the factory layer so it can evolve independently.
+与工厂层分离，以便独立演进。
 """
 
 from uuid import uuid4
@@ -14,7 +14,7 @@ logger = get_logger(__name__)
 
 
 async def save_checkpoint(checkpoint: AgentCheckpoint) -> str:
-    """Persist an agent checkpoint to the database. Returns checkpoint ID."""
+    """将 agent checkpoint 持久化到数据库。返回 checkpoint ID。"""
     factory = get_session_factory()
     async with factory() as session:
         obj = CheckpointDB(
@@ -31,7 +31,7 @@ async def save_checkpoint(checkpoint: AgentCheckpoint) -> str:
 
 
 async def load_latest_checkpoint(session_id: str) -> AgentCheckpoint | None:
-    """Load the most recent checkpoint for a session."""
+    """加载某个会话最新的 checkpoint。"""
     factory = get_session_factory()
     async with factory() as session:
         from sqlalchemy import desc, select
@@ -50,7 +50,7 @@ async def load_latest_checkpoint(session_id: str) -> AgentCheckpoint | None:
 
 
 async def list_checkpoints(session_id: str) -> list[AgentCheckpoint]:
-    """List all checkpoints for a session, oldest first."""
+    """列出某个会话的所有 checkpoint，最早优先。"""
     factory = get_session_factory()
     async with factory() as session:
         from sqlalchemy import select

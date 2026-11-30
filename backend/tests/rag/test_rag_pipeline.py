@@ -1,4 +1,4 @@
-"""Tests for RAG pipeline (backend/rag/rag_pipeline.py)."""
+"""RAG 流水线测试（backend/rag/rag_pipeline.py）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -9,10 +9,10 @@ from rag.rag_chunking import Chunk
 
 @pytest.fixture(autouse=True)
 def _stub_embed_model_groups(monkeypatch):
-    """Keep retrieval tests off the DB: default scope has one legacy cohort.
+    """让检索测试不依赖数据库：默认作用域只包含一个历史 cohort。
 
-    Tests using a MagicMock store set their own ``embed_model_groups`` and
-    therefore shadow this class-level stub.
+    使用 MagicMock store 的测试会自行设置 ``embed_model_groups``，
+    因此会遮蔽这个类级别桩。
     """
     monkeypatch.setattr(
         rag_pipeline.PgVectorStore,
@@ -79,7 +79,7 @@ class TestRagPipeline:
 
     @pytest.mark.asyncio
     async def test_search_results_reranks_when_over_top_k(self):
-        """_search_results: rerank=True with more results than top_k → rerank."""
+        """_search_results：rerank=True 且结果数多于 top_k → 执行 rerank。"""
         provider = MagicMock()
         provider.embed_query = AsyncMock(return_value=[0.1] * 1024)
         store = MagicMock()
@@ -103,7 +103,7 @@ class TestRagPipeline:
 
     @pytest.mark.asyncio
     async def test_search_results_skips_rerank_within_top_k(self):
-        """rerank=True but results ≤ top_k → no rerank call."""
+        """rerank=True 但结果数 ≤ top_k → 不调用 rerank。"""
         provider = MagicMock()
         provider.embed_query = AsyncMock(return_value=[0.1] * 1024)
         store = MagicMock()
@@ -426,7 +426,7 @@ class TestRagPipeline:
         provider.embed = AsyncMock(return_value=[[0.1] * 1024])
         with patch.object(rag_pipeline, "_embedding_provider", provider):
             with patch.object(rag_pipeline._vector_store, "add", new_callable=AsyncMock) as mock_add:
-                # Messages with only whitespace content get filtered, empty result
+                # 仅含空白的消息会被过滤，结果为空
                 messages = [{"content": ""}]
                 await rag_pipeline.ingest_session_messages("s1", "r1", messages)
                 mock_add.assert_not_called()

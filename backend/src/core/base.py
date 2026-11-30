@@ -1,10 +1,10 @@
-"""SQLAlchemy declarative base for all ORM models."""
+"""所有 ORM 模型的 SQLAlchemy 声明式基类。"""
 
 from sqlalchemy.orm import DeclarativeBase
 
 
 class Base(DeclarativeBase):
-    """Shared base for ORM models — all models register on one metadata registry.
+    """ORM 模型的共享基类 —— 所有模型注册到同一个 metadata 注册表。
 
-    Required so ``create_all``/Alembic see the full schema through a single ``Base.metadata``.
+    这样 ``create_all``/Alembic 才能通过单一的 ``Base.metadata`` 看到完整 schema。
     """

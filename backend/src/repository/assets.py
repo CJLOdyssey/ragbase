@@ -1,6 +1,6 @@
-"""Asset repository — user-level asset library CRUD.
+"""资源仓库——用户级资源库 CRUD。
 
-Usage::
+用法::
 
     from repository.assets import create_asset, list_assets_by_user
 
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def _get_owned_asset(
     session: AsyncSession, asset_id: str, user_id: str
 ) -> AssetDB | None:
-    """Fetch an asset row only when it belongs to user_id."""
+    """仅当资源行属于 user_id 时才获取。"""
     asset = await session.get(AssetDB, asset_id)
     if asset is None or asset.user_id != user_id:
         return None
@@ -35,7 +35,7 @@ async def create_asset(
     source_ref: str | None = None,
     format: str | None = None,
 ) -> AssetDB:
-    """Create and persist an asset row; returns the created asset."""
+    """创建并持久化资源行；返回创建的资源。"""
     asset = AssetDB(
         user_id=user_id,
         name=name,
@@ -54,21 +54,21 @@ async def create_asset(
 
 
 async def get_asset(asset_id: str) -> AssetDB | None:
-    """Fetch an asset by ID, or None if it does not exist."""
+    """按 ID 获取资源；不存在时返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         return await session.get(AssetDB, asset_id)
 
 
 async def get_asset_for_user(asset_id: str, user_id: str) -> AssetDB | None:
-    """Fetch an asset only if it belongs to user_id. None otherwise."""
+    """仅当资源属于 user_id 时才获取，否则返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         return await _get_owned_asset(session, asset_id, user_id)
 
 
 async def update_asset_name(asset_id: str, user_id: str, name: str) -> AssetDB | None:
-    """Rename an asset only if it belongs to user_id. None otherwise."""
+    """仅当资源属于 user_id 时才重命名，否则返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         asset = await _get_owned_asset(session, asset_id, user_id)
@@ -84,11 +84,11 @@ async def list_assets_by_user(
     sort_by: str | None = None,
     order: str | None = None,
 ) -> list[AssetDB]:
-    """List a user's assets.
+    """列出用户的资源。
 
-    Default sort: most recently clicked first, then click count descending
-    (both desc — aligned with the frontend). Explicit ``sort_by`` accepts
-    usage_count | updated_at | last_used | name | size | created_at.
+    默认排序：最近点击的在前，其次按点击次数降序
+    （两者均降序——与前端保持一致）。显式指定 ``sort_by`` 时接受
+    usage_count | updated_at | last_used | name | size | created_at。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -110,7 +110,7 @@ async def list_assets_by_user(
             direction = desc if (order or "desc").lower() == "desc" else asc
             stmt = stmt.order_by(direction(col))
         else:
-            # Default: recency first, then click count, then creation time
+            # 默认：按时间倒序，其次点击数，最后创建时间
             stmt = stmt.order_by(
                 desc(AssetDB.updated_at), desc(AssetDB.usage_count), desc(AssetDB.created_at)
             )
@@ -119,7 +119,7 @@ async def list_assets_by_user(
 
 
 async def list_asset_ids_by_kb(kb_id: str, user_id: str) -> list[str]:
-    """List asset IDs belonging to a knowledge base, scoped to the owner."""
+    """列出属于某知识库的资源 ID，限定所有者范围。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -132,7 +132,7 @@ async def list_asset_ids_by_kb(kb_id: str, user_id: str) -> list[str]:
 
 
 async def delete_asset(asset_id: str) -> str | None:
-    """Delete an asset row. Returns storage_path if found, None otherwise."""
+    """删除资源行。找到则返回 storage_path，否则返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         asset = await session.get(AssetDB, asset_id)
@@ -145,7 +145,7 @@ async def delete_asset(asset_id: str) -> str | None:
 
 
 async def increment_asset_usage(asset_id: str) -> None:
-    """Increment an asset's usage_count and refresh last-click time (updated_at)."""
+    """增加资源的 usage_count 并刷新最后点击时间（updated_at）。"""
     factory = get_session_factory()
     async with factory() as session:
         asset = await session.get(AssetDB, asset_id)
@@ -158,11 +158,11 @@ async def increment_asset_usage(asset_id: str) -> None:
 async def set_asset_index_result(
     asset_id: str, indexed: bool, index_error: str | None
 ) -> None:
-    """Persist the indexing terminal state on the asset row.
+    """将索引终态持久化到资源行。
 
-    Success: (True, None) — clears any previous failure. Failure:
-    (False, reason) — the UI reads this after Redis progress (10-min TTL)
-    expires, so a failed asset never degrades to "unindexed".
+    成功：(True, None)——清除之前的失败记录。失败：(False, reason)——
+    当 Redis 进度（10 分钟 TTL）过期后，UI 会读取此状态，因此失败的资源
+    永远不会退化为“未索引”。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -176,7 +176,7 @@ async def set_asset_index_result(
 async def update_asset_tags(
     asset_id: str, user_id: str, tags: list[str]
 ) -> AssetDB | None:
-    """Replace an asset's curated tags (owner-scoped); returns updated asset."""
+    """替换资源的人工精选标签（限定所有者）；返回更新后的资源。"""
     factory = get_session_factory()
     async with factory() as session:
         asset = await _get_owned_asset(session, asset_id, user_id)

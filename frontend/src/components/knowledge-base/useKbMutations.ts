@@ -13,7 +13,7 @@ interface Handlers {
   closeDelete: () => void;
 }
 
-/** KB page mutations — CRUD + asset assignment, with cache invalidation. */
+/** KB 页面变更操作 —— CRUD + 资源分配，含缓存失效。 */
 export function useKbMutations({ closeForm, closeDelete }: Handlers) {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -54,7 +54,7 @@ export function useKbMutations({ closeForm, closeDelete }: Handlers) {
       parserConfig?: ParserConfigForm;
     }) => updateKnowledgeBase(id, name, description, embedModel, parserConfig),
     onSuccess: () => {
-      // Model rebind resets assets' indexed flag server-side — refresh both.
+      // 模型重新绑定会在服务端重置素材的 indexed 标记 —— 两者都要刷新。
       queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       closeForm();

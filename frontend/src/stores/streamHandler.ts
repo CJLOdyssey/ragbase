@@ -75,8 +75,8 @@ export function handleApprovalRequest(
 
 type StreamBranchMsg = { agent_name?: string };
 
-// Edit-regenerate: the new answer REPLACES the target message. The old message
-// keeps its id remapped to the new run's message id; the stream starts fresh.
+// 编辑后重新生成：新回答替换目标消息。旧消息
+// 的 id 会映射到新 run 的消息 id；流从零开始。
 function startEditBranch(
   s: ChatState,
   msg: StreamBranchMsg,
@@ -248,12 +248,12 @@ export function handleStreamEvent(
   const chunk = msg.content || '';
   if (!chunk) return;
   const s = get();
-  // Run finished (result → status idle): WS reconnect replays buffered events.
-  // Ignore them — appending would duplicate the completed conversation.
+  // 运行结束（result → status idle）：WebSocket 重连会重放缓冲事件。
+  // 忽略这些事件——追加会导致已完成的对话重复。
   if (s.status !== 'running') return;
   const runId = s.currentRunId || '';
-  // Continuation is only valid while a message is streaming: a leftover run id
-  // (result event lost / state reset mid-run) must not swallow the first chunk.
+  // 续写仅在消息正在流式输出时有效：残留的 run id
+  // （结果事件丢失 / run 中途状态重置）不得吞掉首个数据块。
   if (runId && activeStreamMsgIds.has(runId) && s.streamingId) {
     set((prev) => {
       if (!prev.streamingId) return {};
@@ -275,7 +275,7 @@ export function handleStreamEvent(
     return;
   }
   activeStreamMsgIds.add(runId);
-  // If streamingId already set (from prior thinking_stream), use that message
+  // 若 streamingId 已设置（来自之前的 thinking_stream），使用该消息
   if (s.streamingId) {
     set((prev) => {
       if (!prev.streamingId) return {};

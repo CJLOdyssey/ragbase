@@ -13,7 +13,7 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-/** Centered cell wrapper matching assets visual baseline. */
+/** 居中单元格容器，与 assets 的视觉基线保持一致。 */
 function CellCenter({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-center text-center min-w-0">

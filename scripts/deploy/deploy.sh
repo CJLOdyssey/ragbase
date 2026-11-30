@@ -78,11 +78,35 @@ deploy_frontend() {
   asset="$(grep -oE '/assets/[^" ]+\.js' "$entry" | head -1)"
   [[ -s "${target}${asset}" ]] || fail "dist 缺少资源文件: $asset"
 
+  if grep -qE 'href="data:application/' "$entry"; then
+    fail "index.html 含 data: 资源内联（疑似开发期 modulepreload 未清理）"
+  fi
+  if grep -qE '"/[^"]*\.(ts|tsx)"' "$entry"; then
+    fail "index.html 引用了 .ts/.tsx 源文件"
+  fi
+  if grep -qE '/node_modules/' "$entry"; then
+    fail "index.html 引用了 /node_modules/ 开发期路径"
+  fi
+  if find "$target" -type f \( -name '*.ts' -o -name '*.tsx' \) | grep -q .; then
+    fail "dist 中残留 .ts/.tsx 源文件（检查 index.html 是否仍有 /src 引用）"
+  fi
+
   chown -R www-data:www-data "$target"
   chmod -R a+rX "$target"
 
   ln -sfn "$target" "$CURRENT_LINK"
   log "前端软链切换到 $target"
+
+  REPO_NGINX="deploy/nginx/ragbase.conf"
+  if [[ -f "$REPO_NGINX" ]] && ! cmp -s "$REPO_NGINX" "$NGINX_CONF"; then
+    log "同步 nginx 配置 $REPO_NGINX → $NGINX_CONF"
+    cp -a "$NGINX_CONF" "$NGINX_CONF.bak.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
+    install -m 644 "$REPO_NGINX" "$NGINX_CONF"
+    if ! nginx -t >/dev/null 2>&1; then
+      cp -a "$(ls -t "$NGINX_CONF".bak.* 2>/dev/null | head -1)" "$NGINX_CONF" 2>/dev/null || true
+      fail "nginx 配置校验失败，已回滚"
+    fi
+  fi
 
   nginx -t >/dev/null 2>&1 || fail "nginx 配置校验失败"
   systemctl reload nginx
@@ -131,9 +155,8 @@ deploy_backend() {
   log "同步依赖 (uv sync)"
   "$py" -m uv sync --group dev --group test || fail "uv sync 失败"
 
-  # 迁移：由 alembic 手动执行（DB 当前 p9g3n027 / main 链止于 p9g3n015，
-  # 自动 upgrade 会报 Can't locate revision，故此处不自动迁移）
-  # PYTHONPATH=backend/src "$py" -m alembic -c alembic.ini upgrade head
+  log "执行数据库迁移 (alembic upgrade head)"
+  PYTHONPATH=backend/src "$py" -m alembic -c alembic.ini upgrade head || fail "数据库迁移失败"
 
   systemctl --user restart ragbase-backend ragbase-celery
 

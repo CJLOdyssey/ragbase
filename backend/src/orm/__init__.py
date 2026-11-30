@@ -1,7 +1,7 @@
-"""ORM model definitions split by domain.
+"""按领域拆分的 ORM 模型定义。
 
-Import from `backend.orm` for ORM model classes.
-Backward-compatible: `from core.infra.database import X` also works.
+从 `backend.orm` 导入 ORM 模型类。
+向后兼容：`from core.infra.database import X` 同样可用。
 """
 
 from core.base import Base

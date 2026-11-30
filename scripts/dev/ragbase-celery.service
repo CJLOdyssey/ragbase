@@ -1,5 +1,5 @@
 [Unit]
-Description=RagBase Celery Worker + Beat (async indexing / reindex sweep)
+Description=RagBase Celery Worker + Beat — DEV MACHINE ONLY (local /home/odyssey paths)
 Documentation=https://github.com/ragbase/ragbase
 After=network-online.target
 Wants=network-online.target

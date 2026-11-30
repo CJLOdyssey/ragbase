@@ -1,5 +1,5 @@
 [Unit]
-Description=RagBase Frontend (Vite dev server)
+Description=RagBase Frontend (Vite dev server) — DEV MACHINE ONLY (local /home/odyssey paths)
 Documentation=https://github.com/ragbase/ragbase
 After=network-online.target
 Wants=network-online.target

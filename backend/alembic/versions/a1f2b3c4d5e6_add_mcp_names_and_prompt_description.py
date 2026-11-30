@@ -21,7 +21,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Add mcp_names (JSON) to registered_skills and description (TEXT) to prompts."""
+    """向 registered_skills 添加 mcp_names（JSON）列，向 prompts 添加 description（TEXT）列。"""
     op.add_column(
         "registered_skills",
         sa.Column("mcp_names", sa.JSON(), nullable=True),
@@ -33,6 +33,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the added columns."""
+    """移除新增的列。"""
     op.drop_column("prompts", "description")
     op.drop_column("registered_skills", "mcp_names")

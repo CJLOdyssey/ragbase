@@ -6,20 +6,20 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import csp from 'vite-plugin-csp';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const isDev = mode === 'development';
-  // Shell env takes precedence over .env files, then defaults.
-  // Ports per mode: hybrid 5174, full-container 5173, E2E 5175.
+  // 优先级：Shell 环境变量 > .env 文件 > 默认值。
+  // 各模式端口：hybrid 5174、全容器 5173、E2E 5175。
   const devPort =
     Number(process.env.VITE_DEV_PORT ?? env.VITE_DEV_PORT) || 5174;
   const apiOrigin =
     process.env.VITE_API_BASE_URL ||
     env.VITE_API_BASE_URL ||
     'http://localhost:8081';
-  // Derive WS origin from API origin or use env override
+  // WebSocket 源地址由 API 源推导，也可用环境变量覆盖
   const wsOrigin =
     process.env.VITE_WS_URL ||
     env.VITE_WS_URL ||

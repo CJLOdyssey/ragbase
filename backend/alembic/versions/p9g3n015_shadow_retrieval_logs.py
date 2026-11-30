@@ -1,7 +1,7 @@
-"""Shadow retrieval log (O4) — variant-config comparison, append-only.
+"""影子检索日志（O4）—— 变体配置对比，仅追加。
 
-Mirrors retrieval_logs plus a variant label; kept separate so shadow
-replays never pollute the online monitoring metrics.
+镜像 retrieval_logs 的内容并附加变体标签；单独存放，使影子
+回放绝不会污染在线监控指标。
 """
 
 import sqlalchemy as sa

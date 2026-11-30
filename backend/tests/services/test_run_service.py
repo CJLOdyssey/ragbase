@@ -1,4 +1,4 @@
-"""Unit tests for RunService — create_run / continue_run / get_run / list_runs / dispatch."""
+"""RunService 单元测试 — create_run / continue_run / get_run / list_runs / dispatch。"""
 
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -7,12 +7,12 @@ import pytest
 
 
 def _patch_create_task():
-    """Patch services.run_service.asyncio.create_task without leaking coroutines.
+    """打补丁 services.run_service.asyncio.create_task，避免协程泄漏。
 
-    The real create_task hands the coroutine to the event loop; a plain
-    MagicMock never awaits it, producing "coroutine was never awaited"
-    RuntimeWarnings at GC. The side effect closes the coroutine so the
-    ``create_task called`` assertion still holds without the leak.
+    真正的 create_task 会把协程交给事件循环；普通 MagicMock 从不 await 它，
+    在 GC 时产生 "coroutine was never awaited" RuntimeWarnings。
+    副作用会关闭协程，这样 ``create_task called`` 断言仍然成立，
+    且不会发生泄漏。
     """
     mock = MagicMock()
 
@@ -25,7 +25,7 @@ def _patch_create_task():
 
 
 class TestRunService:
-    """Test RunService class — constructor, create_run, continue_run, error handling."""
+    """测试 RunService 类 — 构造函数、create_run、continue_run 及错误处理。"""
 
     @pytest.mark.asyncio
     async def test_import(self):
@@ -414,7 +414,7 @@ class TestRunService:
 
     @pytest.mark.asyncio
     async def test_create_run_dispatches_agent_to_celery_when_enabled(self, monkeypatch):
-        """RUN_DISPATCH=celery → run_agent.delay, no in-process create_task."""
+        """RUN_DISPATCH=celery — 使用 run_agent.delay，不在进程内 create_task。"""
         from services import run_service as rs
         from tasks import registry as _reg
 

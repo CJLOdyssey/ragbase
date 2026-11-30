@@ -1,4 +1,4 @@
-"""Memory entry repository — CRUD for session-scoped agent memory entries."""
+"""记忆条目仓库——会话级智能体记忆条目的 CRUD。"""
 
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 
 async def get_session_memories(session_id: str) -> list[MemoryEntry]:
-    """Return all memory entries for a session, ordered by creation time."""
+    """返回会话的所有记忆条目，按创建时间排序。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = (
@@ -21,7 +21,7 @@ async def get_session_memories(session_id: str) -> list[MemoryEntry]:
 
 
 async def get_memory_entry(memory_id: str) -> MemoryEntry | None:
-    """Fetch a single memory entry by ID, or None if missing."""
+    """按 ID 获取单个记忆条目；缺失时返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         return await session.get(MemoryEntry, memory_id)
@@ -35,18 +35,18 @@ async def create_memory_entry(
     summary: str,
     details: str = "",
 ) -> MemoryEntry:
-    """Persist a new agent memory entry.
+    """持久化新的智能体记忆条目。
 
     Args:
-        session_id: The parent session UUID.
-        run_id: The parent run UUID.
-        agent_role: The agent role that produced this memory.
-        content_type: Category label (e.g., "decision", "context").
-        summary: Short summary of the memory.
-        details: Optional detailed content.
+        session_id: 父会话的 UUID。
+        run_id: 父运行的 UUID。
+        agent_role: 产生该记忆的智能体角色。
+        content_type: 类别标签（如 "decision"、"context"）。
+        summary: 记忆的简短摘要。
+        details: 可选的详细内容。
 
     Returns:
-        The newly created MemoryEntry instance.
+        新创建的 MemoryEntry 实例。
 
     """
     factory = get_session_factory()
@@ -68,7 +68,7 @@ async def create_memory_entry(
 
 
 async def clear_session_memories(session_id: str) -> None:
-    """Delete all memory entries belonging to a session."""
+    """删除属于某会话的所有记忆条目。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = select(MemoryEntry).where(MemoryEntry.session_id == session_id)
@@ -79,7 +79,7 @@ async def clear_session_memories(session_id: str) -> None:
 
 
 async def delete_memory_entry(memory_id: str) -> bool:
-    """Delete a single memory entry by ID. Returns False if not found."""
+    """按 ID 删除单个记忆条目。未找到返回 False。"""
     factory = get_session_factory()
     async with factory() as session:
         obj = await session.get(MemoryEntry, memory_id)

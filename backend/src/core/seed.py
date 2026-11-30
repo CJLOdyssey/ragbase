@@ -1,4 +1,4 @@
-"""Default data seeding — roles and admin user bootstrap."""
+"""默认数据播种 —— 角色与管理员用户初始化。"""
 
 import os
 
@@ -17,12 +17,12 @@ ENVIRONMENT_ENV = "RAGBASE_ENV"
 
 
 def resolve_admin_password() -> str:
-    """Admin bootstrap password with environment-aware enforcement.
+    """管理员初始化密码，按环境执行相应策略。
 
-    - SEED_ADMIN_PASSWORD set → use it (any environment).
-    - RAGBASE_ENV=production without it → fail loud: never ship the dev
-      default admin password to production (CWE-798 / 12-factor config).
-    - Otherwise (dev/test) → documented default with a warning.
+    - 设置了 SEED_ADMIN_PASSWORD → 使用它（任何环境）。
+    - RAGBASE_ENV=production 但未设置 → 直接报错：绝不把开发环境的
+      默认管理员密码带到生产环境（CWE-798 / 12-factor 配置）。
+    - 其他情况（开发/测试）→ 使用文档记载的默认值并给出警告。
     """
     password = os.environ.get(ADMIN_PASSWORD_ENV)
     if password:
@@ -41,7 +41,7 @@ def resolve_admin_password() -> str:
 
 
 async def seed_default_roles_and_admin() -> None:
-    """Create default roles (admin, member) and an admin user if they don't exist."""
+    """若不存在则创建默认角色（admin、member）和管理员用户。"""
     import asyncio
 
     import bcrypt

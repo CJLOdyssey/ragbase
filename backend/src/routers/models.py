@@ -1,8 +1,8 @@
-"""Available models API route.
+"""可用模型 API 路由。
 
-Returns the list of models that users can select in the frontend.
-Models are read from the user_api_keys table — each active key contributes
-its configured models to the available list.
+返回用户可在前端选择的模型列表。
+模型读取自 user_api_keys 表 —— 每个激活的 Key 都会将其配置的
+模型加入可用列表。
 """
 
 from typing import Any
@@ -28,7 +28,7 @@ class ModelInfo(BaseModel):
 
 
 async def _get_models_from_keys(user_id: str) -> list[ModelInfo]:
-    """Build model list from user's active API keys in the database."""
+    """根据数据库中用户激活的 API Key 构建模型列表。"""
     try:
         keys = await get_api_keys(user_id)
     except Exception as e:
@@ -63,17 +63,17 @@ async def _get_models_from_keys(user_id: str) -> list[ModelInfo]:
 
 
 async def get_user_models(user_id: str) -> list[ModelInfo]:
-    """Public accessor for other routes (e.g. KB embed-model validation)."""
+    """供其他路由使用的公开访问器（例如知识库嵌入模型校验）。"""
     return await _get_models_from_keys(user_id)
 
 
 def embedding_model_ids(models: list[ModelInfo]) -> set[str]:
-    """Ids of models classified as embedding-capable."""
+    """被归类为支持嵌入的模型 ID。"""
     return {m.id for m in models if m.type == "embedding"}
 
 
 @router.get("/api/models", response_model=list[ModelInfo])
 async def list_models(request: Request) -> Any:
-    """Return available models from the user's active API keys."""
+    """从用户激活的 API Key 中返回可用模型。"""
     user_id = get_user_id(request)
     return await _get_models_from_keys(user_id)

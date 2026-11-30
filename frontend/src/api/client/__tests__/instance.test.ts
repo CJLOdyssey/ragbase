@@ -65,8 +65,8 @@ interface CapturedHandlers {
 }
 
 /**
- * Registers `use` mocks on the mocked axios instance and returns a mutable
- * object the interceptors instance.ts installs get captured into.
+ * 在 mock 的 axios 实例上注册 `use` mock，并返回一个可变对象，
+ * 供 interceptors 的 instance.ts 安装时捕获注入。
  */
 function captureHandlers(): CapturedHandlers {
   const handlers: CapturedHandlers = {
@@ -88,7 +88,7 @@ function captureHandlers(): CapturedHandlers {
   return handlers;
 }
 
-/** Builds an AxiosError from the mocked axios module. */
+/** 从 mock 的 axios 模块构建 AxiosError。 */
 async function makeAxiosError(
   message: string,
   config: Record<string, unknown> = {},
@@ -103,7 +103,7 @@ async function makeAxiosError(
   return err;
 }
 
-/** Builds a 401 AxiosError for the given request URL. */
+/** 为给定的请求 URL 构建 401 AxiosError。 */
 const make401 = (url: string) =>
   makeAxiosError(
     'Unauthorized',
@@ -229,8 +229,8 @@ describe('instance', { tags: ['unit'] }, () => {
       const handlers = captureHandlers();
       await import('../instance');
 
-      // Two parallel 401s (StrictMode double-init): the first starts the
-      // refresh, the second queues behind it.
+      // 两个并发 401（StrictMode 双重初始化）：第一个启动
+      // 刷新，第二个排队等待。
       const err1 = await make401('/private');
       const err2 = await make401('/private-2');
       const p1 = handlers.onRejected!(err1);
@@ -238,15 +238,15 @@ describe('instance', { tags: ['unit'] }, () => {
 
       rejectRefresh(new Error('Refresh failed'));
 
-      // Both callers must settle — the queued one used to be dropped and
-      // stayed pending forever, leaving AuthContext's Promise.all unresolved
-      // and loading stuck on the skeleton. With the single-flight coordinator
-      // both reject with their own 401 error; the refresh failure surfaces via
-      // the auth:unauthorized event.
+      // 两个调用方都必须结束 —— 排队的那个此前会被丢弃并
+      // 永远挂起，导致 AuthContext 的 Promise.all 无法完成
+      // 加载状态卡在骨架屏。单飞协调器生效后，
+      // 两个调用都会以各自的 401 错误拒绝；刷新失败通过
+      // auth:unauthorized 事件暴露。
       await expect(p1).rejects.toBeDefined();
       await expect(p2).rejects.toBeDefined();
-      // Queued retry is single-shot: a 401 on retry rejects instead of
-      // recursing into another refresh.
+      // 排队重试只执行一次：重试时再次 401 会直接拒绝，而不是
+      // 递归触发新的刷新。
       expect(err2.config?._retry).toBe(true);
     });
   });

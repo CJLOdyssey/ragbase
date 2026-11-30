@@ -75,7 +75,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     } catch {
-      // storage unavailable — in-memory settings still apply
+      // 存储不可用 —— 内存设置仍然生效
     }
   }, [settings]);
 

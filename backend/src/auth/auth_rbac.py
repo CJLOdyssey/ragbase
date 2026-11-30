@@ -1,7 +1,7 @@
-"""RBAC user types, dependencies, and public-route configuration.
+"""RBAC 用户类型、依赖注入与公开路由配置。
 
-Provides ``CurrentUser``, ``get_current_user``, ``require_role``, ``get_user_id``,
-and constants ``PUBLIC_PATHS`` / ``PUBLIC_PREFIXES``.
+提供 ``CurrentUser``、``get_current_user``、``require_role``、``get_user_id``，
+以及常量 ``PUBLIC_PATHS`` / ``PUBLIC_PREFIXES``。
 """
 
 from dataclasses import dataclass, field
@@ -20,7 +20,7 @@ logger = get_logger(__name__)
 
 @dataclass
 class CurrentUser:
-    """Authenticated user context passed through FastAPI dependencies."""
+    """通过 FastAPI 依赖传递的已认证用户上下文。"""
 
     id: str = ""
     username: str = ""
@@ -32,9 +32,9 @@ class CurrentUser:
 
 
 async def get_current_user(request: Request) -> CurrentUser:
-    """FastAPI dependency — resolves the current user from JWT.
+    """FastAPI 依赖 —— 从 JWT 解析当前用户。
 
-    Raises 401 when no valid JWT token is present.
+    当没有有效的 JWT token 时抛出 401。
     """
     # Try middleware-decoded user_id first (set by AuthMiddleware)
     user_id = getattr(request.state, "user_id", None)
@@ -84,9 +84,9 @@ async def get_current_user(request: Request) -> CurrentUser:
 
 
 def require_role(*names: str) -> Any:
-    """Require the current user to have at least one of the named roles.
+    """要求当前用户至少拥有指定角色中的一个。
 
-    Dependency factory — returns a 403 if none match.
+    依赖工厂 —— 若均不匹配则返回 403。
     """
 
     def _role_checker(current_user: CurrentUser = Depends(get_current_user)) -> CurrentUser:  # noqa: B008
@@ -113,9 +113,9 @@ PUBLIC_PREFIXES = ("/ws/", "/api/auth/")
 
 
 def get_user_id(request: Any) -> str:
-    """Extract user identity from the authenticated request.
+    """从已认证请求中提取用户身份。
 
-    Priority: auth middleware (request.state.user_id) → JWT cookie → 'anonymous'.
+    优先级：认证中间件（request.state.user_id）→ JWT cookie → 'anonymous'。
     """
     user_id: str | None = getattr(request.state, "user_id", None)
     if user_id:

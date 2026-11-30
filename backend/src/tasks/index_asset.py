@@ -1,9 +1,9 @@
-"""Async asset indexing — Celery worker side of /api/assets/{id}/index.
+"""异步资源索引 —— /api/assets/{id}/index 的 Celery worker 端。
 
-Moves chunking/embedding/store out of the HTTP request. Idempotent: clears
-the asset's previous chunks before writing, so re-indexing never leaves
-stale fragments behind (chunk ids are content hashes — changed text would
-otherwise orphan old rows).
+将分块/嵌入/存储从 HTTP 请求中移出。
+具备幂等性：写入前会清除该资源原有的分块，
+因此重建索引不会遗留过期片段（分块 ID 是内容哈希 ——
+否则文本变更会使旧数据行成为孤儿）。
 """
 
 from typing import Any
@@ -15,11 +15,11 @@ _ACTIVE_INDEX_STAGES = frozenset({"parsing", "chunking", "contextual", "embeddin
 
 
 async def is_index_in_flight(asset_id: str) -> bool:
-    """True when another indexing task for this asset appears to be running.
+    """当该资源似乎已有另一个索引任务在运行时返回 True。
 
-    Progress markers carry a 10-minute TTL, so a crashed worker releases its
-    marker on its own; until then duplicate indexing (manual trigger racing
-    the periodic sweep) is detected instead of double-embedding.
+    进度标记带有 10 分钟 TTL，因此崩溃的 worker 会自行释放标记；
+    在此之前，重复索引（手动触发与定期扫描竞争）会被检测到，
+    而不会造成重复嵌入。
     """
     from repository.index_progress import get_index_progress
 
@@ -40,17 +40,17 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
     if asset is None or asset.user_id != user_id:
         raise ValueError(f"asset {asset_id} not found or not owned by user")
 
-    # Concurrency dedup: a manual trigger racing the reindex sweep (or a beat
-    # overlap) would clear+rewrite chunks twice. The in-flight run owns the
-    # asset — skip quietly; the caller's UI keeps tracking that run's progress.
+    # 并发去重：手动触发与重建索引扫描（或 beat
+    # 重叠）会清空并重写分块两次。进行中的 run 拥有该
+    # 素材——静默跳过；调用方 UI 继续跟踪该 run 的进度。
     if await is_index_in_flight(asset_id):
         return {"indexed": False, "skipped": "in-flight"}
 
-    # Invariant: vector-write must belong to a KB (rag_guard).
+    # 不变量：向量写入必须归属知识库（rag_guard）。
     from rag.rag_guard import require_kb_binding
     kb_id = require_kb_binding(asset)
 
-    # Per-KB binding: vectors in one KB share a single embedding space.
+    # 按知识库绑定：同一知识库内的向量共享一个嵌入空间。
     kb = await get_kb(kb_id, user_id)
     kb_embed_model: str | None = getattr(kb, "embed_model", None) if kb else None
     kb_parser_config: dict[str, Any] | None = (getattr(kb, "parser_config", None) or None) if kb else None
@@ -60,26 +60,26 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
     from rag.rag_parsing import extract_metadata, extract_text
 
     try:
-        # OWASP LLM08 source whitelist: only known ingestion channels may index.
+        # OWASP LLM08 来源白名单：仅已知的接入通道可建索引。
         if asset.source not in ALLOWED_INDEX_SOURCES:
             raise ValueError(
                 f"asset source {asset.source!r} not allowed for indexing"
             )
 
-        # In-flight marker BEFORE the slow parse: closes the guard window so a
-        # concurrent trigger sees this task instead of double-indexing.
+        # 在慢速解析前写入进行中标记：关闭守卫窗口，避免
+        # 并发触发重复建索引，而是看到当前任务。
         await set_index_progress(asset_id, "parsing", 10, "Extracting text...")
 
         text = extract_text(asset.storage_path)
         if not text.strip():
             raise ValueError("asset has no text content — cannot index")
 
-        # Document-level metadata extraction (author, date, title) — stored
-        # in chunk metadata for richer citation and filtering.
+        # 文档级元数据提取（作者、日期、标题）——存入
+        # 分块元数据，用于更丰富的引用与过滤。
         doc_metadata = extract_metadata(asset.storage_path)
 
-        # OWASP LLM08: reject poisoned/hidden-instruction text before it reaches
-        # the vector store — a flagged asset stays unindexed, fail-loud.
+        # OWASP LLM08：在进入向量库前拒绝投毒/隐藏指令文本——
+        # 被标记的素材不建索引，明确失败。
         reasons = scan_document(text)
         if reasons:
             raise ValueError(
@@ -92,7 +92,7 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
         if cfg is None or cfg["api_key"] is None:
             raise RuntimeError("no embedding API key configured")
 
-        # Per-KB chunking parameters (engine-honest: size + word-window overlap).
+        # 按知识库配置分块参数（如实反映引擎：大小 + 词窗口重叠）。
         chunk_size = 512
         overlap = 64
         if kb_parser_config:
@@ -110,26 +110,26 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
             chunk_size=chunk_size,
             overlap=overlap,
         )
-        # User-curated asset tags ride along on every chunk so retrieval can
-        # filter by them (store's tag_filter leg).
+        # 用户维护的素材标签随每个分块保存，使检索能够
+        # 按标签过滤（存储的 tag_filter 腿）。
         asset_tags = [t.strip().lower() for t in (getattr(asset, "tags", None) or []) if t.strip()]
         if asset_tags:
             for c in chunks:
                 c.tags = list(dict.fromkeys([*c.tags, *asset_tags]))
 
-        # Contextual Retrieval: prepend document-level context prefix to each
-        # chunk before embedding.  Improves retrieval accuracy by ~67%
-        # (Anthropic research) — the vector captures document-level semantics
-        # alongside chunk content.  Original text is preserved in metadata for
-        # display and LLM context injection.
+        # 上下文检索：在嵌入前为每个分块前置文档级上下文前缀。
+        # 据 Anthropic 研究，检索准确率提升约 67%——
+        # 向量在分块内容之外还捕获文档级语义。
+        # 原始文本保存在元数据中，用于
+        # 展示和 LLM 上下文注入。
         if contextual_enabled and chunks:
             from rag.rag_contextual import apply_context_prefixes, generate_context_prefixes
 
             await set_index_progress(asset_id, "chunking", 40, "Generating context prefixes...")
             chunk_texts = [c.text for c in chunks]
-            # Reuse the embedding provider's API key + base_url — same
-            # SiliconFlow/OpenAI-compatible endpoint serves both embeddings
-            # and chat completions.
+            # 复用嵌入 provider 的 API key + base_url——同一
+            # SiliconFlow/OpenAI 兼容端点同时提供嵌入
+            # 与对话补全服务。
             prefixes = await generate_context_prefixes(
                 document_text=text,
                 chunk_texts=chunk_texts,
@@ -149,10 +149,10 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
         embeddings = await provider.embed([c.text for c in chunks])
         for chunk, emb in zip(chunks, embeddings, strict=False):
             chunk.embedding = emb
-            # Record the model that produced this vector — retrieval groups by
-            # it so mixed-model corpora never cross vector spaces.
-            # Merge with existing metadata (apply_context_prefixes may have
-            # written original_text / context_prefix).
+            # 记录产生该向量的模型——检索按模型分组，
+            # 使混合模型语料不会跨向量空间比较。
+            # 与已有元数据合并（apply_context_prefixes 可能已
+            # 写入 original_text / context_prefix）。
             chunk.metadata = {
                 **(chunk.metadata or {}),
                 "asset_id": asset.id,
@@ -161,12 +161,12 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
                 **{k: v for k, v in doc_metadata.items() if v},
             }
 
-        # Race guard against a concurrent rebind: the KB binding may have
-        # changed during the slow embed step, so these vectors could belong
-        # to the old space. Comparing against the START-of-task snapshot
-        # would never see the change — re-read the LIVE binding instead.
-        # Abort (fail-loud): the failed terminal state makes the sweep retry
-        # with the new model, so the asset always converges to one space.
+        # 并发重绑定的竞态防护：在慢速嵌入阶段，知识库绑定可能
+        # 已变化，因此这些向量可能属于
+        # 旧空间。与任务开始时的快照比较
+        # 无法发现变化——应重新读取实时绑定。
+        # 中止（明确失败）：失败终态使扫描任务使用新模型重试，
+        # 使素材最终收敛到单一向量空间。
         if kb_id is not None and kb_embed_model is not None:
             kb_now = await get_kb(kb_id, user_id)
             live_model = getattr(kb_now, "embed_model", None) if kb_now else None
@@ -186,9 +186,9 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
         await set_index_progress(asset_id, "done", 100, "Indexing complete")
         return {"indexed": True, "chunks": len(chunks)}
     except Exception as exc:
-        # Persist the failure terminal state (Redis progress alone has a
-        # 10-min TTL — the UI must see "failed" after refresh, not a
-        # silent fallback to "unindexed").
+        # 持久化失败终态（Redis 进度仅有 10 分钟 TTL——
+        # 刷新后 UI 必须显示 "failed"，而不是
+        # 静默回退到 "未索引"）。
         await set_asset_index_result(asset_id, False, str(exc))
         await set_index_progress(asset_id, "failed", 0, str(exc))
         raise

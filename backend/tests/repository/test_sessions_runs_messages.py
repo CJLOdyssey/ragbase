@@ -1,6 +1,6 @@
-"""Repository tests for session, run, and message CRUD operations.
+"""session、run 和 message CRUD 操作的 Repository 测试。
 
-Uses conftest fixtures (db_engine, async_session) against in-memory SQLite.
+使用 conftest fixtures（db_engine, async_session）针对内存 SQLite 运行。
 """
 
 import pytest
@@ -28,7 +28,7 @@ from repository.session_repo import (
     update_session_title,
 )
 
-# ── Session Tests ──────────────────────────────────────────────────────
+# ── 会话测试 ──────────────────────────────────────────────────────
 
 
 @pytest.mark.requirement("REQ-SES-001")
@@ -64,7 +64,7 @@ class TestSessionRepo:
         assert all(s.user_id == "u_filter" for s in filtered)
 
     async def test_get_sessions_empty(self, db_engine):
-        # Use a known-nonexistent user filter
+        # 使用已知不存在的用户作为过滤条件
         sessions = await get_sessions(user_id="no_such_user_xyz")
         assert sessions == []
 
@@ -90,11 +90,11 @@ class TestSessionRepo:
         assert fetched is None
 
     async def test_delete_session_not_found(self, db_engine):
-        # Should not raise
+        # 不应抛出异常
         await delete_session("nonexistent")
 
 
-# ── Run Tests ──────────────────────────────────────────────────────────
+# ── Run 测试 ──────────────────────────────────────────────────────────
 
 
 class TestRunRepo:
@@ -171,7 +171,7 @@ class TestRunRepo:
         assert fetched.status == "running"
 
     async def test_update_run_status_not_found(self, db_engine):
-        # Should not raise
+        # 不应抛出异常
         await update_run_status("nonexistent", "running")
 
     async def test_update_run_result(self, db_engine):
@@ -205,7 +205,7 @@ class TestRunRepo:
 
 class TestMessageRepo:
     async def _create_run_with_message(self, db_engine, content="Hello", thinking=None):
-        """Helper: creates a session + run + message, returns ids."""
+        """辅助函数：创建 session + run + message，返回各 id。"""
         sess = await create_session(title="Msg Session")
         run_id = await create_run(requirement="Msg Run", session_id=sess.id)
         await save_message(
@@ -253,7 +253,7 @@ class TestMessageRepo:
 
     async def test_get_session_messages_exclude_run(self, db_engine):
         sess_id, run_id = await self._create_run_with_message(db_engine, "Keep")
-        # Create another run in same session
+        # 在同一会话中创建另一个 run
         run2 = await create_run(requirement="Excluded Run", session_id=sess_id)
         await save_message(
             run_id=run2, role="user", agent_name="User", content="Exclude Me", round_number=1

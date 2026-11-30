@@ -22,6 +22,12 @@ const apiMocks = vi.hoisted(() => ({
   listModels: vi.fn(),
   listProviders: vi.fn(),
   fetchModelsFromProvider: vi.fn(),
+  isKeyUsable: vi.fn(
+    (key: KeyItem) =>
+      key.is_active &&
+      !key.decryption_error &&
+      key.status !== 'decrypt_failed',
+  ),
 }));
 
 vi.mock('../../../api/client/keys', () => apiMocks);
@@ -94,7 +100,6 @@ describe('ApiManagementModal', () => {
       success: true,
       message: '',
     });
-    vi.spyOn(window, 'alert').mockImplementation(() => {});
   });
 
   it('renders the API keys tab with loaded keys', async () => {
@@ -118,7 +123,7 @@ describe('ApiManagementModal', () => {
   it('opens the add-key form and saves a new key', async () => {
     renderModal();
     fireEvent.click(await screen.findByText('providerEdit.addKey'));
-    // ProviderEditModal opens — fill the API key input
+    // ProviderEditModal 已打开 —— 填写 API 密钥输入框
     const apiKeyInput = await screen.findByPlaceholderText(
       'providerEdit.apiKeyPlaceholder',
     );
@@ -174,14 +179,12 @@ describe('ApiManagementModal', () => {
     );
   });
 
-  it('tests connection and alerts success', async () => {
+  it('tests connection and shows success notice', async () => {
     renderModal();
     await screen.findByText('OpenAI 主');
     const [, testBtn] = rowActionButtons('OpenAI 主');
     fireEvent.click(testBtn);
-    await waitFor(() =>
-      expect(window.alert).toHaveBeenCalledWith('api.testSuccess'),
-    );
+    expect(await screen.findByText('api.testSuccess')).toBeInTheDocument();
   });
 
   it('deletes a key via confirm modal', async () => {

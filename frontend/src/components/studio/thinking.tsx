@@ -200,7 +200,7 @@ export function groupThinkingNodes(text: string): ThinkingItem[] {
         continue;
       }
     }
-    // [tools] without [result] → create toolPair with empty result
+    // 有 [tools] 而无 [result] → 创建结果为空的 toolPair
     if (isToolCall) {
       items.push({
         type: 'toolPair',

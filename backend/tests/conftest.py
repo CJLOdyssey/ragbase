@@ -1,4 +1,4 @@
-"""Shared fixtures and helpers for E2E tests."""
+"""E2E 测试共享的夹具和辅助函数。"""
 
 import contextlib
 import os
@@ -13,18 +13,21 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-# Force a clean test environment BEFORE any core module is imported.
-# core/infra/database.py reads DATABASE_URL (and other vars) at import time;
-# a polluted DATABASE_URL from the host shell (e.g. opencode's own
-# skill-tracker.db) would otherwise leak into every test worker.
+# 在导入任何 core 模块前强制清理测试环境。
+# core/infra/database.py 在导入时读取 DATABASE_URL（及其他变量）；
+# 宿主机 shell 中污染的 DATABASE_URL（例如 opencode 自身的
+# skill-tracker.db）否则会泄漏到每个测试 worker。
+_TEST_REDIS_URL = os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0")
+
 os.environ.update({
     "AUTH_MODE": "legacy",
-    "AUTH_ENABLED": "0",
     # auth 流程（register/login）无条件签发 token（_create_auth_response），
     # 空 AUTH_SECRET 会让 PyJWT>=2.12 抛 InvalidKeyError。测试统一给足长密钥。
     "AUTH_SECRET": "test-secret-0123456789abcdef0123456789",
     "DATABASE_URL": "sqlite+aiosqlite:///:memory:",
-    "REDIS_URL": "redis://localhost:6379/0",
+    "REDIS_URL": _TEST_REDIS_URL,
+    "CELERY_BROKER_URL": _TEST_REDIS_URL,
+    "CELERY_RESULT_BACKEND": _TEST_REDIS_URL,
     "KEY_VAULT_SECRET": "0123456789abcdef0123456789abcdef",
     "RATE_LIMIT": "9999",
     "CHECKPOINTER_BACKEND": "memory",
@@ -41,7 +44,7 @@ _base = Path(__file__).parent.parent
 if str(_base) not in sys.path:
     sys.path.insert(0, str(_base))
 
-# Alias backend.X → X so mock patches like "broker.get_redis" resolve
+# 将 backend.X 别名为 X，使 "broker.get_redis" 这类 mock 路径可解析
 import importlib as _il
 
 import backend as _backend_mod
@@ -53,7 +56,7 @@ for _p in _backend_src.iterdir():
         sys.modules[f'backend.{_p.name}'] = _mod
         setattr(_backend_mod, _p.name, _mod)
 
-# Register the requirement coverage plugin
+# 注册需求覆盖率插件
 from .requirement_coverage import (  # noqa: F401
     pytest_addoption,
     pytest_collection_modifyitems,
@@ -67,7 +70,7 @@ try:
     from conftest_flaky import flaky_test  # noqa: F401
 except (ImportError, SyntaxError):
     def flaky_test(**kwargs):  # type: ignore[no-redef]
-        """No-op fallback when conftest_flaky is unavailable."""
+        """当 conftest_flaky 不可用时的空操作回退。"""
         return lambda fn: fn
 
 #: ragbase 后端实际监听端口（systemd，见 AGENTS.md 端口表）。
@@ -111,12 +114,12 @@ _COOKIE_CACHE: httpx.Cookies | None = None
 
 
 def _obtain_cookies() -> httpx.Cookies | None:
-    """Obtain auth cookies for rbac mode (cookie-only transport).
+    """获取 rbac 模式下的认证 Cookie（仅通过 Cookie 传递）。
 
-    Tries POST /api/auth/login first. If that fails (user not yet
-    registered), runs the full register flow using docker exec to
-    read the verification code from Redis. Caches the cookies globally
-    so the flow executes at most once per session.
+    先尝试 POST /api/auth/login。如果失败（用户尚未注册），
+    则执行完整的注册流程，通过 docker exec
+    从 Redis 读取验证码。Cookie 会被全局缓存，
+    因此该流程每个会话最多执行一次。
     """
     global _COOKIE_CACHE
     if _COOKIE_CACHE is not None:
@@ -133,7 +136,7 @@ def _obtain_cookies() -> httpx.Cookies | None:
             _COOKIE_CACHE = resp.cookies
             return _COOKIE_CACHE
 
-        # Login failed → register new user
+        # 登录失败 → 注册新用户
         _clear_rate_limits()
         _delete_redis("auth:verify:e2e@test.com")
         c.post("/api/auth/send-register-code", json={"email": TEST_EMAIL})
@@ -156,7 +159,7 @@ def _obtain_cookies() -> httpx.Cookies | None:
     finally:
         c.close()
 
-    # Mark failure so we don't retry on every test
+    # 标记失败，避免每次测试都重试
     _COOKIE_CACHE = httpx.Cookies()
     return None
 
@@ -177,7 +180,7 @@ def _cleanup(*ids_and_endpoints: tuple[str, str]) -> None:
 
 
 def _read_redis(pattern: str) -> list[str]:
-    """Read values from Redis matching a key pattern (via docker exec)."""
+    """通过 docker exec 读取匹配指定模式的 Redis 值。"""
     try:
         out = subprocess.run(
             ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "KEYS", pattern],
@@ -196,7 +199,7 @@ def _read_redis(pattern: str) -> list[str]:
 
 
 def _delete_redis(pattern: str) -> None:
-    """Delete Redis keys matching a pattern (via docker exec)."""
+    """通过 docker exec 删除匹配指定模式的 Redis 键。"""
     try:
         out = subprocess.run(
             ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "KEYS", pattern],
@@ -242,7 +245,7 @@ def api() -> Any:
 
 @pytest.fixture(scope="session")
 def event_loop() -> Any:
-    """Session-scoped event loop for async fixtures."""
+    """供异步夹具使用的会话级事件循环。"""
     import asyncio
     loop = asyncio.get_event_loop_policy().new_event_loop()
     yield loop
@@ -251,15 +254,15 @@ def event_loop() -> Any:
 
 @pytest.fixture(autouse=True)
 def _guard_global_singletons() -> Any:
-    """Restore process-global singletons mutated during a single test.
+    """恢复单个测试期间被修改的进程级全局单例。
 
-    Managed overwriters already restore via ``patch_test_globals`` /
-    ``patch.object`` (session ``test_client``, routers/repository/observability
-    fixtures). This guard is defense-in-depth: any unmanaged mutation of
-    ``core.infra.database`` / ``core.app_lifespan`` globals is rolled back
-    before the next test on this xdist worker starts. Root conftest runs
-    outermost, so its teardown fires after every narrower fixture's own
-    restore — the two always converge.
+    受管理的重写器已经通过 ``patch_test_globals`` /
+    ``patch.object`` 恢复（会话级 ``test_client``、
+    routers/repository/observability 夹具）。此保护属于纵深防御：
+    在此 xdist worker 上的下一个测试开始之前，
+    任何对 ``core.infra.database`` / ``core.app_lifespan`` 全局变量的非托管修改
+    都会被回滚。根 conftest 运行于最外层，因此其 teardown 在所有更内层夹具各自的
+    恢复之后执行——两者最终总会收敛到同一状态。
     """
     snapshot = capture_global_state()
     yield
@@ -268,12 +271,12 @@ def _guard_global_singletons() -> Any:
 
 @pytest.fixture(scope="session")
 async def test_client() -> Any:
-    """FastAPI TestClient backed by in-memory SQLite.
+    """由内存 SQLite 支撑的 FastAPI TestClient。
 
-    Patches the database engine/session-factory singletons and the Redis
-    dependency so the full FastAPI application runs without external
-    infrastructure. Tables are created once per session; every patched
-    global is restored on teardown.
+    通过打补丁替换数据库引擎/会话工厂单例以及 Redis 依赖，
+    使完整的 FastAPI 应用无需外部基础设施即可运行。
+    表在每个会话中创建一次；所有被替换的全局变量在 teardown 时
+    恢复。
     """
     # ── 1. Patch Redis BEFORE app import ────────────────────────────
     # Patch create_redis (the low-level connection factory) instead of
@@ -293,27 +296,27 @@ async def test_client() -> Any:
     patch_redis = patch("core.infra.redis_sentinel.create_redis", return_value=session_redis)
     patch_redis.start()
 
-    # ── 2. Set up in-memory SQLite database ─────────────────────────
-    # sqlite+aiosqlite:// defaults to StaticPool (one shared connection),
-    # so tables created here stay visible for the whole session.
+    # ── 2. 搭建内存 SQLite 数据库 ─────────────────────────
+    # sqlite+aiosqlite:// 默认使用 StaticPool（单一共享连接），
+    # 因此此处建的表在整个会话期间都可见。
     engine = create_async_engine("sqlite+aiosqlite://", echo=False)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
     factory = async_sessionmaker(engine, expire_on_commit=False)
 
-    # ── 3. Rebind BOTH singletons to the session engine ─────────────
-    # Overwriting only _async_session_factory used to leave
-    # get_async_engine() callers on a different, table-less in-memory
-    # database (split-brain). Both globals must point at one engine,
-    # and both must be restored when this fixture ends.
+    # ── 3. 将两个单例都重绑定到会话引擎 ─────────────
+    # 过去只覆盖 _async_session_factory 会导致
+    # get_async_engine() 的调用方指向另一个没有表的内存
+    # 数据库（脑裂）。两个全局变量必须指向同一引擎，
+    # 且 fixture 结束时都必须恢复。
     patch_test_globals_ctx = patch_test_globals(
         db={"_async_engine": engine, "_async_session_factory": factory}
     )
     patch_test_globals_ctx.__enter__()
 
     try:
-        # ── 4. Import the app and create ASGI client ────────────────
+        # ── 4. 导入应用并创建 ASGI 客户端 ────────────────
         from core.app import app
         from httpx import ASGITransport, AsyncClient
 
@@ -330,10 +333,10 @@ async def test_client() -> Any:
 
 @pytest.fixture(scope="session")
 async def db_engine(test_client: Any) -> None:
-    """Companion fixture for tests that also request ``db_engine``.
+    """为同时请求 ``db_engine`` 的测试提供的配套夹具。
 
-    The actual database is already set up by ``test_client``; this fixture
-    exists only to satisfy test signatures that request both.
+    实际数据库已由 ``test_client`` 配置好；此夹具仅用于满足
+    同时请求两者的测试函数签名。
     """
     return None
 
@@ -343,10 +346,10 @@ async def db_engine(test_client: Any) -> None:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_setup(item: pytest.Item) -> None:
-    """Skip @pytest.mark.integration tests when the backend is unreachable.
+    """后端不可达时跳过 @pytest.mark.integration 测试。
 
-    Any HTTP response (401 included) proves the backend is reachable — the
-    auth middleware guards most routes, so a bare probe must not require 200.
+    任何 HTTP 响应（包括 401）都证明后端可达——鉴权中间件保护了大多数路由，
+    因此简单的探测请求不应要求返回 200。
     """
     if item.get_closest_marker("integration") is None:
         return

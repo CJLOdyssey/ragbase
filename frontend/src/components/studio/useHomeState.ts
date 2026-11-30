@@ -121,7 +121,7 @@ export function useHomeState() {
             : [],
         );
       } catch {
-        // non-fatal
+        // 非致命
       }
     };
     window.addEventListener(MODEL_CHANGED_EVENT, sync);
@@ -169,8 +169,8 @@ export function useHomeState() {
       });
       return data;
     },
-    // Sessions are user-owned: only fetch once authentication is ready, and
-    // re-fetch when it flips (login/refresh completes after initial mount).
+    // 会话按用户隔离：认证就绪后才请求，并在认证状态变化时
+    // 重新请求（登录/刷新可能在初次挂载后才完成）。
     enabled: isAuthenticated,
   });
 
@@ -185,8 +185,8 @@ export function useHomeState() {
 
   const { data: models = [] } = useQuery({
     queryKey: ['models'],
-    // Backend returns 200 [] for unauthenticated GETs — only query once auth
-    // is established so the pre-auth empty result is never cached.
+    // 未认证的 GET 请求后端会返回 200 [] —— 仅在认证完成后查询，
+    // 避免缓存认证前的空结果。
     enabled: isAuthenticated,
     queryFn: async (): Promise<ModelOption[]> => {
       const infos = await listModels();
@@ -269,14 +269,12 @@ export function useHomeState() {
       // 两个 run 经共享 streamHandler 交错污染同一流消息。
       const status = useChatStore.getState().status;
       if (status === 'loading' || status === 'running') return;
-      // 模型选择的单一事实源：UI 生效模型（selectedModel 或 recent 回退）在
-      // 提交前同步到 localStorage，否则 chatActions.resolveKey 读到 null →
-      // 默认 key（历史上"一直走 deepseek"的根因之一）。
+      // 提交前把生效模型同步到 localStorage，供 resolveKey 读取。
       if (effectiveModel) {
         try {
           localStorage.setItem(MODEL_STORAGE_KEY, effectiveModel);
         } catch {
-          // non-fatal
+          // 非致命
         }
       }
       // 附件已由 InputToolbar 选中即传（pre-session），这里只带已上传的 id
@@ -313,7 +311,7 @@ export function useHomeState() {
     try {
       localStorage.setItem(MODEL_STORAGE_KEY, id);
     } catch {
-      // storage unavailable — in-memory selection still applies
+      // 存储不可用 —— 内存中的选择仍然生效
     }
     window.dispatchEvent(new Event(MODEL_CHANGED_EVENT));
   }, []);
@@ -337,8 +335,8 @@ export function useHomeState() {
       setSessionKBIds(detail.knowledge_base_ids ?? []);
       const { path, active } = buildRunPath(detail.runs ?? []);
       const loaded = buildPathTurns(path, detail.runs ?? []);
-      // Persisted messages are completed turns — mark agent thinking as done
-      // so the ThinkingSection shows "已思考" instead of a stuck spinner.
+      // 已持久化的消息是完成的轮次 —— 将智能体 thinking 标记为已完成
+      // 使 ThinkingSection 显示“已思考”，而不是一直转圈。
       for (const m of loaded) {
         if (m.role !== 'user' && m.thinkingDone === undefined) {
           m.thinkingDone = true;
@@ -387,8 +385,7 @@ export function useHomeState() {
   // 分支语义：切版本 = 切分支，视图整体切到目标 run 所在分支的全部消息
   // （父链 + 子孙链，后续轮次跟随目标分支；不在该分支的轮次仅视图隐藏，DB 留存）。
   const handleSwitchBranch = useCallback(async (runId: string) => {
-    // currentSessionId 即当前会话 id（loadConversation 与流式提交均设置；
-    // 历史 currentConvId 已合并至此字段）。
+    // currentSessionId 是当前会话 id 的唯一来源。
     const convId = useChatStore.getState().currentSessionId;
     if (!convId) return;
     const seq = ++loadSeqRef.current;

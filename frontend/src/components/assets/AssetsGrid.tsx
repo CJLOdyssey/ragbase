@@ -89,7 +89,7 @@ export default function AssetsGrid({
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  // Row-menu state machine shared across list pages (DIP).
+  // 列表页共用的行菜单状态机（DIP）。
   const menu = useRowMenu({ containerRef, menuRef });
 
   const renderCard = (asset: AssetItem) => {

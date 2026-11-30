@@ -1,8 +1,8 @@
-"""Vector-chunk cleanup on session deletion (repository level, in-memory sqlite).
+"""删除 session 时的向量 chunk 清理（repository 层，内存 sqlite）。
 
-``vector_chunks`` is created via raw DDL in ``rag/rag_store.py`` (not ORM
-metadata), so this suite creates a minimal table matching the DELETE-by-
-session_id contract and drops it afterwards.
+``vector_chunks`` 由 ``rag/rag_store.py`` 中的原始 DDL 创建
+（非 ORM 元数据），因此本套件创建一个符合 DELETE-by-
+session_id 契约的最小表，并在之后删除。
 """
 
 import pytest
@@ -13,7 +13,7 @@ from sqlalchemy import text
 
 @pytest.fixture(autouse=True)
 async def _vector_chunks_table():
-    """Create a minimal vector_chunks table (raw DDL like rag_store)."""
+    """创建最小的 vector_chunks 表（类似 rag_store 的原始 DDL）。"""
     factory = get_session_factory()
     async with factory() as session:
         await session.execute(

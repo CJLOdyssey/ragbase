@@ -1,0 +1,27 @@
+[Unit]
+Description=RagBase Backend API (uvicorn) — PRODUCTION, paths per deploy.sh (/root/projects/ragbase)
+Documentation=https://github.com/ragbase/ragbase
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=3
+
+WorkingDirectory=/root/projects/ragbase
+EnvironmentFile=/root/projects/ragbase/.env.systemd
+Environment=PYTHONPATH=/root/projects/ragbase/backend/src
+Environment=HOME=/root
+ExecStart=/root/projects/ragbase/.venv/bin/python -m uvicorn core.app:app --host 127.0.0.1 --port 8081
+
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

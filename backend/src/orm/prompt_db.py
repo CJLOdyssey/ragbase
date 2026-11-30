@@ -1,4 +1,4 @@
-"""PromptDB, VersionDB ORM models."""
+"""PromptDB、VersionDB ORM 模型。"""
 
 
 from datetime import UTC, datetime
@@ -42,9 +42,9 @@ class VersionDB(Base):
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
 
-    # ix_versions_resource serves history listing by resource;
-    # the unique index backs create_version's max+1 numbering against
-    # multi-instance races (conflict → savepoint retry recomputes).
+    # ix_versions_resource 用于按资源查询历史列表；
+    # 唯一索引支撑 create_version 的 max+1 编号，防止
+    # 多实例竞争（冲突 → 保存点重试重新计算）。
     __table_args__ = (
         Index("ix_versions_resource", "resource_type", "resource_id"),
         Index(

@@ -21,8 +21,8 @@ interface AssetChunksModalProps {
 }
 
 /**
- * Chunk governance panel — view/edit/disable/delete single chunks and append
- * manual ones. Edits re-embed server-side with the KB's bound model.
+ * 分块治理面板 —— 查看/编辑/禁用/删除单个分块，并追加手动分块。
+ * 编辑会在服务端使用该 KB 绑定的模型重新生成嵌入。
  */
 export default function AssetChunksModal({
   asset,
@@ -291,7 +291,7 @@ export default function AssetChunksModal({
             </div>
           )}
 
-          {/* Manual chunk append */}
+          {/* 手动追加分块 */}
           <div className="flex flex-col gap-2 pt-2 mt-1 border-t border-[var(--color-border)]">
             <label className="text-xs font-medium text-[var(--color-text-secondary)] inline-flex items-center gap-1.5">
               <Plus size={12} />

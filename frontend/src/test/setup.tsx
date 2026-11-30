@@ -11,8 +11,8 @@ import '../i18n/index';
 
 expect.extend(axeMatchers);
 
-// Suppress act(...) warnings from harmless async effects (useGenericCrud,
-// usePickerState, etc.). These are noisy but harmless when tests pass.
+// 抑制无害异步副作用产生的 act(...) 警告（useGenericCrud、
+// usePickerState 等）。测试通过时这些警告冗杂但无害。
 const _origWarn = console.warn;
 const _origErr = console.error;
 console.warn = (...args: unknown[]) => {
@@ -64,7 +64,7 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
-// react-virtuoso requires ResizeObserver to measure container dimensions
+// react-virtuoso 需要 ResizeObserver 测量容器尺寸
 window.ResizeObserver = vi.fn(function ResizeObserver(
   callback: ResizeObserverCallback,
 ) {

@@ -1,35 +1,35 @@
-"""Composite health score + burn-rate alerting via the error-budget model.
+"""基于错误预算模型的综合健康分 + 燃烧率告警。
 
-Aligned with Google SRE Workbook Ch.4-5: every quality dimension is modeled
-as a good-events SLI guarded by an error budget. The factor score is
-anchored on the consumed-budget multiple ``x = bad_rate / budget``:
+与 Google SRE Workbook 第 4-5 章保持一致：每个质量维度都建模为
+由错误预算守护的“好事件”SLI。单项分数以已消耗预算倍数
+``x = bad_rate / budget`` 为锚点：
 
-    in-budget  (x ≤ 1):  score = 100 − 30x      (100 at zero consumption,
-                                                 70 exactly at the threshold)
-    overspent  (1 < x ≤ 2): score = 70(2 − x)   (decays to 0 at 2× budget)
+    in-budget  (x ≤ 1):  score = 100 − 30x      （零消耗时为 100，
+                                                 恰好到阈值时为 70）
+    overspent  (1 < x ≤ 2): score = 70(2 − x)   （在 2 倍预算处衰减为 0）
 
-The threshold anchor keeps the gauge aligned with alerting — ``score < 70``
-⇔ budget exhausted ⇔ the static-threshold alert fires — while the decay
-band preserves gradation for marginal breaches.
+阈值锚点使仪表盘与告警保持一致 —— ``score < 70``
+⇔ 预算耗尽 ⇔ 静态阈值告警触发 —— 而衰减区间则为轻微越界
+保留了区分度。
 
-Dimensions (bad-event rate vs budget):
-- retrieval    empty-recall queries      budget = max_empty_recall_pct / 100
-- latency      latency > SLO queries     budget = SLOW_REQUEST_BUDGET (5%;
-               "slow_rate <= 5%" is mathematically equivalent to p95 <= SLO)
-- satisfaction bad ratings               budget = 1 - min_good_ratio
+各维度（坏事件率 vs 预算）：
+- retrieval    空召回查询           budget = max_empty_recall_pct / 100
+- latency      延迟 > SLO 的查询    budget = SLOW_REQUEST_BUDGET（5%；
+               "slow_rate <= 5%" 在数学上等价于 p95 <= SLO）
+- satisfaction 差评                 budget = 1 - min_good_ratio
 
-Low-sample feedback is stabilized before scoring: n < MIN_FEEDBACK_SAMPLES
-drops the factor entirely (weight redistribution downstream); below
-WILSON_MIN_SAMPLES the Wilson lower bound replaces the raw good ratio so a
-handful of ratings cannot masquerade as a stable signal.
+低样本量的反馈在评分前先做稳定化处理：n < MIN_FEEDBACK_SAMPLES
+时直接丢弃该因子（权重在下游重新分配）；低于 WILSON_MIN_SAMPLES
+时用 Wilson 下界替代原始好评率，使少量评分
+无法伪装成稳定信号。
 
-Burn-rate alerts follow multi-window multi-burn-rate (MWMB): a dimension
-only alerts when BOTH the long window and its trailing short window burn
-budget faster than the tier threshold — page tier FAST_BURN_RATE (14.4x),
-ticket tier SLOW_BURN_RATE (6x). Pure functions only; fully unit-testable.
+燃烧率告警遵循多窗口多燃烧率（MWMB）机制：只有当长窗口和
+其尾部短窗口的预算消耗速度同时超过对应层级阈值时，维度才会
+告警 —— 寻呼层级 FAST_BURN_RATE（14.4 倍），工单层级
+SLOW_BURN_RATE（6 倍）。仅含纯函数，可完全单元测试。
 
-Adding a dimension = appending one ``_Dimension`` entry; every consumer
-(score, alerts, weights) derives from that single table.
+新增维度 = 追加一条 ``_Dimension`` 条目；所有使用方
+（分数、告警、权重）都从该单一表派生。
 """
 
 from collections.abc import Callable
@@ -72,7 +72,7 @@ MAX_SHORT_WINDOW_H = 1.0
 
 
 def wilson_lower_bound(good: int, total: int) -> float:
-    """Lower bound of the Wilson score interval for a proportion."""
+    """比例值的 Wilson 得分区间的下界。"""
     if total <= 0:
         return 0.0
     z2 = WILSON_Z * WILSON_Z
@@ -84,17 +84,17 @@ def wilson_lower_bound(good: int, total: int) -> float:
 
 
 def dimension_score(bad_rate: float, budget: float) -> int | None:
-    """Error-budget score with a post-threshold decay band.
+    """带阈值后衰减区间的错误预算分数。
 
-    ``x = bad_rate / budget`` is the consumed-budget multiple:
-    - x ∈ [0, 1]  in-budget:      100 → 70   (score = 30 + 70 × remaining)
-    - x ∈ (1, 2]  overspent:      70 → 0     (decays with overspend depth)
+    ``x = bad_rate / budget`` 是已消耗预算的倍数：
+    - x ∈ [0, 1]  预算内：      100 → 70   （score = 30 + 70 × remaining）
+    - x ∈ (1, 2]  超预算：      70 → 0     （随超支深度衰减）
     - x > 2:                      0
 
-    Invariant tying the gauge to alerting: ``score < 70`` ⇔ budget exhausted
-    ⇔ the matching static-threshold alert fires. The decay band keeps a
-    marginal breach (p95 slightly over SLO) visually distinct from a
-    catastrophic one instead of slamming both to 0.
+    将仪表盘与告警绑定在一起的不变式：``score < 70`` ⇔ 预算耗尽
+    ⇔ 对应的静态阈值告警触发。衰减区间使轻微越界（p95 略高于 SLO）
+    与灾难性越界在视觉上有所区别，
+    而不是一律骤降为 0。
     """
     if budget <= 0:
         return None
@@ -108,11 +108,11 @@ def short_window_bounds(
     since: datetime | None,
     until: datetime | None,
 ) -> tuple[datetime, datetime] | None:
-    """Trailing sub-window ``(since_short, upper)`` for MWMB checks.
+    """用于 MWMB 检查的尾部子窗口 ``(since_short, upper)``。
 
-    Custom ``since``/``until`` anchor on ``until`` (or now); preset windows
-    slide from now. All-time queries without explicit bounds have no bounded
-    long window, so burn-rate checks are skipped (None).
+    自定义 ``since``/``until`` 以 ``until``（或当前时刻）为锚点；
+    预设窗口从当前时刻向前滑动。没有显式边界的全时段查询不存在
+    有界长窗口，因此跳过燃烧率检查（返回 None）。
     """
     if since is not None and until is not None:
         span_h = (until - since).total_seconds() / 3600
@@ -127,7 +127,7 @@ def short_window_bounds(
 
 
 def _effective_good_ratio(total: int, good_ratio: float | None) -> float | None:
-    """Raw ratio stabilized by sample size (Wilson LB in the uncertain zone)."""
+    """经样本量稳定化处理的原始比率（不确定区间内使用 Wilson 下界）。"""
     if total <= 0 or good_ratio is None:
         return None
     if total >= WILSON_MIN_SAMPLES:
@@ -165,7 +165,7 @@ def _satisfaction_bad_rate(
 
 
 class _Dimension(NamedTuple):
-    """Single source of truth per dimension (OCP: add one entry to extend)."""
+    """每个维度的单一事实来源（遵循 OCP：新增一条条目即可扩展）。"""
 
     key: HealthFactorKey
     weight: float
@@ -204,11 +204,11 @@ def compute_health_score(
     max_empty_recall_pct: float = 15.0,
     min_good_ratio: float = 0.6,
 ) -> HealthScoreResult:
-    """Composite score = weight-adjusted mean of per-dimension budget rest.
+    """综合分数 = 各维度预算余量的加权平均值。
 
-    Factors without samples (or without a definable budget) get ``score=None``
-    and release their weight to the active factors proportionally; when no
-    factor has data the composite score is ``None``.
+    没有样本（或无法定义预算）的因子取 ``score=None``，并按比例
+    将其权重释放给有效因子；当所有因子都没有数据时，综合分数为
+    ``None``。
     """
     scores: dict[HealthFactorKey, int | None] = {}
     for dim in _DIMENSIONS:
@@ -247,11 +247,11 @@ def evaluate_burn_rate_alerts(
     max_empty_recall_pct: float = 15.0,
     min_good_ratio: float = 0.6,
 ) -> list[dict[str, Any]]:
-    """MWMB alert check: fast/slow budget burn confirmed by both windows.
+    """MWMB 告警检查：快慢预算燃烧需两个窗口同时确认。
 
-    A dimension alerts only when its burn rate exceeds the tier threshold on
-    the long window AND the trailing short window simultaneously — filtering
-    transient spikes (workbook Ch.5 §6). Zero-budget dimensions are skipped.
+    只有当某维度在长窗口和其尾部短窗口上的燃烧率同时超过对应层级
+    阈值时才会告警 —— 以此过滤瞬时尖峰（Workbook 第 5 章 §6）。
+    预算为零的维度会被跳过。
     """
     alerts: list[dict[str, Any]] = []
     for dim in _DIMENSIONS:
@@ -283,7 +283,7 @@ def _burn_alert(
 
 
 # ---------------------------------------------------------------------------
-# Summary assembly (service-layer orchestration; routers stay thin)
+# 汇总组装（服务层编排；路由层保持轻量）
 # ---------------------------------------------------------------------------
 
 
@@ -297,12 +297,12 @@ async def build_quality_summary(
     max_p95_latency_ms: int = 8000,
     min_good_ratio: float = 0.6,
 ) -> dict[str, Any]:
-    """Full quality-summary payload: metrics + health score + merged alerts.
+    """完整的质量汇总数据：指标 + 健康分 + 合并后的告警。
 
-    Fetches the long-window aggregates plus (when a bounded anchor exists)
-    the trailing short window for the MWMB burn-rate check. Threshold and
-    burn-rate alerts are concatenated — threshold breach is the stable
-    legacy contract, burn rate adds severity semantics.
+    获取长窗口聚合数据，并在存在有界锚点时
+    额外获取用于 MWMB 燃烧率检查的尾部短窗口。
+    阈值告警与燃烧率告警被拼接在一起 ——
+    阈值越界是稳定的既有约定，燃烧率则补充了严重程度语义。
     """
     from repository.monitoring import evaluate_alerts, feedback_summary, retrieval_summary
 
@@ -329,8 +329,8 @@ async def build_quality_summary(
         min_good_ratio=min_good_ratio,
     )
 
-    # MWMB burn-rate check needs a trailing sub-window of the long one;
-    # all-time queries without explicit bounds skip it (no bounded anchor).
+    # MWMB 燃烧率检查需要长窗口末尾的子窗口；
+    # 无明确边界的全部时间查询跳过该检查（没有有界锚点）。
     burn_alerts: list[dict[str, Any]] = []
     short_bounds = short_window_bounds(window_hours, since, until)
     if short_bounds is not None:

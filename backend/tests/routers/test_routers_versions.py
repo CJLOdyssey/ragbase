@@ -1,4 +1,4 @@
-"""Versions router tests — merged from test_coverage_boost, test_coverage_gaps, test_remaining_coverage."""
+"""Versions 路由测试 — 由 test_coverage_boost、test_coverage_gaps、test_remaining_coverage 合并而来。"""
 
 import pytest
 
@@ -7,7 +7,7 @@ pytestmark = pytest.mark.unit
 
 
 class TestVersions:
-    """Merged: TestVersions + TestVersionsGaps + TestVersionsRemainingGaps."""
+    """合并：TestVersions + TestVersionsGaps + TestVersionsRemainingGaps。"""
 
     def test_list_versions(self, client):
         resp = client.get("/api/versions/prompt/test-resource")
@@ -15,8 +15,8 @@ class TestVersions:
         assert isinstance(resp.json(), list)
 
     def test_list_versions_unknown_resource_type_rejected(self, client):
-        # QA A5-04: unregistered resource types are rejected up front
-        # instead of being queried blindly.
+        # 未注册的资源类型会被提前拒绝
+        # 而不是盲目查询。
         resp = client.get("/api/versions/agent/test-resource")
         assert resp.status_code == 400
         assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
@@ -50,7 +50,7 @@ class TestVersions:
         assert resp.status_code == 200
 
     def test_get_version_not_found(self, client):
-        # /detail must match the detail route, not be swallowed by the
-        # parametric /{resource_type}/{resource_id} route.
+        # /detail 必须匹配详情路由，而不能被
+        # 参数化路由 /{resource_type}/{resource_id} 吞掉。
         resp = client.get("/api/versions/detail/nonexistent")
         assert resp.status_code == 404

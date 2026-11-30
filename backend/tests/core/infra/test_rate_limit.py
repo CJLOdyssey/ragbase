@@ -1,4 +1,4 @@
-"""RateLimiter core tests: init, is_allowed, Redis failure mode."""
+"""RateLimiter 核心测试：初始化、is_allowed、Redis 失败模式。"""
 
 from unittest.mock import AsyncMock, patch
 

@@ -1,4 +1,4 @@
-"""Attachment API routes."""
+"""附件 API 路由。"""
 
 import os
 import re
@@ -36,14 +36,14 @@ _SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 def _validate_session_id(session_id: str) -> str:
-    """Reject path-traversal-shaped session ids before they touch the filesystem."""
+    """在会话 id 触及文件系统之前拒绝路径穿越形式的 id。"""
     if not _SESSION_ID_RE.fullmatch(session_id):
         raise error_response(ErrorCode.INVALID_REQUEST, detail="非法的会话 ID")
     return session_id
 
 
 async def _ensure_session_access(session_id: str, user_id: str) -> None:
-    """Session must exist and belong to the caller."""
+    """会话必须存在且属于调用方。"""
     sess = await get_session(session_id)
     if sess is None:
         raise error_response(ErrorCode.SESSION_NOT_FOUND, detail="会话不存在")
@@ -52,9 +52,9 @@ async def _ensure_session_access(session_id: str, user_id: str) -> None:
 
 
 async def _ensure_attachment_access(attachment_id: str, user_id: str) -> AttachmentDB:
-    """Attachment must exist; ownership check covers both bound and pending files.
+    """附件必须存在；所有权校验同时覆盖已绑定与待绑定的文件。
 
-    Bound (session_id set) → session ownership. Pending (no session) → uploader.
+    已绑定（设置了 session_id）→ 按会话所有权。待绑定（无会话）→ 按上传者。
     """
     att = await get_attachment_by_id(attachment_id)
     if att is None:
@@ -67,7 +67,7 @@ async def _ensure_attachment_access(attachment_id: str, user_id: str) -> Attachm
 
 
 def _ensure_storage_inside_upload_dir(storage_path: str) -> Path:
-    """Defense in depth: the persisted path must stay inside UPLOAD_DIR."""
+    """纵深防御：持久化的路径必须保持在 UPLOAD_DIR 之内。"""
     p = Path(storage_path)
     if not p.resolve().is_relative_to(UPLOAD_DIR):
         raise error_response(ErrorCode.ATTACHMENT_NOT_FOUND, detail="附件不存在")
@@ -81,11 +81,10 @@ async def upload_attachment(
     session_id: str | None = Form(None),
     run_id: str | None = Form(None),
 ) -> Any:
-    """Upload a file attachment, optionally tied to a session.
+    """上传文件附件，可选地关联到某个会话。
 
-    Pre-session uploads (first message carries files before any session exists)
-    are owned by the uploader and stored under a user-scoped dir; the run
-    creation binds them to the session/run.
+    会话前上传（在会话建立前，首条消息携带文件）归上传者所有，存储在
+    用户级目录下；运行创建时将其绑定到会话/运行。
     """
     user_id = get_user_id(request)
     if session_id is not None:
@@ -146,7 +145,7 @@ async def upload_attachment(
 
 @router.get("/api/attachments/upload-config")
 async def upload_config() -> dict[str, Any]:
-    """Expose upload constraints so the frontend stays single-sourced."""
+    """暴露上传限制条件，使前端保持单一数据源。"""
     return {
         "allowed_content_types": sorted(ALLOWED_CONTENT_TYPES),
         "max_file_size_mb": MAX_FILE_SIZE_MB,
@@ -155,7 +154,7 @@ async def upload_config() -> dict[str, Any]:
 
 @router.get("/api/attachments/{attachment_id}")
 async def get_attachment(attachment_id: str, request: Request) -> Any:
-    """Download an attachment file by its ID."""
+    """按 ID 下载附件文件。"""
     user_id = get_user_id(request)
     att = await _ensure_attachment_access(attachment_id, user_id)
     storage_path = _ensure_storage_inside_upload_dir(att.storage_path)
@@ -170,7 +169,7 @@ async def get_attachment(attachment_id: str, request: Request) -> Any:
 
 @router.get("/api/sessions/{session_id}/attachments", response_model=list[AttachmentResponse])
 async def list_session_attachments(session_id: str, request: Request) -> Any:
-    """List all attachments belonging to a session."""
+    """列出属于某会话的所有附件。"""
     _validate_session_id(session_id)
     user_id = get_user_id(request)
     await _ensure_session_access(session_id, user_id)
@@ -194,7 +193,7 @@ async def list_session_attachments(session_id: str, request: Request) -> Any:
 
 @router.delete("/api/attachments/{attachment_id}")
 async def delete_attachment(attachment_id: str, request: Request) -> Any:
-    """Delete an attachment from DB and disk."""
+    """从数据库和磁盘中删除附件。"""
     user_id = get_user_id(request)
     await _ensure_attachment_access(attachment_id, user_id)
 

@@ -1,4 +1,4 @@
-"""Tests for the per-user event WebSocket channel (/api/ws/events)."""
+"""针对每用户事件 WebSocket 通道（/api/ws/events）的测试。"""
 
 from unittest.mock import MagicMock
 

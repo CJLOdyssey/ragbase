@@ -1,4 +1,4 @@
-"""add sessions user_id index
+"""为 sessions 添加 user_id 索引
 
 Revision ID: 97dc4aa7ce5a
 Revises: p9g3n015
@@ -17,10 +17,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """升级数据库模式。"""
     op.create_index("ix_sessions_user_id", "sessions", ["user_id"])
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """降级数据库模式。"""
     op.drop_index("ix_sessions_user_id", table_name="sessions")

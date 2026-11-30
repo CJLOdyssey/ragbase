@@ -1,4 +1,4 @@
-"""Prompts router tests — merged from test_coverage_boost, test_coverage_gaps, test_remaining_coverage."""
+"""Prompts 路由测试 — 由 test_coverage_boost、test_coverage_gaps、test_remaining_coverage 合并而来。"""
 
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -10,7 +10,7 @@ pytestmark = pytest.mark.unit
 
 
 class TestPrompts:
-    """Merged: TestPrompts + TestPromptsGaps + TestPromptsRemainingGaps."""
+    """合并：TestPrompts + TestPromptsGaps + TestPromptsRemainingGaps。"""
 
     # ── CRUD basics ──────────────────────────────────────────────────────
 
@@ -78,7 +78,7 @@ class TestPrompts:
         assert resp.status_code == 404
 
     def test_delete_prompt_does_not_load_all(self, client):
-        """Delete must look up a single prompt, not load the whole table."""
+        """删除时必须只查询单条 prompt，而不是加载整张表。"""
         with patch("repository.get_prompts", new_callable=AsyncMock, side_effect=RuntimeError("boom")):
             resp = client.delete("/api/prompts/nonexistent")
             assert resp.status_code == 404
@@ -105,7 +105,7 @@ class TestPrompts:
             resp = client.delete("/api/prompts/t")
             assert resp.status_code == 500
 
-    # ── Edge cases ───────────────────────────────────────────────────────
+    # ── 边界场景 ───────────────────────────────────────────────────────
 
     def test_snapshot_prompt_item_not_found(self, client):
         from routers.prompts import _snapshot_prompt

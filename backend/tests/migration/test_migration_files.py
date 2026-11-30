@@ -1,4 +1,4 @@
-"""Verify migration files are properly formatted."""
+"""验证迁移文件格式正确。"""
 
 from pathlib import Path
 

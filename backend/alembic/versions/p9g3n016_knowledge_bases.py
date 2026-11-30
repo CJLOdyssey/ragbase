@@ -1,16 +1,16 @@
-"""Add knowledge_bases table and asset knowledge_base_id column.
+"""新增 knowledge_bases 表和 asset 的 knowledge_base_id 列。
 
 Revision ID: p9g3n016
 Revises: p9g3n015
 Create Date: 2026-08-18
 
-Adds multi-knowledge-base isolation support:
-- New `knowledge_bases` table for user-level KB grouping
-- New `knowledge_base_id` column on `assets` table for KB assignment
+新增多知识库隔离支持：
+- 新增 `knowledge_bases` 表，用于用户级知识库分组
+- 在 `assets` 表新增 `knowledge_base_id` 列，用于指定所属知识库
 
-Idempotent: guarded against a pre-existing `knowledge_bases` table (created
-out-of-band before this migration was authored) so it is safe to run on both
-fresh and legacy databases.
+幂等：对已存在的 `knowledge_bases` 表（在本迁移编写前
+通过其他途径创建）做了防护，因此在全新库和旧库上都可安全
+运行。
 """
 
 from collections.abc import Sequence
@@ -51,7 +51,7 @@ def downgrade() -> None:
     inspector = sa.inspect(bind)
     cols = {c['name'] for c in inspector.get_columns('assets')}
     if 'knowledge_base_id' in cols:
-        # Drop the index first — SQLite refuses to drop an indexed column.
+        # 先删除索引——SQLite 不允许直接删除带索引的列。
         indexes = {i['name'] for i in inspector.get_indexes('assets')}
         if 'ix_assets_knowledge_base_id' in indexes:
             op.drop_index('ix_assets_knowledge_base_id', table_name='assets')

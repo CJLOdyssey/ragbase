@@ -186,7 +186,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
               }`
         }`}
       >
-        {/* Header: logo + toggle */}
+        {/* 头部：logo + 切换按钮 */}
         <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0">
@@ -205,7 +205,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
           </button>
         </div>
 
-        {/* New Chat - primary action */}
+        {/* 新建聊天 —— 主要操作 */}
         <div className="px-4 shrink-0">
           <button
             className="w-full flex items-center justify-center gap-2 h-10 px-4 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-full text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:bg-[var(--color-surface-hover)] active:scale-[0.98] transition-[transform] duration-150"
@@ -216,7 +216,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
           </button>
         </div>
 
-        {/* Grouped navigation */}
+        {/* 分组导航 */}
         <nav className="px-4 shrink-0 mt-4 flex flex-col gap-3">
           {visibleGroups.map((group) => {
             const isCollapsed = collapsedGroups.has(group.labelKey);
@@ -249,7 +249,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
           })}
         </nav>
 
-        {/* Scrollable content */}
+        {/* 可滚动内容 */}
         <div className="flex-1 pt-7 px-4 flex flex-col">
           <div className="flex flex-col min-h-0 flex-1 -mr-4">
             <div className="px-2 py-0.5 text-sm font-medium leading-[22px] text-[var(--color-text-tertiary)] shrink-0">
@@ -267,7 +267,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
           </div>
         </div>
 
-        {/* Memory panel overlay */}
+        {/* 记忆面板遮罩 */}
         {memorySessionId && (
           <div className="absolute inset-0 z-10 bg-[var(--color-surface-sidebar)] flex flex-col">
             <MemoryPanel
@@ -277,7 +277,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
           </div>
         )}
 
-        {/* User menu - bottom pinned */}
+        {/* 用户菜单 —— 底部固定 */}
         <UserMenu
           isUserMenuOpen={isUserMenuOpen}
           setIsUserMenuOpen={setIsUserMenuOpen}

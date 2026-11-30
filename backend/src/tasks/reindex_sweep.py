@@ -1,8 +1,8 @@
-"""Periodic reindex sweep — catches files changed on disk after indexing.
+"""定期重建索引扫描 —— 捕获索引完成后在磁盘上发生变化的文件。
 
-Celery beat runs this every few minutes: an indexed asset whose file mtime
-is newer than its updated_at row was replaced/edited externally, so its
-chunks are stale; an unindexed asset (failed first attempt) is retried.
+Celery beat 每隔几分钟运行一次：若已索引资源的文件 mtime 晚于其
+updated_at 记录，说明文件在外部被替换/编辑，其分块已过期；
+未索引的资源（首次尝试失败）则被重试。
 """
 
 from datetime import UTC, datetime
@@ -36,7 +36,7 @@ async def _reindex_sweep() -> dict[str, int]:
 
     queued = 0
     for row in rows:
-        # Skip assets not bound to a KB — vector-write invariant.
+        # 跳过未绑定知识库的素材——遵守向量写入不变量。
         if not row.knowledge_base_id:
             continue
         path = Path(row.storage_path)
@@ -44,8 +44,8 @@ async def _reindex_sweep() -> dict[str, int]:
             continue
         mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
         indexed_at = row.updated_at or row.created_at
-        # Stale = never indexed (retry a failed attempt) or the file was
-        # replaced/edited externally after indexing (mtime newer than row).
+        # 陈旧 = 从未索引（重试失败尝试）或文件在索引后
+        # 被外部替换/编辑（mtime 晚于记录）。
         stale = not row.indexed or mtime > indexed_at
         # 并发防重：已有索引任务在飞的资产不入队，避免重复 embedding。
         if not stale or await is_index_in_flight(row.id):
@@ -58,7 +58,7 @@ async def _reindex_sweep() -> dict[str, int]:
 
 
 def run_reindex_sweep() -> dict[str, Any]:
-    """Sync entrypoint for the Celery task wrapper."""
+    """Celery 任务包装器的同步入口点。"""
     import asyncio
 
     return asyncio.run(_reindex_sweep())

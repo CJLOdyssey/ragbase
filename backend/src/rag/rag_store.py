@@ -1,12 +1,12 @@
-"""pgvector + pg_trgm hybrid vector store for RAG pipeline.
+"""用于 RAG 流水线的 pgvector + pg_trgm 混合向量库。
 
-Schema (alembic p9g3n006): vector_chunks (id, session_id, run_id, text, tags,
-embedding vector(1024), user_id, asset_id, metadata).
+表结构（alembic p9g3n006）：vector_chunks (id, session_id, run_id, text, tags,
+embedding vector(1024), user_id, asset_id, metadata)。
 
-Retrieval is hybrid: HNSW cosine leg (pgvector) ‖ pg_trgm word-similarity leg
-(GIN), fused with Reciprocal Rank Fusion (k=60) — the pattern from pgvector's
-official hybrid_search/rrf.py example. user_id is a mandatory filter on every
-search: chunks are isolated per owner, never leakable across users.
+检索为混合式：HNSW 余弦分支（pgvector）‖ pg_trgm 词相似度分支（GIN），
+通过倒数排名融合（Reciprocal Rank Fusion，k=60）合并——来自 pgvector 官方
+hybrid_search/rrf.py 示例的模式。user_id 是每次搜索的强制过滤条件：分块按
+所有者隔离，绝不会跨用户泄露。
 """
 
 import json
@@ -27,9 +27,9 @@ _LEXICAL_MIN_LEN = 3  # pg_trgm degenerates below a trigram's worth of chars
 
 
 class PgVectorStore(CurationMixin):
-    """PostgreSQL vector store with hybrid search and per-user isolation.
+    """支持混合搜索与按用户隔离的 PostgreSQL 向量库。
 
-    Requires:
+    需要：
       CREATE EXTENSION IF NOT EXISTS vector;
       CREATE EXTENSION IF NOT EXISTS pg_trgm;
     """
@@ -89,12 +89,11 @@ class PgVectorStore(CurationMixin):
         self._initialized = True
 
     async def add(self, chunks: list[Chunk], user_id: str) -> None:
-        """Insert chunks with embeddings, tagged with their owning user.
+        """插入带嵌入的分块，并标记其所属用户。
 
-        Chunk ids are content hashes (session-independent), so the same text
-        re-ingested in a different session hits ON CONFLICT: session_id and
-        run_id must follow the newest insert, or ``clear_session`` would leave
-        an orphan row bound to a stale session.
+        分块 id 是内容哈希（与会话无关），因此同一文本在不同会话重新摄取时会
+        命中 ON CONFLICT：session_id 和 run_id 必须以最新插入为准，否则
+        ``clear_session`` 会留下绑定到过期会话的孤立行。
         """
         if not chunks:
             return
@@ -157,20 +156,18 @@ class PgVectorStore(CurationMixin):
         embed_model_filter: bool = False,
         method: str = "hybrid",
     ) -> list[dict[str, Any]]:
-        """Vector / lexical / hybrid search over the chunk store.
+        """对分块存储进行向量 / 词法 / 混合搜索。
 
-        method: 'hybrid' (default) fuses HNSW cosine ‖ pg_trgm legs via RRF;
-        'semantic' runs the vector leg only; 'lexical' the trgm leg only.
+        method：'hybrid'（默认）通过 RRF 融合 HNSW 余弦 ‖ pg_trgm 两个分支；
+        'semantic' 仅运行向量分支；'lexical' 仅运行 trgm 分支。
 
-        user_id is mandatory — chunks of other owners are never candidates.
-        min_score (optional) drops vector-leg hits below a similarity floor —
-        low-scoring chunks never enter the RRF fusion. The lexical leg is
-        already bounded by the pg_trgm word_similarity_threshold (0.3).
-        ``embed_model`` + ``embed_model_filter`` restrict candidates to one
-        embedding cohort (NULL matches legacy chunks without the marker) so
-        query vectors are only compared against same-space vectors.
-        Returns list of {text, tags, session_id, run_id, asset_id, metadata,
-        similarity, score}, ordered by RRF score descending.
+        user_id 为必填——其他所有者的分块永不会成为候选。
+        min_score（可选）会丢弃相似度低于下限的向量分支命中——低分分块不会
+        进入 RRF 融合。词法分支已受 pg_trgm word_similarity_threshold (0.3) 限制。
+        ``embed_model`` + ``embed_model_filter`` 将候选限制为单一嵌入组
+        （NULL 匹配没有该标记的旧分块），确保查询向量只与同空间向量比较。
+        返回 {text, tags, session_id, run_id, asset_id, metadata, similarity, score}
+        列表，按 RRF 分数降序排列。
         """
         await self._ensure_table()
 
@@ -201,7 +198,7 @@ class PgVectorStore(CurationMixin):
             legs: list[list[dict[str, Any]]] = []
 
             if method in ("hybrid", "semantic"):
-                # Add min_score filter only for vector search
+                # 仅对向量检索添加 min_score 过滤
                 vec_where = where_sql
                 vec_params = {**params}
                 if min_score is not None:
@@ -244,8 +241,8 @@ class PgVectorStore(CurationMixin):
                 legs.append(_rows_to_dicts(lex_rows.fetchall()))
 
         if len(legs) == 1:
-            # Single-leg method: order by similarity (RRF is meaningless with
-            # one ranking); score mirrors similarity for downstream merging.
+            # 单腿检索：按相似度排序（单路排序下 RRF 无意义）；
+            # score 与 similarity 保持一致，便于下游合并。
             leg = legs[0]
             for row in leg:
                 row["score"] = row["similarity"]
@@ -259,10 +256,10 @@ class PgVectorStore(CurationMixin):
         tag_filter: list[str] | None = None,
         asset_ids: list[str] | None = None,
     ) -> list[str | None]:
-        """Distinct embedding-model cohorts inside the candidate scope.
+        """候选范围内的不同嵌入模型组。
 
-        Mirrors what indexing records in chunk metadata; NULL covers legacy
-        chunks written before per-KB binding (session-message ingest too).
+        与索引时记录在分块 metadata 中的信息一致；NULL 涵盖按 KB 绑定之前写入的
+        旧分块（也包含会话消息摄取的分块）。
         """
         await self._ensure_table()
         from core.infra.database import get_session_factory
@@ -290,11 +287,11 @@ class PgVectorStore(CurationMixin):
             return [r[0] for r in rows.fetchall()]
 
     async def clear_asset(self, asset_id: str) -> None:
-        """Delete all chunks of an asset — used on asset delete and reindex."""
+        """删除某个资源的所有分块——用于资源删除与重建索引。"""
         await self.clear_assets([asset_id])
 
     async def clear_assets(self, asset_ids: list[str]) -> None:
-        """Batch-delete chunks of multiple assets (e.g. KB-wide rebind purge)."""
+        """批量删除多个资源的分块（如 KB 范围重绑定的清理）。"""
         if not asset_ids:
             return
         await self._ensure_table()
@@ -314,7 +311,7 @@ class PgVectorStore(CurationMixin):
         user_id: str,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
-        """List an asset's chunks for preview — owner-scoped, capped by limit."""
+        """列出资源分块以供预览——限定所有者，受 limit 上限约束。"""
         await self._ensure_table()
         from core.infra.database import get_session_factory
 
@@ -362,10 +359,10 @@ def _scope_filters(
     tag_filter: list[str] | None,
     asset_ids: list[str] | None,
 ) -> list[str]:
-    """Shared WHERE fragments for scoped chunk queries; binds SQL params.
+    """用于限定范围的分块查询的共享 WHERE 片段；绑定 SQL 参数。
 
-    ``asset_ids`` uses tri-state semantics: None = unfiltered, [] = match
-    nothing, non-empty = restricted set. Caller appends ``user_id = :uid``.
+    ``asset_ids`` 采用三态语义：None = 不过滤，[] = 不匹配任何项，
+    非空 = 限定集合。调用方追加 ``user_id = :uid``。
     """
     clauses: list[str] = []
     if session_id:
@@ -408,7 +405,7 @@ def _rows_to_dicts(rows: Sequence[Any]) -> list[dict[str, Any]]:
 def _rrf_fuse(
     legs: list[list[dict[str, Any]]], top_k: int, k: int = _RRF_K
 ) -> list[dict[str, Any]]:
-    """Fuse ranked legs with Reciprocal Rank Fusion: sum of 1/(k + rank)."""
+    """用倒数排名融合合并各排序分支：sum of 1/(k + rank)。"""
     merged: dict[str, dict[str, Any]] = {}
     for leg in legs:
         for rank, row in enumerate(leg, start=1):

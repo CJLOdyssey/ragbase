@@ -1,7 +1,7 @@
-"""Graph node methods — mixed into SingleAgentGraph.
+"""Graph 节点方法 —— 混入 SingleAgentGraph。
 
-Methods keep ``self`` references intact; moving them out of graph.py was purely
-a file-size split (SPEC: single file <= 400 lines), no logic changed.
+方法中的 ``self`` 引用保持不变；将它们移出 graph.py 纯粹是为了
+拆分文件大小（规范：单文件 <= 400 行），逻辑未做任何改动。
 """
 
 import contextlib
@@ -41,10 +41,10 @@ logger = get_logger(__name__)
 
 
 class GraphNodesMixin:
-    """LangGraph node implementations for SingleAgentGraph.
+    """SingleAgentGraph 的 LangGraph 节点实现。
 
-    Attribute declarations satisfy mypy strict for fields owned by
-    ``SingleAgentGraph.__init__``.
+    属性声明用于满足 mypy strict 对 ``SingleAgentGraph.__init__``
+    所拥有字段的检查。
     """
 
     _stream_cb: Callable[..., Any] | None
@@ -63,7 +63,7 @@ class GraphNodesMixin:
         messages: list[BaseMessage],
         _stream_handler: StreamResponseHandler = stream_llm_response,
     ) -> tuple[str, str, list[dict[str, Any]]]:
-        """Async raw HTTP streaming — captures content + reasoning_content + tool_calls."""
+        """异步原始 HTTP 流式传输 —— 捕获 content + reasoning_content + tool_calls。"""
         api_messages = convert_messages_to_api(messages)
         url, headers, body = build_llm_request_body(
             api_messages,
@@ -89,7 +89,7 @@ class GraphNodesMixin:
             logger.error("LLM API rejected request | status=%s | body=%s",
                          exc.response.status_code if exc.response else "?", error_detail)
 
-            # Detect balance/quota errors and warn the user via frontend
+            # 检测余额/配额错误并通过前端提醒用户
             if _is_balance_error(error_detail) and self._stream_cb:
                 await _emit_balance_warning(self._stream_cb)
 
@@ -117,7 +117,7 @@ class GraphNodesMixin:
     # ── Graph nodes ────────────────────────────────────────────
 
     async def _agent_node(self, state: AgentState) -> dict[str, Any]:
-        """LangGraph agent node — builds messages, calls LLM, returns AIMessage."""
+        """LangGraph agent 节点 —— 构建消息、调用 LLM、返回 AIMessage。"""
         if self.image_model:
             return await self._image_node(state)
         messages = state.get("messages", [])
@@ -125,8 +125,8 @@ class GraphNodesMixin:
         session_context = state.get("session_context", "")
 
         full_messages: list[BaseMessage] = []
-        # Explicit Beijing timezone — the server may run in UTC/Docker where
-        # astimezone() would report the wrong clock under the CST label.
+        # 显式使用北京时间——服务器可能运行在 UTC/Docker 环境，
+        # 此时 astimezone() 会在 CST 标签下给出错误时间。
         now = datetime.now(ZoneInfo("Asia/Shanghai"))
         weekday_cn = ["一", "二", "三", "四", "五", "六", "日"][now.weekday()]
         date_context = (
@@ -136,17 +136,17 @@ class GraphNodesMixin:
         full_messages.append(SystemMessage(content=date_context))
         if system_prompt:
             full_messages.append(SystemMessage(content=system_prompt))
-        # R1: zero retrieval hits → deterministic refusal guidance. Conditioned
-        # on state.no_rag_hits only — never inject with context present (the
-        # unconditional phrasing caused the answer_relevancy 0.253 regression).
+        # R1：检索零命中 → 确定性拒答指引。仅按
+        # state.no_rag_hits 条件注入——有上下文时绝不注入（
+        # 无条件注入曾导致 answer_relevancy 回退至 0.253）。
         if state.get("no_rag_hits"):
             full_messages.append(SystemMessage(content=NO_RAG_HITS_PROMPT))
         if session_context:
-            # OWASP LLM01: untrusted retrieval/attachment text is sanitized
-            # deterministically (instruction markers neutralized — the model
-            # never sees the instruction text) and framed by the DB-configured
-            # guard template. No template configured → inject sanitized text
-            # plain rather than break the chat.
+            # OWASP LLM01：对不可信的检索/附件文本做确定性净化
+            # （中和指令标记——模型
+            # 看不到指令文本），并用数据库配置的
+            # 防护模板包裹。未配置模板时 → 直接注入净化后的文本，
+            # 不中断会话。
             from rag.rag_guard import sanitize_context
 
             safe_ctx = sanitize_context(session_context)
@@ -196,12 +196,12 @@ class GraphNodesMixin:
         return {"messages": [AIMessage(**kwargs)]}
 
     async def _image_node(self, state: AgentState) -> dict[str, Any]:
-        """Image-model node — calls the provider's /images/generations endpoint.
+        """图像模型节点 —— 调用提供商的 /images/generations 端点。
 
-        Non-chat models (model_types == "image", e.g. Kwai-Kolors/Kolors) cannot
-        consume chat prompts: the last user message text is used as the prompt
-        and the generated image URL is returned as markdown so the existing
-        frontend markdown renderer displays it inline.
+        非聊天模型（model_types == "image"，例如 Kwai-Kolors/Kolors）
+        无法消费聊天提示词：使用最后一条用户消息的文本作为提示词，
+        生成的图片 URL 以 markdown 形式返回，以便现有前端
+        markdown 渲染器内联显示。
         """
         messages = state.get("messages", [])
         prompt = ""
@@ -241,7 +241,7 @@ class GraphNodesMixin:
         return {"messages": [AIMessage(content=content)]}
 
     async def _tools_node(self, state: AgentState) -> dict[str, Any]:
-        """LangGraph tools node — returns error for any tool calls (no tools registered)."""
+        """LangGraph tools 节点 —— 对任何工具调用返回错误（未注册工具）。"""
         messages = state.get("messages", [])
         last_msg = messages[-1] if messages else None
         if not isinstance(last_msg, AIMessage) or not last_msg.tool_calls:
@@ -253,7 +253,7 @@ class GraphNodesMixin:
             tool_args = tc.get("args", {})
             tool_id = tc.get("id", "")
 
-            # ── Emit tool-call start into thinking chain ──
+            # ── 将工具调用开始事件发入 thinking 链 ──
             if self._stream_cb:
                 args_preview = json.dumps(tool_args, ensure_ascii=False)[:200]
                 with contextlib.suppress(Exception):
@@ -272,7 +272,7 @@ class GraphNodesMixin:
                 ToolMessage(content=str(result or ""), tool_call_id=tool_id, name=tool_name)
             )
 
-            # ── Emit tool result into thinking chain ──
+            # ── 将工具结果发入 thinking 链 ──
             if self._stream_cb:
                 result_str = str(result or "")[:200]
                 with contextlib.suppress(Exception):
@@ -286,7 +286,7 @@ class GraphNodesMixin:
         return {"messages": tool_messages}
 
     def _should_continue(self, state: AgentState) -> str:
-        """Edge: continue if last message has tool_calls, else END."""
+        """边：若最后一条消息含 tool_calls 则继续，否则 END。"""
         messages = state.get("messages", [])
         if messages and isinstance(messages[-1], AIMessage) and messages[-1].tool_calls:
             return "tools"

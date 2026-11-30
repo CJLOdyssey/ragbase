@@ -30,7 +30,7 @@ export interface RetrievalLogParams {
   empty_only?: boolean;
   max_latency_ms?: number;
   since_hours?: number;
-  /** ISO 8601 — custom absolute range wins over since_hours. */
+  /** ISO 8601 —— 自定义绝对范围优先于 since_hours。 */
   since?: string;
   until?: string;
 }
@@ -56,7 +56,7 @@ export interface HitRateStats {
 }
 
 export interface VolumeTrendPoint {
-  /** ISO 8601 bucket start (UTC). */
+  /** ISO 8601 时间桶起始时间（UTC）。 */
   ts: string;
   count: number;
   avgLatency: number;
@@ -79,7 +79,7 @@ export interface RetrievalStatsParams {
   empty_only?: boolean;
   max_latency_ms?: number;
   since_hours?: number;
-  /** ISO 8601 — custom absolute range wins over since_hours. */
+  /** ISO 8601 —— 自定义绝对范围优先于 since_hours。 */
   since?: string;
   until?: string;
 }

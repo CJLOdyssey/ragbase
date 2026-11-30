@@ -77,7 +77,7 @@ describe('ActionButton', { tags: ['unit'] }, () => {
     const onAction = vi.fn();
     const onRow = vi.fn();
     render(
-      // @ts-expect-error test-only div row
+      // @ts-expect-error 仅测试用的 div 行
       <div onClick={onRow}>
         <ActionButton
           title="更多"

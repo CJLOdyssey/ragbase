@@ -1,4 +1,4 @@
-"""Authentication repository — user lookup, credential management, and token rotation."""
+"""认证仓库——用户查询、凭据管理与令牌轮换。"""
 
 import hashlib
 import secrets
@@ -6,20 +6,17 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from core.infra.database import (
-    KeyUsageLog,
     RefreshTokenDB,
     RoleDB,
-    SessionDB,
-    UserApiKey,
     UserDB,
     UserRoleDB,
     get_session_factory,
 )
-from sqlalchemy import ColumnElement, or_, select, update
+from sqlalchemy import select
 
 
 async def get_user_by_email(email: str) -> UserDB | None:
-    """Look up a user by their email address."""
+    """按邮箱地址查询用户。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(select(UserDB).where(UserDB.email == email))
@@ -27,14 +24,14 @@ async def get_user_by_email(email: str) -> UserDB | None:
 
 
 async def get_user_by_id(user_id: str) -> UserDB | None:
-    """Look up a user by their primary key ID."""
+    """按主键 ID 查询用户。"""
     factory = get_session_factory()
     async with factory() as session:
         return await session.get(UserDB, user_id)
 
 
 async def get_user_by_username(username: str) -> UserDB | None:
-    """Look up a user by their username."""
+    """按用户名查询用户。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(select(UserDB).where(UserDB.username == username))
@@ -47,16 +44,16 @@ async def create_user(
     username: str | None = None,
     is_verified: bool = False,
 ) -> UserDB:
-    """Create a new user with an optional "member" role assignment.
+    """创建新用户，可选择性分配 "member" 角色。
 
     Args:
-        email: User's email address.
-        password_hash: Pre-hashed password string.
-        username: Display name (defaults to email prefix).
-        is_verified: Whether the email has been verified.
+        email: 用户的邮箱地址。
+        password_hash: 预先哈希后的密码字符串。
+        username: 显示名称（默认为邮箱前缀）。
+        is_verified: 邮箱是否已验证。
 
     Returns:
-        The newly created UserDB instance.
+        新创建的 UserDB 实例。
 
     """
     factory = get_session_factory()
@@ -84,7 +81,7 @@ async def create_user(
 
 
 async def mark_user_verified(user_id: str) -> None:
-    """Set a user's verified flag to True."""
+    """将用户的 verified 标志设为 True。"""
     factory = get_session_factory()
     async with factory() as session:
         user = await session.get(UserDB, user_id)
@@ -94,7 +91,7 @@ async def mark_user_verified(user_id: str) -> None:
 
 
 async def update_password(user_id: str, new_hash: str) -> None:
-    """Update a user's password hash and reset login counters."""
+    """更新用户的密码哈希并重置登录计数器。"""
     factory = get_session_factory()
     async with factory() as session:
         user = await session.get(UserDB, user_id)
@@ -106,10 +103,10 @@ async def update_password(user_id: str, new_hash: str) -> None:
 
 
 async def increment_failed_logins(email: str) -> int:
-    """Increment failed login counter for an email; lock after 5 failures.
+    """增加某邮箱的失败登录计数；失败 5 次后锁定。
 
     Returns:
-        The new failed-attempt count.
+        新的失败尝试次数。
 
     """
     factory = get_session_factory()
@@ -127,7 +124,7 @@ async def increment_failed_logins(email: str) -> int:
 
 
 async def reset_failed_logins(email: str) -> None:
-    """Reset failed login counter and unlock a user account."""
+    """重置失败登录计数并解锁用户账户。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(select(UserDB).where(UserDB.email == email))
@@ -139,7 +136,7 @@ async def reset_failed_logins(email: str) -> None:
 
 
 async def get_user_roles(user_id: str) -> list[str]:
-    """Return the list of role names assigned to a user."""
+    """返回分配给用户的角色名称列表。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = (
@@ -160,15 +157,15 @@ def _generate_refresh_token() -> str:
 
 
 async def create_refresh_token(user_id: str, family_id: str | None = None, ttl_days: int = 7) -> tuple[str, str]:
-    """Generate and store a new refresh token for a user.
+    """为用户生成并存储新的刷新令牌。
 
     Args:
-        user_id: The user to associate the token with.
-        family_id: Token family for rotation (auto-generated if None).
-        ttl_days: Number of days until the token expires.
+        user_id: 令牌关联的用户。
+        family_id: 用于轮换的令牌族（None 时自动生成）。
+        ttl_days: 令牌过期前的天数。
 
     Returns:
-        A tuple of (plain_token, token_hash).
+        (plain_token, token_hash) 元组。
 
     """
     token = _generate_refresh_token()
@@ -190,14 +187,13 @@ async def create_refresh_token(user_id: str, family_id: str | None = None, ttl_d
 
 
 async def consume_refresh_token(token: str) -> tuple[UserDB | None, str | None, int]:
-    """Validate and consume a refresh token (rotation).
+    """校验并消费刷新令牌（轮换）。
 
-    Returns (user, family_id, ttl_days) on success, or (None, None, 0) on
-    failure — including replay attacks, which revoke the whole token family.
+    成功时返回 (user, family_id, ttl_days)，失败时返回 (None, None, 0)——
+    包括重放攻击，后者会撤销整个令牌族。
 
-    ``ttl_days`` is derived from the consumed row's ``expires_at - created_at``
-    (the original lifetime), so callers can rotate while preserving
-    ``remember_me`` semantics (30-day sessions stay 30 days).
+    ``ttl_days`` 由被消费记录的 ``expires_at - created_at``（原始生命周期）
+    推导，因此调用方可以在轮换时保留 ``remember_me`` 语义（30 天会话仍为 30 天）。
     """
     token_hash = _hash_token(token)
     factory = get_session_factory()
@@ -211,7 +207,7 @@ async def consume_refresh_token(token: str) -> tuple[UserDB | None, str | None, 
             return None, None, 0
 
         if rt.revoked_at is not None:
-            # Replay attack — revoke the entire token family
+            # 重放攻击——撤销整个 token 家族
             family_result = await session.execute(
                 select(RefreshTokenDB).where(RefreshTokenDB.family_id == rt.family_id)
             )
@@ -231,7 +227,7 @@ async def consume_refresh_token(token: str) -> tuple[UserDB | None, str | None, 
             created = created.replace(tzinfo=UTC)
         ttl_days = max(1, round((expires - created).total_seconds() / 86400))
 
-        # Rotate: revoke the consumed token so it cannot be reused
+        # 轮换：撤销已使用的 token，防止复用
         rt.revoked_at = datetime.now(UTC)
 
         user = await session.get(UserDB, rt.user_id)
@@ -244,7 +240,7 @@ async def consume_refresh_token(token: str) -> tuple[UserDB | None, str | None, 
 
 
 async def revoke_all_user_tokens(user_id: str) -> None:
-    """Revoke all active refresh tokens for a user."""
+    """撤销用户的所有有效刷新令牌。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -260,7 +256,7 @@ async def revoke_all_user_tokens(user_id: str) -> None:
 
 
 async def revoke_token_family(family_id: str) -> None:
-    """Revoke every token belonging to a token family (rotating refresh)."""
+    """撤销令牌族中的所有令牌（轮换刷新）。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -269,44 +265,4 @@ async def revoke_token_family(family_id: str) -> None:
         now = datetime.now(UTC)
         for row in result.scalars().all():
             row.revoked_at = now
-        await session.commit()
-
-
-async def merge_guest_data(guest_ids: set[str], real_user_id: str) -> None:
-    """Reassign all guest data rows to the authenticated user.
-
-    For each table (SessionDB, UserApiKey, KeyUsageLog), updates rows where
-    ``user_id`` matches any ``guest_id`` or starts with ``u_`` (client-generated
-    anonymous prefix), setting ``user_id = real_user_id``.
-
-    Args:
-        guest_ids: Set of candidate guest identifiers (already filtered to exclude
-                   the real user's ID and empty strings).
-        real_user_id: The authenticated user's ID to reassign data to.
-    """
-    factory = get_session_factory()
-    async with factory() as session:
-        for table in (SessionDB, UserApiKey, KeyUsageLog):
-            conditions: list[ColumnElement[bool]] = []
-
-            if guest_ids:
-                # For UserApiKey, skip "anonymous" — it's a shared fallback
-                ids_for_table = (
-                    [aid for aid in guest_ids if aid != "anonymous"]
-                    if table is UserApiKey
-                    else list(guest_ids)
-                )
-                if ids_for_table:
-                    conditions.extend(table.user_id == aid for aid in ids_for_table)
-
-            conditions.append(table.user_id.startswith("u_"))
-
-            await session.execute(
-                update(table)
-                .where(
-                    or_(*conditions),
-                    table.user_id != real_user_id,
-                )
-                .values(user_id=real_user_id)
-            )
         await session.commit()

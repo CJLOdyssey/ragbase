@@ -1,4 +1,4 @@
-"""Run API routes: create, list, detail, and WebSocket streaming."""
+"""Run 的 API 路由：创建、列表、详情和 WebSocket 流式传输。"""
 
 import contextlib
 import json
@@ -27,7 +27,7 @@ _MAX_REQUIREMENT_LENGTH = 2000
 
 
 def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
-    """Deserialize the chat_messages.sources JSON column; malformed → empty."""
+    """反序列化 chat_messages.sources JSON 列；格式错误 → 返回空。"""
     if not raw:
         return []
     try:
@@ -61,7 +61,7 @@ class RunResponse(BaseModel):
 
 @router.post("/api/runs", response_model=RunResponse)
 async def create_run(req: RunRequest, request: Request) -> Any:
-    """Create and start a new agent run."""
+    """创建并启动新的 agent run。"""
     requirement = req.requirement.strip()
     config = load_config()
     if len(requirement) > config.max_requirement_length:
@@ -99,7 +99,7 @@ async def create_run(req: RunRequest, request: Request) -> Any:
 
 @router.get("/api/runs/{run_id}", response_model=RunDetail)
 async def get_run_detail(run_id: str, request: Request) -> Any:
-    """Get detailed information for a specific run (owner-scoped)."""
+    """获取指定 run 的详细信息（按所有者限定）。"""
     try:
         result = await run_service.get_run(run_id, get_user_id(request))
         if result is None:
@@ -114,7 +114,7 @@ async def get_run_detail(run_id: str, request: Request) -> Any:
 
 @router.get("/api/runs", response_model=list[RunSummary])
 async def list_runs(request: Request, limit: int = 20) -> Any:
-    """List the current user's recent runs with a configurable limit."""
+    """列出当前用户最近的 run，数量上限可配置。"""
     try:
         return await run_service.list_runs(limit=limit, user_id=get_user_id(request))
     except Exception as e:
@@ -124,7 +124,7 @@ async def list_runs(request: Request, limit: int = 20) -> Any:
 
 @router.post("/api/runs/{run_id}/cancel", response_model=RunResponse)
 async def cancel_run(run_id: str, request: Request) -> Any:
-    """Cancel an in-flight run (owner-scoped): propagate cancellation to the LLM stream."""
+    """取消进行中的 run（按所有者限定）：将取消操作传播到 LLM 流。"""
     try:
         result = await run_service.cancel_run(run_id, get_user_id(request))
         if result.get("status") == "not_found":
@@ -138,11 +138,11 @@ async def cancel_run(run_id: str, request: Request) -> Any:
 
 
 def _ws_user_id(websocket: WebSocket) -> str:
-    """Resolve user identity from the WS handshake access_token cookie.
+    """从 WebSocket 握手的 access_token cookie 中解析用户身份。
 
-    AuthMiddleware exempts the ``/ws/`` prefix (WebSockets can't set headers
-    cross-origin), so this endpoint must authenticate itself — mirror of
-    ``routers/events.py:_ws_user_id``.
+    AuthMiddleware 豁免了 ``/ws/`` 前缀
+    （WebSocket 无法跨域设置请求头），因此本端点必须
+    自行完成认证 —— 参照 ``routers/events.py:_ws_user_id``。
     """
     token = websocket.cookies.get("access_token") or ""
     if not token:
@@ -156,7 +156,7 @@ def _ws_user_id(websocket: WebSocket) -> str:
 
 
 async def _reject(websocket: WebSocket, message: str) -> None:
-    """Send a terminal error status and close the socket (auth/ownership fail)."""
+    """发送终止性错误状态并关闭套接字（认证/所有权校验失败时）。"""
     with contextlib.suppress(Exception):
         await websocket.send_json({"type": "status", "status": "error", "error": message})
     with contextlib.suppress(Exception):
@@ -165,7 +165,7 @@ async def _reject(websocket: WebSocket, message: str) -> None:
 
 @router.websocket("/ws/runs/{run_id}")
 async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
-    """Stream run progress and messages over a WebSocket connection."""
+    """通过 WebSocket 连接流式传输 run 的进度和消息。"""
     client_host = websocket.client.host if websocket.client else "?"
     await websocket.accept()
     logger.info(
@@ -190,7 +190,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
     try:
         await websocket.send_json({"type": "status", "status": "connected"})
 
-        # Check if run already completed (race condition: task finished before WS connected)
+        # 检查 run 是否已完成（竞态：任务在 WebSocket 连接前结束）
         try:
             if run.status in ("converged", "error"):
                 await stop_buffer(run_id)

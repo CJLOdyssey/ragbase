@@ -1,4 +1,4 @@
-"""Tests for RAG vector store (backend/rag/rag_store.py)."""
+"""RAG 向量库测试（backend/rag/rag_store.py）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -8,7 +8,7 @@ from rag.rag_store import PgVectorStore, _rrf_fuse
 
 
 class _AsyncSessionCtx:
-    """Async context manager that yields a mock session."""
+    """产出 mock session 的异步上下文管理器。"""
 
     def __init__(self, session: AsyncMock):
         self._session = session
@@ -21,7 +21,7 @@ class _AsyncSessionCtx:
 
 
 class _SessionFactory:
-    """Mock factory: factory() returns an async context manager yielding session."""
+    """Mock 工厂：factory() 返回一个产出 session 的异步上下文管理器。"""
 
     def __init__(self, session: AsyncMock):
         self._session = session
@@ -31,13 +31,13 @@ class _SessionFactory:
 
 
 def _patch_db(session: AsyncMock):
-    """Patch get_session_factory to return a factory yielding the given session."""
+    """打补丁 get_session_factory，使其返回产出给定 session 的工厂。"""
     factory = _SessionFactory(session)
     return patch("core.infra.database.get_session_factory", return_value=factory)
 
 
 def _row(row_id: str, text: str, similarity: float, **extra: object) -> tuple[object, ...]:
-    """Build a search result row: (id, text, tags, session_id, run_id, asset_id, metadata, similarity)."""
+    """构造一条搜索结果行：(id, text, tags, session_id, run_id, asset_id, metadata, similarity)。"""
     return (
         row_id,
         text,
@@ -60,7 +60,7 @@ class TestPgVectorStore:
         store = PgVectorStore()
         assert callable(store._ensure_table)
 
-    # ── _ensure_table tests ────────────────────────────────────────────
+    # ── _ensure_table 测试 ────────────────────────────────────────────
 
     @pytest.mark.asyncio
     async def test_ensure_table_initializes_once(self):
@@ -70,7 +70,7 @@ class TestPgVectorStore:
             await store._ensure_table()
             assert store._initialized is True
             call_count_before = mock_session.execute.call_count
-            # Second call is a no-op
+            # 第二次调用为空操作
             await store._ensure_table()
             assert mock_session.execute.call_count == call_count_before
 
@@ -138,7 +138,7 @@ class TestPgVectorStore:
             await store._ensure_table()
             assert store._initialized is True
 
-    # ── add() tests ────────────────────────────────────────────────────
+    # ── add() 测试 ────────────────────────────────────────────────────
 
     @pytest.mark.asyncio
     async def test_add_empty_chunks(self):
@@ -156,7 +156,7 @@ class TestPgVectorStore:
         ]
         with _patch_db(mock_session):
             await store.add(chunks, user_id="u1")
-            # 3 DDL + 2 INSERT
+            # 3 次 DDL + 2 次 INSERT
             assert mock_session.execute.call_count == 5
 
     @pytest.mark.asyncio
@@ -169,7 +169,7 @@ class TestPgVectorStore:
         ]
         with _patch_db(mock_session):
             await store.add(chunks, user_id="u1")
-            # 3 DDL + 0 INSERT (all skipped)
+            # 3 次 DDL + 0 次 INSERT（全部跳过）
             assert mock_session.execute.call_count == 3
 
     @pytest.mark.asyncio
@@ -182,7 +182,7 @@ class TestPgVectorStore:
         ]
         with _patch_db(mock_session):
             await store.add(chunks, user_id="u1")
-            # 3 DDL + 1 INSERT
+            # 3 次 DDL + 1 次 INSERT
             assert mock_session.execute.call_count == 4
 
     @pytest.mark.asyncio
@@ -247,7 +247,7 @@ class TestPgVectorStore:
             assert params["aid"] == "a1"
             assert '"asset_name"' in params["meta"]
 
-    # ── search() tests ─────────────────────────────────────────────────
+    # ── search() 测试 ─────────────────────────────────────────────────
 
     @pytest.mark.asyncio
     async def test_search_basic(self):
@@ -255,7 +255,7 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = [_row("c1", "result text", 0.95)]
-        # 3 DDL + vector leg only (short query skips the lexical leg)
+        # 3 次 DDL + 仅向量分支（短查询跳过词法分支）
         mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="hi", user_id="u1", top_k=5)
@@ -283,7 +283,7 @@ class TestPgVectorStore:
 
     @pytest.mark.asyncio
     async def test_search_lexical_leg_carries_user_filter(self):
-        """OWASP LLM08 #2: the pg_trgm leg must apply the same user_id filter."""
+        """OWASP LLM08 #2：pg_trgm 分支必须应用相同的 user_id 过滤。"""
         store = PgVectorStore()
         mock_session = AsyncMock()
         mock_result = MagicMock()
@@ -360,7 +360,7 @@ class TestPgVectorStore:
             params = search_call[0][1]
             assert "min_score" in query
             assert params["min_score"] == 0.6
-            # floor bound to the vector similarity expression, not bare column
+            # 下限绑定到向量相似度表达式，而不是裸列
             assert "(1 - (embedding <=> CAST(:emb AS vector))) >= :min_score" in query
 
     @pytest.mark.asyncio
@@ -400,7 +400,7 @@ class TestPgVectorStore:
             assert results[0]["asset_id"] == "a1"
             assert results[0]["metadata"]["asset_name"] == "手册"
 
-    # ── hybrid search (lexical leg + RRF) tests ────────────────────────
+    # ── 混合检索（词法分支 + RRF）测试 ────────────────────────
 
     @pytest.mark.asyncio
     async def test_search_runs_lexical_leg_for_long_query(self):
@@ -410,7 +410,7 @@ class TestPgVectorStore:
         vec_result.fetchall.return_value = [_row("c1", "text", 0.9)]
         lex_result = MagicMock()
         lex_result.fetchall.return_value = [_row("c2", "text", 0.7)]
-        # 3 DDL + vec leg + SET LOCAL + lex leg
+        # 3 次 DDL + 向量分支 + SET LOCAL + 词法分支
         mock_session.execute = AsyncMock(
             side_effect=[None, None, None, vec_result, None, lex_result]
         )
@@ -431,7 +431,7 @@ class TestPgVectorStore:
         mock_session.execute = AsyncMock(side_effect=[None, None, None, vec_result])
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="hi", user_id="u1")
-            # No 5th/6th execute: lexical leg skipped
+            # 没有第 5/6 次 execute：词法分支被跳过
             assert mock_session.execute.call_count == 4
 
     @pytest.mark.asyncio
@@ -491,7 +491,7 @@ class TestPgVectorStore:
         ]
         fused = _rrf_fuse([vec_leg, lex_leg], top_k=2)
         ids = [r["id"] for r in fused]
-        # b appears in both legs -> highest RRF score
+        # b 同时出现在两个分支中 -> RRF 分数最高
         assert ids == ["b", "a"]
 
     def test_rrf_respects_top_k(self):
@@ -506,7 +506,7 @@ class TestPgVectorStore:
         assert fused[0]["score"] == pytest.approx(1 / 61)
         assert fused[1]["score"] == pytest.approx(1 / 62)
 
-    # ── clear_asset() / clear_session() tests ──────────────────────────
+    # ── clear_asset() / clear_session() 测试 ──────────────────────────
 
     @pytest.mark.asyncio
     async def test_clear_asset(self):
@@ -523,7 +523,7 @@ class TestPgVectorStore:
 
     @pytest.mark.asyncio
     async def test_clear_assets_batch_skips_empty(self):
-        """Empty id list must not touch the DB at all."""
+        """空 id 列表不得访问数据库。"""
         store = PgVectorStore()
         mock_session = AsyncMock()
         with _patch_db(mock_session):
@@ -536,7 +536,7 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         with _patch_db(mock_session):
             await store.clear_session("s1")
-            # 3 DDL in _ensure_table + 1 DELETE in clear_session
+            # _ensure_table 中 3 次 DDL + clear_session 中 1 次 DELETE
             assert mock_session.execute.call_count == 4
             assert mock_session.commit.call_count == 2
 

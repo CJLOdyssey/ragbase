@@ -1,4 +1,4 @@
-"""UserApiKey, KeyUsageLog ORM models."""
+"""UserApiKey、KeyUsageLog ORM 模型。"""
 
 
 from datetime import UTC, datetime
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 
 class UserApiKey(Base):
-    """Enterprise API key vault — encrypted at rest, never returned to client."""
+    """企业 API key 保险库 —— 静态加密，绝不返回给客户端。"""
 
     __tablename__ = "user_api_keys"
 
@@ -52,7 +52,7 @@ class UserApiKey(Base):
     )
 
 class KeyUsageLog(Base):
-    """Audit log: records every LLM call with token consumption."""
+    """审计日志：记录每次 LLM 调用及 token 消耗。"""
 
     __tablename__ = "key_usage_logs"
 

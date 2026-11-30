@@ -1,4 +1,4 @@
-"""Single-agent pipeline — tool discovery, RAG context, and graph execution."""
+"""单智能体流水线 —— 工具发现、RAG 上下文和图执行。"""
 
 # ruff: noqa: E402 — imports after tracemalloc setup are intentional
 import asyncio
@@ -43,7 +43,7 @@ _AGENT_TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "600"))  # 10 minutes defau
 
 
 async def _notify_session_changed(user_id: str, session_id: str | None) -> None:
-    """Broadcast a session update to other clients (cross-client sync). Fail-open."""
+    """向其他客户端广播 session 更新（跨客户端同步）。失败时放行。"""
     if not session_id or not user_id:
         return
     try:
@@ -60,11 +60,11 @@ async def _notify_session_changed(user_id: str, session_id: str | None) -> None:
 
 
 def _guard_input(requirement: str) -> list[str]:
-    """OWASP LLM01 input filtering.
+    """OWASP LLM01 输入过滤。
 
-    Hidden control/zero-width characters in a user message are never
-    legitimate — reject hard. Instruction markers (visible text) pass
-    through; the caller logs them as suspicious.
+    用户消息中隐藏的控制字符/零宽字符绝不可能是合法的 ——
+    直接拒绝。指令标记（可见文本）予以放行；
+    调用方会将其记录为可疑内容。
     """
     from rag.rag_guard import scan_document
 
@@ -75,18 +75,18 @@ def _guard_input(requirement: str) -> list[str]:
 
 
 def _flag_output(text: str) -> list[str]:
-    """OWASP LLM01 output filtering: flag model answers carrying injection
-    markers (log + warning event only — an answer may legitimately quote one)."""
+    """OWASP LLM01 输出过滤：标记带有注入标记的模型回答
+    （仅记录日志 + 告警事件 —— 回答可能合法地引用了此类标记）。"""
     from rag.rag_guard import scan_document
 
     return scan_document(text)
 
 
 async def _enforce_token_budget(user_id: str, run_id: str) -> bool:
-    """OWASP LLM10 unbounded-consumption guard.
+    """OWASP LLM10 无限制资源消耗防护。
 
-    Rolling 24h token budget per user (USER_DAILY_TOKEN_BUDGET env, 0 =
-    disabled). Over budget → run fails loud with a user-facing error.
+    每用户滚动 24 小时 token 预算（环境变量 USER_DAILY_TOKEN_BUDGET，
+    0 表示禁用）。超出预算 → run 明确失败并向用户返回错误。
     """
     budget = int(os.environ.get("USER_DAILY_TOKEN_BUDGET", "0"))
     if budget <= 0 or user_id == "system":
@@ -118,11 +118,11 @@ async def _enforce_token_budget(user_id: str, run_id: str) -> bool:
 
 
 def _kill_stuck_child_processes() -> None:
-    """Kill any OS-level child processes left behind by a timed-out task.
+    """终止超时任务遗留的所有操作系统级子进程。
 
-    ``asyncio.timeout`` cancels the coroutine but does **not** kill child
-    OS processes spawned by libraries (e.g. multiprocessing forks inside
-    LangGraph).  Those orphans continue burning CPU indefinitely.
+    ``asyncio.timeout`` 会取消协程，但**不会**杀死由库启动的
+    操作系统子进程（例如 LangGraph 内部的 multiprocessing fork）。
+    这些孤儿进程会无限期地持续消耗 CPU。
     """
     try:
         ppid = os.getpid()
@@ -165,20 +165,20 @@ async def _run_agent_pipeline(
     if os.environ.get("MEM_TRACE", "").lower() in ("1", "true", "yes") and not tracemalloc.is_tracing():
         tracemalloc.start(25)
         logger.info("[MEM] tracemalloc started")
-    # tracemalloc snapshot/diff is heavy sync CPU work (500MB heap, 25
-    # frames) — offload to a thread or it blocks the uvicorn event loop for
-    # 10s+ and POST /api/runs times out on the frontend's 10s axios limit.
+    # tracemalloc 快照/对比是重量级同步 CPU 操作（500MB 堆、25
+    # 层栈）——必须放到线程中，否则会阻塞 uvicorn 事件循环
+    # 10 秒以上，导致前端 10 秒 axios 超时。
     await asyncio.to_thread(log_memory_diff)
     logger.info("=== ENTER _run_agent_pipeline run=#%s | run=%s ===", _run_counter, run_id)
     await update_run_status(run_id, "running")
     cfg = load_config()
 
-    # OWASP LLM01 input filter: hidden-control-char input fails loud before
-    # any LLM/token spend; visible instruction markers are logged.
+    # OWASP LLM01 输入过滤：隐藏控制字符在任何 LLM/token 消耗前
+    # 直接报错；可见的指令标记只记录日志。
     for reason in _guard_input(requirement):
         logger.warning("[GUARD] input flagged: %s", reason)
 
-    # OWASP LLM10: per-user rolling token budget — check before any LLM call.
+    # OWASP LLM10：按用户滚动 token 预算——每次 LLM 调用前检查。
     if not await _enforce_token_budget(user_id, run_id):
         return {"run_id": run_id, "status": "error"}
 
@@ -214,10 +214,8 @@ async def _run_agent_pipeline(
         except Exception:
             logger.warning("Failed to load RAG context for session %s", session_id)
 
-    # ── Attachment context ────────────────────────────────────────
-    # 附件在 create_run 时绑定 run_id，但此前只用于结果消息注入下载链接，
-    # extracted_text 从未进模型输入 → 模型看不到文件内容。这里把当前 run
-    # 绑定附件的文本提取结果拼入 session_context，让模型能读到文件。
+    # ── 附件上下文 ────────────────────────────────────────
+    # 把当前 run 绑定附件的提取文本拼入 session_context，供模型读取。
     try:
         atts = await list_attachments_by_run(run_id)
         blocks = [
@@ -235,7 +233,7 @@ async def _run_agent_pipeline(
     except Exception:
         logger.warning("Failed to load attachment context for run %s", run_id)
 
-    # ── Short-term memory: parent-chain turns (branch-aware) ──
+    # ── 短期记忆：父链轮次（分支感知）──
     chat_history: list[BaseMessage] = []
     if session_id:
         try:
@@ -286,7 +284,7 @@ async def _run_agent_pipeline(
         logger.error("[TASKS] Agent pipeline timed out after %ds (run=%s)", _AGENT_TIMEOUT, run_id)
         await publish_run_message(run_id, {"type": "error", "message": "任务执行超时"})
         await update_run_status(run_id, "timeout")
-        # Kill any OS child processes spawned by the timed-out task
+        # 终止超时任务派生的所有操作系统子进程
         _kill_stuck_child_processes()
         await _notify_session_changed(user_id, session_id)
         return {"run_id": run_id, "status": "timeout"}
@@ -304,9 +302,9 @@ async def _run_agent_pipeline(
             await publish_run_message(run_id, {"type": "cancelled", "run_id": run_id})
         raise
     except Exception as exc:
-        # LLM API failures (HTTPStatusError 402/401/429 etc.) must not leak out
-        # of the task ("Task exception was never retrieved") nor leave the run
-        # stuck in running. Surface an error event + mark the run failed.
+        # LLM API 失败（HTTPStatusError 402/401/429 等）不得泄漏到
+        # 任务外（“Task exception was never retrieved”），也不得让 run
+        # 卡在 running。应发出错误事件并将 run 标记为失败。
         logger.error("[TASKS] Agent pipeline failed (run=%s): %s", run_id, exc)
         # 不向客户端透出原始异常（可能含 httpx URL/内部细节），详情在服务日志。
         await publish_run_message(run_id, {"type": "error", "message": "执行失败，请查看服务日志"})
@@ -314,8 +312,8 @@ async def _run_agent_pipeline(
         await _notify_session_changed(user_id, session_id)
         return {"run_id": run_id, "status": "error"}
     finally:
-        # Postgres/sqlite checkpointers hold an open connection; close it on
-        # every exit path (done, timeout, cancel, error) or each run leaks one.
+        # Postgres/sqlite checkpointer 持有打开的连接；必须在
+        # 所有退出路径（完成、超时、取消、错误）关闭，否则每次 run 泄漏一个。
         await close_checkpointer(checkpointer)
         # run 结束即释放 buffer pubsub 连接（不依赖 WS 断开/60s idle 兜底），
         # 防 Redis 池（REDIS_POOL_SIZE=20）耗尽 → MaxConnectionsError。
@@ -326,7 +324,7 @@ async def _run_agent_pipeline(
         except Exception:
             logger.debug("stop_buffer failed for run %s", run_id, exc_info=True)
 
-    # ── Extract artifacts ──
+    # ── 提取产物 ──
     messages = result.get("messages", [])
     last_content = ""
     for m in reversed(messages):
@@ -334,8 +332,8 @@ async def _run_agent_pipeline(
             last_content = str(m.content)
             break
 
-    # OWASP LLM01 output filter: a poisoned document may push the model into
-    # emitting instructions — flag for audit, surface a warning event.
+    # OWASP LLM01 输出过滤：被投毒的文档可能诱导模型
+    # 输出指令——标记以审计并发出警告事件。
     output_reasons = _flag_output(last_content)
     if output_reasons:
         logger.warning("[GUARD] model output flagged: %s", "; ".join(output_reasons))
@@ -349,8 +347,7 @@ async def _run_agent_pipeline(
                 },
             )
 
-    # OWASP LLM02 / S5: PII in the model answer (leaked from indexed docs or
-    # hallucinated) — audit + warning event, never silently altered.
+    # OWASP LLM02：审计模型输出中的 PII，不修改原文。
     from rag.rag_pii import scan_pii
 
     pii_hits = scan_pii(last_content)
@@ -396,10 +393,10 @@ async def _run_agent_pipeline(
             await update_run_status(run_id, "error")
         return {"run_id": run_id, "status": "error"}
 
-    # ── Attach download links to the final message ──
-    # The model often references generated files by filename without a URL;
-    # inject the /api/attachments links deterministically so the frontend can
-    # offer a working download.
+    # ── 为最终消息附加下载链接 ──
+    # 模型常以文件名引用生成文件但不带 URL；
+    # 确定性地注入 /api/attachments 链接，使前端能够
+    # 提供可用的下载。
     try:
         atts = await list_attachments_by_run(run_id)
         if atts:
@@ -416,14 +413,14 @@ async def _run_agent_pipeline(
     except Exception:
         logger.warning("Failed to attach download links for run %s", run_id, exc_info=True)
 
-    # ── Save messages ── (now handled by save_response_action in agent_graph.py)
+    # ── 保存消息 ──（现由 agent_graph.py 的 save_response_action 处理）
 
-    # ── Long-term memory ──
+    # ── 长期记忆 ──
     if session_id:
         await _save_output_memories(session_id, run_id, last_content, {})
         prev_msgs = await get_session_messages(session_id, exclude_run_id=run_id)
         if not prev_msgs:
-            # First run for this session → ingest into RAG
+            # 该会话的首次 run → 纳入 RAG 索引
             try:
                 from rag.rag_pipeline import ingest_session_messages
 
@@ -431,7 +428,7 @@ async def _run_agent_pipeline(
             except Exception:
                 logger.warning("RAG ingest failed for session %s", session_id)
 
-    # ── Log key usage ──
+    # ── 记录密钥使用 ──
     input_tokens = result.get("input_tokens", 0) or 0
     output_tokens = result.get("output_tokens", 0) or 0
     model_used = result.get("model", effective_model)

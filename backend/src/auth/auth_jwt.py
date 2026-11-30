@@ -1,7 +1,7 @@
-"""JWT token creation and verification via PyJWT (HS256).
+"""通过 PyJWT 创建与校验 JWT 令牌（HS256）。
 
-Keeps a legacy decode branch for the pre-PyJWT simplified HMAC token format
-``base64(user_id:ts:sig[:16])`` so previously issued tokens still validate.
+保留 PyJWT 之前简化 HMAC 令牌格式
+``base64(user_id:ts:sig[:16])`` 的解码分支，使旧令牌仍然有效。
 """
 
 import base64
@@ -20,7 +20,7 @@ AUTH_SECRET = os.environ.get("AUTH_SECRET", "")
 
 
 def _base64url_decode(data: str) -> bytes:
-    """Decode base64url-encoded string with padding fix."""
+    """解码 base64url 编码字符串，并自动补齐 padding。"""
     rem = len(data) % 4
     if rem:
         data += "=" * (4 - rem)
@@ -28,11 +28,11 @@ def _base64url_decode(data: str) -> bytes:
 
 
 def decode_jwt(token: str, secret: str) -> dict[str, Any] | None:
-    """Decode and verify a JWT token.
+    """解码并校验 JWT 令牌。
 
-    Returns the payload dict if valid, None otherwise.
-    Standard tokens are verified with PyJWT (HS256, header alg enforced).
-    Simplified legacy tokens fall back to the old HMAC verification.
+    有效时返回 payload 字典，否则返回 None。
+    标准令牌由 PyJWT 校验（HS256，并强制检查头部 alg）。
+    简化版旧令牌回退到旧 HMAC 校验。
     """
     if not secret:
         return None
@@ -74,7 +74,7 @@ def decode_jwt(token: str, secret: str) -> dict[str, Any] | None:
 
 
 def create_token(user_id: str, secret: str, ttl: int = 86400) -> str:
-    """Create an HS256 JWT token for the given user_id."""
+    """为给定 user_id 创建 HS256 JWT token。"""
     if not secret:
         # PyJWT >= 2.12 raises InvalidKeyError on empty key; guard like decode_jwt
         # so test environments without AUTH_SECRET don't explode.

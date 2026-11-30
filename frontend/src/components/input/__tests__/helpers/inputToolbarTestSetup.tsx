@@ -1,6 +1,6 @@
-// Shared mock fns for InputToolbar tests. vi.mock declarations live in the
-// test file (hoisted above imports); this module only exports the mock fns
-// the factories and test bodies reference.
+// InputToolbar 测试共用的 mock 函数。vi.mock 声明位于
+// 测试文件中（提升到导入之前）；本模块只导出供工厂和测试体
+// 引用的 mock 函数。
 import { vi } from 'vitest';
 
 export const mockComposerSetValue = vi.fn();

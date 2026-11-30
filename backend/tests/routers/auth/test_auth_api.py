@@ -1,10 +1,10 @@
-"""Integration tests for auth API endpoints.
+"""auth API 端点集成测试。
 
-Requires backend running on port 8081 with AUTH_MODE=rbac, AUTH_ENABLED=1,
-and Redis + PostgreSQL available (via docker compose local).
+要求后端运行在 8081 端口，且 AUTH_MODE=rbac、AUTH_ENABLED=1，
+并且 Redis + PostgreSQL 可用（通过 docker compose local）。
 
-EMAIL_BACKEND defaults to "log" so verification codes are stored in Redis
-and can be read directly for test purposes.
+EMAIL_BACKEND 默认为 "log"，因此验证码存储在 Redis 中，
+测试时可直接读取。
 """
 
 import os
@@ -30,7 +30,7 @@ def _rid(prefix: str = "test") -> str:
 
 
 def _redis(args: list[str]) -> Any:  # type: ignore[type-arg]
-    """Run redis-cli on db0 (matches the backend's default REDIS_URL)."""
+    """在 db0 上执行 redis-cli（与后端默认 REDIS_URL 一致）。"""
     return subprocess.run(
         ["docker", "exec", "ragbase-redis", "redis-cli", "-n", "0"] + args,
         capture_output=True, text=True, timeout=5,
@@ -72,7 +72,7 @@ def _weak_password() -> str:
 
 
 class AuthApi:
-    """HTTP client specifically for auth API tests."""
+    """专用于 auth API 测试的 HTTP 客户端。"""
 
     def __init__(self, base: str = BASE):
         self.client = httpx.Client(base_url=base, timeout=30)
@@ -106,12 +106,12 @@ def _fresh_state():
 
 @pytest.fixture(autouse=True)
 def _skip_if_backend_down():
-    """Skip live-backend tests when the auth backend is unreachable.
+    """当 auth 后端不可达时跳过依赖真实后端的测试。
 
-    These are real integration tests that require a running backend on
-    ``AUTH_TEST_BASE`` (default 8081) with AUTH_MODE=rbac, AUTH_ENABLED=1 and
-    Redis + PostgreSQL. When that backend is not up the tests cannot pass, so
-    they skip — matching the root conftest's integration-skip convention.
+    这些是真正的集成测试，需要 ``AUTH_TEST_BASE``（默认 8081）上运行着
+    AUTH_MODE=rbac、AUTH_ENABLED=1 且具备 Redis + PostgreSQL 的后端。
+    后端未启动时测试无法通过，因此跳过 —
+    与根 conftest 的集成测试跳过约定一致。
     """
     try:
         resp = httpx.get(f"{BASE}/api/auth/config", timeout=3)
@@ -125,7 +125,7 @@ def _skip_if_backend_down():
 
 
 class TestAuthConfig:
-    """GET /api/auth/config."""
+    """GET /api/auth/config。"""
 
     def test_auth_config(self, api: AuthApi):
         resp = api.get("/api/auth/config")
@@ -136,7 +136,7 @@ class TestAuthConfig:
 
 
 class TestSendRegisterCode:
-    """POST /api/auth/send-register-code."""
+    """POST /api/auth/send-register-code。"""
 
     def test_send_code_success(self, api: AuthApi):
         email = f"{_rid('code')}@test.com"
@@ -169,7 +169,7 @@ class TestSendRegisterCode:
 
 
 class TestRegister:
-    """POST /api/auth/register."""
+    """POST /api/auth/register。"""
 
     def test_register_success(self, api: AuthApi):
         email = f"{_rid('reg')}@test.com"
@@ -255,7 +255,7 @@ class TestRegister:
 
 
 class TestLogin:
-    """POST /api/auth/login."""
+    """POST /api/auth/login。"""
 
     @pytest.fixture
     def registered_user(self, api: AuthApi):

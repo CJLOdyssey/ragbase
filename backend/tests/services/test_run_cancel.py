@@ -1,4 +1,4 @@
-"""Tests for RunService.cancel_run — in-flight run cancellation (REQ-RUN-006)."""
+"""RunService.cancel_run 测试 — 进行中 run 的取消（REQ-RUN-006）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 

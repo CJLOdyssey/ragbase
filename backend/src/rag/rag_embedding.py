@@ -1,4 +1,4 @@
-"""Embedding provider for RAG pipeline (DashScope / OpenAI-compatible)."""
+"""RAG 流水线的嵌入提供方（DashScope / OpenAI 兼容）。"""
 
 import asyncio
 import json
@@ -21,11 +21,11 @@ DASHSCOPE_EMBEDDING_URL = (
 
 
 class EmbeddingProvider:
-    """Embedding via HTTP API — DashScope native or any OpenAI-compatible endpoint.
+    """通过 HTTP API 进行嵌入——DashScope 原生协议或任意 OpenAI 兼容端点。
 
-    base_url=None uses the legacy DashScope protocol (native request shape).
-    base_url set (e.g. https://api.siliconflow.cn/v1) uses the OpenAI-compatible
-    protocol: POST {base_url}/embeddings with {"model", "input": [...]}.
+    ``base_url=None`` 使用旧版 DashScope 协议（原生请求结构）。
+    设置了 ``base_url``（如 https://api.siliconflow.cn/v1）时使用 OpenAI 兼容协议：
+    POST {base_url}/embeddings，请求体为 {"model", "input": [...]}。
     """
 
     def __init__(
@@ -39,10 +39,10 @@ class EmbeddingProvider:
         self.base_url = base_url
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
-        """Batch-embed a list of texts, returning one vector per text.
+        """批量嵌入文本列表，每个文本返回一个向量。
 
-        Raises RuntimeError on any failure — callers must handle; zero-vector
-        fallback would silently poison the vector store with fake embeddings.
+        任何失败都会抛出 RuntimeError——调用方必须处理；零向量回退会悄悄用
+        伪造的嵌入污染向量库。
         """
         if not self.api_key:
             raise RuntimeError(
@@ -51,7 +51,7 @@ class EmbeddingProvider:
         return await asyncio.to_thread(self._embed_sync, texts)
 
     def _embed_sync(self, texts: list[str]) -> list[list[float]]:
-        """Embed texts synchronously via HTTP API in a thread pool."""
+        """在线程池中通过 HTTP API 同步嵌入文本。"""
         if not self.model:
             raise RuntimeError(
                 "RAG embedding unavailable: EMBEDDING_MODEL not configured"
@@ -90,6 +90,6 @@ class EmbeddingProvider:
         raise RuntimeError("DashScope embedding response missing embeddings")
 
     async def embed_query(self, query: str) -> list[float]:
-        """Embed a single query string, returning one vector."""
+        """嵌入单个查询字符串，返回一个向量。"""
         embeddings = await self.embed([query])
         return embeddings[0]

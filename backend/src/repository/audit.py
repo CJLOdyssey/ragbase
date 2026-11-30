@@ -1,4 +1,4 @@
-"""Audit repository — write audit log entries."""
+"""审计仓库——写入审计日志条目。"""
 
 from core.infra.database import get_session_factory
 from orm import AuditLogDB
@@ -14,14 +14,14 @@ async def create_audit_entry(
     user_agent: str = "",
     request_id: str = "",
 ) -> None:
-    """Append an entry to the audit log.
+    """向审计日志追加一条记录。
 
-    Usage::
+    用法::
 
         await create_audit_entry("user.delete", "user", entity_name=user_id)
 
-    The context fields (user/IP/agent/request id) are normally filled by
-    ``core.audit.log_audit`` from the request-scoped audit context.
+    上下文字段（用户/IP/代理/请求 id）通常由 ``core.audit.log_audit``
+    从请求作用域的审计上下文中填充。
     """
     entry = AuditLogDB(
         action=action,

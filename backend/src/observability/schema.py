@@ -1,4 +1,4 @@
-"""Data models and SQL schema for the observability event store."""
+"""可观测性事件存储的数据模型和 SQL schema。"""
 
 import json
 from dataclasses import dataclass, field
@@ -7,7 +7,7 @@ from typing import Any
 
 @dataclass
 class Event:
-    """A single observability event — log, span, or error."""
+    """单条可观测性事件 —— 日志、span 或错误。"""
 
     trace_id: str
     level: str
@@ -23,7 +23,7 @@ class Event:
     event_type: str = "log"  # log | span | error
 
     def to_row(self) -> dict[str, Any]:
-        """Serialize this event into a dict for SQLite insertion."""
+        """将此事件序列化为用于 SQLite 插入的 dict。"""
         return {
             "timestamp": self.timestamp,
             "trace_id": self.trace_id,

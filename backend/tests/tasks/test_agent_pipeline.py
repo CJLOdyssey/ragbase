@@ -14,7 +14,7 @@ from tasks.agent_pipeline import _run_agent_pipeline
 
 @pytest.fixture
 def mock_agent_deps(monkeypatch):
-    """Mock all external dependencies for _run_agent_pipeline."""
+    """为 _run_agent_pipeline mock 所有外部依赖。"""
     # 测试环境不应触发真实 token 预算检查（会走 SQLite 无表查询）。
     monkeypatch.delenv("USER_DAILY_TOKEN_BUDGET", raising=False)
     patchers = [
@@ -51,7 +51,7 @@ def mock_agent_deps(monkeypatch):
 
 
 def _default_mocks(mocks):
-    """Configure default happy-path mocks (no agent config, no tools)."""
+    """配置默认的正常路径 mock（无 agent 配置、无工具）。"""
     cfg = MagicMock()
     cfg.model = "test-model"
     mocks["load_config"].return_value = cfg
@@ -70,7 +70,7 @@ def _default_mocks(mocks):
 
 
 # =============================================================================
-# _run_agent_pipeline tests
+# _run_agent_pipeline 测试
 # =============================================================================
 
 class TestRunAgentPipeline:

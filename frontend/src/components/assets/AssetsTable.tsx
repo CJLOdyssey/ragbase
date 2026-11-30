@@ -133,7 +133,7 @@ function KbCell({
   );
 }
 
-/** Centered cell wrapper matching assets visual baseline. */
+/** 居中单元格容器，与 assets 的视觉基线保持一致。 */
 function CellCenter({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-center text-center min-w-0">
@@ -167,7 +167,7 @@ export default function AssetsTable({
   const { t } = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Row-menu state machine shared with prompts/admin lists (DIP).
+  // 与提示词/管理列表共用的行菜单状态机（DIP）。
   const menu = useRowMenu({ menuRef });
   const openId = menu.openId;
 

@@ -30,7 +30,7 @@ describe('DataGrid', { tags: ['unit'] }, () => {
     );
     expect(screen.getByTestId('card-a').textContent).toBe('one');
     expect(screen.getByTestId('card-b').textContent).toBe('two');
-    // grid container is the only wrapper — cards are direct children
+    // grid 容器是唯一包装层 —— 卡片是直接子元素
     const grid = container.firstElementChild as HTMLElement;
     expect(grid.className).toContain('grid');
     expect(grid.children.length).toBe(2);

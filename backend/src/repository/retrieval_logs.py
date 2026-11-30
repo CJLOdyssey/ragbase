@@ -1,9 +1,8 @@
-"""Append-only retrieval activity log — write path only (OWASP LLM08).
+"""只追加的检索活动日志——仅写路径（OWASP LLM08）。
 
-Immutability by construction: no update/delete exists; rows are only ever
-inserted at the retrieval boundary, once per user question.
+构造上即不可变：不存在更新/删除；记录只在检索边界插入，每个用户问题一次。
 
-Usage::
+用法::
 
     from repository.retrieval_logs import create_retrieval_log, list_retrieval_logs
 
@@ -24,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 @dataclass
 class RetrievalStats:
-    """Aggregated retrieval statistics for chart visualization."""
+    """用于图表可视化的聚合检索统计。"""
 
     latency_distribution: list[dict[str, Any]] = field(default_factory=list)
     hit_rate: dict[str, Any] = field(default_factory=dict)
@@ -33,10 +32,10 @@ class RetrievalStats:
 
 
 def sources_to_json(sources: list[dict[str, Any]] | None) -> str | None:
-    """Serialize RAG citation sources into the JSON column format.
+    """将 RAG 引用来源序列化为 JSON 列格式。
 
-    Shared with shadow_retrieval so both append-only logs store citations
-    with the exact same projection (asset_id, asset_name, similarity, text).
+    与 shadow_retrieval 共用，确保两个只追加日志以完全相同的投影存储引用
+    （asset_id, asset_name, similarity, text）。
     """
     if not sources:
         return None
@@ -67,7 +66,7 @@ async def create_retrieval_log(
     min_score: float | None = None,
     sources: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Append a retrieval activity log entry (write-only by design)."""
+    """追加一条检索活动日志（设计上只写）。"""
     entry = RetrievalLogDB(
         user_id=user_id,
         session_id=session_id,
@@ -91,11 +90,10 @@ def _time_conds(
     since: datetime | None,
     until: datetime | None,
 ) -> list[ColumnElement[bool]]:
-    """Build created_at window conditions.
+    """构建 created_at 窗口条件。
 
-    Custom absolute range (since/until) takes precedence over the trailing
-    ``since_hours`` preset — powers both the drill-down link and the
-    header RangePicker on the logs page.
+    自定义绝对范围（since/until）优先于回溯式 ``since_hours`` 预设——
+    同时支撑日志页面的下钻链接和顶部 RangePicker。
     """
     conds: list[ColumnElement[bool]] = []
     if since is not None:
@@ -115,7 +113,7 @@ def _aware(dt: datetime) -> datetime:
 
 
 def _bucket_seconds(span: timedelta) -> int:
-    """Whole-hour bucket size giving ~24 points across the window."""
+    """整点分桶大小，使整个窗口约产生 24 个点。"""
     hours = max(1.0, span.total_seconds() / 3600)
     return int(-(-hours // 24)) * 3600
 
@@ -127,10 +125,10 @@ async def _trend_window(
     since: datetime | None,
     until: datetime | None,
 ) -> tuple[datetime, datetime] | None:
-    """Resolve the [start, end) window the trend chart covers.
+    """解析趋势图覆盖的 [start, end) 窗口。
 
-    Absolute range > trailing preset > all-time (earliest row → now).
-    Returns None when the user has no rows at all.
+    绝对范围 > 回溯预设 > 全部时间（最早记录 → 现在）。
+    用户没有任何记录时返回 None。
     """
     now = datetime.now(UTC)
     if since is not None:
@@ -157,10 +155,10 @@ async def list_retrieval_logs(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> tuple[list[RetrievalLogDB], int]:
-    """List retrieval logs for a user with pagination and filters.
+    """分页并带过滤地列出用户的检索日志。
 
-    Window resolution: absolute ``since``/``until`` wins over the trailing
-    ``since_hours`` preset (None/<=0 = all time).
+    窗口解析：绝对 ``since``/``until`` 优先于回溯式 ``since_hours`` 预设
+    （None/<=0 = 全部时间）。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -194,19 +192,17 @@ async def get_retrieval_stats(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> RetrievalStats:
-    """Get aggregated retrieval statistics for chart visualization.
+    """获取用于图表可视化的聚合检索统计。
 
-    Returns latency distribution, hit rate, adaptive-bucket volume trend,
-    and daily activity.
+    返回延迟分布、命中率、自适应分桶的量趋势以及每日活跃度。
 
-    Condition scoping — composition metrics must never be constrained by a
-    filter on their own dimension, or they collapse into tautologies
-    (empty-only → hit rate pinned at 100%; max-latency → >300ms bucket zeroed):
+    条件作用域——组成类指标绝不能受其自身维度上的过滤条件约束，否则会退化为
+    恒真命题（仅空结果 → 命中率恒为 100%；最大延迟 → >300ms 桶恒为零）：
 
-    - ``latency_distribution`` / ``hit_rate``: baseline scope (user + time
-      window) — always the full-window picture.
-    - ``volume_trend`` / ``daily_activity``: subset scope (baseline + row
-      filters) — "when do the filtered failures happen" stays informative.
+    - ``latency_distribution`` / ``hit_rate``：基线作用域（用户 + 时间窗口）
+      ——始终展示全窗口图景。
+    - ``volume_trend`` / ``daily_activity``：子集作用域（基线 + 行过滤条件）
+      ——“过滤后的失败发生在何时”仍具有信息量。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -240,7 +236,7 @@ async def get_retrieval_stats(
             for r in latency_rows
         ]
 
-        # 2. Hit rate: empty recall vs hit recall (baseline scope)
+        # 2. 命中率：空召回与命中召回（基线范围）
         total = await session.scalar(select(func.count()).where(*base_conds)) or 0
         empty_recall = await session.scalar(
             select(func.count()).where(*base_conds, RetrievalLogDB.hit_count == 0)
@@ -252,9 +248,9 @@ async def get_retrieval_stats(
             "empty_recall_rate": round(empty_recall / total * 100, 1) if total > 0 else 0,
         }
 
-        # 3. Volume trend — adaptive time buckets (~24 points), subset scope.
-        #    Follows the selected window (preset or custom range) instead of
-        #    collapsing everything into hour-of-day.
+        # 3. 流量趋势——自适应时间桶（约 24 点），子集范围。
+        #    跟随所选时间窗（预设或自定义范围），而不是
+        #    将所有数据折叠到一天内的小时维度。
         window = await _trend_window(
             session, base_conds, since_hours, since, until
         )
@@ -262,8 +258,8 @@ async def get_retrieval_stats(
         if window is not None:
             start, end = window
             bucket_secs = _bucket_seconds(end - start)
-            # Epoch-integer bucketing — portable across Postgres and SQLite
-            # (tests). to_timestamp() is Postgres-only.
+            # 按 epoch 整数分桶——兼容 Postgres 与 SQLite
+            # （测试环境）。to_timestamp() 仅 Postgres 支持。
             bucket = (
                 func.floor(
                     func.extract("epoch", RetrievalLogDB.created_at)
@@ -300,7 +296,7 @@ async def get_retrieval_stats(
                     }
                 )
 
-        # 4. Daily activity (day of week x hour) for heatmap — subset scope
+        # 4. 每日活跃度（星期 × 小时）热力图——子集范围
         daily_query = select(
             func.extract("dow", RetrievalLogDB.created_at).label("dow"),
             func.extract("hour", RetrievalLogDB.created_at).label("hr"),

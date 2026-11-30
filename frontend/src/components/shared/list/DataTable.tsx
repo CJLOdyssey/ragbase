@@ -1,29 +1,29 @@
 /**
- * DataTable — antd Table wrapper with project-specific styling.
+ * DataTable —— 带项目特定样式的 antd Table 包装器。
  *
- * OCP: new list pages pass column config — shell never changes.
- * ISP: cells render via `renderCell` delegation, so feature-specific
- * content (progress bars, menus) never leaks into the shell.
+ * OCP：新列表页传入列配置 —— 外壳永不改动。
+ * ISP：单元格通过 `renderCell` 委托渲染，因此功能特定的
+ * 内容（进度条、菜单）不会泄漏到外壳中。
  */
 import { ConfigProvider, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { ReactNode } from 'react';
 
 export interface DataTableColumn {
-  /** Unique key; also the value passed to onSort. */
+  /** 唯一 key；也是传给 onSort 的值。 */
   key: string;
-  /** Already-translated header text — or a custom node (e.g. select-all checkbox). */
+  /** 已翻译的表头文本 —— 或自定义节点（例如全选复选框）。 */
   header: string | ReactNode;
-  /** CSS grid track, e.g. '84px' | 'minmax(160px,1.5fr)'. Default '1fr'. */
+  /** CSS grid track，例如 '84px' | 'minmax(160px,1.5fr)'。默认 '1fr'。 */
   width?: string;
   sortable?: boolean;
-  /** Center the header and cell content. */
+  /** 表头和单元格内容居中。 */
   center?: boolean;
 }
 
 /**
- * Parse CSS grid track to antd-compatible width.
- * '84px' → 84, 'minmax(160px,1.5fr)' → 160, '1fr' → undefined, '4fr' → undefined.
+ * 将 CSS grid track 解析为 antd 兼容的宽度。
+ * '84px' → 84，'minmax(160px,1.5fr)' → 160，'1fr' → undefined，'4fr' → undefined。
  */
 function parseWidth(width?: string): number | undefined {
   if (!width) return undefined;
@@ -31,7 +31,7 @@ function parseWidth(width?: string): number | undefined {
   if (pxMatch) return Number(pxMatch[1]);
   const minmaxMatch = width.match(/minmax\((\d+)px/);
   if (minmaxMatch) return Number(minmaxMatch[1]);
-  // fr units are not supported by antd Table, return undefined to use default
+  // antd Table 不支持 fr 单位，返回 undefined 以使用默认值
   return undefined;
 }
 
@@ -45,9 +45,9 @@ interface DataTableProps<T> {
   sortField?: string | null;
   sortDir?: 'asc' | 'desc';
   onSort?: (field: string) => void;
-  /** Rendered when rows is empty. */
+  /** rows 为空时渲染。 */
   emptyState?: ReactNode;
-  /** Additional className for the outer container. */
+  /** 外层容器的附加 className。 */
   className?: string;
 }
 

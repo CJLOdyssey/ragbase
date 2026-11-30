@@ -1,8 +1,8 @@
-"""API contract tests — verify schema, status codes, and response shapes.
+"""API 契约测试——验证 schema、状态码和响应结构。
 
-Covers the ragbase route set (auth/keys/models/providers/prompts/sessions/
-runs/versions/assets/attachments + observability). Routes are integration-
-marked: they run against the live backend and skip when it is unreachable.
+覆盖 ragbase 路由集合（auth/keys/models/providers/prompts/sessions/
+runs/versions/assets/attachments + observability）。路由标记为
+integration：针对真实后端运行，不可达时跳过。
 """
 
 import httpx
@@ -46,7 +46,7 @@ CUT_PREFIXES = [
 
 
 class TestOpenAPISchema:
-    """Verify the OpenAPI schema is complete and well-formed."""
+    """验证 OpenAPI schema 完整且格式正确。"""
 
     async def test_openapi_json_is_accessible(self, contract_client):
         r = await contract_client.get("/openapi.json")
@@ -86,7 +86,7 @@ class TestHealthEndpoint:
 
 
 class TestListEndpoints:
-    """Verify list endpoints return 200 with array response."""
+    """验证列表端点返回 200 及数组响应。"""
 
     async def test_models_returns_array(self, contract_client):
         r = await contract_client.get("/api/models")
@@ -120,7 +120,7 @@ class TestListEndpoints:
 
 
 class TestErrorResponses:
-    """Verify each endpoint returns proper error codes for invalid requests."""
+    """验证各端点对无效请求返回正确的错误码。"""
 
     async def test_nonexistent_route_returns_404(self, contract_client):
         r = await contract_client.get("/api/nonexistent-route-xyz")
@@ -153,7 +153,7 @@ class TestErrorResponses:
 
 
 class TestAuthRequired:
-    """Verify that mutation endpoints require authentication."""
+    """验证变更类端点需要鉴权。"""
 
     async def test_models_without_token_returns_401(self, contract_client):
         """不带 token 访问业务 API → 401（AuthMiddleware 生效）。
@@ -186,7 +186,7 @@ class TestAuthRequired:
 
 
 class TestUndocumentedEndpoints:
-    """Verify openapi.json paths match the actual registered router paths."""
+    """验证 openapi.json 中的路径与实际注册的路由路径一致。"""
 
     async def test_no_deprecated_routes_in_openapi(self, contract_client):
         r = await contract_client.get("/openapi.json")

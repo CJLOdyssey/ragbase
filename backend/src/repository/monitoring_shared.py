@@ -1,12 +1,9 @@
-"""Shared query helpers for monitoring repositories (public API).
+"""监控仓库的共享查询辅助函数（公共 API）。
 
-These utilities are consumed by ``repository.monitoring``,
-``repository.monitoring_timeseries`` and ``repository.latency_distribution``;
-they are deliberately public (no leading underscore) because they cross
-module boundaries within the repository package. Counts are aggregated in
-SQL; latency percentiles are computed in Python from a bounded sample so
-behavior stays identical between PostgreSQL and the in-memory sqlite used
-by unit tests.
+这些工具被 ``repository.monitoring``、``repository.monitoring_timeseries``
+和 ``repository.latency_distribution`` 使用；它们刻意设为公开（无前导下划线），
+因为跨越了仓库包内的模块边界。计数在 SQL 中聚合；延迟分位数在 Python 中
+基于有界样本计算，从而保证 PostgreSQL 与单元测试使用的内存 sqlite 行为一致。
 """
 
 from datetime import UTC, datetime, timedelta
@@ -25,7 +22,7 @@ ROOT_CAUSES = ("retrieval_miss", "wrong_answer", "bad_format", "other")
 
 
 def window_since(window_hours: int) -> datetime | None:
-    """Window lower bound; None means "all time" (window_hours <= 0)."""
+    """窗口下界；None 表示“全部时间”（window_hours <= 0）。"""
     if window_hours <= 0:
         return None
     return datetime.now(UTC) - timedelta(hours=window_hours)
@@ -34,7 +31,7 @@ def window_since(window_hours: int) -> datetime | None:
 def resolve_window_lower(
     window_hours: int, since: datetime | None
 ) -> datetime | None:
-    """Custom ``since`` overrides the sliding-window lower bound."""
+    """自定义 ``since`` 覆盖滑动窗口下界。"""
     return since if since is not None else window_since(window_hours)
 
 
@@ -45,7 +42,7 @@ def window_conds(
     lower: datetime | None,
     upper: datetime | None = None,
 ) -> list[ColumnElement[bool]]:
-    """Common WHERE conditions: user isolation + optional time bounds."""
+    """通用 WHERE 条件：用户隔离 + 可选时间边界。"""
     conds: list[ColumnElement[bool]] = [user_col == user_id]
     if lower is not None:
         conds.append(time_col >= lower)
@@ -55,7 +52,7 @@ def window_conds(
 
 
 def percentile_nearest_rank(values: list[int], pct: int) -> int | None:
-    """Nearest-rank percentile; None when no samples."""
+    """最近秩百分位数；无样本时返回 None。"""
     if not values:
         return None
     ordered = sorted(values)

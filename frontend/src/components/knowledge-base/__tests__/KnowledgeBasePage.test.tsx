@@ -184,7 +184,7 @@ describe('KnowledgeBasePage', () => {
 
     // 等待嵌入模型列表加载并自动预填第一个可用 embedding 模型
     await waitFor(() => expect(screen.getByText('bge-m3')).toBeInTheDocument());
-    // Flush the useEffect that calls form.setFieldsValue for embedModel
+    // 执行设置 embedModel 的 useEffect（form.setFieldsValue）
     await act(async () => {});
 
     await user.click(screen.getByRole('button', { name: 'confirm.confirm' }));
@@ -244,7 +244,7 @@ describe('KnowledgeBasePage', () => {
     await waitFor(() =>
       expect(screen.getAllByText('bge-m3').length).toBeGreaterThan(0),
     );
-    // Flush the useEffect that calls form.setFieldsValue for embedModel
+    // 执行设置 embedModel 的 useEffect（form.setFieldsValue）
     await act(async () => {});
 
     await user.click(screen.getByRole('button', { name: 'confirm.confirm' }));

@@ -1,6 +1,6 @@
-"""Supplementary tests for admin_users router — coverage gap fill.
+"""admin_users 路由的补充测试——填补覆盖率空白。
 
-Tests search, pagination, role update, last-admin protection, and status toggle.
+测试搜索、分页、角色更新、最后一个管理员保护以及状态切换。
 """
 
 import bcrypt
@@ -110,7 +110,7 @@ class TestUpdateUserRole:
         assert resp.status_code == 400
 
     async def test_demote_last_admin(self, client: TestClient):
-        """The last admin cannot be demoted (OWASP A01/A07)."""
+        """最后一个管理员不能被降级（OWASP A01/A07）。"""
         # Ensure exactly 1 admin role assignment exists
         factory = get_session_factory()
         async with factory() as session:
@@ -139,7 +139,7 @@ class TestUpdateUserRole:
         await _assign_role("admin-login", "admin")
 
     async def test_demote_admin_when_other_admins_exist(self, client: TestClient):
-        """Admin can be demoted if another admin exists."""
+        """若存在其他管理员，则该管理员可被降级。"""
         await _create_user("other-admin", "oa@test.com")
         await _assign_role("other-admin", "admin")
         resp = client.put(
@@ -172,7 +172,7 @@ class TestUpdateUserStatus:
         assert resp.json()["is_active"] is False
 
     async def test_deactivate_last_admin(self, client: TestClient):
-        """The last active admin cannot be deactivated."""
+        """最后一个启用状态的管理员不能被停用。"""
         # Ensure exactly 1 active admin exists
         factory = get_session_factory()
         async with factory() as session:
@@ -181,7 +181,7 @@ class TestUpdateUserStatus:
             ).scalar_one_or_none()
             from sqlalchemy import delete as sa_delete
 
-            # Remove extra admin role assignments
+            # 删除多余的管理员角色分配
             if admin_role is not None:
                 await session.execute(
                     sa_delete(UserRoleDB).where(
@@ -189,7 +189,7 @@ class TestUpdateUserStatus:
                         UserRoleDB.user_id != "admin-login",
                     )
                 )
-            # Ensure admin-login is active
+            # 确保 admin-login 处于启用状态
             user = await session.get(UserDB, "admin-login")
             if user:
                 user.is_active = True
@@ -201,7 +201,7 @@ class TestUpdateUserStatus:
         )
         assert resp.status_code == 400
         assert "管理员" in resp.json()["detail"]
-        # Restore active status
+        # 恢复启用状态
         factory = get_session_factory()
         async with factory() as session:
             user = await session.get(UserDB, "admin-login")

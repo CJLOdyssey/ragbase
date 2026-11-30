@@ -55,8 +55,8 @@ describe('uploadAsset', { tags: ['unit'] }, () => {
     expect(url).toBe('/assets');
     expect(form).toBeInstanceOf(FormData);
     expect((form as FormData).get('file')).toBe(file);
-    // Override the instance default application/json so axios picks the
-    // FormData branch and sets the multipart boundary itself.
+    // 覆盖实例默认的 application/json，使 axios 选择
+    // FormData 分支并自行设置 multipart 边界。
     expect(config.headers['Content-Type']).toBeUndefined();
     expect(result).toEqual(mockData);
   });

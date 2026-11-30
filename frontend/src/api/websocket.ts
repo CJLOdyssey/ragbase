@@ -53,8 +53,7 @@ function connect(runId: string, options: ConnectOptions): ConnState {
   notifyStatus(state, 'connecting');
 
   ws.onopen = () => {
-    // 成功建连说明此前断线已恢复——按「连续失败」计数而非累计，
-    // 避免长会话中几次间隔很远的瞬时断线后永久放弃重连。
+    // 建连成功即重置连续失败计数，避免长会话中误判为永久掉线。
     state.reconnectCount = 0;
     notifyStatus(state, 'connected');
     Logger.info('[ws] run %s connected', runId);
@@ -79,7 +78,7 @@ function connect(runId: string, options: ConnectOptions): ConnState {
       }
       state.listeners.forEach((cb) => cb(data));
     } catch {
-      // ignore parse errors — malformed messages are logged but not fatal
+      // 忽略解析错误 —— 格式错误的消息会记录日志但不致命
     }
   };
 
@@ -102,7 +101,7 @@ function connect(runId: string, options: ConnectOptions): ConnState {
         }
       }, delay);
     } else if (state.listeners.size === 0) {
-      // All listeners removed — intentional close
+      // 所有监听器已移除 —— 主动关闭
       connections.delete(runId);
     } else {
       Logger.warn(`[ws] run ${runId} max retries reached, giving up`);
@@ -119,9 +118,8 @@ function connect(runId: string, options: ConnectOptions): ConnState {
 }
 
 /**
- * Subscribe to a run's WS stream. Sockets are shared per runId — multiple
- * callers attach as listeners. The returned function unsubscribes and closes
- * the socket once the last listener leaves.
+ * 订阅某次运行的 WS 流。Socket 按 runId 共享 —— 多个调用者作为监听器挂载。
+ * 返回的函数用于取消订阅，并在最后一个监听器离开时关闭 socket。
  */
 export function connectRun(
   runId: string,
@@ -134,7 +132,7 @@ export function connectRun(
 
   const existing = connections.get(runId);
   if (existing) {
-    // Shared connection — add to existing listener sets
+    // 共享连接 —— 加入已有监听器集合
     existing.listeners.add(options.onMessage);
     if (options.onStatusChange) {
       existing.statusListeners.add(options.onStatusChange);

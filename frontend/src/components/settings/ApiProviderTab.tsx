@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import type * as React from 'react';
 import LoadingSkeleton from '@/components/shared/LoadingSkeleton';
-import { Button, ConfigProvider, Space, Switch, Table, Tooltip } from 'antd';
+import { Button, ConfigProvider, Space, Switch, Table, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
   AlertCircle,
+  CheckCircle2,
   Key,
+  KeyRound,
   Loader2,
   Pencil,
   Plus,
@@ -14,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { KeyItem } from '../../api/client';
+import { isKeyUsable } from '../../api/client/keys';
 import CapabilityBadges from './CapabilityBadges';
 import KeyTablePagination from './KeyTablePagination';
 import {
@@ -36,6 +39,8 @@ interface Props {
   keys: KeyItem[];
   loading: boolean;
   error: string | null;
+  notice?: string | null;
+  onDismissNotice?: () => void;
   testingId: string | null;
   onAdd: () => void;
   onEdit: (key: KeyItem) => void;
@@ -51,6 +56,8 @@ export default function ApiProviderTab({
   keys,
   loading,
   error,
+  notice,
+  onDismissNotice,
   testingId,
   onAdd,
   onEdit,
@@ -101,9 +108,17 @@ export default function ApiProviderTab({
   };
 
   const handleBatchActivate = (active: boolean) => {
-    if (onBatchToggleActive)
-      onBatchToggleActive(selectedRowKeys as string[], active);
-    else selectedRowKeys.forEach((id) => onToggleActive(id as string, active));
+    const ids = active
+      ? (selectedRowKeys as string[]).filter((id) =>
+          keys.some((k) => k.id === id && isKeyUsable(k)),
+        )
+      : (selectedRowKeys as string[]);
+    if (ids.length === 0) {
+      setSelectedRowKeys([]);
+      return;
+    }
+    if (onBatchToggleActive) onBatchToggleActive(ids, active);
+    else ids.forEach((id) => onToggleActive(id, active));
     setSelectedRowKeys([]);
   };
 
@@ -113,20 +128,27 @@ export default function ApiProviderTab({
         title: t('providerEdit.name'),
         dataIndex: 'label',
         key: 'label',
-        width: 90,
+        width: 130,
         render: (label: string, record: KeyItem) => (
-          <span
-            style={{
-              fontWeight: 500,
-              color: 'var(--color-text-primary)',
-              maxWidth: 70,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              display: 'inline-block',
-            }}
-          >
-            {label || record.provider}
+          <span className="inline-flex items-center gap-1 min-w-0">
+            <span
+              style={{
+                fontWeight: 500,
+                color: 'var(--color-text-primary)',
+                maxWidth: 80,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                display: 'inline-block',
+              }}
+            >
+              {label || record.provider}
+            </span>
+            {record.is_default && (
+              <Tag color="blue" style={{ marginInlineEnd: 0, fontSize: 10 }}>
+                {t('api.defaultKey')}
+              </Tag>
+            )}
           </span>
         ),
       },
@@ -193,57 +215,85 @@ export default function ApiProviderTab({
       {
         title: t('providerEdit.status'),
         key: 'status',
-        width: 56,
+        width: 92,
         align: 'center',
-        render: (_: unknown, record: KeyItem) => (
-          <Switch
-            checked={record.is_active}
-            size="small"
-            onChange={(v) => onToggleActive(record.id, v)}
-          />
-        ),
+        render: (_: unknown, record: KeyItem) => {
+          const usable = isKeyUsable(record);
+          return (
+            <div className="flex flex-col items-center gap-1">
+              <Switch
+                checked={record.is_active}
+                size="small"
+                disabled={!usable}
+                onChange={(v) => onToggleActive(record.id, v)}
+              />
+              {!usable && (
+                <Tag color="error" style={{ marginInlineEnd: 0, fontSize: 10 }}>
+                  {t('api.keyDecryptFailed')}
+                </Tag>
+              )}
+            </div>
+          );
+        },
       },
       {
         title: '',
         key: 'actions',
         width: 88,
         align: 'right',
-        render: (_: unknown, record: KeyItem) => (
-          <Space size={2}>
-            <Tooltip title={t('providerEdit.edit')}>
-              <Button
-                type="text"
-                size="small"
-                icon={<Pencil size={13} />}
-                onClick={() => onEdit(record)}
-              />
-            </Tooltip>
-            <Tooltip title={t('providerEdit.test')}>
-              <Button
-                type="text"
-                size="small"
-                icon={
-                  testingId === record.id ? (
-                    <Loader2 size={13} className="animate-spin" />
-                  ) : (
-                    <RefreshCw size={13} />
-                  )
+        render: (_: unknown, record: KeyItem) => {
+          const usable = isKeyUsable(record);
+          return (
+            <Space size={2}>
+              <Tooltip
+                title={
+                  usable ? t('providerEdit.edit') : t('api.reenterKey')
                 }
-                onClick={() => onTest(record)}
-                disabled={testingId === record.id}
-              />
-            </Tooltip>
-            <Tooltip title={t('confirm.delete')}>
-              <Button
-                type="text"
-                size="small"
-                danger
-                icon={<Trash2 size={13} />}
-                onClick={() => onDelete(record.id)}
-              />
-            </Tooltip>
-          </Space>
-        ),
+              >
+                <Button
+                  type="text"
+                  size="small"
+                  aria-label={
+                    usable ? t('providerEdit.edit') : t('api.reenterKey')
+                  }
+                  icon={
+                    usable ? (
+                      <Pencil size={13} />
+                    ) : (
+                      <KeyRound size={13} />
+                    )
+                  }
+                  onClick={() => onEdit(record)}
+                />
+              </Tooltip>
+              <Tooltip title={t('providerEdit.test')}>
+                <Button
+                  type="text"
+                  size="small"
+                  aria-label={t('providerEdit.test')}
+                  icon={
+                    testingId === record.id ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <RefreshCw size={13} />
+                    )
+                  }
+                  onClick={() => onTest(record)}
+                  disabled={!usable || testingId === record.id}
+                />
+              </Tooltip>
+              <Tooltip title={t('confirm.delete')}>
+                <Button
+                  type="text"
+                  size="small"
+                  danger
+                  icon={<Trash2 size={13} />}
+                  onClick={() => onDelete(record.id)}
+                />
+              </Tooltip>
+            </Space>
+          );
+        },
       },
     ];
   }, [testingId, onEdit, onTest, onDelete, onToggleActive, t]);
@@ -290,6 +340,23 @@ export default function ApiProviderTab({
           </Button>
         </div>
       </div>
+      {notice && (
+        <div className="bg-[color-mix(in_srgb,var(--color-success)_10%,transparent)] border border-[color-mix(in_srgb,var(--color-success)_25%,transparent)] rounded-lg py-2.5 px-3.5 mb-4 flex items-center gap-2.5">
+          <CheckCircle2
+            size={15}
+            className="text-[var(--color-success)] shrink-0"
+          />
+          <span className="text-[var(--color-success)] text-sm flex-1">
+            {notice}
+          </span>
+          <button
+            className="bg-transparent border-none text-[var(--color-text-muted)] cursor-pointer p-1 rounded hover:bg-[var(--color-surface-hover)] transition-colors"
+            onClick={onDismissNotice}
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {error && (
         <div className="bg-[color-mix(in_srgb,var(--color-danger)_10%,transparent)] border border-[color-mix(in_srgb,var(--color-danger)_25%,transparent)] rounded-lg py-2.5 px-3.5 mb-4 flex items-center gap-2.5">
           <AlertCircle

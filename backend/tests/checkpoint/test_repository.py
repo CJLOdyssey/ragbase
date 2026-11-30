@@ -1,6 +1,6 @@
-"""Integration tests for backend/checkpoint/repository.py.
+"""backend/checkpoint/repository.py 的集成测试。
 
-Uses a real in-memory SQLite database — no mocks.
+使用真实的内存 SQLite 数据库——不使用 mock。
 """
 
 import asyncio
@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 @pytest.fixture
 async def db_session_factory():
-    """Set up an in-memory SQLite engine, create tables, patch get_session_factory."""
+    """建立内存 SQLite 引擎、创建表并打补丁 get_session_factory。"""
     engine = create_async_engine("sqlite+aiosqlite://", echo=False)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -37,7 +37,7 @@ async def db_session_factory():
 
 @pytest.fixture
 def make_checkpoint():
-    """Factory fixture to create AgentCheckpoint instances with defaults."""
+    """用于创建带默认值的 AgentCheckpoint 实例的工厂 fixture。"""
 
     def _make(
         session_id: str = "sess-1",

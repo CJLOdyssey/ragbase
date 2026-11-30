@@ -1,7 +1,7 @@
-"""Chunk governance operations for PgVectorStore (edit/disable/delete/add).
+"""PgVectorStore 的分块治理操作（编辑/禁用/删除/新增）。
 
-Split from rag_store.py to honor the 400-line file budget; mixed into
-PgVectorStore so callers keep a single entry-point object.
+从 rag_store.py 拆出以遵守 400 行文件预算；混入 PgVectorStore，使调用方
+仍只面对单一入口对象。
 """
 
 import hashlib
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from typing import Protocol
 
     class _Host(Protocol):
-        """Structural view of the store host (avoids a circular type import)."""
+        """存储宿主的结构化视图（避免循环类型导入）。"""
 
         async def _ensure_table(self) -> None: ...
 else:
@@ -23,27 +23,27 @@ else:
 
 
 def _vector_literal(embedding: list[float]) -> str:
-    """Format a vector as the pgvector array literal used by CAST(... AS vector)."""
+    """将向量格式化为 CAST(... AS vector) 使用的 pgvector 数组字面量。"""
     return "[" + ",".join(str(v) for v in embedding) + "]"
 
 
 def _hash_chunk_id(chunk_text: str, salt: str | None = None) -> str:
-    """Deterministic content-hash id for curated chunks (dedup by text)."""
+    """为人工精选分块生成确定性的内容哈希 id（按文本去重）。"""
     raw = chunk_text if salt is None else f"{salt}:{chunk_text}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
 class CurationMixin(_Host):
-    """Manual-chunk CRUD: every op is owner-gated and embedding-aware.
+    """人工分块 CRUD：每个操作都经过所有者校验并感知嵌入。
 
-    The host base is real under TYPE_CHECKING (so mypy sees _ensure_table)
-    and plain ``object`` at runtime — a standard mixin pattern.
+    宿主基类在 TYPE_CHECKING 下是真实类型（使 mypy 能看到 _ensure_table），
+    运行时则是普通 ``object``——标准的 mixin 模式。
     """
 
     async def _chunk_owner_ok(
         self, session: AsyncSession, chunk_id: str, asset_id: str, user_id: str
     ) -> bool:
-        """Ownership gate: the chunk must belong to the caller's asset."""
+        """所有权校验：分块必须属于调用方的资源。"""
         row = await session.execute(
             text(
                 "SELECT 1 FROM vector_chunks "
@@ -62,15 +62,14 @@ class CurationMixin(_Host):
         embedding: list[float],
         embed_model: str | None,
     ) -> str | None:
-        """Rewrite a chunk's text and re-embed it in place (manual curation).
+        """就地改写分块文本并重新嵌入（人工精选）。
 
-        Returns the new (content-hash) chunk id, or None when not found.
+        返回新的（内容哈希）分块 id；未找到时返回 None。
 
-        The embedding must be produced by the KB's current binding so the
-        chunk stays inside its cohort; embed_model is recorded in metadata.
-        The new id is salted with the asset id — the same scheme as
-        ``add_manual_chunk`` — so an edit can never collide with a message
-        chunk (unsalted) or another asset's chunk of identical text.
+        嵌入必须由 KB 当前绑定的模型产生，以保证分块留在其组内；embed_model
+        会记录在 metadata 中。新 id 以资源 id 加盐——与 ``add_manual_chunk``
+        相同的方案——因此编辑操作永远不会与消息分块（不加盐）或另一资源中
+        文本相同的分块发生冲突。
         """
         await self._ensure_table()
         from core.infra.database import get_session_factory
@@ -121,10 +120,9 @@ class CurationMixin(_Host):
         asset_name: str | None = None,
         extra_metadata: dict[str, Any] | None = None,
     ) -> str:
-        """Insert a manually curated chunk (embedded with the KB's binding).
+        """插入一个人工精选的分块（使用 KB 绑定的模型嵌入）。
 
-        Returns the new chunk id (content-hash — duplicate texts are
-        idempotent via ON CONFLICT).
+        返回新的分块 id（内容哈希——重复文本通过 ON CONFLICT 实现幂等）。
         """
         await self._ensure_table()
         from core.infra.database import get_session_factory
@@ -171,7 +169,7 @@ class CurationMixin(_Host):
     async def set_chunk_enabled(
         self, chunk_id: str, asset_id: str, user_id: str, enabled: bool
     ) -> bool:
-        """Soft-disable/enable a single chunk (excluded from retrieval)."""
+        """软禁用/启用单个分块（禁用后不参与检索）。"""
         await self._ensure_table()
         from core.infra.database import get_session_factory
 
@@ -190,7 +188,7 @@ class CurationMixin(_Host):
             return True
 
     async def delete_chunk(self, chunk_id: str, asset_id: str, user_id: str) -> bool:
-        """Hard-delete a single curated chunk."""
+        """硬删除单个精选分块。"""
         await self._ensure_table()
         from core.infra.database import get_session_factory
 

@@ -1,7 +1,7 @@
-"""Verify mutmut (mutation testing) is available and configured.
+"""验证 mutmut（变异测试）可用且已配置。
 
-The suite's mutation jobs (CI) rely on mutmut; a missing install or an
-empty mutation config should fail loudly here rather than silently in CI.
+测试套件的变异任务（CI）依赖 mutmut；缺少安装或变异配置为空时
+应在此处显式失败，而不是在 CI 中静默失败。
 """
 
 

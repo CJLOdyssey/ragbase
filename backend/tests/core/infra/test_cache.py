@@ -1,4 +1,4 @@
-"""Unit tests for core.infra.cache — Redis-backed TTL cache facade."""
+"""core.infra.cache 单元测试 — 基于 Redis 的 TTL 缓存门面。"""
 
 from unittest.mock import AsyncMock, patch
 

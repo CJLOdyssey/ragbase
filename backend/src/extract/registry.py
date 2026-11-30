@@ -38,7 +38,7 @@ ALLOWED_CONTENT_TYPES = frozenset(FORMAT_REGISTRY)
 
 
 def validate_upload(content_type: str, size: int) -> None:
-    """Reject oversized files and content types outside the whitelist."""
+    """拒绝超大文件以及白名单之外的内容类型。"""
     from core.error_codes import ErrorCode, error_response
 
     if size > MAX_FILE_SIZE_MB * 1024 * 1024:
@@ -48,9 +48,9 @@ def validate_upload(content_type: str, size: int) -> None:
 
 
 def validate_magic(content: bytes, content_type: str) -> None:
-    """Reject files whose bytes don't match their declared type.
+    """拒绝字节内容与其声明类型不匹配的文件。
 
-    Text types carry no signature — reject embedded NUL bytes instead.
+    文本类型没有文件签名 —— 改为拒绝内嵌的 NUL 字节。
     """
     from core.error_codes import ErrorCode, error_response
 

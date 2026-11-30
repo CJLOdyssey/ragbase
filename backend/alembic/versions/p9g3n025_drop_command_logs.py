@@ -1,16 +1,16 @@
-"""Drop the command_logs table — zero-consumer skeleton leftover.
+"""删除 command_logs 表 —— 无人使用的骨架遗留物。
 
 Revision ID: p9g3n025
 Revises: p9g3n024
 Create Date: 2026-08-26
 
-The command-log feature was never wired: repository ``log_command`` had no
-callers and was removed (QA A4-04), leaving the table with no write path.
-The ORM model (CommandLogDB) is removed in the same change so fresh
-``create_all()`` databases stop creating it; this migration drops it from
-databases provisioned by earlier Alembic revisions.
+命令日志功能从未接通：repository 的 ``log_command`` 没有调用方，
+已被移除（QA A4-04），该表因此没有任何写入路径。同一变更中
+也移除了 ORM 模型（CommandLogDB），使全新 ``create_all()``
+数据库不再创建它；本次迁移则从由更早 Alembic 版本创建的
+库中删除它。
 
-Idempotent like its predecessors: safe on fresh and legacy databases.
+与此前若干迁移一样幂等：在全新库和旧库上都安全。
 """
 
 from collections.abc import Sequence
@@ -37,7 +37,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Recreate the table exactly as 3a5020dfb72d defined it."""
+    """完全按照 3a5020dfb72d 的定义重建该表。"""
     bind = op.get_bind()
     inspector = sa.inspect(bind)
 

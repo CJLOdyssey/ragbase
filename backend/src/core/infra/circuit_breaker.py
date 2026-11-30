@@ -1,7 +1,7 @@
-"""Async circuit breaker for protecting downstream service calls (LLM, Celery, etc.).
+"""异步熔断器，用于保护下游服务调用（LLM、Celery 等）。
 
-Simple three-state machine: closed → open → half-open → closed.
-Tracks consecutive failures in memory; no external dependencies.
+简单的三态状态机：closed → open → half-open → closed。
+在内存中记录连续失败次数；无外部依赖。
 """
 
 from __future__ import annotations
@@ -21,11 +21,11 @@ class State(Enum):
 
 
 class CircuitBreakerOpenError(Exception):
-    """Raised when a call is rejected because the circuit is open."""
+    """当因熔断器处于 open 状态而拒绝调用时抛出。"""
 
 
 class CircuitBreaker:
-    """Async circuit breaker with configurable thresholds.
+    """可配置阈值的异步熔断器。
 
     Usage (decorator)::
 
@@ -35,10 +35,10 @@ class CircuitBreaker:
         async def call_llm(prompt: str) -> str:
             return await api.chat(prompt)
 
-    The circuit opens after `maxfail` consecutive failures.
-    After `reset_timeout` seconds in OPEN, transitions to HALF_OPEN.
-    One successful call in HALF_OPEN transitions back to CLOSED.
-    Any failure in HALF_OPEN re-opens the circuit.
+    连续 `maxfail` 次失败后熔断器断开。
+    处于 OPEN 状态 `reset_timeout` 秒后转换到 HALF_OPEN。
+    HALF_OPEN 中一次成功调用即转换回 CLOSED。
+    HALF_OPEN 中任何失败都会重新断开熔断器。
     """
 
     def __init__(
@@ -69,10 +69,10 @@ class CircuitBreaker:
         return self._failures
 
     async def _transition(self) -> None:
-        """Evaluate state transition based on current state and elapsed time.
+        """根据当前状态和经过的时间评估状态转换。
 
-        Raises CircuitBreakerOpenError when the circuit should reject calls
-        (e.g. exhausted half-open quota).
+        当熔断器应拒绝调用时（例如 half-open 配额已耗尽）
+        抛出 CircuitBreakerOpenError。
         """
         now = time.time()
 
@@ -88,7 +88,7 @@ class CircuitBreaker:
             )
 
     async def _on_success(self) -> None:
-        """Record a successful call."""
+        """记录一次成功的调用。"""
         async with self._lock:
             if self._state == State.HALF_OPEN:
                 self._state = State.CLOSED
@@ -98,11 +98,11 @@ class CircuitBreaker:
                 self._failures = 0
 
     async def record_success(self) -> None:
-        """Public entry point to record a successful call (see ``_on_success``)."""
+        """记录成功调用的公开入口（参见 ``_on_success``）。"""
         await self._on_success()
 
     async def _on_failure(self) -> None:
-        """Record a failed call."""
+        """记录一次失败的调用。"""
         async with self._lock:
             now = time.time()
             self._failures += 1
@@ -115,11 +115,11 @@ class CircuitBreaker:
                 self._opened_at = now
 
     async def record_failure(self) -> None:
-        """Public entry point to record a failed call (see ``_on_failure``)."""
+        """记录失败调用的公开入口（参见 ``_on_failure``）。"""
         await self._on_failure()
 
     async def _acquire(self) -> None:
-        """Try to acquire permission to make a call. Raises CircuitBreakerOpenError if denied."""
+        """尝试获取发起调用的许可。被拒绝时抛出 CircuitBreakerOpenError。"""
         async with self._lock:
             await self._transition()
 
@@ -135,11 +135,11 @@ class CircuitBreaker:
                 self._half_open_calls += 1
 
     async def acquire(self) -> None:
-        """Public entry point to acquire a call slot (see ``_acquire``)."""
+        """获取调用槽位的公开入口（参见 ``_acquire``）。"""
         await self._acquire()
 
     def __call__(self, func: Any) -> Any:
-        """Decorator to wrap an async callable with circuit breaker protection.
+        """用熔断器保护包装异步可调用对象的装饰器。
 
         Usage::
 
@@ -150,7 +150,7 @@ class CircuitBreaker:
                 return await api.chat(prompt)
 
         Raises:
-            CircuitBreakerOpenError: when the circuit is open and the call is rejected.
+            CircuitBreakerOpenError: 熔断器处于 open 状态、调用被拒绝时抛出。
         """
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
             await self.acquire()
@@ -168,7 +168,7 @@ class CircuitBreaker:
         return wrapper
 
     def status(self) -> dict[str, Any]:
-        """Return current status for monitoring/debug endpoints."""
+        """返回当前状态，供监控/调试端点使用。"""
         return {
             "name": self.name,
             "state": self._state.value,
@@ -179,8 +179,8 @@ class CircuitBreaker:
         }
 
 
-# Shared LLM circuit breaker — protects against cascading failures when the
-# LLM provider is down. Shared by all graph engines.
+# 共享 LLM 熔断器——在 LLM 服务商故障时防止级联失败。
+# 所有图引擎共用。
 llm_circuit = CircuitBreaker(
     name="llm_api",
     maxfail=env_int("LLM_CB_MAXFAIL", 5),

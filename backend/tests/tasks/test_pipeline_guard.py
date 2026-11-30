@@ -1,4 +1,4 @@
-"""Tests for agent-pipeline input/output injection guards (OWASP LLM01)."""
+"""agent-pipeline 输入/输出注入防护测试（OWASP LLM01）。"""
 
 import pytest
 from tasks.agent_pipeline import _flag_output, _guard_input

@@ -1,4 +1,4 @@
-"""Contract test fixtures — shared HTTP client for integration contract testing."""
+"""契约测试 fixtures——用于集成契约测试的共享 HTTP 客户端。"""
 
 from __future__ import annotations
 
@@ -19,14 +19,14 @@ _COOKIE_CACHE: httpx.Cookies | None = None
 
 @pytest.fixture
 async def contract_client() -> Any:
-    """httpx.AsyncClient pointing at the local backend (live HTTP).
+    """指向本地后端的 httpx.AsyncClient（真实 HTTP）。
 
-    Function-scoped: pytest-asyncio runs each test on its own event loop,
-    so a session-scoped async client would be finalized on a closed loop
-    ("Event loop is closed" teardown error).
+    函数作用域：pytest-asyncio 为每个测试单独运行事件循环，
+    若使用会话作用域的异步客户端，会在已关闭的循环上做收尾
+    （"Event loop is closed" teardown 错误）。
 
-    Auth cookies are obtained once per session and cached — contract
-    tests must not login per test (live rate limiter would 429 the run).
+    鉴权 cookie 每个会话获取一次并缓存——契约测试不得每个测试都登录
+    （真实限流器会让整个运行返回 429）。
     """
     cookies: httpx.Cookies | None = _obtain_cookies()
 
@@ -37,7 +37,7 @@ async def contract_client() -> Any:
 
 
 def _obtain_cookies() -> httpx.Cookies | None:
-    """Login as the seeded admin (rbac mode); cache auth cookies per session."""
+    """以预置管理员身份登录（rbac 模式）；按会话缓存鉴权 cookie。"""
     global _COOKIE_CACHE
     if _COOKIE_CACHE is not None:
         return _COOKIE_CACHE

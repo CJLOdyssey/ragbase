@@ -1,7 +1,7 @@
 import { AxiosError } from 'axios';
 import Logger from '../../utils/logger';
 
-// ---- Custom Error Class ----
+// ---- 自定义错误类 ----
 
 export class ApiError extends Error {
   constructor(

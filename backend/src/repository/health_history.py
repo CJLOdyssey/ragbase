@@ -1,8 +1,7 @@
-"""Persisted health-score snapshots (hourly Celery beat) + history reads.
+"""持久化的健康分快照（每小时 Celery beat）+ 历史读取。
 
-Snapshots decouple the score trend from dashboard polling: the beat task
-samples every active user's 24h error-budget score once an hour, and the
-monitoring page reads back a bounded ascending series.
+快照将分数趋势与仪表盘轮询解耦：beat 任务每小时采样一次每个活跃用户的
+24 小时错误预算分，监控页面回读一个有上限的升序序列。
 """
 
 import json
@@ -20,7 +19,7 @@ async def record_health_snapshot(
     factors: Sequence[Mapping[str, Any]],
     window_hours: int = 24,
 ) -> str:
-    """Insert one snapshot row; returns its id."""
+    """插入一条快照记录；返回其 id。"""
     factory = get_session_factory()
     async with factory() as session:
         row = HealthScoreSnapshotDB(
@@ -35,7 +34,7 @@ async def record_health_snapshot(
 
 
 async def list_health_snapshots(user_id: str, hours: int = 168) -> list[dict[str, Any]]:
-    """Ascending snapshot series for the last ``hours`` (0 = all)."""
+    """最近 ``hours`` 小时的升序快照序列（0 = 全部）。"""
     factory = get_session_factory()
     async with factory() as session:
         conds = [HealthScoreSnapshotDB.user_id == user_id]
@@ -66,7 +65,7 @@ async def list_health_snapshots(user_id: str, hours: int = 168) -> list[dict[str
 
 
 async def prune_health_snapshots(keep_days: int = 90) -> int:
-    """Delete snapshots older than ``keep_days``; returns rows removed."""
+    """删除早于 ``keep_days`` 的快照；返回被移除的行数。"""
     cutoff = datetime.now(UTC) - timedelta(days=keep_days)
     factory = get_session_factory()
     async with factory() as session:

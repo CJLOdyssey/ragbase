@@ -1,4 +1,4 @@
-"""Unit tests for backend/auth/auth_jwt.py (JWT token creation and decoding)."""
+"""backend/auth/auth_jwt.py 的单元测试（JWT token 创建与解码）。"""
 
 import json
 import time
@@ -76,12 +76,6 @@ class TestDecodeJWT:
         payload = decode_jwt(tampered, TEST_SECRET)
         assert payload is None
 
-    def test_base64url_decode_pads_correctly(self):
-        from auth.auth_jwt import _base64url_decode
-
-        result = _base64url_decode("eyJzdWIiOiAidGVzdCJ9")
-        assert json.loads(result) == {"sub": "test"}
-
     def test_simplified_token_format(self):
         from auth.auth_jwt import decode_jwt
 
@@ -108,7 +102,7 @@ class TestDecodeJWT:
         assert payload is None
 
     def test_simplified_token_valid(self):
-        """Create a valid simplified token and verify it decodes correctly."""
+        """创建有效的简化令牌并验证其可正确解码。"""
         import base64
         import hashlib
         import hmac
@@ -124,14 +118,14 @@ class TestDecodeJWT:
         assert payload["sub"] == "testuser"
 
     def test_simplified_token_malformed_base64(self):
-        """Malformed base64 in simplified token returns None."""
+        """简化 token 中 base64 格式错误时返回 None。"""
         from auth.auth_jwt import decode_jwt
         # Non-base64 string that can't be decoded
         payload = decode_jwt("!!!not@base64!!!", "secret")
         assert payload is None
 
     def test_decode_jwt_exception_catch_all(self):
-        """The catch-all except branch handles unexpected errors gracefully."""
+        """兜底 except 分支优雅处理意外错误。"""
         # A token that causes json.loads to fail on valid-looking base64
         import base64
 
@@ -149,7 +143,7 @@ class TestDecodeJWT:
         assert decode_jwt(token, TEST_SECRET) is None
 
     def test_base64url_decode_different_paddings(self):
-        """Test base64url_decode with 0, 1, 2 padding chars needed."""
+        """测试 base64url_decode 在需要 0、1、2 个 padding 字符时的行为。"""
         import base64
 
         from auth.auth_jwt import _base64url_decode

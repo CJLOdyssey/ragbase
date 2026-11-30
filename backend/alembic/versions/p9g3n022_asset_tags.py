@@ -1,12 +1,12 @@
-"""Add assets.tags — user-curated labels injected into chunk tags at index time.
+"""新增 assets.tags —— 用户整理的标签，在索引时注入分块标签。
 
 Revision ID: p9g3n022
 Revises: p9g3n021
 Create Date: 2026-08-24
 
-Enables tag-based retrieval filtering (the search layer already supports a
-tag_filter leg). JSON on sqlite / JSONB on postgres, mirroring the
-capabilities-column pattern.
+支持基于标签的检索过滤（搜索层已支持 tag_filter
+支路）。sqlite 用 JSON、postgres 用 JSONB，沿用
+capabilities 列的模式。
 """
 
 from collections.abc import Sequence

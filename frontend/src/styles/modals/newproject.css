@@ -1,4 +1,4 @@
-/* New Project Modal */
+/* 新建项目模态框 */
 .new-project-modal {
   width: var(--modal-m);
   height: var(--modal-height);
@@ -28,4 +28,4 @@
   margin: var(--sp-1) 0 0;
 }
 
-/* api-toggle and reduced-motion block migrated to Tailwind (Phase 5) */
+/* api-toggle 和 reduced-motion 代码块已迁移到 Tailwind（第 5 阶段） */

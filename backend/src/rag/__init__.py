@@ -1,8 +1,8 @@
-"""RAG engine — chunking, embedding, vector store, and retrieval pipeline.
+"""RAG 引擎——分块、嵌入、向量库与检索流水线。
 
-Curated re-exports of the engine's public API. Consumers may import from
-here or directly from the defining module (e.g. ``from rag import
-retrieve_context`` or ``from rag.rag_pipeline import retrieve_context``).
+引擎公共 API 的精选再导出。使用方可从此处导入，也可直接从定义模块导入
+（例如 ``from rag import retrieve_context`` 或
+``from rag.rag_pipeline import retrieve_context``）。
 """
 
 from rag.rag_chunking import Chunk, hierarchical_chunk, semantic_chunk

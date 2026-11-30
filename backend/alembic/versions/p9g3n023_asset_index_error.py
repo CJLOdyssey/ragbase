@@ -1,13 +1,13 @@
-"""Add assets.index_error — persist indexing failure reason on the asset row.
+"""新增 assets.index_error —— 将索引失败原因持久化到资产行上。
 
 Revision ID: p9g3n023
 Revises: p9g3n022
 Create Date: 2026-08-25
 
-Index failures previously lived only in Redis progress keys (10-min TTL),
-so a failed asset degraded to "unindexed" in the UI after refresh. The
-failure terminal state must survive in the DB (industry standard: Dify
-documents.error / indexing_status).
+此前索引失败信息只存在于 Redis 进度键中（10 分钟 TTL），
+因此失败资产刷新后会在 UI 中降级为 "unindexed"。失败的
+终态必须落库留存（行业惯例：Dify 的 documents.error /
+indexing_status）。
 """
 
 from collections.abc import Sequence

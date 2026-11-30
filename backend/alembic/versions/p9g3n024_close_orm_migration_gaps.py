@@ -1,15 +1,15 @@
-"""Add audit_logs + versions tables and sessions.kind — close ORM/migration gaps.
+"""新增 audit_logs + versions 表和 sessions.kind —— 补齐 ORM/迁移缺口。
 
 Revision ID: p9g3n024
 Revises: p9g3n023
 Create Date: 2026-08-25
 
-The ORM (orm/infra.py, orm/prompt_db.py, orm/session.py) declares these
-objects, but no migration created them — runtime init_db() create_all() and
-an ad-hoc ALTER patched the gap. This migration makes the Alembic chain
-self-sufficient for production (alembic upgrade head only).
+ORM（orm/infra.py、orm/prompt_db.py、orm/session.py）声明了这些
+对象，但没有迁移创建它们 —— 运行时的 init_db() create_all() 和
+临时 ALTER 语句填补了缺口。本次迁移让 Alembic 链路在生产环境
+自给自足（只需 alembic upgrade head）。
 
-Idempotent like its predecessors: safe on fresh and legacy databases.
+与此前若干迁移一样幂等：在全新库和旧库上都安全。
 """
 
 from collections.abc import Sequence

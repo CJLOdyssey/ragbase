@@ -1,4 +1,4 @@
-"""Unit tests for core.infra.request_size_middleware — 413 body size limit."""
+"""core.infra.request_size_middleware 单元测试 — 413 请求体大小限制。"""
 
 from unittest.mock import AsyncMock
 

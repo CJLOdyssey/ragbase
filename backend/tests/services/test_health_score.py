@@ -1,4 +1,4 @@
-"""Error-budget health score + MWMB burn-rate alerts (pure unit tests)."""
+"""错误预算健康分 + MWMB 燃烧率告警（纯单元测试）。"""
 
 from datetime import UTC, datetime, timedelta
 
@@ -77,7 +77,7 @@ class TestComputeHealthScore:
         scores = {f["key"]: f["score"] for f in result["factors"]}
         # 新分段语义 dimension_score：x=bad_rate/budget，
         # x≤1 → 100−30x；x∈(1,2] → 70(2−x)；x>2 → 0。
-        # retrieval: x=0.0333/0.15≈0.222 → 93；latency: x=0.4 → 88；
+        # 检索：x=0.0333/0.15≈0.222 → 93；延迟：x=0.4 → 88；
         # satisfaction(total=40≥30 走原始比率): bad=0.1/budget 0.4 → x=0.25 → 92.5 → 92。
         assert scores["retrieval"] == 93
         assert scores["latency"] == 88
@@ -140,7 +140,7 @@ class TestComputeHealthScore:
 def _burn_pair(
     long_bad: float, short_bad: float, *, kind: str = "retrieval", total: int = 100
 ) -> tuple[dict, dict, dict, dict]:
-    """(long_retrieval, long_feedback, short_retrieval, short_feedback) fixture."""
+    """（长检索、长反馈、短检索、短反馈）fixture。"""
     rate_key = "empty_rate" if kind == "retrieval" else "slow_rate"
     if kind == "satisfaction":
         healthy_r = _retrieval(total=total)

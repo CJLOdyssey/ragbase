@@ -1,8 +1,8 @@
-"""GET /api/assets surfaces the persisted index failure state (indexError).
+"""GET /api/assets 会暴露持久化的索引失败状态（indexError）。
 
-Index failures used to live only in Redis progress keys (10-min TTL), so a
-failed asset degraded to "unindexed" in the UI. The failure reason is now a
-persistent column and must round-trip through the list endpoint.
+索引失败过去只存在于 Redis 进度键中（10 分钟 TTL），因此失败的资产
+在 UI 中降级为"未索引"。现在失败原因是一列持久化字段，
+必须能通过列表端点完整往返。
 """
 
 import pytest

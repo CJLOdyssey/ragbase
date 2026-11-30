@@ -1,4 +1,4 @@
-"""Tests for backend/orm/ — ORM table definitions."""
+"""backend/orm/ 测试——ORM 表定义。"""
 import os
 
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"

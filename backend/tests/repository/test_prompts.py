@@ -1,4 +1,4 @@
-"""Repository tests for Prompt CRUD operations."""
+"""Prompt CRUD 操作的 Repository 测试。"""
 
 import uuid
 
@@ -14,7 +14,7 @@ from repository.prompts import (
 @pytest.mark.requirement("REQ-PROMPT-001")
 @pytest.mark.asyncio
 async def test_create_prompt(db_engine):
-    """create_prompt persists a new PromptDB row and returns it with an ID."""
+    """create_prompt 持久化新的 PromptDB 行并返回带 ID 的对象。"""
     prompt = await create_prompt(
         {
             "name": "test-prompt-repo",
@@ -33,7 +33,7 @@ async def test_create_prompt(db_engine):
 @pytest.mark.requirement("REQ-PROMPT-001")
 @pytest.mark.asyncio
 async def test_list_prompts(db_engine):
-    """get_prompts returns a list of PromptDB objects with expected attrs."""
+    """get_prompts 返回具有预期属性的 PromptDB 对象列表。"""
     await create_prompt(
         {
             "name": f"prompt-{uuid.uuid4().hex[:6]}",
@@ -54,7 +54,7 @@ async def test_list_prompts(db_engine):
 @pytest.mark.requirement("REQ-PROMPT-001")
 @pytest.mark.asyncio
 async def test_update_prompt_content(db_engine):
-    """Updating a prompt's content persists and is reflected in a fresh read."""
+    """更新 prompt 内容会持久化并体现在重新读取中。"""
     prompt = await create_prompt(
         {
             "name": "update-test",
@@ -69,7 +69,7 @@ async def test_update_prompt_content(db_engine):
     updated2 = await update_prompt(prompt.id, {"content": "Another change."})
     assert updated2 is not None
     assert updated2.version == "v1.0.2"
-    # Cross-check with list
+    # 与列表结果交叉验证
     prompts = await get_prompts()
     found = [p for p in prompts if p.id == prompt.id]
     assert len(found) == 1
@@ -80,7 +80,7 @@ async def test_update_prompt_content(db_engine):
 @pytest.mark.requirement("REQ-PROMPT-001")
 @pytest.mark.asyncio
 async def test_delete_prompt(db_engine):
-    """delete_prompt removes the row and returns True."""
+    """delete_prompt 删除该行并返回 True。"""
     prompt = await create_prompt(
         {
             "name": "delete-test",
@@ -96,14 +96,14 @@ async def test_delete_prompt(db_engine):
 
 @pytest.mark.asyncio
 async def test_delete_prompt_not_found(db_engine):
-    """Deleting a non-existent prompt returns False."""
+    """删除不存在的 prompt 返回 False。"""
     deleted = await delete_prompt(str(uuid.uuid4()))
     assert deleted is False
 
 
 @pytest.mark.asyncio
 async def test_update_prompt_name(db_engine):
-    """Updating a prompt's name field works independently."""
+    """单独更新 prompt 的 name 字段可用。"""
     prompt = await create_prompt(
         {
             "name": "rename-me",

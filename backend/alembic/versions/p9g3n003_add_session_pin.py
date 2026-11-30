@@ -1,4 +1,4 @@
-"""Add is_pinned to sessions for sidebar pin-to-top.
+"""为 sessions 添加 is_pinned，用于侧边栏置顶。
 
 Revision ID: p9g3n003
 Revises: p9g3n002

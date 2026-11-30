@@ -1,4 +1,4 @@
-"""Tests for health.py repository — database and Redis health checks."""
+"""health.py repository 测试——数据库与 Redis 健康检查。"""
 
 from __future__ import annotations
 

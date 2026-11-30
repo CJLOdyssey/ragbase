@@ -1,10 +1,10 @@
-"""Run/message serializers — ORM rows → API dicts."""
+"""Run/消息序列化器 —— ORM 行 → API 字典。"""
 
 from typing import Any
 
 
 def serialize_message(m: Any) -> dict[str, Any]:
-    """Serialize a chat message row for API responses."""
+    """将聊天消息行序列化为 API 响应数据。"""
     return {
         "id": m.id,
         "role": m.role,
@@ -17,7 +17,7 @@ def serialize_message(m: Any) -> dict[str, Any]:
 
 
 def serialize_run(run: Any, messages: list[Any] | None = None) -> dict[str, Any]:
-    """Serialize a run row (with optional messages) for API responses."""
+    """将 run 行（可包含消息）序列化为 API 响应数据。"""
     data: dict[str, Any] = {
         "id": run.id,
         "session_id": run.session_id,

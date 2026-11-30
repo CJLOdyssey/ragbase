@@ -1,4 +1,4 @@
-"""Tests for remaining uncovered repository code: attachments, memory, auth, tools, mcps, skills, keys_connectivity."""
+"""其余未覆盖 repository 代码的测试：attachments、memory、auth、tools、mcps、skills、keys_connectivity。"""
 
 import os
 import unittest.mock
@@ -104,7 +104,7 @@ class TestAttachments:
         assert result is None
 
 
-# ── Memory Repo ──────────────────────────────────────────────────────────
+# ── 记忆仓库 ──────────────────────────────────────────────────────────
 
 
 class TestMemoryRepo:
@@ -203,7 +203,7 @@ class TestMemoryRepo:
         assert result is False
 
 
-# ── Auth: revoke_token_family ────────────────────────────────────────────
+# ── 认证：revoke_token_family ────────────────────────────────────────────
 
 
 class TestAuthRevokeTokenFamily:
@@ -222,16 +222,16 @@ class TestAuthRevokeTokenFamily:
         consumed_user, family_id, _ = await consume_refresh_token(token)
         assert consumed_user is not None
 
-        # Create a new token in the same family
+        # 在同一令牌族中创建新令牌
         token2, _ = await create_refresh_token(user.id, family_id=family_id)
         await revoke_token_family(family_id)
 
-        # Token should now be consumed (revoked)
+        # 令牌现在应已被消费（撤销）
         consumed2, _, _ = await consume_refresh_token(token2)
         assert consumed2 is None
 
 
-# ── Tools/MCPs/Skills: to_dict and list_tool_plugins ────────────────────
+# ── 工具/MCP/技能：to_dict 与 list_tool_plugins ────────────────────
 
 
 class TestKeysConnectivityV1Slash:

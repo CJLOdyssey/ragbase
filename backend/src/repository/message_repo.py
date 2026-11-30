@@ -1,4 +1,4 @@
-"""Chat message repository — persistence for conversation messages."""
+"""聊天消息仓库——对话消息的持久化。"""
 
 import json
 from datetime import UTC, datetime
@@ -18,16 +18,16 @@ async def save_message(
     thinking: str | None = None,
     sources: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Persist a chat message to the database.
+    """将聊天消息持久化到数据库。
 
     Args:
-        run_id: The parent run UUID.
-        role: Message role (e.g. "user" / "Agent").
-        agent_name: Display name of the sender.
-        content: Message body.
-        round_number: 1-based message index within the run.
-        thinking: Optional reasoning text shown separately from content.
-        sources: Optional RAG citation sources, stored as JSON.
+        run_id: 父运行的 UUID。
+        role: 消息角色（如 "user" / "Agent"）。
+        agent_name: 发送方的显示名称。
+        content: 消息正文。
+        round_number: 运行内从 1 开始的消息序号。
+        thinking: 可选推理文本，与正文分开显示。
+        sources: 可选的 RAG 引用来源，以 JSON 存储。
 
     """
     msg = ChatMessage(
@@ -48,7 +48,7 @@ async def save_message(
 
 
 async def update_message_content(message_id: str, content: str) -> None:
-    """Replace a chat message's content in place. No-op if the message is missing."""
+    """就地替换聊天消息的内容。消息不存在时不执行任何操作。"""
     factory = get_session_factory()
     async with factory() as session:
         msg = await session.get(ChatMessage, message_id)
@@ -58,7 +58,7 @@ async def update_message_content(message_id: str, content: str) -> None:
 
 
 async def get_messages(run_id: str) -> list[ChatMessage]:
-    """Return all chat messages for a run, ordered chronologically."""
+    """返回某次运行的所有聊天消息，按时间顺序排列。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = (
@@ -75,14 +75,14 @@ get_run_messages = get_messages
 async def get_session_messages(
     session_id: str, exclude_run_id: str | None = None
 ) -> list[ChatMessage]:
-    """Return all chat messages across all runs in a session, ordered chronologically.
+    """返回会话中所有运行里的全部聊天消息，按时间顺序排列。
 
     Args:
-        session_id: The parent session UUID.
-        exclude_run_id: If provided, skip messages from this run.
+        session_id: 父会话的 UUID。
+        exclude_run_id: 若提供，则跳过该运行的消息。
 
     Returns:
-        A list of ChatMessage rows sorted by creation time.
+        按创建时间排序的 ChatMessage 行列表。
 
     """
     factory = get_session_factory()

@@ -1,6 +1,6 @@
-"""Unified snapshot helper — manages version snapshot session lifecycle.
+"""统一快照辅助函数——管理版本快照的会话生命周期。
 
-Usage::
+用法::
 
     from repository.snapshot_helper import build_table_snapshot
 
@@ -24,18 +24,17 @@ async def with_session(
     session: AsyncSession | None = None,
     **kwargs: Any,
 ) -> None:
-    """Execute *fn* inside a session, or reuse an existing one.
+    """在会话中执行 *fn*，或复用已有会话。
 
-    If ``session`` is provided, *fn* is called directly with it.
-    Otherwise a new session is obtained from the factory, *fn* is
-    run inside it, and the session is committed.
+    若提供了 ``session``，则直接用它调用 *fn*。
+    否则从工厂获取新会话，在其中运行 *fn*，然后提交会话。
 
     Args:
-        fn: Async callable that takes ``(session, resource_id)``.
-        resource_type: Version resource type label (e.g. ``"run"``).
-        resource_id: The business-entity primary key.
-        session: An optional existing async session to reuse.
-        **kwargs: Forwarded to *fn*.
+        fn: 接受 ``(session, resource_id)`` 的异步可调用对象。
+        resource_type: 版本资源类型标签（如 ``"run"``）。
+        resource_id: 业务实体主键。
+        session: 可选的可复用异步会话。
+        **kwargs: 转发给 *fn*。
     """
     if session is not None:
         await fn(session, resource_type, resource_id, **kwargs)
@@ -50,16 +49,16 @@ async def with_session(
 
 
 def build_table_snapshot(item: Any, exclude: set[str] | None = None) -> dict[str, Any]:
-    """Build a snapshot dict from an SQLAlchemy model instance by iterating
-    its table columns.
+    """通过遍历表列，从 SQLAlchemy 模型实例构建快照
+    字典。
 
     Args:
-        item: An SQLAlchemy model instance with ``__table__``.
-        exclude: Column names to exclude (``{"id", "created_at", "updated_at"}``
-                 by default).
+        item: 带有 ``__table__`` 的 SQLAlchemy 模型实例。
+        exclude: 要排除的列名（默认 ``{"id", "created_at", "updated_at"}``
+                 ）。
 
     Returns:
-        A JSON-safe ``dict`` suitable for ``create_version``.
+        适合 ``create_version`` 的 JSON 安全 ``dict``。
     """
     if exclude is None:
         exclude = {"id", "created_at", "updated_at"}

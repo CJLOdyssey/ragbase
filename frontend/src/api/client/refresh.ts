@@ -1,13 +1,12 @@
 import { refreshTokens } from './auth';
 
 /**
- * Single-flight refresh coordinator.
+ * 单飞（single-flight）刷新协调器。
  *
- * Both the axios 401 interceptor and AuthContext trigger a refresh. The backend
- * rotates the refresh token, so two concurrent refreshes race: one wins, the
- * other 401s and is wrongly treated as "session expired" (logout + cleared
- * model selection). This collapses concurrent refreshes into ONE request.
- * The refresh token lives in an httpOnly cookie — sent automatically.
+ * axios 401 拦截器和 AuthContext 都会触发刷新。后端会轮换 refresh token，
+ * 因此两个并发刷新会产生竞争：一个成功，另一个返回 401 并被错误地当作
+ * “会话已过期”（登出 + 清除所选模型）。此机制将并发刷新合并为单个请求。
+ * refresh token 存放在 httpOnly cookie 中 —— 自动发送。
  */
 let refreshPromise: Promise<void> | null = null;
 

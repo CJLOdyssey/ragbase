@@ -1,6 +1,6 @@
-"""Index progress tracking — Redis-backed progress store for asset indexing.
+"""索引进度跟踪——基于 Redis 的资源索引进度存储。
 
-Usage::
+用法::
 
     from repository.index_progress import set_index_progress, get_index_progress
 
@@ -23,13 +23,13 @@ PROGRESS_TTL_SECONDS = 600  # 10 minutes
 async def set_index_progress(
     asset_id: str, stage: str, percentage: int, message: str
 ) -> None:
-    """Store indexing progress in Redis with a 10-minute TTL.
+    """将索引进度存入 Redis，TTL 为 10 分钟。
 
     Args:
-        asset_id: The asset being indexed.
-        stage: One of parsing, chunking, embedding, storing, done, failed.
-        percentage: 0-100 progress percentage.
-        message: Human-readable status message.
+        asset_id: 正在被索引的资源。
+        stage: parsing、chunking、embedding、storing、done、failed 之一。
+        percentage: 0-100 的进度百分比。
+        message: 人类可读的状态消息。
     """
     try:
         r = get_redis()
@@ -44,10 +44,10 @@ async def set_index_progress(
 
 
 async def get_index_progress(asset_id: str) -> dict[str, Any] | None:
-    """Retrieve indexing progress from Redis.
+    """从 Redis 读取索引进度。
 
     Returns:
-        Dict with stage, percentage, message — or None if no progress data.
+        包含 stage、percentage、message 的字典；无进度数据时返回 None。
     """
     try:
         r = get_redis()

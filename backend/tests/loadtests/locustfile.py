@@ -1,17 +1,17 @@
-"""Locust load test for RagBase — multi-scenario with user types.
+"""RagBase 的 Locust 压测脚本——按用户类型覆盖多场景。
 
-Usage:
+用法：
     pip install locust
 
-    # Web UI on http://localhost:8089:
+    # Web UI 位于 http://localhost:8089：
     locust -f tests/loadtests/locustfile.py
 
-    # Headless: 100 users, 10 spawn/s, 5 min:
+    # 无头模式：100 个用户，每秒启动 10 个，持续 5 分钟：
     locust -f tests/loadtests/locustfile.py \
         --headless --users 100 --spawn-rate 10 --run-time 5m \
         --host http://localhost:8081
 
-    # Or use the convenience script:
+    # 或使用便捷脚本：
     bash tests/loadtests/run_load_test.sh
 """
 
@@ -29,7 +29,7 @@ from locust.runners import MasterRunner, WorkerRunner
 AUTH_EMAIL = os.environ.get("LOADTEST_EMAIL", "admin@example.com")
 AUTH_PASSWORD = os.environ.get("LOADTEST_PASSWORD", "admin123")
 
-# ── Shared utility ────────────────────────────────────────────────────────────
+# ── 公共工具 ────────────────────────────────────────────────────────────
 
 
 def _uid() -> str:
@@ -37,7 +37,7 @@ def _uid() -> str:
 
 
 def _login(client: Any) -> bool:
-    """Login (cookie-only transport) — locust's client keeps the cookie jar."""
+    """登录（仅 cookie 传输）——locust 的 client 会保留 cookie jar。"""
     resp = client.post("/api/auth/login", json={
         "email": AUTH_EMAIL,
         "password": AUTH_PASSWORD,
@@ -119,7 +119,7 @@ def _on_locust_init(environment: Any, **kwargs: Any) -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# User Types
+# 用户类型
 # ═══════════════════════════════════════════════════════════════════════════════
 
 

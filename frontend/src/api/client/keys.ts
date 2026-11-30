@@ -11,8 +11,18 @@ export interface KeyItem {
   model_types?: Record<string, string> | null;
   is_active: boolean;
   is_default: boolean;
+  status?: 'ok' | 'decrypt_failed' | string;
+  decryption_error?: boolean;
   last_used_at: string | null;
   created_at: string | null;
+}
+
+export function isKeyUsable(key: KeyItem): boolean {
+  return (
+    key.is_active &&
+    !key.decryption_error &&
+    key.status !== 'decrypt_failed'
+  );
 }
 
 export async function listKeys(): Promise<KeyItem[]> {

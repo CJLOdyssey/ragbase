@@ -1,4 +1,4 @@
-"""add email auth fields and refresh_tokens table
+"""添加邮箱认证字段和 refresh_tokens 表
 
 Revision ID: e4f5a6b7c8d9
 Revises: d3e1f2a3b4c5
@@ -28,16 +28,16 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("failed_login_attempts", sa.Integer(), server_default=sa.text("0"), nullable=False))  # noqa: E501
         batch_op.add_column(sa.Column("locked_until", sa.DateTime(timezone=True), nullable=True))
 
-    # Migrate existing rows: copy username -> email as legacy fallback
+    # 迁移已有数据：将 username 复制到 email 作为兼容回退
     op.execute("UPDATE users SET email = username || '@legacy.local' WHERE email IS NULL")
     op.execute("UPDATE users SET is_verified = true WHERE is_verified IS NULL")
 
-    # Make email NOT NULL + unique after populating
+    # 填充完成后将 email 设为 NOT NULL + 唯一
     with op.batch_alter_table("users") as batch_op:
         batch_op.alter_column("email", nullable=False)
         batch_op.create_index(op.f("ix_users_email"), ["email"], unique=True)
 
-    # ── refresh_tokens table ───────────────────────────────────────────
+    # ── refresh_tokens 表 ───────────────────────────────────────────
     op.create_table(
         "refresh_tokens",
         sa.Column("id", sa.String(36), nullable=False),

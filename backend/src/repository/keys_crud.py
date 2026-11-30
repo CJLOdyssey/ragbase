@@ -1,7 +1,6 @@
-"""API key repository — facade over keys_crud_core / keys_resolve / keys_usage.
+"""API key 仓库——keys_crud_core / keys_resolve / keys_usage 的外观门面。
 
-Splitting kept the public import surface unchanged; all callers keep importing
-from ``repository.keys_crud``.
+拆分保持了公开导入接口不变；所有调用方仍从 ``repository.keys_crud`` 导入。
 """
 
 from repository.keys_crud_core import (

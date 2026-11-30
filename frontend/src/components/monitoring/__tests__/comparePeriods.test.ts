@@ -15,7 +15,7 @@ describe('periodDelta（总量环比·sum）', { tags: ['unit'] }, () => {
 
 describe('ratioDelta（比率环比·ratio-of-sums）', { tags: ['unit'] }, () => {
   it('分子分母分别跨桶加总后相除', () => {
-    // cur = 3/40 = 7.5%；prev = 4/28 ≈ 14.286% → -47.5%
+    // 当前 = 3/40 = 7.5%；上次 = 4/28 ≈ 14.286% → -47.5%
     const out = ratioDelta([2, 1], [10, 30], [1, 3], [8, 20]);
     expect(out).not.toBeNull();
     expect(out!.pct).toBeCloseTo(-47.5, 6);
@@ -39,7 +39,7 @@ describe('ratioDelta（比率环比·ratio-of-sums）', { tags: ['unit'] }, () =
 
 describe('weightedDelta（均值环比·样本量加权）', { tags: ['unit'] }, () => {
   it('按权重加权而非等权平均', () => {
-    // cur = (300×10 + 500×30)/40 = 450；prev = 200 → +125%
+    // 当前 = (300×10 + 500×30)/40 = 450；上次 = 200 → +125%
     expect(weightedDelta([300, 500], [10, 30], [200], [10])).toEqual({
       pct: 125,
       up: true,
@@ -47,7 +47,7 @@ describe('weightedDelta（均值环比·样本量加权）', { tags: ['unit'] },
   });
 
   it('null 值与零权重桶被剔除', () => {
-    // cur = 500；prev = 250 → +100%
+    // 当前 = 500；上次 = 250 → +100%
     expect(
       weightedDelta([null, 500], [0, 30], [Number.NaN, 250], [99, 10]),
     ).toEqual({ pct: 100, up: true });

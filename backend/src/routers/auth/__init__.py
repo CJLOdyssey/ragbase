@@ -1,6 +1,6 @@
-"""Auth sub-package — split from monolithic auth.py into domain modules.
+"""认证子包 —— 从单体 auth.py 拆分为按领域划分的模块。
 
-Endpoints organized by concern:
+端点按职责组织：
   - login.py:   /login, /refresh, /logout
   - register.py: /send-register-code, /register, /verify, /resend-verification
   - password.py: /forgot-password, /reset-password, /change-password

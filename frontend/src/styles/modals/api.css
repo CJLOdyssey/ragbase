@@ -1,4 +1,4 @@
-/* modals/api.css — all classes migrated to Tailwind (Phase 5), except api-modal and btn-sm */
+/* modals/api.css —— 所有类已迁移到 Tailwind（第 5 阶段），api-modal 和 btn-sm 除外 */
 
 /* api-modal — api management modal dimensions
    display 必须是 inline-level（inline-flex）：antd centered 弹层靠 wrap 的
@@ -25,7 +25,7 @@
   min-height: 0;
 }
 
-/* btn-sm — compact icon button used in VersionHistoryModal and Workspace */
+/* btn-sm —— VersionHistoryModal 和 Workspace 中使用的紧凑图标按钮 */
 .btn-sm {
   padding: var(--sp-2);
   display: flex;

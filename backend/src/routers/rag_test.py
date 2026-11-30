@@ -1,4 +1,4 @@
-"""RAG retrieval test workbench — validate retrieval quality before/after ingest."""
+"""RAG 检索测试工作台 —— 验证数据入库前/后的检索质量。"""
 
 from typing import Any, Literal
 
@@ -46,11 +46,11 @@ class RetrievalTestOut(BaseModel):
 
 @router.post("/api/rag/test-retrieval", response_model=RetrievalTestOut)
 async def test_retrieval(req: RetrievalTestIn, request: Request) -> Any:
-    """Dry-run retrieval for a single query, returning hit chunks + scores.
+    """对单个查询进行试运行检索，返回命中的分块 + 得分。
 
-    Reuses the production retrieve_sources pipeline so the workbench measures
-    real search quality. Supports optional query rewrite and knowledge-base
-    scoping.
+    复用生产环境的 retrieve_sources 流水线，使工作台测得的
+    是真实的搜索质量。支持可选的查询改写以及
+    知识库范围限定。
     """
     user_id = get_user_id(request)
     original = req.query.strip()

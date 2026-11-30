@@ -1,4 +1,4 @@
-"""RateLimitMiddleware tests: exempt paths, IP extraction, 429 response."""
+"""RateLimitMiddleware 测试：豁免路径、IP 提取、429 响应。"""
 
 from unittest.mock import AsyncMock, patch
 
@@ -106,9 +106,9 @@ class TestIPExtraction:
 
     @pytest.mark.asyncio
     async def test_xff_ignored_without_trust(self):
-        """Security: X-Forwarded-For must NOT be trusted by default —
-        direct exposure deployments must key rate limits on the peer address
-        (OWASP A07 — spoofed XFF bypasses IP rate limiting)."""
+        """安全：默认情况下绝不能信任 X-Forwarded-For —
+        直接对外暴露的部署必须以对等地址作为限流键
+        （OWASP A07 — 伪造的 XFF 会绕过 IP 限流）。"""
         from core.infra.rate_limit import RateLimitMiddleware
         mw = RateLimitMiddleware(AsyncMock(), rate=1000)
         with patch("core.infra.asgi._TRUST_PROXY_HEADERS", False), \

@@ -1,12 +1,12 @@
-"""Structured error code system.
+"""结构化错误码体系。
 
-Format: ``{MODULE}_{3_DIGIT_NUMBER}`` (e.g. ``TEAM_001``, ``AGENT_002``).
+格式：``{MODULE}_{3_DIGIT_NUMBER}``（例如 ``TEAM_001``、``AGENT_002``）。
 
-Usage::
+用法::
 
     from core.error_codes import ErrorCode, error_response
 
-    # Raises an HTTPException with structured JSON body:
+    # 抛出带结构化 JSON 内容的 HTTPException：
     raise error_response(ErrorCode.TEAM_001, detail="'MyTeam' already exists")
     raise error_response(ErrorCode.AGENT_NOT_FOUND, detail="Agent not found")
 """
@@ -31,11 +31,11 @@ from starlette.status import (
 
 
 class ErrorCode(StrEnum):
-    """Structured error codes used across the application.
+    """全应用使用的结构化错误码。
 
-    Naming convention: ``{MODULE}_{MEANING}``.
-    ``_001`` = not-found, ``_002`` = duplicate/exists, ``_003`` = constraint,
-    ``_004`` = forbidden, ``_005`` = creation-failed, ``_006`` = generation-failed.
+    命名约定：``{MODULE}_{MEANING}``。
+    ``_001`` = 未找到，``_002`` = 重复/已存在，``_003`` = 约束冲突，
+    ``_004`` = 禁止，``_005`` = 创建失败，``_006`` = 生成失败。
     """
 
     # ── Agent ────────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ class ErrorCode(StrEnum):
     # ── Workflow ────────────────────────────────────────────────────
     WORKFLOW_NOT_FOUND = "WORKFLOW_001"
 
-    # ── System Team ─────────────────────────────────────────────────
+    # ── 系统团队 ─────────────────────────────────────────────────
     SYSTEM_TEAM_NOT_FOUND = "SYSTEM_TEAM_001"
 
     # ── Auth ─────────────────────────────────────────────────────────
@@ -110,7 +110,7 @@ class ErrorCode(StrEnum):
     AUTH_EMAIL_NOT_VERIFIED = "AUTH_007"
     AUTH_ACCOUNT_DISABLED = "AUTH_008"
 
-    # ── Rate Limiting ────────────────────────────────────────────────
+    # ── 限流 ────────────────────────────────────────────────
     RATE_LIMITED = "RATE_001"
 
     # ── Email ────────────────────────────────────────────────────────
@@ -122,7 +122,7 @@ class ErrorCode(StrEnum):
     # ── Run ─────────────────────────────────────────────────────────
     RUN_NOT_FOUND = "RUN_001"
 
-    # ── Monitoring / review queue ───────────────────────────────────
+    # ── 监控 / 审核队列 ───────────────────────────────────
     REVIEW_NOT_FOUND = "REVIEW_001"
 
     # ── RAG chunks ───────────────────────────────────────────────────
@@ -196,7 +196,7 @@ _STATUS_MAP: dict[ErrorCode, int] = {
 
 
 def error_response(code: ErrorCode, detail: str | None = None) -> HTTPException:
-    """Return an ``HTTPException`` with structured JSON body.
+    """返回带结构化 JSON 响应体的 ``HTTPException``。
 
     Usage::
 

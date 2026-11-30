@@ -1,4 +1,4 @@
-"""Tests for cross-encoder reranking (backend/rag/rag_rerank.py + pipeline hook)."""
+"""cross-encoder 重排序测试（backend/rag/rag_rerank.py + 流水线钩子）。"""
 
 import json
 from unittest.mock import AsyncMock, MagicMock, patch

@@ -1,6 +1,6 @@
-"""API keys repository — re-exports from keys_crud and keys_connectivity submodules.
+"""API keys 仓库——从 keys_crud 和 keys_connectivity 子模块再导出。
 
-Usage::
+用法::
 
     from repository.keys import create_api_key, get_api_keys, fetch_models_for_provider
 

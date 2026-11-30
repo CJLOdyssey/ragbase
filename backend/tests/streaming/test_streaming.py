@@ -1,4 +1,4 @@
-"""Unit tests for streaming/emitter.py (StreamEmitter edge cases)."""
+"""streaming/emitter.py 单元测试（StreamEmitter 边界情况）。"""
 
 from unittest.mock import AsyncMock, patch
 
@@ -7,7 +7,7 @@ import pytest
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestStreamingEdgeCases:
-    """Test StreamEmitter edge cases: empty data, None values, error handling."""
+    """测试 StreamEmitter 边界情况：空数据、None 值、错误处理。"""
 
     def test_import(self):
         from streaming.emitter import StreamEmitter

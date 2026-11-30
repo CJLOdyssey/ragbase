@@ -1,4 +1,4 @@
-"""Tests for backend/app_lifespan.py — startup, Redis check, seed tools, shutdown."""
+"""backend/app_lifespan.py 测试——启动、Redis 检查、种子工具、关闭。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 

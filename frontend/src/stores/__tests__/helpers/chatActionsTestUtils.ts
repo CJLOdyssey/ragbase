@@ -1,11 +1,11 @@
 import type { ChatMessage } from '../../../types';
 import { vi } from 'vitest';
 
-// Shared mock fns for the chatActions test files. NOTE: plain vi.fn() exports
-// (NOT vi.hoisted) — vitest 4 forbids exporting hoisted variables
-// ("Cannot export hoisted variable"). Test files must import this module FIRST
-// (before ../chatActions) so the mocks are initialized before any vi.mock
-// factory that references them runs.
+// chatActions 测试文件共用的 mock 函数。注意：直接导出 vi.fn() 会
+// （不能用 vi.hoisted）——vitest 4 禁止导出提升的变量
+// 报错（"Cannot export hoisted variable"）。测试文件必须先导入本模块
+// （在 ../chatActions 之前），使 mock 在任何引用它们的 vi.mock
+// 工厂执行前完成初始化。
 export const mockListKeys = vi.fn().mockResolvedValue([
   {
     id: 'key-1',
@@ -62,9 +62,9 @@ export const initialState = {
   selectedAgentId: null as string | null,
 };
 
-// beforeEach body shared by the chatActions test files. chatStore is imported
-// dynamically so that importing this module does NOT pull in chatStore (and
-// thereby api/client) before the test file's vi.mock factories are registered.
+// chatActions 测试文件共用的 beforeEach 逻辑。chatStore 采用动态导入，
+// 因此导入本模块不会在测试文件的 vi.mock 工厂注册前
+// 引入 chatStore（以及 api/client）。
 export async function resetMockDefaults(): Promise<void> {
   const { useChatStore } = await import('../../chatStore');
   useChatStore.setState(initialState);

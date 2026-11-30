@@ -40,7 +40,7 @@ export default function AssetPreviewDrawer({
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset img error when switching preview target
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 切换预览目标时重置图片错误
     setImgFailed(false);
   }, [asset.id]);
 

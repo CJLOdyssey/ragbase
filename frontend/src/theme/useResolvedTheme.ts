@@ -17,8 +17,7 @@ function useSystemPrefersDark(active: boolean): boolean {
   return systemDark;
 }
 
-// settings.theme === 'system' 时跟随操作系统；此前各处用
-// `theme === 'dark'` 判断，system + 深色系统会被当成亮色。
+// system 主题跟随操作系统深色偏好，不按固定的 dark 判断。
 export function useResolvedIsDark(theme: Theme): boolean {
   const systemDark = useSystemPrefersDark(theme === 'system');
   return theme === 'dark' || (theme === 'system' && systemDark);

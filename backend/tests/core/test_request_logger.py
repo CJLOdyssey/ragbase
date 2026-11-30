@@ -1,4 +1,4 @@
-"""Unit tests for request_logger middleware functions."""
+"""request_logger 中间件函数的单元测试。"""
 
 import logging
 from unittest.mock import AsyncMock
@@ -43,7 +43,7 @@ class TestBodyExemptPaths:
     @pytest.mark.asyncio
     async def _run(self, path: str, body: bytes, caplog):
         async def fake_app(scope, receive, send):
-            # Drain the request body so the middleware captures it.
+            # 排空请求体，使中间件能够捕获它。
             await receive()
             await receive()
             await send({"type": "http.response.start", "status": 422, "headers": []})

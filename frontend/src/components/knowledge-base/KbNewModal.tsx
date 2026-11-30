@@ -20,9 +20,9 @@ interface ModelsState {
 export interface KbNewModalProps {
   open: boolean;
   mode: 'create' | 'edit';
-  /** Edit target; omitted in create mode. */
+  /** 编辑目标；创建模式下省略。 */
   kb?: KnowledgeBase | null;
-  /** Indexed-asset count — drives the rebuild warning on config change. */
+  /** 已建索引的资源数 —— 配置变更时触发重建警告。 */
   indexedCount: number;
   modelsState: ModelsState;
   saving: boolean;
@@ -69,7 +69,7 @@ interface FormValues {
   contextualRetrieval?: boolean;
 }
 
-/** Rebuild is needed when a bound KB's model or chunking params change. */
+/** 当绑定 KB 的模型或分块参数变化时，需要重建。 */
 function computeWillRebuild(
   mode: KbNewModalProps['mode'],
   indexedCount: number,
@@ -103,7 +103,7 @@ function submitValues(
   );
 }
 
-/** Embedding-model picker — only type==='embedding' models are bindable. */
+/** 嵌入模型选择器 —— 仅 type==='embedding' 的模型可绑定。 */
 function EmbedModelFields({ modelsState }: { modelsState: ModelsState }) {
   const { t } = useTranslation();
   const bindable = useMemo(
@@ -161,8 +161,8 @@ export default function KbNewModal({
   const [form] = Form.useForm();
   const initial = getInitialFields(kb);
 
-  // Fill only EMPTY fields on open — idempotent across re-renders and
-  // never clobbers user input; embedModel falls back to the first key model.
+  // 打开时只填充空字段 —— 可重复渲染且
+  // 不会覆盖用户输入；embedModel 回退到第一个密钥模型。
   const firstEmbeddingId = useMemo(
     () =>
       modelsState.models.filter((m) => m.type === 'embedding').find(Boolean)

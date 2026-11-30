@@ -1,4 +1,4 @@
-"""Unit tests for session_service domain logic (requirement prepend)."""
+"""session_service 领域逻辑单元测试（requirement 前置）。"""
 
 from datetime import UTC, datetime
 from types import SimpleNamespace

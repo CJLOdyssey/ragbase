@@ -1,4 +1,4 @@
-"""Index progress repository tests — Redis mocked via broker.get_redis."""
+"""索引进度 repository 测试——通过 broker.get_redis mock Redis。"""
 
 from unittest.mock import AsyncMock, patch
 
@@ -32,7 +32,7 @@ def mock_redis():
 
 class TestIndexProgress:
     async def test_set_and_get_progress(self, mock_redis):
-        """Should set and get index progress."""
+        """应能设置并读取索引进度。"""
         asset_id = "test_asset_123"
 
         await set_index_progress(
@@ -49,12 +49,12 @@ class TestIndexProgress:
         assert progress["message"] == "Processing chunks..."
 
     async def test_get_nonexistent_progress(self, mock_redis):
-        """Should return None for nonexistent asset."""
+        """资产不存在时应返回 None。"""
         progress = await get_index_progress("nonexistent_asset")
         assert progress is None
 
     async def test_update_progress(self, mock_redis):
-        """Should update progress for same asset."""
+        """应能更新同一资产的进度。"""
         asset_id = "test_asset_456"
 
         await set_index_progress(asset_id, "parsing", 10, "Starting...")
@@ -67,7 +67,7 @@ class TestIndexProgress:
         assert progress["percentage"] == 80
 
     async def test_progress_stages(self, mock_redis):
-        """Should handle all progress stages."""
+        """应能处理所有进度阶段。"""
         asset_id = "test_asset_stages"
         stages = ["parsing", "chunking", "embedding", "storing", "done"]
 

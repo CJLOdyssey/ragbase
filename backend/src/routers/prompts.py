@@ -1,8 +1,8 @@
-"""Prompt CRUD API routes.
+"""Prompt 的 CRUD API 路由。
 
-Prompts are a GLOBAL shared resource (not per-user): unlike assets/monitoring,
-no user isolation applies — every authenticated user sees the same library.
-Auth is enforced by AuthMiddleware; get_user_id is intentionally unused here.
+Prompt 是全局共享资源（非按用户隔离）：与资源/监控不同，
+此处不应用用户隔离 —— 每个已认证用户看到的都是同一个 Prompt 库。
+认证由 AuthMiddleware 强制执行；此处有意未使用 get_user_id。
 """
 
 from typing import Any
@@ -49,7 +49,7 @@ async def list_prompt_categories() -> Any:
 
 @router.get("/api/prompts")
 async def list_prompts(category: str | None = None) -> Any:
-    """List all prompts, optionally filtered by category."""
+    """列出所有 Prompt，可按类别筛选。"""
     try:
         prompts = await get_prompts_as_dicts()
         if category:
@@ -61,7 +61,7 @@ async def list_prompts(category: str | None = None) -> Any:
 
 
 async def _snapshot_prompt(resource_id: str, session: AsyncSession | None = None) -> Any:
-    """Create a version snapshot after prompt save."""
+    """在保存 Prompt 后创建版本快照。"""
     try:
         from repository.snapshot_helper import build_table_snapshot, with_session
         from repository.versions import create_version as _cv
@@ -85,7 +85,7 @@ async def _snapshot_prompt(resource_id: str, session: AsyncSession | None = None
 
 @router.post("/api/prompts", status_code=201)
 async def add_prompt(req: PromptCreate) -> Any:
-    """Create a new prompt."""
+    """创建新的 Prompt。"""
     try:
         p = await create_prompt(req.model_dump())
         await _snapshot_prompt(p.id)
@@ -98,7 +98,7 @@ async def add_prompt(req: PromptCreate) -> Any:
 
 @router.put("/api/prompts/{prompt_id}")
 async def edit_prompt(prompt_id: str, req: PromptUpdate) -> Any:
-    """Update an existing prompt."""
+    """更新已有的 Prompt。"""
     try:
         p = await update_prompt(prompt_id, req.model_dump(exclude_unset=True))
         if not p:

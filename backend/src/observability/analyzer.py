@@ -1,4 +1,4 @@
-"""Observability trace and error analysis utilities."""
+"""可观测性 trace 与错误分析工具。"""
 
 from typing import Any
 
@@ -18,7 +18,7 @@ _KNOWN_ERRORS: dict[str, str] = {
 
 
 def analyze_error(error_type: str) -> str | None:
-    """Return a suggestion string for known error types, or None."""
+    """对已知错误类型返回建议字符串，否则返回 None。"""
     for key, suggestion in _KNOWN_ERRORS.items():
         if key in error_type:
             return suggestion
@@ -26,7 +26,7 @@ def analyze_error(error_type: str) -> str | None:
 
 
 def analyze_trace(trace_id: str) -> dict[str, Any]:
-    """Analyze a trace by its ID, returning errors, slow spans, and suggestions."""
+    """按 ID 分析 trace，返回错误、慢 span 和建议。"""
     store = get_store()
     events = store.by_trace(trace_id)
     if not events:
@@ -70,7 +70,7 @@ def analyze_trace(trace_id: str) -> dict[str, Any]:
 
 
 def recent_errors_report(seconds: int = 300) -> list[dict[str, Any]]:
-    """Generate an error report for recent traces within the time window."""
+    """生成时间窗口内近期 trace 的错误报告。"""
     store = get_store()
     traces = store.error_trace_ids(seconds=seconds)
     results = []

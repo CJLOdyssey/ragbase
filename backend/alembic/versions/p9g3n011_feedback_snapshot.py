@@ -1,4 +1,4 @@
-"""Feedback snapshot columns — capture query/answer/RAG sources at rating time for auditability."""
+"""反馈快照列 —— 评分时捕获 query/answer/RAG 来源以保证可审计性。"""
 
 import sqlalchemy as sa
 from alembic import op

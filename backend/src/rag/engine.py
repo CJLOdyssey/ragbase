@@ -1,4 +1,4 @@
-"""RAG pipeline: chunking, embedding, vector store, and retrieval."""
+"""RAG pipeline：分块、向量化、向量存储与检索。"""
 
 from rag.rag_chunking import Chunk, semantic_chunk  # noqa: F401
 from rag.rag_embedding import EmbeddingProvider  # noqa: F401

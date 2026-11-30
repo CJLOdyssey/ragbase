@@ -1,16 +1,16 @@
-"""Enterprise API Key Vault — Fernet-encrypted at-rest key storage.
+"""企业级 API Key 密钥库 —— 使用 Fernet 加密的静态密钥存储。
 
-Keys are encrypted with AES-128-CBC + HMAC-SHA256 (Fernet) before
-touching the database. The master encryption secret is set via the
-KEY_VAULT_SECRET environment variable and MUST be:
+Key 在写入数据库之前先使用
+AES-128-CBC + HMAC-SHA256（Fernet）加密。
+主加密密钥通过 KEY_VAULT_SECRET 环境变量设置，且必须：
 
-  - At least 32 bytes of high-entropy random data
-  - Rotated via key-rotation protocol (supports multiple secrets)
-  - Never logged, never exposed via API
+  - 至少 32 字节的高熵随机数据
+  - 通过密钥轮换协议轮换（支持多个密钥）
+  - 绝不记录到日志，绝不通过 API 暴露
 
 Architecture:
-  User configures key ONCE → server encrypts & stores → never leaves server again.
-  Subsequent LLM calls reference the key by ID; the server decrypts on-the-fly.
+  用户只需配置一次 Key → 服务端加密并存储 → 此后不再离开服务端。
+  后续 LLM 调用通过 ID 引用该 Key；服务端即时解密。
 """
 
 import base64
@@ -28,7 +28,7 @@ logger = get_logger(__name__)
 
 
 def _derive_fernet_key(secret: str) -> bytes:
-    """Derive a 32-byte Fernet key from any-length secret via PBKDF2."""
+    """通过 PBKDF2 从任意长度的密钥派生出 32 字节的 Fernet 密钥。"""
     salt = b"ragbase-key-vault-v2"  # static salt — secret provides the entropy
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
@@ -47,11 +47,11 @@ _fernet_cache: dict[tuple[str, str], Fernet | MultiFernet] = {}
 
 
 def _get_fernet() -> Fernet | MultiFernet:
-    """Get the Fernet instance for the current master secret.
+    """获取当前主密钥对应的 Fernet 实例。
 
-    If KEY_VAULT_SECRET_ROTATED is set, returns a MultiFernet that
-    supports decryption with old keys while encrypting with the new one.
-    This enables zero-downtime key rotation.
+    如果设置了 KEY_VAULT_SECRET_ROTATED，则返回 MultiFernet，
+    它支持用旧密钥解密、用新密钥加密。
+    从而实现零停机密钥轮换。
     """
     primary_secret = os.environ.get("KEY_VAULT_SECRET", "")
     rotated_secret = os.environ.get("KEY_VAULT_SECRET_ROTATED", "")
@@ -81,10 +81,10 @@ def _get_fernet() -> Fernet | MultiFernet:
 
 
 def _machine_fingerprint() -> str:
-    """Derive a deterministic secret from machine identity.
+    """根据机器身份派生确定性的密钥。
 
-    Uses hostname + filesystem UUID as entropy source.
-    This is a last-resort fallback — production MUST set KEY_VAULT_SECRET.
+    使用主机名 + 文件系统 UUID 作为熵源。
+    这是最后的兜底方案 —— 生产环境必须设置 KEY_VAULT_SECRET。
     """
 
     fingerprint = f"{platform.node()}-{uuid.getnode()}"
@@ -92,10 +92,10 @@ def _machine_fingerprint() -> str:
 
 
 def encrypt_api_key(plaintext: str) -> str:
-    """Encrypt an API key for database storage.
+    """加密 API Key 以便存入数据库。
 
-    Returns a Fernet token (base64-encoded ciphertext + HMAC).
-    The plaintext key is never logged.
+    返回 Fernet token（base64 编码的密文 + HMAC）。
+    明文 Key 绝不记录到日志。
     """
     if not plaintext:
         raise ValueError("API key must not be empty")
@@ -104,10 +104,10 @@ def encrypt_api_key(plaintext: str) -> str:
 
 
 def decrypt_api_key(ciphertext: str) -> str:
-    """Decrypt an API key from database storage.
+    """解密数据库中存储的 API Key。
 
-    Raises cryptography.fernet.InvalidToken if the ciphertext is
-    tampered with or the encryption secret has changed.
+    若密文被篡改或加密密钥已变更，抛出
+    cryptography.fernet.InvalidToken。
     """
     if not ciphertext:
         raise ValueError("Ciphertext must not be empty")
@@ -115,11 +115,21 @@ def decrypt_api_key(ciphertext: str) -> str:
     return f.decrypt(ciphertext.encode()).decode()
 
 
-def mask_api_key(plaintext: str) -> str:
-    """Return a human-safe masked version: 'sk-...xyz'.
+def try_decrypt_api_key(ciphertext: str) -> str | None:
+    """解密存储的密钥；密文不可用时返回 None。"""
+    if not ciphertext:
+        return None
+    try:
+        return decrypt_api_key(ciphertext)
+    except Exception:
+        return None
 
-    Only shows first 3 and last 4 characters. Used for display
-    in the frontend key list and audit logs.
+
+def mask_api_key(plaintext: str) -> str:
+    """返回便于人工查看的脱敏版本：'sk-...xyz'。
+
+    仅显示前 3 个字符和后 4 个字符。用于前端 Key 列表
+    和审计日志中的展示。
     """
     if len(plaintext) <= 8:
         return plaintext[:2] + "***"

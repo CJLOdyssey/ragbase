@@ -1,11 +1,11 @@
-"""Shared run-creation rate limiter — OWASP LLM10 unbounded-consumption guard.
+"""共享的 run 创建限流器 —— 防范 OWASP LLM10 无限制资源消耗。
 
-Used by both the primary run endpoint (``routers/runs.py``) and the
-continuation endpoint (``routers/run_continue.py``) so every LLM-triggering
-route is throttled per user with one consistent budget.
+主 run 端点（``routers/runs.py``）和续写端点
+（``routers/run_continue.py``）均使用它，使每个触发 LLM 的路由
+都按统一预算对用户进行限流。
 
-In-process window; multi-instance deployments need a shared store (the
-in-memory scope is documented next to ``SlidingWindowLimiter``).
+采用进程内时间窗；多实例部署需要共享存储（内存作用域的说明
+见 ``SlidingWindowLimiter`` 附近）。
 """
 
 import os

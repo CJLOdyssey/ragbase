@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Save the current OpenAPI schema as a baseline for contract diffing.
+"""将当前 OpenAPI schema 保存为基线，用于契约差异比对。
 
 Usage:
     python tests/contract/save_baseline.py
 
-Fetches http://localhost:8080/openapi.json and saves it to
-tests/contract/openapi_baseline.json. If a previous baseline exists,
-prints a summary of added, removed, and changed endpoints.
+获取 http://localhost:8080/openapi.json 并保存到
+tests/contract/openapi_baseline.json。若已有基线，
+则打印新增、删除和变更端点的摘要。
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def main() -> None:
     current = _fetch_openapi()
     previous = _load_previous()
 
-    # Extract endpoint sets
+    # 提取端点集合
     current_paths: dict[str, object] = current.get("paths", {})
     current_endpoints = _endpoints_from_paths(current_paths)
 
@@ -67,12 +67,12 @@ def main() -> None:
         prev_paths = previous.get("paths", {})
         prev_endpoints = _endpoints_from_paths(prev_paths)
 
-    # Write baseline
+    # 写入基线
     BASELINE_PATH.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n")
     print(f"Baseline saved → {BASELINE_PATH}")
     print(f"  Endpoints: {len(current_endpoints)}")
 
-    # Diff if previous exists
+    # 存在上一版本时比较差异
     if previous is not None:
         added = current_endpoints - prev_endpoints
         removed = prev_endpoints - current_endpoints
@@ -99,7 +99,7 @@ def main() -> None:
         if not added and not removed and not changed:
             print("  No changes detected — contract is stable ✓")
 
-    # Print version info
+    # 打印版本信息
     info = current.get("info", {})
     if info:
         print(f"\n  Title: {info.get('title', 'N/A')}")

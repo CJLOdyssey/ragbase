@@ -1,4 +1,4 @@
-"""add version persistence columns to chat_messages and project_runs
+"""向 chat_messages 和 project_runs 添加版本持久化列
 
 Revision ID: f7c3d9a1b2e4
 Revises: a1f2b3c4d5e6

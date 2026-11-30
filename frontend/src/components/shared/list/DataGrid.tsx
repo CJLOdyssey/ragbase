@@ -1,10 +1,10 @@
 /**
- * DataGrid — responsive card grid shell.
+ * DataGrid —— 响应式卡片网格外壳。
  *
- * Visual baseline: auto-fill minmax cards with 14px gap (PromptGrid/AssetsGrid).
- * OCP: card content is fully delegated via renderItem.
- * Fragment keys keep the DOM free of extra wrappers so feature tests can
- * assert on card structure directly.
+ * 视觉基线：auto-fill minmax 卡片，14px 间距（PromptGrid/AssetsGrid）。
+ * OCP：卡片内容完全通过 renderItem 委托。
+ * Fragment key 使 DOM 不产生额外包装层，便于功能测试
+ * 直接断言卡片结构。
  */
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
@@ -13,7 +13,7 @@ interface DataGridProps<T> {
   items: T[];
   itemKey: (item: T) => string;
   renderItem: (item: T) => ReactNode;
-  /** Minimum card width in px before wrapping. Default 300. */
+  /** 换行前的最小卡片宽度（px）。默认 300。 */
   minCardWidth?: number;
 }
 

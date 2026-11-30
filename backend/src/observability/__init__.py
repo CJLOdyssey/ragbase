@@ -1,4 +1,4 @@
-"""Observability subsystem — event storage, tracing, and diagnostics."""
+"""可观测性子系统 —— 事件存储、追踪与诊断。"""
 
 from observability.handler import ObservabilityHandler as ObservabilityHandler
 from observability.router import router as router  # noqa: F401

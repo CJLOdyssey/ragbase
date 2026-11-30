@@ -3,11 +3,11 @@ import type * as React from 'react';
 import { validateInput } from '../utils/validation';
 
 interface UseMessageComposerOptions {
-  /** External submit handler — receives sanitized text */
+  /** 外部提交处理器 —— 接收经过净化的文本 */
   onSend: (text: string) => void;
-  /** Max characters allowed */
+  /** 允许的最大字符数 */
   maxLength?: number;
-  /** Send mode: 'enter' = Enter sends, 'ctrl-enter' = Ctrl+Enter sends */
+  /** 发送模式：'enter' = Enter 发送，'ctrl-enter' = Ctrl+Enter 发送 */
   sendMode?: 'enter' | 'ctrl-enter';
 }
 
@@ -16,17 +16,17 @@ interface UseMessageComposerReturn {
   setValue: (v: string) => void;
   submit: () => boolean;
   handleKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
-  /** True when the input contains non-whitespace content */
+  /** 当输入包含非空白内容时为 true */
   hasContent: boolean;
   charCount: number;
   maxLength: number;
 }
 
 /**
- * Self-contained message input state machine.
+ * 自包含的消息输入状态机。
  *
- * All input state lives here — no parent re-render on every keystroke.
- * Uses a ref to always read the latest value in callbacks without stale closures.
+ * 所有输入状态都置于此处 —— 每次按键都不会导致父组件重新渲染。
+ * 使用 ref 在回调中始终读取最新值，避免闭包陈旧问题。
  */
 export function useMessageComposer({
   onSend,
@@ -35,7 +35,7 @@ export function useMessageComposer({
 }: UseMessageComposerOptions): UseMessageComposerReturn {
   const [value, setValue] = useState('');
   const valueRef = useRef(value);
-  // Keep ref in sync during render — intentional, avoids stale closures in callbacks
+  // 渲染期间保持 ref 同步 —— 有意为之，避免回调闭包过期
   valueRef.current = value; // eslint-disable-line react-hooks/refs
 
   const hasContent = value.trim().length > 0;
@@ -45,7 +45,7 @@ export function useMessageComposer({
     const text = valueRef.current;
     const { valid, sanitized } = validateInput(text);
     if (!valid) {
-      // Always clear whitespace-only input to avoid noise on accidental Enter
+      // 总是清空纯空白输入，避免误按 Enter 产生噪声
       if (!text.trim()) setValue('');
       return false;
     }
@@ -56,8 +56,8 @@ export function useMessageComposer({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      // Ignore IME composition events — pressing Enter to confirm a
-      // candidate character (Chinese/Japanese/Korean) must not send.
+      // 忽略输入法组合事件 —— 按 Enter 确认候选字时
+      // （中文/日文/韩文）不得发送消息。
       if (e.nativeEvent.isComposing) return;
 
       if (sendMode === 'enter') {

@@ -1,4 +1,4 @@
-"""Bad-feedback review queue route tests (in-memory sqlite + TestClient)."""
+"""负反馈审核队列路由测试（内存 SQLite + TestClient）。"""
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""Add run_id to retrieval_logs — links each retrieval to its chat run."""
+"""为 retrieval_logs 添加 run_id —— 将每次检索关联到其聊天 run。"""
 
 import sqlalchemy as sa
 from alembic import op

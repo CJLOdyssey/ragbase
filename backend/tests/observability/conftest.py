@@ -1,9 +1,9 @@
-"""Observability router tests share the routers' auth posture: real login.
+"""可观测性路由测试沿用路由测试的鉴权方式：真实登录。
 
-The debug endpoints sit behind AuthMiddleware, and login is rate-limited,
-so this package mirrors backend/tests/routers/conftest.py: bounded env,
-in-memory sqlite bootstrap, per-test schema reset, redis mocks, and a
-client fixture pre-authenticated as admin-login.
+调试端点位于 AuthMiddleware 之后，且登录有限流，
+因此本包参照 backend/tests/routers/conftest.py：受控环境变量、
+内存 sqlite 引导、每个测试重置 schema、redis mock，
+以及预先以 admin-login 认证的 client fixture。
 """
 import contextlib
 import os
@@ -37,7 +37,7 @@ from core.base import Base
 
 
 async def _reset_schema() -> None:
-    """Drop and recreate all tables (awaitable — runs inside the app loop)."""
+    """删除并重建所有表（可 await——在应用事件循环内运行）。"""
     engine = db_mod.get_async_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
@@ -46,7 +46,7 @@ async def _reset_schema() -> None:
 
 @pytest.fixture(autouse=True)
 async def _reset_db():
-    """Fresh schema per test (mirrors routers/conftest isolation contract)."""
+    """每个测试使用全新 schema（遵循 routers/conftest 的隔离契约）。"""
     await _reset_schema()
 
 
@@ -63,7 +63,7 @@ def _reset_trace_context():
 
 
 def _build_logged_in_client(raise_server_exceptions: bool):
-    """Shared login flow for both normal and 500-capturing clients."""
+    """普通客户端与捕获 500 错误的客户端共用的登录流程。"""
     import core.app_lifespan as lifespan_mod
 
     async def _init_db():

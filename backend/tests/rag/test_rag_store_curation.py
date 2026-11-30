@@ -1,4 +1,4 @@
-"""Tests for chunk curation mixin (rag/rag_store_curation.py)."""
+"""chunk 人工筛选 mixin 测试（rag/rag_store_curation.py）。"""
 
 import hashlib
 import json
@@ -32,7 +32,7 @@ class _SessionFactory:
 
 
 class _TestableStore(CurationMixin):
-    """Concrete subclass for testing — provides _ensure_table stub."""
+    """用于测试的具体子类——提供 _ensure_table 桩。"""
 
     async def _ensure_table(self):
         pass
@@ -43,7 +43,7 @@ def _patch_db(session: AsyncMock):
     return patch("core.infra.database.get_session_factory", return_value=factory)
 
 
-# ── Pure functions ────────────────────────────────────────────────────
+# ── 纯函数 ────────────────────────────────────────────────────
 
 
 class TestVectorLiteral:
@@ -90,7 +90,7 @@ class TestHashChunkId:
         assert len(h) == 16
 
 
-# ── CurationMixin methods ────────────────────────────────────────────
+# ── CurationMixin 方法 ────────────────────────────────────────────
 
 
 class TestChunkOwnerOk:

@@ -1,8 +1,8 @@
-"""LangGraph agent engine — ReAct graph with DeepSeek thinking support.
+"""LangGraph agent 引擎 —— 支持 DeepSeek thinking 的 ReAct graph。
 
-Curated re-exports of the engine's public API. Consumers may import from
-here or directly from the defining module (e.g. ``from graph import
-SingleAgentGraph`` or ``from graph.graph import SingleAgentGraph``).
+精选再导出引擎的公共 API。调用方可以从这里导入，也可以直接从
+定义模块导入（例如 ``from graph import
+SingleAgentGraph`` 或 ``from graph.graph import SingleAgentGraph``）。
 """
 
 from graph.graph import SingleAgentGraph

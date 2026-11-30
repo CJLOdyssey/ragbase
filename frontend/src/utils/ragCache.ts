@@ -1,5 +1,5 @@
-// IndexedDB wrapper for caching RAG retrieval results
-// Uses native IndexedDB API (no external library needed)
+// 用于缓存 RAG 检索结果的 IndexedDB 封装
+// 使用原生 IndexedDB API（无需外部库）
 
 const DB_NAME = 'ragbase-cache';
 const DB_VERSION = 1;
@@ -8,7 +8,7 @@ const STORE_RETRIEVAL = 'retrieval-results';
 const TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function hashQuery(query: string): string {
-  // Simple hash for cache key
+  // 用于缓存键的简单哈希
   let hash = 0;
   for (let i = 0; i < query.length; i++) {
     const char = query.charCodeAt(i);
@@ -76,7 +76,7 @@ export async function setCachedRetrieval(query: string, results: unknown[]): Pro
       timestamp: Date.now(),
     } as CachedRetrieval);
   } catch {
-    // non-fatal
+    // 非致命
   }
 }
 
@@ -96,6 +96,6 @@ export async function clearExpiredCache(): Promise<void> {
       }
     };
   } catch {
-    // non-fatal
+    // 非致命
   }
 }

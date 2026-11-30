@@ -12,9 +12,8 @@ export interface Attachment {
 }
 
 /**
- * Upload a single file. session_id is optional: pre-session uploads (first
- * message carries files before any session exists) are user-scoped and bound
- * to the run when the message is submitted.
+ * 上传单个文件。session_id 可选：会话前上传（在会话建立前，
+ * 首条消息携带文件）按用户作用域存储，并在提交消息时绑定到该运行。
  */
 export async function uploadAttachment(
   file: File,

@@ -107,7 +107,7 @@ describe('SettingsContext', { tags: ['unit'] }, () => {
         <TestConsumer />
       </SettingsProvider>,
     );
-    // Should fall back to defaults
+    // 应回退到默认值
     expect(screen.getByTestId('theme').textContent).toBe('dark');
   });
 

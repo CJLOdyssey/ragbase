@@ -1,4 +1,4 @@
-"""Tests for completion_request — provider-routed continuation builder."""
+"""completion_request 测试 — 按 provider 路由的续写构建器。"""
 
 import pytest
 from tasks.completion_request import (
@@ -14,7 +14,7 @@ def ctx(**kw):
 
 
 class TestDeepseekOfficial:
-    """DeepSeek official API → /beta Chat Prefix Completion."""
+    """DeepSeek 官方 API — /beta Chat Prefix Completion。"""
 
     def test_thinking_routes_to_beta_prefix(self):
         req = build_completion_request(
@@ -52,7 +52,7 @@ class TestDeepseekOfficial:
 
 
 class TestKimi:
-    """Kimi (Moonshot) kimi-k2 → Partial Mode with preserved thinking."""
+    """Kimi (Moonshot) kimi-k2 — 保留 thinking 的 Partial Mode。"""
 
     def test_thinking_uses_partial_mode(self):
         req = build_completion_request(
@@ -81,7 +81,7 @@ class TestKimi:
 
 
 class TestFallback:
-    """SiliconFlow & other OpenAI-compatible providers → standardized prompt."""
+    """SiliconFlow 及其他 OpenAI 兼容 provider — 标准化 prompt。"""
 
     @pytest.mark.parametrize(
         "base",

@@ -1,8 +1,8 @@
-"""Key capability enumeration — single source of truth for the 8-type system.
+"""密钥能力枚举 —— 8 类型体系的唯一依据。
 
-Aligned with Dify ModelType (llm/text-embedding/rerank/speech2text/tts/moderation)
-plus Tool (Dify plugin category) and a dedicated Image category (image generation
-providers are tracked separately from tool providers).
+对齐 Dify ModelType（llm/text-embedding/rerank/speech2text/tts/moderation），
+外加 Tool（Dify 插件类别）和独立的 Image 类别（图像生成
+提供商与工具提供商分开记录）。
 """
 
 CAPABILITIES: tuple[str, ...] = (
@@ -18,7 +18,7 @@ CAPABILITIES: tuple[str, ...] = (
 
 VALID = frozenset(CAPABILITIES)
 
-# Legacy single-value usage_type → capabilities mapping (migration only).
+# 旧版单值 usage_type → capabilities 映射（仅用于迁移）。
 USAGE_TYPE_TO_CAPABILITIES: dict[str, list[str]] = {
     "chat": ["llm"],
     "vector": ["embedding"],
@@ -30,7 +30,7 @@ USAGE_TYPE_TO_CAPABILITIES: dict[str, list[str]] = {
 
 
 def validate_capabilities(caps: list[str]) -> str | None:
-    """Return an error message for unknown capabilities, else None."""
+    """对未知能力返回错误信息，否则返回 None。"""
     for c in caps:
         if c not in VALID:
             return f"未知能力: {c}"

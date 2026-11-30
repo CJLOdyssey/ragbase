@@ -1,4 +1,4 @@
-"""Query rewrite strategies unit tests."""
+"""查询改写策略单元测试。"""
 
 import pytest
 
@@ -12,7 +12,7 @@ from routers.query_strategies import (
 
 
 class MockMessage:
-    """Mock history message for testing."""
+    """用于测试的 mock history 消息。"""
 
     def __init__(self, role: str, content: str):
         self.role = role
@@ -21,26 +21,26 @@ class MockMessage:
 
 class TestPronounResolutionStrategy:
     async def test_no_history(self):
-        """Should return query unchanged when no history."""
+        """没有历史记录时应原样返回查询。"""
         strategy = PronounResolutionStrategy()
         result = strategy.rewrite("测试查询", None)
         assert result == "测试查询"
 
     async def test_empty_history(self):
-        """Should return query unchanged when history is empty."""
+        """history 为空时应原样返回 query。"""
         strategy = PronounResolutionStrategy()
         result = strategy.rewrite("测试查询", [])
         assert result == "测试查询"
 
     async def test_no_pronoun(self):
-        """Should return query unchanged when no pronoun present."""
+        """没有代词时应原样返回 query。"""
         strategy = PronounResolutionStrategy()
         history = [MockMessage("user", "Python 是什么")]
         result = strategy.rewrite("Java 怎么用", history)
         assert result == "Java 怎么用"
 
     async def test_pronoun_resolution(self):
-        """Should replace pronoun with last entity."""
+        """应将代词替换为最近的实体。"""
         strategy = PronounResolutionStrategy()
         history = [MockMessage("user", "Python 是什么")]
         result = strategy.rewrite("它的性能如何", history)
@@ -48,7 +48,7 @@ class TestPronounResolutionStrategy:
         assert "它" not in result
 
     async def test_multiple_pronouns(self):
-        """Should replace multiple pronouns."""
+        """应替换多个代词。"""
         strategy = PronounResolutionStrategy()
         history = [MockMessage("user", "机器学习")]
         result = strategy.rewrite("它和那个的区别", history)
@@ -58,13 +58,13 @@ class TestPronounResolutionStrategy:
 
 class TestContextExpansionStrategy:
     async def test_no_history(self):
-        """Should return query unchanged when no history."""
+        """没有历史记录时应原样返回查询。"""
         strategy = ContextExpansionStrategy()
         result = strategy.rewrite("测试", None)
         assert result == "测试"
 
     async def test_long_query(self):
-        """Should not expand query longer than 10 chars."""
+        """长度超过 10 个字符的 query 不应被扩展。"""
         strategy = ContextExpansionStrategy()
         history = [MockMessage("user", "机器学习算法")]
         result = strategy.rewrite("这是一个很长的查询", history)
@@ -72,7 +72,7 @@ class TestContextExpansionStrategy:
         assert "机器学习算法" in result or result == "这是一个很长的查询"
 
     async def test_short_query_expansion(self):
-        """Should expand short query with context."""
+        """应结合上下文扩展短 query。"""
         strategy = ContextExpansionStrategy()
         history = [MockMessage("user", "机器学习")]
         result = strategy.rewrite("怎么用", history)
@@ -80,7 +80,7 @@ class TestContextExpansionStrategy:
         assert "怎么用" in result
 
     async def test_context_already_in_query(self):
-        """Should not expand if context already present."""
+        """上下文已存在时不应扩展。"""
         strategy = ContextExpansionStrategy()
         history = [MockMessage("user", "Python")]
         result = strategy.rewrite("Python 怎么用", history)
@@ -90,21 +90,21 @@ class TestContextExpansionStrategy:
 
 class TestQueryRewriteEngine:
     async def test_default_strategies(self):
-        """Should use default strategies when none provided."""
+        """未提供策略时应使用默认策略。"""
         engine = QueryRewriteEngine()
         assert len(engine.strategies) == 2
         assert isinstance(engine.strategies[0], PronounResolutionStrategy)
         assert isinstance(engine.strategies[1], ContextExpansionStrategy)
 
     async def test_custom_strategies(self):
-        """Should use custom strategies when provided."""
+        """提供时应使用自定义策略。"""
         custom = [PronounResolutionStrategy()]
         engine = QueryRewriteEngine(custom)
         assert len(engine.strategies) == 1
         assert engine.strategies[0] is custom[0]
 
     async def test_rewrite_chain(self):
-        """Should apply strategies in sequence."""
+        """应按顺序应用策略。"""
         engine = QueryRewriteEngine()
         history = [MockMessage("user", "Python")]
         result = engine.rewrite("它怎么用", history)
@@ -112,13 +112,13 @@ class TestQueryRewriteEngine:
         assert "Python" in result
 
     async def test_rewrite_empty_query(self):
-        """Should handle empty query."""
+        """应处理空 query。"""
         engine = QueryRewriteEngine()
         result = engine.rewrite("", None)
         assert result == ""
 
     async def test_rewrite_strips_whitespace(self):
-        """Should strip leading/trailing whitespace."""
+        """应去除首尾空白字符。"""
         engine = QueryRewriteEngine()
         result = engine.rewrite("  测试  ", None)
         assert result == "测试"

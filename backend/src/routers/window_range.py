@@ -1,10 +1,10 @@
-"""Shared time-range parsing/validation for monitoring + logs read endpoints.
+"""监控与日志读取端点共用的时间范围解析/校验。
 
-Legacy callers pass ``window_hours`` (sliding window ending now). Custom
-range callers pass ``since``/``until`` ISO datetimes, which override the
-sliding-window lower bound. One place owns validation so every endpoint
-behaves identically: future ``until`` rejected, inverted range rejected,
-span capped at 90 days to keep aggregates bounded like ``window_hours``.
+旧调用方传入 ``window_hours``（以当前时刻为终点的滑动窗口）；
+自定义范围的调用方传入 ``since``/``until`` ISO 日期时间，
+覆盖滑动窗口的下界。校验逻辑集中在一处，使所有端点行为一致：
+拒绝未来的 ``until``、拒绝倒置的时间范围、将跨度限制在 90 天以内，
+以像 ``window_hours`` 一样保持聚合结果有界。
 """
 
 from datetime import UTC, datetime, timedelta
@@ -17,7 +17,7 @@ _FUTURE_TOLERANCE = timedelta(minutes=5)
 
 
 class WindowBounds(NamedTuple):
-    """Resolved bounds passed down to repository aggregations."""
+    """解析后的时间边界，向下传给 repository 的聚合查询。"""
 
     window_hours: int
     """Echoed legacy parameter; lower bound is ignored when ``since`` set."""
@@ -35,15 +35,15 @@ def validate_since_until(
     since: datetime | None,
     until: datetime | None,
 ) -> tuple[datetime | None, datetime | None]:
-    """Validate an absolute ``since``/``until`` pair and return aware values.
+    """校验绝对的 ``since``/``until`` 时间对，并返回带时区的值。
 
-    Shared contract for monitoring and retrieval-logs range pickers:
-      - ``until`` in the future (beyond a 5-minute tolerance) → rejected
-      - ``since >= effective upper bound`` (inverted/empty range) → rejected
-      - span longer than 90 days → rejected (keeps aggregates bounded)
+    监控与检索日志范围选择器的共用约定：
+      - ``until`` 位于未来（超过 5 分钟容差）→ 拒绝
+      - ``since >= 有效上界``（倒置/空范围）→ 拒绝
+      - 跨度超过 90 天 → 拒绝（保持聚合结果有界）
 
-    Raises ``HTTPException(422)`` on violation; returns ``(since, until)``
-    with timezone-aware datetimes (naive input is assumed to be UTC).
+    违反约定时抛出 ``HTTPException(422)``；返回带时区信息的
+    ``(since, until)``（无时区的输入被假定为 UTC）。
     """
     if since is None and until is None:
         return None, None
@@ -71,7 +71,7 @@ def bounded_window(
     since: datetime | None = Query(None),
     until: datetime | None = Query(None),
 ) -> WindowBounds:
-    """FastAPI dependency resolving and validating the common time range."""
+    """解析并校验通用时间范围的 FastAPI 依赖。"""
     lower, upper = validate_since_until(since, until)
     return WindowBounds(
         window_hours=window_hours, since=lower, until=upper

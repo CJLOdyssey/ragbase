@@ -1,4 +1,4 @@
-"""Retrieval logs repository tests."""
+"""检索日志 repository 测试。"""
 
 import pytest
 
@@ -13,7 +13,7 @@ from repository.retrieval_logs import (
 
 class TestCreateRetrievalLog:
     async def test_create_log(self):
-        """Should create a retrieval log entry."""
+        """应能创建检索日志条目。"""
         await create_retrieval_log(
             user_id="test_user",
             query="测试查询",
@@ -22,7 +22,7 @@ class TestCreateRetrievalLog:
             sources=[{"asset_id": "a1", "asset_name": "test.md", "similarity": 0.9}],
         )
 
-        # Verify by querying the database
+        # 通过查询数据库验证
         factory = get_session_factory()
         async with factory() as session:
             from sqlalchemy import select
@@ -41,7 +41,7 @@ class TestCreateRetrievalLog:
         assert log.hit_count == 3
 
     async def test_create_log_with_session(self):
-        """Should create log with session_id."""
+        """应能创建带 session_id 的日志。"""
         await create_retrieval_log(
             user_id="test_user",
             session_id="session_123",
@@ -67,13 +67,13 @@ class TestCreateRetrievalLog:
 
 class TestListRetrievalLogs:
     async def test_list_empty(self):
-        """Should return empty list when no logs exist."""
+        """没有日志时应返回空列表。"""
         logs, total = await list_retrieval_logs(user_id="nonexistent_user")
         assert logs == []
         assert total == 0
 
     async def test_list_with_logs(self):
-        """Should list logs for user."""
+        """应能列出用户的日志。"""
         # Create some logs
         await create_retrieval_log(
             user_id="test_user",
@@ -94,7 +94,7 @@ class TestListRetrievalLogs:
         assert all(log.user_id == "test_user" for log in logs)
 
     async def test_list_pagination(self):
-        """Should support pagination."""
+        """应支持分页。"""
         # Create 5 logs
         for i in range(5):
             await create_retrieval_log(
@@ -123,7 +123,7 @@ class TestListRetrievalLogs:
         assert len(logs) == 2
 
     async def test_list_filter_empty_only(self):
-        """Should filter logs with zero hits."""
+        """应过滤命中数为零的日志。"""
         await create_retrieval_log(
             user_id="test_user",
             query="有结果",
@@ -145,7 +145,7 @@ class TestListRetrievalLogs:
         assert logs[0].hit_count == 0
 
     async def test_list_filter_min_hit_count(self):
-        """Should filter logs by minimum hit count."""
+        """应按最小命中数过滤日志。"""
         await create_retrieval_log(
             user_id="test_user",
             query="查询1",
@@ -167,7 +167,7 @@ class TestListRetrievalLogs:
         assert logs[0].hit_count == 3
 
     async def test_list_filter_max_latency(self):
-        """Should filter logs by maximum latency."""
+        """应按最大延迟过滤日志。"""
         await create_retrieval_log(
             user_id="test_user",
             query="快速查询",

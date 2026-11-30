@@ -1,4 +1,4 @@
-"""Sync session/run deletion: cascade session delete to runs, cascade parent runs to branch descendants.
+"""同步会话/运行删除：会话删除级联到 runs，父 run 删除级联到分支后代。
 
 Revision ID: p9g3n004
 Revises: p9g3n003

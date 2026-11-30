@@ -1,4 +1,4 @@
-"""Shared fixtures for router tests."""
+"""路由测试共享的 fixtures。"""
 import os
 from unittest.mock import AsyncMock, patch
 
@@ -32,14 +32,14 @@ from core.base import Base
 
 @pytest.fixture(autouse=True)
 async def _reset_db():
-    """Drop and recreate all tables before every test for cross-file isolation.
+    """每个测试前删除并重建所有表，实现跨文件隔离。
 
-    All router tests share a single module-level in-memory SQLite engine (one
-    per xdist worker), so rows created by one test file persist into the next
-    on the same worker. That leaks users/agents/roles across files and causes
-    UNIQUE username / role_identifier collisions and mutated seed passwords.
-    Mirror the repository tests' pattern (tests/repository/conftest.py): reset
-    the schema before each test so every test starts with a clean slate.
+    所有路由测试共享一个模块级内存 SQLite 引擎（每个 xdist worker 一个），
+    因此一个测试文件创建的记录会残留到同一 worker 的下一个文件。
+    这会导致用户/agent/角色跨文件泄漏，引发 UNIQUE username /
+    role_identifier 冲突和种子密码被篡改。
+    参照 repository 测试的模式（tests/repository/conftest.py）：
+    每个测试前重置 schema，使每个测试都从干净状态开始。
     """
     import core.infra.database as db_mod
 
@@ -56,8 +56,8 @@ def client():
     async def _init_db():
         engine = db_mod.get_async_engine()
         async with engine.begin() as conn:
-            # Self-contained reset: don't rely on the _reset_db autouse
-            # fixture (not reliably ordered under xdist worksteal).
+            # 自包含重置：不要依赖 _reset_db autouse
+            # fixture（在 xdist worksteal 下顺序不可靠）。
             await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
         from core.seed import seed_default_roles_and_admin
@@ -150,7 +150,7 @@ SECOND_USER_ID = "second-login"
 
 
 async def _ensure_second_user() -> None:
-    """Create the cross-user test identity if absent."""
+    """若不存在则创建跨用户测试身份。"""
     import bcrypt
     from core.infra.database import UserDB, get_session_factory
     from sqlalchemy import select

@@ -24,7 +24,7 @@ export const STORAGE_KEYS = {
 } as const;
 
 // ═══════════════════════════════════════════════════════════════════
-// StorageManager (Facade)
+// StorageManager（外观模式）
 // ═══════════════════════════════════════════════════════════════════
 
 export class StorageManager {

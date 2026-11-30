@@ -1,4 +1,4 @@
-"""Tests for orphan vector purge task (tasks/purge_orphan_vectors.py)."""
+"""孤儿向量清理任务测试（tasks/purge_orphan_vectors.py）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -25,7 +25,7 @@ class _SessionFactory:
 
 
 def _patch_all(session: AsyncMock, orphan_ids: list[str] | None = None):
-    """Patch DB factory and PgVectorStore for _purge_orphan_vectors."""
+    """为 _purge_orphan_vectors 打补丁 DB 工厂和 PgVectorStore。"""
     factory = _SessionFactory(session)
     mock_store = AsyncMock()
     return (
@@ -38,7 +38,7 @@ def _patch_all(session: AsyncMock, orphan_ids: list[str] | None = None):
 class TestPurgeOrphanVectors:
     @pytest.mark.asyncio
     async def test_no_orphans_returns_zero(self):
-        """L27-28: when SELECT returns empty, return {'purged': 0}."""
+        """L27-28：SELECT 返回空时，返回 {'purged': 0}。"""
         from tasks.purge_orphan_vectors import _purge_orphan_vectors
 
         session = AsyncMock()
@@ -56,7 +56,7 @@ class TestPurgeOrphanVectors:
 
     @pytest.mark.asyncio
     async def test_purge_clears_and_resets(self):
-        """L30-46: orphans found → clear_assets + UPDATE + commit."""
+        """L30-46：发现孤儿 → clear_assets + UPDATE + commit。"""
         from tasks.purge_orphan_vectors import _purge_orphan_vectors
 
         session = AsyncMock()
@@ -82,7 +82,7 @@ class TestPurgeOrphanVectors:
 
         assert result == {"purged": 2}
         mock_store.clear_assets.assert_awaited_once_with(["asset-1", "asset-2"])
-        # UPDATE was called with correct params
+        # UPDATE 使用了正确的参数
         update_call = session.execute.call_args_list[1]
         params = update_call[0][1]
         assert params["err"] == "purged: no knowledge base"
@@ -91,7 +91,7 @@ class TestPurgeOrphanVectors:
 
     @pytest.mark.asyncio
     async def test_single_orphan(self):
-        """L30-46: single orphan handled identically."""
+        """L30-46：单个孤儿的处理方式相同。"""
         from tasks.purge_orphan_vectors import _purge_orphan_vectors
 
         session = AsyncMock()
@@ -119,7 +119,7 @@ class TestPurgeOrphanVectors:
         mock_store.clear_assets.assert_awaited_once_with(["only-one"])
 
     def test_run_sync_entrypoint(self):
-        """L49-53: run_purge_orphan_vectors calls asyncio.run."""
+        """L49-53：run_purge_orphan_vectors 调用 asyncio.run。"""
         from tasks.purge_orphan_vectors import run_purge_orphan_vectors
 
         with patch(
@@ -133,7 +133,7 @@ class TestPurgeOrphanVectors:
 
     @pytest.mark.asyncio
     async def test_uses_factory_from_database_module(self):
-        """L16: factory is obtained from core.infra.database.get_session_factory."""
+        """L16：工厂从 core.infra.database.get_session_factory 获取。"""
         from tasks.purge_orphan_vectors import _purge_orphan_vectors
 
         session = AsyncMock()

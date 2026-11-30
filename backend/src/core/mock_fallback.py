@@ -1,6 +1,6 @@
-"""Mock fallback for agent runs — canned responses when the LLM is unavailable.
+"""agent 运行的 mock 回退 —— LLM 不可用时使用预置响应。
 
-Enabled via ``ENABLE_MOCK_FALLBACK=1`` (see tasks/registry.py).
+通过 ``ENABLE_MOCK_FALLBACK=1`` 启用（见 tasks/registry.py）。
 """
 
 import asyncio
@@ -21,7 +21,7 @@ _MESSAGES = [
 
 @dataclass
 class MockOutput:
-    """Canned pipeline output — mirrors the shape of a real graph result."""
+    """模拟的 pipeline 输出 —— 镜像真实 graph 结果的结构。"""
 
     response: str = ""
     status: str = "converged"
@@ -29,10 +29,10 @@ class MockOutput:
 
 
 async def run_mock(requirement: str, run_id: str, session_id: str | None) -> MockOutput:
-    """Run a mock agent pipeline with canned response messages.
+    """使用预置响应消息运行 mock agent pipeline。
 
-    ``session_id`` is part of the shared runner contract (kept for drop-in
-    compatibility with tasks/pipeline_utils.py) but not needed by the mock.
+    ``session_id`` 是共享 runner 契约的一部分（为与
+    tasks/pipeline_utils.py 直接兼容而保留），但 mock 不需要它。
     """
     emitter = StreamEmitter(run_id)
     messages = [f"收到需求：{requirement[:100]}", *_MESSAGES]

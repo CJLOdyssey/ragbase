@@ -1,8 +1,8 @@
-"""Tests for the global exception handler (backend/core/app.py).
+"""全局异常处理器测试（backend/core/app.py）。
 
-Bootstrap mirrors backend/tests/routers/conftest.py: bounded env + in-memory
-sqlite singletons are established BEFORE core.app is imported, so the login
-wall can be satisfied with a real authenticated session.
+启动引导与 backend/tests/routers/conftest.py 一致：在导入 core.app 之前
+先建立受控环境变量 + 内存 sqlite 单例，这样登录拦截就能通过真实
+认证会话来满足。
 """
 
 import os
@@ -108,8 +108,8 @@ class TestExceptionHandler:
 
     def test_unknown_route_returns_json(self, client):
         resp = client.get("/api/nonexistent")
-        # FastAPI returns 404 for unknown routes
-        # The exception handler catches unhandled exceptions only
+        # 未知路由由 FastAPI 返回 404
+        # 异常处理器只捕获未处理的异常
         assert resp.status_code == 404
 
 

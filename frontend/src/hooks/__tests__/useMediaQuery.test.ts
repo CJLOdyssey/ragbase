@@ -79,7 +79,7 @@ describe('useMediaQuery', () => {
     );
     expect(mq.removeEventListener).not.toHaveBeenCalled();
     rerender({ query: '(max-width: 1024px)' });
-    // useEffect cleanup → removeEventListener for old query, addEventListener for new
+    // useEffect 清理 —— 移除旧查询的监听器，为新查询添加监听器
     expect(mq.removeEventListener).toHaveBeenCalledWith(
       'change',
       expect.any(Function),

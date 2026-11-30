@@ -16,11 +16,11 @@ from services.run_service import RunService
 
 @pytest.mark.requirement("REQ-RUN-006")
 class TestContinueRun:
-    """Test the continue_run functionality."""
+    """测试 continue_run 功能。"""
 
     @pytest.mark.asyncio
     async def test_continue_run_creates_new_session_when_none(self):
-        """continue_run creates a new session when session_id is None."""
+        """当 session_id 为 None 时，continue_run 创建新会话。"""
         run_service = RunService()
 
         with (
@@ -49,7 +49,7 @@ class TestContinueRun:
 
     @pytest.mark.asyncio
     async def test_continue_run_uses_existing_session(self):
-        """continue_run uses existing session when session_id is provided."""
+        """当提供 session_id 时，continue_run 使用现有会话。"""
         run_service = RunService()
 
         with (
@@ -79,7 +79,7 @@ class TestContinueRun:
 
     @pytest.mark.asyncio
     async def test_continue_run_requires_api_key(self):
-        """continue_run raises ValueError when no API key is available."""
+        """当没有可用的 API key 时，continue_run 抛出 ValueError。"""
         run_service = RunService()
 
         with (
@@ -101,7 +101,7 @@ class TestContinueRun:
 
     @pytest.mark.asyncio
     async def test_continue_run_returns_running_status(self):
-        """continue_run returns 'running' status."""
+        """continue_run 返回 'running' 状态。"""
         run_service = RunService()
 
         with (
@@ -130,7 +130,7 @@ class TestContinueRun:
 
     @pytest.mark.asyncio
     async def test_continue_run_dispatches_background_pipeline(self):
-        """continue_run dispatches background pipeline via asyncio.create_task."""
+        """continue_run 通过 asyncio.create_task 调度后台 pipeline。"""
         run_service = RunService()
 
         with (
@@ -158,7 +158,7 @@ class TestContinueRun:
 
     @pytest.mark.asyncio
     async def test_continue_run_with_thinking(self):
-        """continue_run passes thinking parameter to pipeline."""
+        """continue_run 将 thinking 参数传给 pipeline。"""
         run_service = RunService()
 
         with (
@@ -189,7 +189,7 @@ class TestContinueRun:
 
 @pytest.mark.requirement("REQ-RUN-006")
 class TestCompleteRunEndpoint:
-    """Test the /api/runs/complete endpoint."""
+    """测试 /api/runs/complete 端点。"""
 
     @pytest.fixture(autouse=True)
     async def _authenticated_client(self, test_client):
@@ -206,7 +206,7 @@ class TestCompleteRunEndpoint:
 
     @pytest.mark.asyncio
     async def test_complete_run_endpoint_success(self, test_client):
-        """POST /api/runs/complete returns run response."""
+        """POST /api/runs/complete 返回 run 响应。"""
         with patch("routers.run_continue.run_service") as mock_service:
             mock_service.continue_run = AsyncMock(
                 return_value={
@@ -231,7 +231,7 @@ class TestCompleteRunEndpoint:
 
     @pytest.mark.asyncio
     async def test_complete_run_endpoint_empty_content(self, test_client):
-        """POST /api/runs/complete handles empty content."""
+        """POST /api/runs/complete 处理空内容。"""
         with patch("routers.run_continue.run_service") as mock_service:
             mock_service.continue_run = AsyncMock(
                 return_value={
@@ -253,7 +253,7 @@ class TestCompleteRunEndpoint:
 
     @pytest.mark.asyncio
     async def test_complete_run_endpoint_with_thinking(self, test_client):
-        """POST /api/runs/complete accepts thinking parameter."""
+        """POST /api/runs/complete 接受 thinking 参数。"""
         with patch("routers.run_continue.run_service") as mock_service:
             mock_service.continue_run = AsyncMock(
                 return_value={
@@ -273,6 +273,6 @@ class TestCompleteRunEndpoint:
             )
 
             assert response.status_code == 200
-            # Verify thinking was passed
+            # 验证 thinking 已传入
             call_kwargs = mock_service.continue_run.call_args.kwargs
             assert call_kwargs["thinking"] == "之前的思考"

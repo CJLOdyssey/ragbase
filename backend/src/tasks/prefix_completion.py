@@ -1,4 +1,4 @@
-"""Raw prefix completion streaming — DeepSeek /beta/chat/completions with thinking."""
+"""原生前缀补全流式处理 —— 带思考的 DeepSeek /beta/chat/completions。"""
 
 import json
 from typing import Any
@@ -17,13 +17,13 @@ async def stream_prefix_completion(
     run_id: str,
     timeout: float = 300.0,
 ) -> tuple[str, list[str]]:
-    """Stream prefix completion from the LLM endpoint.
+    """从 LLM 端点流式获取前缀补全。
 
-    Handles the httpx streaming call, SSE parsing, thinking tokens
-    (reasoning_content), and publishes streaming events to Redis.
+    处理 httpx 流式调用、SSE 解析、思考 token
+    （reasoning_content），并将流式事件发布到 Redis。
 
-    Returns (full_content, thinking_chunks).
-    Raises httpx.HTTPStatusError on HTTP errors; other exceptions propagate.
+    返回 (full_content, thinking_chunks)。
+    HTTP 错误时抛出 httpx.HTTPStatusError；其他异常原样传播。
     """
     full_content = ""
     thinking_chunks: list[str] = []

@@ -114,7 +114,7 @@ describe('ThinkingNodeItem', () => {
     };
     render(<ThinkingNodeItem item={item} t={t} />);
     expect(screen.getByText(/\[tools\]/)).toBeInTheDocument();
-    // initially collapsed — no result text
+    // 初始为折叠状态 —— 无结果文本
     expect(screen.queryByText('ok')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByText('ok')).toBeInTheDocument();

@@ -202,8 +202,8 @@ function ActivityHeatmapChart({ stats }: { stats: RetrievalStatsResponse }) {
   const option: EChartsOption = useMemo(() => {
     const { dailyActivity } = stats;
 
-    // Convert UTC hours to browser local timezone, matching the trend
-    // chart which uses new Date(ts) (implicitly local timezone).
+    // 将 UTC 小时转换为浏览器本地时区，与趋势图
+    // 使用 new Date(ts)（隐式本地时区）保持一致。
     const utcOffsetHours = -(new Date().getTimezoneOffset() / 60);
     const days = [
       t('retrievalLogs.daySun'),
@@ -218,7 +218,7 @@ function ActivityHeatmapChart({ stats }: { stats: RetrievalStatsResponse }) {
     const data: [number, number, number][] = dailyActivity.map((d) => {
       const localHour = (d.hour + utcOffsetHours + 24) % 24;
       let localDay = d.day;
-      // Day of week rolls forward if hour wraps past midnight
+      // 小时跨过午夜时星期前进一天
       if (d.hour + utcOffsetHours >= 24) localDay = (d.day + 1) % 7;
       else if (d.hour + utcOffsetHours < 0) localDay = (d.day + 6) % 7;
       return [localHour, localDay, d.count];

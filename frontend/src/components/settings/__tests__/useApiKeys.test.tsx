@@ -20,6 +20,12 @@ const apiMocks = vi.hoisted(() => ({
   testKeyConnection: vi.fn(),
   getKeyUsage: vi.fn(),
   listModels: vi.fn(),
+  isKeyUsable: vi.fn(
+    (key: KeyItem) =>
+      key.is_active &&
+      !key.decryption_error &&
+      key.status !== 'decrypt_failed',
+  ),
 }));
 
 vi.mock('../../../api/client/keys', () => apiMocks);
@@ -64,7 +70,6 @@ describe('useApiKeys', () => {
       success: true,
       message: '',
     });
-    vi.spyOn(window, 'alert').mockImplementation(() => {});
   });
 
   it('loads keys, usage and model types on mount', async () => {
@@ -201,14 +206,14 @@ describe('useApiKeys', () => {
     expect(apiMocks.deleteKey).toHaveBeenCalledTimes(2);
   });
 
-  it('handleTestConnection alerts success and failure', async () => {
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+  it('handleTestConnection reports success as notice and failures as error', async () => {
     const { result } = renderApi();
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(async () => {
       await result.current.handleTestConnection(KEY);
     });
-    expect(alertSpy).toHaveBeenCalledWith('api.testSuccess');
+    expect(result.current.notice).toBe('api.testSuccess');
+    expect(result.current.error).toBeNull();
     expect(result.current.testingId).toBeNull();
 
     apiMocks.testKeyConnection.mockResolvedValue({

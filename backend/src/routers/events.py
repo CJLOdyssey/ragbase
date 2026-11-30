@@ -1,9 +1,8 @@
-"""Per-user domain event channel — cross-client realtime sync.
+"""按用户划分的领域事件通道——跨客户端实时同步。
 
-Authenticated frontends subscribe here to receive session CRUD events published
-by any of the user's clients, keeping conversation lists in sync across
-browsers/devices. Events are a fast-path cache invalidation; the DB remains the
-source of truth (clients refetch fully on reconnect).
+已认证的前端在此订阅，接收该用户任一客户端发布的会话 CRUD 事件，使会话列表
+在多个浏览器/设备间保持同步。事件只是快速路径的缓存失效；数据库仍是
+唯一真相源（客户端重连时会完整重新拉取）。
 """
 
 import asyncio
@@ -20,7 +19,7 @@ router = APIRouter(tags=["events"])
 
 
 def _ws_user_id(websocket: WebSocket) -> str:
-    """Resolve user identity from the WS handshake access_token cookie."""
+    """从 WS 握手的 access_token cookie 中解析用户身份。"""
     token = websocket.cookies.get("access_token")
     if not token:
         return ""
@@ -34,7 +33,7 @@ def _ws_user_id(websocket: WebSocket) -> str:
 
 @router.websocket("/api/ws/events")
 async def user_events_ws(websocket: WebSocket) -> Any:
-    """Stream domain events for the authenticated user."""
+    """为已认证用户流式推送领域事件。"""
     client_host = websocket.client.host if websocket.client else "?"
     await websocket.accept()
     user_id = _ws_user_id(websocket)

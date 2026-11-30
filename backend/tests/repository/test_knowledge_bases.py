@@ -1,4 +1,4 @@
-"""Knowledge bases router tests."""
+"""知识库路由测试。"""
 
 import pytest
 
@@ -19,7 +19,7 @@ from repository.knowledge_bases import (
 
 class TestKnowledgeBaseRepository:
     async def test_create_kb(self):
-        """Should create a knowledge base."""
+        """应能创建知识库。"""
         kb = await create_kb(
             user_id="test_user",
             name="测试知识库",
@@ -32,7 +32,7 @@ class TestKnowledgeBaseRepository:
         assert kb.description == "这是一个测试知识库"
 
     async def test_create_kb_with_embed_model(self):
-        """Should persist the bound embedding model."""
+        """应能持久化绑定的 embedding 模型。"""
         kb = await create_kb(
             user_id="test_user",
             name="测试知识库",
@@ -45,7 +45,7 @@ class TestKnowledgeBaseRepository:
         assert retrieved.embed_model == "bge-m3"
 
     async def test_get_kb(self):
-        """Should get a knowledge base by id."""
+        """应能按 id 获取知识库。"""
         kb = await create_kb(
             user_id="test_user",
             name="测试知识库",
@@ -58,7 +58,7 @@ class TestKnowledgeBaseRepository:
         assert retrieved.name == "测试知识库"
 
     async def test_get_kb_wrong_user(self):
-        """Should return None when user doesn't match."""
+        """用户不匹配时应返回 None。"""
         kb = await create_kb(
             user_id="test_user",
             name="测试知识库",
@@ -69,7 +69,7 @@ class TestKnowledgeBaseRepository:
         assert retrieved is None
 
     async def test_list_kbs(self):
-        """Should list knowledge bases for user."""
+        """应能列出用户的知识库。"""
         await create_kb(user_id="test_user", name="知识库1", description="")
         await create_kb(user_id="test_user", name="知识库2", description="")
         await create_kb(user_id="other_user", name="其他知识库", description="")
@@ -79,7 +79,7 @@ class TestKnowledgeBaseRepository:
         assert all(kb.user_id == "test_user" for kb in kbs)
 
     async def test_update_kb(self):
-        """Should update knowledge base."""
+        """应能更新知识库。"""
         kb = await create_kb(
             user_id="test_user",
             name="原始名称",
@@ -98,7 +98,7 @@ class TestKnowledgeBaseRepository:
         assert updated.description == "新描述"
 
     async def test_update_kb_partial(self):
-        """Should update only provided fields."""
+        """应只更新提供的字段。"""
         kb = await create_kb(
             user_id="test_user",
             name="原始名称",
@@ -112,7 +112,7 @@ class TestKnowledgeBaseRepository:
         assert updated.description == "原始描述"
 
     async def test_delete_kb(self):
-        """Should delete knowledge base."""
+        """应删除知识库。"""
         kb = await create_kb(
             user_id="test_user",
             name="测试知识库",
@@ -126,7 +126,7 @@ class TestKnowledgeBaseRepository:
         assert retrieved is None
 
     async def test_delete_kb_wrong_user(self):
-        """Should return False when user doesn't match."""
+        """用户不匹配时应返回 False。"""
         kb = await create_kb(
             user_id="test_user",
             name="测试知识库",
@@ -143,7 +143,7 @@ class TestKnowledgeBaseRepository:
 
 class TestChangeEmbedModel:
     async def test_rebind_resets_indexed_assets(self):
-        """Model change should reset the KB's indexed assets and report them."""
+        """模型变更应重置知识库已索引的资产并上报。"""
         kb = await create_kb(
             user_id="test_user", name="库", description="", embed_model="bge-m3"
         )
@@ -178,7 +178,7 @@ class TestChangeEmbedModel:
         assert untouched is not None and untouched.indexed is True
 
     async def test_same_model_is_noop(self):
-        """Rebinding to the identical model must not invalidate assets."""
+        """重新绑定到相同模型不得使资产失效。"""
         kb = await create_kb(
             user_id="test_user", name="库", description="", embed_model="bge-m3"
         )
@@ -212,7 +212,7 @@ class TestChangeEmbedModel:
 
 class TestChangeIndexingConfig:
     async def test_parser_config_change_invalidates_assets(self):
-        """Chunking-param change must reset indexed assets like a model change."""
+        """分块参数变更必须像模型变更一样重置已索引资产。"""
         kb = await create_kb(
             user_id="test_user",
             name="库",

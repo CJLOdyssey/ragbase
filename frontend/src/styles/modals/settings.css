@@ -1,6 +1,6 @@
-/* modals/settings.css — all classes migrated to Tailwind (Phase 5), except .settings-section */
+/* modals/settings.css —— 所有类已迁移到 Tailwind（第 5 阶段），.settings-section 除外 */
 
-/* settings-section — used by SettingsModal for scrollable content grouping. */
+/* settings-section —— SettingsModal 用于对可滚动内容进行分组。 */
 .settings-section h4 {
   font-size: 16px;
   font-weight: 600;

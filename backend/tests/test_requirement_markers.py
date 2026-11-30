@@ -7,7 +7,7 @@ from repository.auth import create_user
 
 @pytest.fixture
 async def _seed_test_user(test_client):
-    """Seed a verified test user for login tests (function-scoped, idempotent)."""
+    """为登录测试播种一个已验证的测试用户（函数作用域，幂等）。"""
     email = f"reqmarker+{uuid.uuid4().hex[:8]}@test.com"
     password = "ReqMarkerPass1"
     password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=4)).decode()

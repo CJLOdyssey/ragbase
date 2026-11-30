@@ -1,4 +1,4 @@
-"""Tests for backend.tasks.registry — Celery task functions."""
+"""backend.tasks.registry 测试 — Celery 任务函数。"""
 import logging
 from unittest.mock import patch
 
@@ -33,13 +33,13 @@ class TestRunAgentTask:
     def test_failure_without_mock_fallback(self, mock_run_async, mock_report):
         from tasks.registry import run_agent
         with patch("tasks.registry.ENABLE_MOCK_FALLBACK", False):
-            # Direct-call mode: patch self.retry to assert the retry path is
-            # taken explicitly instead of relying on Celery internals.
+            # 直接调用模式：patch self.retry，以明确断言重试分支
+            # 被执行，而不是依赖 Celery 内部实现。
             with patch.object(run_agent, "retry", side_effect=Retry) as mock_retry:
                 with pytest.raises(Retry):
                     run_agent.run(requirement="test", run_id="run-1")
         mock_retry.assert_called_once()
-        # The error is reported to the run before retrying.
+        # 重试前先把错误上报到 run。
         mock_report.assert_called_once()
         assert mock_report.call_args[0][0] == "run-1"
 
@@ -54,7 +54,7 @@ class TestRunAgentTask:
             result = run_agent.run(requirement="test", run_id="run-1")
 
         assert result["fallback"] is True
-        # Fallback success short-circuits: no error report, no retry.
+        # 回退成功会短路：不上报错误，也不重试。
         mock_report.assert_not_called()
 
     @patch("tasks.registry._report_run_error")
@@ -67,7 +67,7 @@ class TestRunAgentTask:
             with patch.object(run_agent, "retry", side_effect=Retry) as mock_retry:
                 with pytest.raises(Retry):
                     run_agent.run(requirement="test", run_id="run-1")
-        # Fallback returned None → error reported and task retried.
+        # 回退返回 None → 上报错误并重试任务。
         mock_retry.assert_called_once()
         mock_report.assert_called_once()
 

@@ -1,4 +1,4 @@
-"""Tests for contextual retrieval (rag/rag_contextual.py)."""
+"""上下文检索测试（rag/rag_contextual.py）。"""
 
 import json
 from types import SimpleNamespace
@@ -13,7 +13,7 @@ from rag.rag_contextual import (
     parse_context_response,
 )
 
-# ── build_context_prefix_prompt ──────────────────────────────────────
+# ── 构建上下文前缀提示词 ──────────────────────────────────────
 
 
 class TestBuildContextPrefixPrompt:
@@ -33,7 +33,7 @@ class TestBuildContextPrefixPrompt:
     def test_long_chunk_truncated(self):
         chunk = "y" * 300
         prompt = build_context_prefix_prompt("doc", [chunk])
-        # [0] yyy...yyy... — 200 chars + "..."
+        # [0] yyy...yyy... —— 200 个字符 + "..."
         assert "..." in prompt
 
     def test_short_chunk_no_truncation(self):
@@ -51,7 +51,7 @@ class TestBuildContextPrefixPrompt:
         assert f"Max {_CONTEXT_MAX_WORDS} words" in prompt
 
 
-# ── parse_context_response ───────────────────────────────────────────
+# ── 解析上下文响应 ───────────────────────────────────────────
 
 
 class TestParseContextResponse:
@@ -117,11 +117,11 @@ class TestParseContextResponse:
     def test_json_not_list_falls_back(self):
         resp = '{"key": "value"}'
         result = parse_context_response(resp, 1)
-        # JSON parses but is not a list → falls to line fallback
+        # JSON 可解析但不是列表 → 退化为逐行回退
         assert len(result) == 1
 
 
-# ── generate_context_prefixes ────────────────────────────────────────
+# ── 生成上下文前缀 ────────────────────────────────────────
 
 
 class TestGenerateContextPrefixes:
@@ -180,7 +180,7 @@ class TestGenerateContextPrefixes:
         with patch("urllib.request.urlopen", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes("doc", ["c"], "key")
 
-        # Verify default URL was used
+        # 验证使用了默认 URL
         req = mock_urlopen.call_args[0][0]
         assert req.full_url == "https://api.siliconflow.cn/v1/chat/completions"
 
@@ -241,7 +241,7 @@ class TestGenerateContextPrefixes:
         assert req.get_header("Content-type") == "application/json"
 
 
-# ── apply_context_prefixes ───────────────────────────────────────────
+# ── 应用上下文前缀 ───────────────────────────────────────────
 
 
 class TestApplyContextPrefixes:

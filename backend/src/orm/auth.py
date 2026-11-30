@@ -1,4 +1,4 @@
-"""UserDB, RefreshTokenDB, RoleDB, UserRoleDB ORM models."""
+"""UserDB、RefreshTokenDB、RoleDB、UserRoleDB ORM 模型。"""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 
 class UserDB(Base):
-    """ORM model for users."""
+    """用户 ORM 模型。"""
 
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
@@ -35,7 +35,7 @@ class UserDB(Base):
     )
 
 class RefreshTokenDB(Base):
-    """ORM model for JWT refresh tokens."""
+    """JWT refresh token 的 ORM 模型。"""
 
     __tablename__ = "refresh_tokens"
 
@@ -53,7 +53,7 @@ class RefreshTokenDB(Base):
     replaced_by_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 class RoleDB(Base):
-    """ORM model for RBAC roles."""
+    """RBAC 角色的 ORM 模型。"""
 
     __tablename__ = "roles"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))

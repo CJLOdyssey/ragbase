@@ -1,4 +1,4 @@
-"""Application lifespan — startup tasks, DB/Redis init, and graceful shutdown."""
+"""应用生命周期 —— 启动任务、DB/Redis 初始化和优雅关闭。"""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ logger = get_logger(__name__)
 
 
 def _mask_url(url: str) -> str:
-    """Mask credentials in a connection URL for safe logging."""
+    """对连接 URL 中的凭据打码，便于安全记录日志。"""
     if "@" in url:
         userinfo, rest = url.split("@", 1)
         return f"{userinfo.split(':')[0]}:***@{rest}"
@@ -44,7 +44,7 @@ def _add(lines: list[str], fmt: str, *args: object) -> None:
     lines.append("[LIFECYCLE] " + (fmt % args))
 
 
-# Startup report
+# 启动报告
 
 
 def _startup_report() -> list[str]:
@@ -94,7 +94,7 @@ def _startup_report() -> list[str]:
     return lines
 
 
-# Database init
+# 数据库初始化
 
 
 async def _do_init_db() -> None:
@@ -129,7 +129,7 @@ async def _check_redis() -> None:
 
 
 async def startup(app: FastAPI) -> None:
-    """Run on application startup — config, GC, DB, Redis."""
+    """应用启动时运行 —— 配置、GC、DB、Redis。"""
     load_config()
 
     # Fail loud on missing/weak auth secret — an empty AUTH_SECRET silently
@@ -142,16 +142,16 @@ async def startup(app: FastAPI) -> None:
             "start with a missing/weak JWT signing secret (CWE-798 / OWASP A07)."
         )
 
-    # NOTE: PR_SET_PDEATHSIG was removed because it kills the backend when
-    # the parent shell exits (after `nohup uvicorn ... &` or Makefile targets).
-    # External cleanup (startup script's pkill, _kill_stuck_child_processes)
-    # handles orphan processes instead.
+    # 注意：已移除 PR_SET_PDEATHSIG，因为它会在
+    # 父 shell 退出时（`nohup uvicorn ... &` 或 Makefile 目标）杀死后端。
+    # 外部清理（启动脚本的 pkill、_kill_stuck_child_processes）
+    # 改为负责处理孤儿进程。
 
     startup_log = _startup_report()
     for line in startup_log:
         logger.info("%s", line)
 
-    # Event bus observability — log every event at DEBUG level.
+    # 事件总线可观测性——以 DEBUG 级别记录所有事件。
     def _log_event(event: str, **kw: object) -> None:
         logger.debug("[EVENT] %s %s", event, kw)
 
@@ -175,7 +175,7 @@ async def startup(app: FastAPI) -> None:
 
     app.state.gc_task = asyncio.create_task(_periodic_gc())
 
-    # Periodic observability event retention cleanup
+    # 定期清理可观测性事件的保留期
     _retention_days = env_int("OBSERVABILITY_RETENTION_DAYS", 30)
 
     async def _periodic_retention() -> None:
@@ -209,7 +209,7 @@ async def startup(app: FastAPI) -> None:
 
 
 async def shutdown(app: FastAPI) -> None:
-    """Run on application shutdown — cancel GC + retention, stop marker."""
+    """应用关闭时运行 —— 取消 GC + retention、停止标记。"""
     for attr in ("gc_task", "retention_task"):
         task = getattr(app.state, attr, None)
         if task:

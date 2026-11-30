@@ -1,4 +1,4 @@
-"""Query rewrite API — extensible query rewriting using Strategy Pattern."""
+"""查询改写 API —— 使用策略模式实现的可扩展查询改写。"""
 
 from typing import Any
 
@@ -34,13 +34,13 @@ class QueryRewriteOut(BaseModel):
 
 @router.post("/api/query/rewrite", response_model=QueryRewriteOut)
 async def rewrite_query_endpoint(req: QueryRewriteIn, request: Request) -> Any:
-    """Rewrite a query using conversation history for context.
+    """利用对话历史作为上下文改写查询。
 
-    Uses the Strategy Pattern to apply multiple rewrite rules:
-    - PronounResolutionStrategy: Resolves pronouns with context from history
-    - ContextExpansionStrategy: Expands short queries with context keywords
+    使用策略模式应用多条改写规则：
+    - PronounResolutionStrategy：根据历史上下文解析代词
+    - ContextExpansionStrategy：用上下文关键词扩展短查询
 
-    New strategies can be added without modifying this endpoint (OCP).
+    新增策略无需修改本端点（OCP 开闭原则）。
     """
     user_id = get_user_id(request)
     original = req.query.strip()
@@ -61,7 +61,7 @@ async def rewrite_query_endpoint(req: QueryRewriteIn, request: Request) -> Any:
 
 @router.get("/api/query/strategies")
 async def list_strategies() -> dict[str, Any]:
-    """List available rewrite strategies for debugging/inspection."""
+    """列出可用的改写策略，便于调试/检查。"""
     engine = QueryRewriteEngine()
     return {
         "strategies": [

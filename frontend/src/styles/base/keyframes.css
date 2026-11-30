@@ -62,8 +62,8 @@
   }
 }
 
-/* Workstation modal backdrop / tab transitions (previously inline in
-   WorkstationPage.tsx — consolidated here for single-source management) */
+/* Workstation 模态遮罩 / 标签页过渡（之前内联在
+   WorkstationPage.tsx —— 统一到此处以集中管理） */
 @keyframes wstaFadeIn {
   from {
     opacity: 0;
@@ -84,7 +84,7 @@
   }
 }
 
-/* Thinking body slide-down: grid-template-rows 0fr → 1fr */
+/* 思考内容下拉展开：grid-template-rows 0fr → 1fr */
 @keyframes slideDown {
   from {
     grid-template-rows: 0fr;
@@ -94,7 +94,7 @@
   }
 }
 
-/* isTyping → content fade-in */
+/* isTyping → 内容淡入 */
 @keyframes fadeInUp {
   from {
     opacity: 0;

@@ -1,4 +1,4 @@
-"""FastAPI middleware that validates JWT tokens on protected routes."""
+"""在受保护路由上校验 JWT 令牌的 FastAPI 中间件。"""
 
 from typing import Any, cast
 from urllib.parse import parse_qs
@@ -15,10 +15,10 @@ logger = get_logger(__name__)
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
-    """FastAPI middleware that validates JWT tokens on protected routes."""
+    """在受保护路由上校验 JWT 令牌的 FastAPI 中间件。"""
 
     async def dispatch(self, request: Request, call_next: Any) -> Response:
-        """Validate JWT tokens on incoming requests."""
+        """对入站请求校验 JWT token。"""
         # Skip auth for public paths
         path = request.url.path
         if path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES):
@@ -44,7 +44,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         set_audit_context(client_ip=client_ip, user_agent=user_agent, request_id=request_id)
 
-        # No token → reject with 401
+        # 无 token → 返回 401
         if not token:
             request.state.is_authenticated = False
             logger.warning("Auth missing token | client=%s | path=%s", client_ip, path)
@@ -97,7 +97,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 request.state.is_authenticated = False
                 return cast(Response, await call_next(request))
 
-        # Attach user info to request state
+        # 将用户信息附加到请求状态
         request.state.user_id = user_id
         request.state.is_authenticated = True
         set_audit_context(

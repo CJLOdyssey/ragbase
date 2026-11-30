@@ -1,6 +1,6 @@
-"""API key resolution — model/config lookups across user and anonymous keys.
+"""API key 解析——在用户密钥与匿名密钥间查询模型/配置。
 
-Usage::
+用法::
 
     from repository.keys_resolve import get_api_key_for_model, get_embedding_config
 
@@ -8,11 +8,12 @@ Usage::
     emb = await get_embedding_config(preferred_model="bge-m3")
 """
 
+import os
 from datetime import UTC, datetime
 from typing import Any
 
 from core.infra.database import UserApiKey, get_session_factory
-from core.infra.key_vault import decrypt_api_key
+from core.infra.key_vault import decrypt_api_key, try_decrypt_api_key
 from core.infra.logging_config import get_logger
 from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,8 +21,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 logger = get_logger(__name__)
 
 
+def _shared_demo_enabled() -> bool:
+    return os.environ.get("ENABLE_SHARED_DEMO_KEYS", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+
 def _split_models(raw: str | None) -> list[str]:
-    """Split the comma-joined models column into a non-empty list."""
+    """将以逗号连接的 models 列拆分为非空列表。"""
     return [m.strip() for m in raw.split(",") if m.strip()] if raw else []
 
 
@@ -33,7 +42,7 @@ async def _resolve_key_row(session: AsyncSession, user_id: str) -> UserApiKey | 
     )
     result = await session.execute(stmt)
     row = result.scalar_one_or_none()
-    if row:
+    if row and try_decrypt_api_key(row.encrypted_key) is not None:
         return row
 
     stmt = (
@@ -43,10 +52,11 @@ async def _resolve_key_row(session: AsyncSession, user_id: str) -> UserApiKey | 
             UserApiKey.is_active.is_(True),
         )
         .order_by(UserApiKey.created_at)
-        .limit(1)
     )
-    result = await session.execute(stmt)
-    return result.scalar_one_or_none()
+    for candidate in (await session.execute(stmt)).scalars().all():
+        if try_decrypt_api_key(candidate.encrypted_key) is not None:
+            return candidate
+    return None
 
 
 async def _match_model_in_session(
@@ -67,11 +77,11 @@ async def _match_model_in_session(
 
 
 async def get_api_key_for_model(model: str, user_id: str) -> dict[str, Any] | None:
-    """Fetch an active key whose comma-separated models list contains ``model``.
+    """获取逗号分隔的 models 列表中包含 ``model`` 的有效密钥。
 
-    Prefers the user's own keys, falling back to ``anonymous`` keys. Model
-    matching is exact per entry — substring matches are rejected so that a
-    ``deepseek-v4-flash`` key never serves a ``deepseek-v4-flash-x`` request.
+    优先使用用户自己的密钥，回退到 ``anonymous`` 密钥。模型按条目精确匹配——
+    拒绝子串匹配，确保 ``deepseek-v4-flash`` 的密钥永远不会服务
+    ``deepseek-v4-flash-x`` 请求。
     """
     if not model:
         return None
@@ -98,32 +108,23 @@ async def get_api_key_for_model(model: str, user_id: str) -> dict[str, Any] | No
 
 
 async def get_default_api_key(user_id: str) -> dict[str, Any] | None:
-    """Fetch the user's default API key, with anonymous and system-wide fallbacks.
-
-    Falls back chain: user default → anonymous → any active default in system.
-    """
+    """获取用户的默认 API key；显式开启共享演示时才回退到 anonymous。"""
     factory = get_session_factory()
     async with factory() as session:
         row = await _resolve_key_row(session, user_id)
-        if row is None and user_id != "anonymous":
+        if row is None and user_id != "anonymous" and _shared_demo_enabled():
             row = await _resolve_key_row(session, "anonymous")
 
-        # Guest fallback: if the guest has no key and anonymous has none,
-        # look for any active default key in the system.
-        # This covers the case where a merge moved all guest keys to a real user.
-        if row is None and user_id.startswith("u_"):
-            stmt = (
-                select(UserApiKey)
-                .where(
-                    UserApiKey.is_active.is_(True),
-                    UserApiKey.is_default.is_(True),
-                )
-                .limit(1)
-            )
-            result = await session.execute(stmt)
-            row = result.scalar_one_or_none()
-
         if not row:
+            return None
+
+        api_key = try_decrypt_api_key(row.encrypted_key)
+        if api_key is None:
+            logger.warning(
+                "Skipping undecryptable default API key | key=%s | user=%s",
+                row.id,
+                row.user_id,
+            )
             return None
 
         row.last_used_at = datetime.now(UTC)
@@ -132,17 +133,17 @@ async def get_default_api_key(user_id: str) -> dict[str, Any] | None:
         return {
             "id": row.id,
             "provider": row.provider,
-            "api_key": decrypt_api_key(row.encrypted_key),
+            "api_key": api_key,
             "base_url": row.base_url,
             "models": _split_models(row.models),
         }
 
 
 def _pick_embedding_model(models: str) -> str | None:
-    """Pick an embedding-capable model from a key's comma-joined models list.
+    """从密钥以逗号连接的 models 列表中挑选一个支持嵌入的模型。
 
-    bge-m3 is preferred (deterministic 1024-dim output) over other
-    embedding-named models, regardless of list order.
+    无论列表顺序如何，优先选择 bge-m3（输出确定性的 1024 维向量），
+    而非其他名称含 embedding 的模型。
     """
     candidates = _split_models(models)
     for m in candidates:
@@ -156,9 +157,9 @@ def _pick_embedding_model(models: str) -> str | None:
 
 
 def _pick_rerank_model(models: str) -> str | None:
-    """Pick a reranker model from a key's comma-joined models list.
+    """从密钥以逗号连接的 models 列表中挑选一个重排模型。
 
-    bge-reranker-v2-m3 is preferred over other rerank-named models.
+    优先选择 bge-reranker-v2-m3，而非其他名称含 rerank 的模型。
     """
     candidates = _split_models(models)
     for m in candidates:
@@ -171,10 +172,10 @@ def _pick_rerank_model(models: str) -> str | None:
 
 
 async def get_rerank_config() -> dict[str, str] | None:
-    """Resolve the reranker endpoint: {api_key, base_url, model}.
+    """解析重排端点：{api_key, base_url, model}。
 
-    Prefers an active key whose models list names a reranker; None when no
-    key declares one (rerank then stays disabled).
+    优先选择 models 列表中声明了重排模型的有效密钥；没有任何密钥声明时
+    返回 None（重排保持禁用）。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -199,17 +200,15 @@ async def get_rerank_config() -> dict[str, str] | None:
 async def get_embedding_config(
     preferred_model: str | None = None,
 ) -> dict[str, str | None] | None:
-    """Resolve the embedding endpoint: {api_key, base_url, model}.
+    """解析嵌入端点：{api_key, base_url, model}。
 
-    With ``preferred_model`` (a KB's bound embedding model), an active
-    embedding-capability key declaring exactly that model wins — keeping
-    query/document vectors in the KB's own space. Falls back to the global
-    heuristic: an active embedding-capability key whose models list names an
-    embedding model (e.g. bge-m3 / *-embedding-*); else the oldest
-    embedding-capability key with the legacy DashScope endpoint.
+    当提供 ``preferred_model``（KB 绑定的嵌入模型）时，精确声明该模型的有效
+    嵌入能力密钥胜出——使查询/文档向量保持在 KB 自身的空间中。否则回退到
+    全局启发式：models 列表中含嵌入模型名称（如 bge-m3 / *-embedding-*）的
+    有效嵌入能力密钥；再否则为使用旧版 DashScope 端点的最早嵌入能力密钥。
     """
     async def _embedding_key_rows() -> list[UserApiKey]:
-        """Active embedding-capability keys, oldest first."""
+        """有效的嵌入能力密钥，最早创建的在前。"""
         factory = get_session_factory()
         async with factory() as session:
             stmt = (
@@ -227,8 +226,11 @@ async def get_embedding_config(
         for row in await _embedding_key_rows():
             declared = _split_models(row.models)
             if preferred_model in declared:
+                entry = _entry_from_row(row)
+                if entry is None:
+                    continue
                 return {
-                    "api_key": decrypt_api_key(row.encrypted_key),
+                    "api_key": entry["api_key"],
                     "base_url": row.base_url,
                     "model": preferred_model,
                 }
@@ -267,13 +269,13 @@ async def get_embedding_config(
 
 
 async def get_embedding_api_key() -> str | None:
-    """Get the decrypted API key for embedding (backward-compat shim)."""
+    """获取用于嵌入的解密后 API key（向后兼容垫片）。"""
     cfg = await get_embedding_config()
     return cfg["api_key"] if cfg else None
 
 
 async def get_tool_api_key(provider: str) -> str | None:
-    """Get the decrypted API key for a tool provider (e.g. 'tavily')."""
+    """获取某工具提供方（如 'tavily'）的解密后 API key。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = (
@@ -293,12 +295,12 @@ async def get_tool_api_key(provider: str) -> str | None:
 
 
 def _capabilities_contains(session: AsyncSession, capability: str) -> ColumnElement[bool]:
-    """Array-contains predicate: JSONB ``@>`` on postgres, ``json_each`` on sqlite.
+    """数组包含判断：postgres 上用 JSONB ``@>``，sqlite 上用 ``json_each``。
 
-    ``UserApiKey.capabilities`` is JSONB on postgres (``contains`` compiles to
-    the ``@>`` operator) but plain JSON on sqlite (``with_variant``), where the
-    ``@>`` operator does not exist — emulate "array contains value" with the
-    json1 ``json_each`` table function so filtering is SQL-side on both engines.
+    ``UserApiKey.capabilities`` 在 postgres 上是 JSONB（``contains`` 编译为
+    ``@>`` 运算符），但在 sqlite 上是普通 JSON（``with_variant``），后者不存在
+    ``@>`` 运算符——用 json1 的 ``json_each`` 表函数模拟“数组包含值”，
+    使两种引擎都在 SQL 层完成过滤。
     """
     if session.get_bind().dialect.name == "postgresql":
         return UserApiKey.capabilities.contains([capability])

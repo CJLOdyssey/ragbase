@@ -1,4 +1,4 @@
-"""Unit tests for core.infra.csp_middleware — CSP header ASGI middleware."""
+"""core.infra.csp_middleware 单元测试 — CSP 头 ASGI 中间件。"""
 
 from unittest.mock import patch
 

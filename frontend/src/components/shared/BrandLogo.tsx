@@ -35,7 +35,7 @@ export function BrandLogo({ className = '', size }: BrandLogoProps) {
       {/* Background */}
       <rect width="512" height="512" rx="112" fill="url(#lb-bg)" />
 
-      {/* Database cylinder */}
+      {/* 数据库圆柱体 */}
       <g transform="translate(115, 330)">
         <ellipse
           cx="5"
@@ -89,7 +89,7 @@ export function BrandLogo({ className = '', size }: BrandLogoProps) {
         />
       </g>
 
-      {/* Vector network */}
+      {/* 向量网络 */}
       <g>
         <rect
           x="140"
@@ -271,7 +271,7 @@ export function BrandLogo({ className = '', size }: BrandLogoProps) {
         />
       </g>
 
-      {/* Search magnifying glass */}
+      {/* 搜索放大镜 */}
       <g transform="translate(385, 365)">
         <circle
           cx="5"
@@ -373,7 +373,7 @@ export function BrandLogo({ className = '', size }: BrandLogoProps) {
         />
       </g>
 
-      {/* Query tokens */}
+      {/* 查询标记 */}
       <circle
         cx="175"
         cy="415"

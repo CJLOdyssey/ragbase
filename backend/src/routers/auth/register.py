@@ -1,4 +1,4 @@
-"""Registration, email verification, and resend endpoints."""
+"""注册、邮箱验证和重发验证码端点。"""
 
 import hmac
 from typing import Any
@@ -41,7 +41,7 @@ def _verify_key(email: str) -> str:
 
 @router.post("/send-register-code", status_code=200, response_model=EmailHintResponse)
 async def send_register_code(body: SendRegisterCodeRequest, request: Request) -> Any:
-    """Send an email verification code for registration."""
+    """发送用于注册的邮箱验证码。"""
     email = body.email.lower().strip()
     r = get_redis()
 
@@ -76,7 +76,7 @@ async def send_register_code(body: SendRegisterCodeRequest, request: Request) ->
 
 @router.post("/register", status_code=201, response_model=AuthResponse)
 async def register(body: RegisterRequest, request: Request, response: Response) -> Any:
-    """Register a new user account with email verification."""
+    """通过邮箱验证注册新用户账号。"""
     email = body.email.lower().strip()
     code = body.code.strip()
     password = body.password
@@ -126,7 +126,7 @@ async def register(body: RegisterRequest, request: Request, response: Response) 
 
 @router.post("/verify", response_model=AuthResponse)
 async def verify(body: VerifyRequest, request: Request, response: Response) -> Any:
-    """Verify an email address with a verification code."""
+    """使用验证码验证邮箱地址。"""
     email = body.email.lower().strip()
     code = body.code.strip()
     r = get_redis()
@@ -172,7 +172,7 @@ async def verify(body: VerifyRequest, request: Request, response: Response) -> A
 
 @router.post("/resend-verification", response_model=MessageResponse)
 async def resend_verification(body: SendRegisterCodeRequest) -> Any:
-    """Resend an email verification code."""
+    """重新发送邮箱验证码。"""
     email = body.email.lower().strip()
     r = get_redis()
 

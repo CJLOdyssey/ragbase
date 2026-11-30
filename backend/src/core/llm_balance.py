@@ -1,8 +1,8 @@
-"""LLM billing/quota error detection — shared by the graph engine and task pipeline.
+"""LLM 计费/配额错误检测 —— 由 graph 引擎和 task pipeline 共用。
 
-Both ``graph/helpers._is_balance_error`` (HTTP error body from the streaming
-call) and ``tasks/pipeline_utils._is_balance_error`` (raised exception) were
-duplicated keyword lists; this module is the single source of truth.
+``graph/helpers._is_balance_error``（流式调用返回的 HTTP 错误体）和
+``tasks/pipeline_utils._is_balance_error``（抛出的异常）此前
+各自重复维护关键字列表；本模块是唯一依据。
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ BALANCE_ERROR_KEYWORDS = [
 
 
 def is_balance_error(text: str) -> bool:
-    """Return True when ``text`` mentions insufficient model balance/quota.
+    """当 ``text`` 提及模型余额/配额不足时返回 True。
 
     Args:
-        text: Error body or exception message (matched case-insensitively).
+        text: 错误响应体或异常消息（不区分大小写匹配）。
     """
     lowered = text.lower()
     return any(kw in lowered for kw in BALANCE_ERROR_KEYWORDS)

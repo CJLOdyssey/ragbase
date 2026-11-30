@@ -1,4 +1,4 @@
-"""P9 error code presence."""
+"""P9 错误码存在性检查。"""
 
 import pytest
 from core.error_codes import ErrorCode

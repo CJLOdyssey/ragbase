@@ -1,4 +1,4 @@
-"""merge two heads
+"""合并两个 head
 
 Revision ID: ce044eef104c
 Revises: 8347788032e5, e4f5a6b7c8d9
@@ -15,10 +15,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """升级数据库模式。"""
     pass
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """降级数据库模式。"""
     pass

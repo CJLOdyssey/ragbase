@@ -1,4 +1,4 @@
-"""Online quality monitoring repository tests (unit, in-memory sqlite)."""
+"""在线质量监控 repository 测试（单元，内存 sqlite）。"""
 
 from datetime import UTC, datetime, timedelta
 

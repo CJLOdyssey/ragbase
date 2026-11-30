@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-const CACHE = `ragbase-v${__APP_VERSION__}`;
+const CACHE = 'ragbase-v__APP_VERSION__';
 
 // 预缓存资源列表（构建后文件由构建工具填充）
 const PRECACHE_URLS = ['/'];

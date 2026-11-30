@@ -250,7 +250,7 @@ describe('MemoryPanel', () => {
     renderWithClient(<MemoryPanel sessionId={mockSessionId} onClose={mockOnClose} />);
     
     await waitFor(() => {
-      // Check if date is displayed (format may vary by locale)
+      // 检查日期是否显示（格式可能因区域设置而异）
       expect(screen.getByText(/1\/1\/2024/)).toBeInTheDocument();
     });
   });
