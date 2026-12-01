@@ -86,6 +86,8 @@ jobs:
           script: |
             set -e
             cd /root/projects/ragbase
+            PREV_SHA="$(cat .deployed_sha 2>/dev/null || true)"
+            echo "上一稳定版本: ${PREV_SHA:-无记录}"
             # 服务器到 github.com 偶发 TLS 抖动，fetch 失败时重试（最多 5 次）
             for i in 1 2 3 4 5; do
               if git fetch origin --quiet; then break; fi
@@ -97,3 +99,25 @@ jobs:
               --sha "$DEPLOY_SHA" \
               --dist /tmp/ragbase-deploy/dist.tar.gz \
               --mode "$DEPLOY_MODE"
+
+            # 部署后 smoke test：后端健康接口 + 前端首页标记。
+            smoke_ok=1
+            curl -fsS --max-time 10 http://127.0.0.1:8081/api/health >/dev/null || smoke_ok=0
+            curl -kfsS --max-time 10 -H "Host: ragbase.odopen.top" https://127.0.0.1 \
+              | grep -q "RagBase" || smoke_ok=0
+
+            if [ "$smoke_ok" -ne 1 ]; then
+              echo "::error::部署后 smoke test 失败，开始回滚"
+              if [ -n "$PREV_SHA" ]; then
+                git reset --hard "$PREV_SHA"
+                bash scripts/deploy/deploy.sh \
+                  --sha "$PREV_SHA" \
+                  --dist /tmp/ragbase-deploy/dist.tar.gz \
+                  --mode backend
+                echo "已回滚到 $PREV_SHA"
+              else
+                echo "::error::无上一稳定 SHA，请手工回滚"
+              fi
+              exit 1
+            fi
+            echo "smoke test 通过"
