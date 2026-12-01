@@ -1,3 +1,5 @@
+# 兼容副本：生产单元的权威版本已迁移到 scripts/systemd/ragbase-backend.service。
+# 本文件保留是为了兼容 T-11/T-14 复现手册的旧路径引用；两处内容一致。
 [Unit]
 Description=RagBase Backend API (uvicorn) — PRODUCTION, paths per deploy.sh (/root/projects/ragbase)
 Documentation=https://github.com/ragbase/ragbase

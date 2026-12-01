@@ -52,3 +52,34 @@ def test_hierarchical_shares_limit():
     assert len(chunks) == 120
     warn.assert_called_once()
     assert warn.call_args[0][1:] == (120, 180, 300)
+
+
+def test_chinese_without_spaces_uses_char_unit_when_requested():
+    """中文无空格文本：默认词口径整段成块，char 口径按字符切分。"""
+    text = "星河计划负责人是李明联系方式liming@example.org" * 30
+
+    default_chunks = semantic_chunk(text, session_id="s", chunk_size=100, overlap=10)
+    assert len(default_chunks) == 1  # 无空格 → 1 个“词”
+
+    char_chunks = semantic_chunk(
+        text, session_id="s", chunk_size=100, overlap=10, unit="char"
+    )
+    assert len(char_chunks) > 1
+    assert all(len(c.text) <= 100 for c in char_chunks)
+    assert all(c.text in text for c in char_chunks)  # 子串可复现
+
+
+def test_hierarchical_char_unit_and_invalid_unit():
+    text = "中文无空格内容" * 50
+    chunks = hierarchical_chunk(
+        text, session_id="s", child_size=80, child_overlap=8, unit="char"
+    )
+    assert len(chunks) > 1
+    assert all(c.text in text for c in chunks)
+
+    try:
+        semantic_chunk(text, session_id="s", unit="token")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unit='token' 应抛 ValueError")

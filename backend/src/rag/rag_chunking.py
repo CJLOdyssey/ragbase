@@ -32,17 +32,22 @@ def semantic_chunk(
     chunk_size: int = 512,
     overlap: int = 64,
     max_chunks: int | None = None,
+    unit: str = "word",
 ) -> list[Chunk]:
-    """将文本切分为重叠的词窗口，每个 markdown 章节生成一个 Chunk。
+    """将文本切分为重叠窗口，每个 markdown 章节生成一个 Chunk。
 
-    ``chunk_size`` 统计的是*词数*（而非字符数）；相邻窗口按
-    ``overlap`` 个词重叠，使跨越切分点的句子边界仍可检索。
+    ``unit="word"``（默认）按空格分词，``chunk_size``/``overlap`` 为词数；
+    ``unit="char"`` 按字符切分，适合中文等无空格语言，此时两个参数为字符数。
+    默认值保持既有行为，不触发存量向量重建。
+
     标题块（``#``/``##``/``###``）作为章节边界 —— 每个章节
     独立分块并继承该章节的标签。Chunk id 是内容哈希，因此
     对相同文本重新分块是幂等的。
 
     ``max_chunks`` 限制分块总数，超出部分不建索引并记录告警。
     """
+    if unit not in {"word", "char"}:
+        raise ValueError(f"unit 必须是 'word' 或 'char'，收到 {unit!r}")
     if not text or not text.strip():
         return []
 
@@ -60,7 +65,13 @@ def semantic_chunk(
             break
         tags = _extract_tags(section)
 
-        if len(section.split()) <= chunk_size:
+        if unit == "char":
+            units: str | list[str] = section
+            windows = _char_windows(section, chunk_size, overlap)
+        else:
+            units = section.split()
+            windows = _word_windows(units, chunk_size, overlap)
+        if len(units) <= chunk_size:
             chunks.append(
                 Chunk(
                     id=_hash_id(section),
@@ -71,8 +82,7 @@ def semantic_chunk(
                 )
             )
         else:
-            words = section.split()
-            for chunk_text, start in _word_windows(words, chunk_size, overlap):
+            for chunk_text, start in windows:
                 chunks.append(
                     Chunk(
                         id=_hash_id(chunk_text + str(start)),
@@ -93,6 +103,7 @@ def hierarchical_chunk(
     child_size: int = 256,
     child_overlap: int = 32,
     max_chunks: int | None = None,
+    unit: str = "word",
 ) -> list[Chunk]:
     """层级分块：子块用于检索粒度，父块上下文存放在 metadata 中。
 
@@ -102,8 +113,10 @@ def hierarchical_chunk(
     使检索返回子块的同时为 LLM 提供足够的上下文 ——
     子块保证精度，父块保证完整性。
 
-    ``max_chunks`` 与语义分块共用同一上限与告警。
+    ``max_chunks`` 与语义分块共用同一上限与告警；``unit`` 语义同语义分块。
     """
+    if unit not in {"word", "char"}:
+        raise ValueError(f"unit 必须是 'word' 或 'char'，收到 {unit!r}")
     if not text or not text.strip():
         return []
 
@@ -120,15 +133,21 @@ def hierarchical_chunk(
             )
             break
         tags = _extract_tags(section)
-        words = section.split()
-        if not words:
+        if unit == "char":
+            char_units: str = section
+            word_units: list[str] = []
+        else:
+            char_units = ""
+            word_units = section.split()
+        units = char_units if unit == "char" else word_units
+        if not units:
             continue
-        # 归一化后的父块：子块都是该字符串上的词窗口，
+        # 归一化后的父块：字符口径原样保留，词口径用空格连接，
         # 因此每个子块都是父块的子串（匹配结果可复现）。
-        parent_text = " ".join(words)
+        parent_text: str = char_units if unit == "char" else " ".join(word_units)
         parent_id = _hash_id(parent_text)
 
-        if len(words) <= child_size:
+        if len(units) <= child_size:
             chunks.append(
                 Chunk(
                     id=_hash_id(parent_text),
@@ -141,7 +160,22 @@ def hierarchical_chunk(
             )
             continue
 
-        for chunk_text, start in _word_windows(words, child_size, child_overlap):
+        if unit == "char":
+            char_windows = _char_windows(char_units, child_size, child_overlap)
+            for chunk_text, start in char_windows:
+                chunks.append(
+                    Chunk(
+                        id=_hash_id(chunk_text + str(start)),
+                        text=chunk_text,
+                        session_id=session_id,
+                        run_id=run_id,
+                        tags=tags,
+                        metadata={"parent_id": parent_id, "parent_text": parent_text},
+                    )
+                )
+            continue
+        word_windows = _word_windows(word_units, child_size, child_overlap)
+        for chunk_text, start in word_windows:
             chunks.append(
                 Chunk(
                     id=_hash_id(chunk_text + str(start)),
@@ -198,6 +232,22 @@ def _word_windows(words: list[str], size: int, overlap: int) -> list[tuple[str, 
         end = min(start + size, len(words))
         windows.append((" ".join(words[start:end]), start))
         if end == len(words):
+            break
+        start = end - overlap
+    return windows
+
+
+def _char_windows(text: str, size: int, overlap: int) -> list[tuple[str, int]]:
+    """按字符滑窗（适合中文等无空格语言），语义与 `_word_windows` 一致。"""
+    if size <= 0:
+        return []
+    overlap = max(0, min(overlap, size - 1))
+    windows: list[tuple[str, int]] = []
+    start = 0
+    while start < len(text):
+        end = min(start + size, len(text))
+        windows.append((text[start:end], start))
+        if end == len(text):
             break
         start = end - overlap
     return windows
