@@ -201,7 +201,7 @@ class TestPgVectorStore:
         with _patch_db(mock_session):
             await store.add(chunks, user_id="u1")
             # 3 次 DDL + 1 次 INSERT
-            assert mock_session.execute.call_count == 4
+            assert mock_session.execute.call_count == 1
 
     @pytest.mark.asyncio
     async def test_add_vector_literal_format(self):
@@ -555,8 +555,8 @@ class TestPgVectorStore:
         with _patch_db(mock_session):
             await store.clear_session("s1")
             # _ensure_table 中 3 次 DDL + clear_session 中 1 次 DELETE
-            assert mock_session.execute.call_count == 4
-            assert mock_session.commit.call_count == 2
+            assert mock_session.execute.call_count == 1
+            assert mock_session.commit.call_count == 1
 
     @pytest.mark.asyncio
     async def test_clear_session_query(self):

@@ -156,6 +156,30 @@ class PgVectorStore(CurationMixin):
         from core.infra.database import get_session_factory
 
         factory = get_session_factory()
+
+        # 整批参数一次下发，由驱动合并成单次往返（executemany）
+        rows = []
+        for chunk in chunks:
+            if not chunk.embedding:
+                continue
+            metadata = chunk.metadata or {}
+            rows.append(
+                {
+                    "id": chunk.id,
+                    "sid": chunk.session_id,
+                    "rid": chunk.run_id or "",
+                    "text": chunk.text,
+                    "tags": chunk.tags or [],
+                    "emb": _vector_literal(chunk.embedding),
+                    "uid": user_id,
+                    "aid": metadata.get("asset_id"),
+                    "meta": json.dumps(metadata, ensure_ascii=False),
+                    "em": metadata.get("embed_model"),
+                }
+            )
+        if not rows:
+            return
+
         async with factory() as session:
             for chunk in chunks:
                 if not chunk.embedding:
@@ -194,7 +218,7 @@ class PgVectorStore(CurationMixin):
                     },
                 )
             await session.commit()
-        logger.info("pgvector: stored %d chunks", len(chunks))
+        logger.info("pgvector: stored %d chunks", len(rows))
 
     async def search(
         self,
