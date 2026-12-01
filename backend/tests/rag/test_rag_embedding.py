@@ -5,10 +5,45 @@
 """
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
+import httpx
 import pytest
+import rag.rag_embedding as rag_embedding
 from rag.rag_embedding import EMBEDDING_DIM, EmbeddingProvider
+
+
+class _NullCache:
+    """测试用空缓存，避免依赖 Redis。"""
+
+    async def get(self, name: str):
+        return None
+
+    async def set(self, name: str, value, ttl_seconds: int = 0) -> None:
+        return None
+
+
+class _MemoryCache:
+    """测试用内存缓存，用于验证命中行为。"""
+
+    def __init__(self) -> None:
+        self.store: dict[str, object] = {}
+
+    async def get(self, name: str):
+        return self.store.get(name)
+
+    async def set(self, name: str, value, ttl_seconds: int = 0) -> None:
+        self.store[name] = value
+
+
+@pytest.fixture(autouse=True)
+def _no_redis():
+    with patch.object(rag_embedding, "_get_cache", return_value=_NullCache()):
+        yield
+
+
+def _mock_response(payload: dict) -> httpx.Response:
+    return httpx.Response(200, json=payload)
 
 
 class TestEmbeddingProvider:
@@ -18,10 +53,10 @@ class TestEmbeddingProvider:
         assert p.api_key == "sk-test"
         assert p.model is None
 
-    def test_embed_sync_without_model_raises(self):
+    def test_request_batch_without_model_raises(self):
         p = EmbeddingProvider(api_key="sk-test")
         with pytest.raises(RuntimeError, match="EMBEDDING_MODEL"):
-            p._embed_sync(["hello"])
+            p._request_batch(["hello"])
 
     def test_init_custom_model(self):
         p = EmbeddingProvider(api_key="sk", model="custom-model")
@@ -33,44 +68,38 @@ class TestEmbeddingProvider:
 
     def test_default_dashscope_endpoint_constant(self):
         from rag.rag_embedding import DASHSCOPE_EMBEDDING_URL
+
         assert "dashscope.aliyuncs.com" in DASHSCOPE_EMBEDDING_URL
 
     def test_init_openai_compat_base_url(self):
         p = EmbeddingProvider(api_key="sk", base_url="https://api.siliconflow.cn/v1")
         assert p.base_url == "https://api.siliconflow.cn/v1"
 
-    def test_embed_sync_openai_compat_request(self):
+    def test_request_batch_openai_compat_request(self):
         """设置 base_url → OpenAI 兼容模式：POST {base}/embeddings，input 为列表。"""
         p = EmbeddingProvider(
             api_key="sk-test", model="BAAI/bge-m3", base_url="https://api.siliconflow.cn/v1"
         )
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({
-            "data": [{"embedding": [0.1] * EMBEDDING_DIM}]
-        }).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
+        response = _mock_response({"data": [{"embedding": [0.1] * EMBEDDING_DIM}]})
 
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response) as mock_urlopen:
-            result = p._embed_sync(["hello"])
-            req = mock_urlopen.call_args[0][0]
-            assert req.full_url == "https://api.siliconflow.cn/v1/embeddings"
-            body = json.loads(req.data.decode("utf-8"))
+        with patch(
+            "rag.rag_embedding.safe_request", return_value=response
+        ) as mock_urlopen:
+            result = p._request_batch(["hello"])
+            assert mock_urlopen.call_args.args[1] == "https://api.siliconflow.cn/v1/embeddings"
+            body = json.loads(mock_urlopen.call_args.kwargs["content"].decode("utf-8"))
             assert body["model"] == "BAAI/bge-m3"
             assert body["input"] == ["hello"]
             assert "text_type" not in body
         assert len(result[0]) == EMBEDDING_DIM
 
-    def test_embed_sync_openai_compat_missing_data_raises(self):
-        p = EmbeddingProvider(api_key="sk", model="test-model", base_url="https://api.siliconflow.cn/v1")
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"data": []}).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
-
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response):
+    def test_request_batch_openai_compat_missing_data_raises(self):
+        p = EmbeddingProvider(
+            api_key="sk", model="test-model", base_url="https://api.siliconflow.cn/v1"
+        )
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response({"data": []})):
             with pytest.raises(RuntimeError, match="missing embeddings"):
-                p._embed_sync(["text"])
+                p._request_batch(["text"])
 
     @pytest.mark.asyncio
     async def test_embed_no_api_key_raises(self):
@@ -86,16 +115,16 @@ class TestEmbeddingProvider:
 
     @pytest.mark.asyncio
     async def test_embed_raises_on_exception(self):
-        p = EmbeddingProvider(api_key="sk-test")
-        with patch.object(p, "_embed_sync", side_effect=Exception("API down")):
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        with patch.object(p, "_embed_batch_with_retry", side_effect=Exception("API down")):
             with pytest.raises(Exception, match="API down"):
                 await p.embed(["test"])
 
     @pytest.mark.asyncio
     async def test_embed_success(self):
-        p = EmbeddingProvider(api_key="sk-test")
+        p = EmbeddingProvider(api_key="sk-test", model="m")
         fake_vectors = [[0.1] * EMBEDDING_DIM, [0.2] * EMBEDDING_DIM]
-        with patch.object(p, "_embed_sync", return_value=fake_vectors):
+        with patch.object(p, "_embed_batch_with_retry", return_value=fake_vectors):
             result = await p.embed(["hello", "world"])
             assert len(result) == 2
             assert result[0] == [0.1] * EMBEDDING_DIM
@@ -103,24 +132,24 @@ class TestEmbeddingProvider:
 
     @pytest.mark.asyncio
     async def test_embed_query_success(self):
-        p = EmbeddingProvider(api_key="sk-test")
+        p = EmbeddingProvider(api_key="sk-test", model="m")
         fake_vector = [0.5] * EMBEDDING_DIM
-        with patch.object(p, "_embed_sync", return_value=[fake_vector]):
+        with patch.object(p, "_embed_batch_with_retry", return_value=[fake_vector]):
             result = await p.embed_query("test query")
             assert result == fake_vector
 
     @pytest.mark.asyncio
     async def test_embed_single_text(self):
-        p = EmbeddingProvider(api_key="sk-test")
+        p = EmbeddingProvider(api_key="sk-test", model="m")
         fake_vector = [0.3] * EMBEDDING_DIM
-        with patch.object(p, "_embed_sync", return_value=[fake_vector]):
+        with patch.object(p, "_embed_batch_with_retry", return_value=[fake_vector]):
             result = await p.embed(["single text"])
             assert len(result) == 1
             assert result[0] == fake_vector
 
-    def test_embed_sync_success(self):
+    def test_request_batch_success(self):
         p = EmbeddingProvider(api_key="sk-test", model="test-model")
-        response_data = {
+        payload = {
             "output": {
                 "embeddings": [
                     {"embedding": [0.1] * EMBEDDING_DIM},
@@ -128,96 +157,117 @@ class TestEmbeddingProvider:
                 ]
             }
         }
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps(response_data).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            result = p._request_batch(["hello", "world"])
+        assert len(result) == 2
+        assert result[0] == [0.1] * EMBEDDING_DIM
 
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response):
-            result = p._embed_sync(["hello", "world"])
-            assert len(result) == 2
-            assert len(result[0]) == EMBEDDING_DIM
-            assert result[0] == [0.1] * EMBEDDING_DIM
-
-    def test_embed_sync_missing_output_key_raises(self):
+    def test_request_batch_missing_output_key_raises(self):
         p = EmbeddingProvider(api_key="sk-test", model="test-model")
-        response_data = {"output": {}}
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps(response_data).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
-
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response):
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response({"output": {}})):
             with pytest.raises(RuntimeError, match="missing embeddings"):
-                p._embed_sync(["text"])
+                p._request_batch(["text"])
 
-    def test_embed_sync_missing_embeddings_key_raises(self):
+    def test_request_batch_missing_embeddings_key_raises(self):
         p = EmbeddingProvider(api_key="sk-test", model="test-model")
-        response_data = {"output": {"other_key": "value"}}
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps(response_data).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
-
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response):
+        payload = {"output": {"other_key": "value"}}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
             with pytest.raises(RuntimeError, match="missing embeddings"):
-                p._embed_sync(["text"])
+                p._request_batch(["text"])
 
-    def test_embed_sync_empty_output_raises(self):
+    def test_request_batch_empty_output_raises(self):
         p = EmbeddingProvider(api_key="sk-test", model="test-model")
-        response_data = {"output": None}
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps(response_data).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
-
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response):
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response({"output": None})):
             with pytest.raises(RuntimeError, match="missing embeddings"):
-                p._embed_sync(["text"])
+                p._request_batch(["text"])
 
-    def test_embed_sync_request_headers(self):
+    def test_request_batch_headers(self):
         p = EmbeddingProvider(api_key="sk-test-key", model="test-model")
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({
-            "output": {"embeddings": [{"embedding": [0.1] * EMBEDDING_DIM}]}
-        }).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
+        payload = {"output": {"embeddings": [{"embedding": [0.1] * EMBEDDING_DIM}]}}
+        with patch(
+            "rag.rag_embedding.safe_request", return_value=_mock_response(payload)
+        ) as mock_urlopen:
+            p._request_batch(["text"])
+            headers = mock_urlopen.call_args.kwargs["headers"]
+            assert headers["Authorization"] == "Bearer sk-test-key"
+            assert headers["Content-Type"] == "application/json"
 
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response) as mock_urlopen:
-            p._embed_sync(["text"])
-            req = mock_urlopen.call_args[0][0]
-            assert req.get_header("Authorization") == "Bearer sk-test-key"
-            assert req.get_header("Content-type") == "application/json"
-
-    def test_embed_sync_exception_propagates(self):
+    def test_request_batch_exception_propagates(self):
         p = EmbeddingProvider(api_key="sk-test", model="test-model")
-        with patch("rag.rag_embedding.urllib.request.urlopen", side_effect=Exception("network error")):
+        with patch(
+            "rag.rag_embedding.safe_request", side_effect=Exception("network error")
+        ):
             with pytest.raises(Exception, match="network error"):
-                p._embed_sync(["text"])
+                p._request_batch(["text"])
 
-    @pytest.mark.asyncio
-    async def test_embed_multiple_texts(self):
-        p = EmbeddingProvider(api_key="sk-test")
-        texts = [f"text_{i}" for i in range(5)]
-        fake_vectors = [[float(i)] * EMBEDDING_DIM for i in range(5)]
-        with patch.object(p, "_embed_sync", return_value=fake_vectors):
-            result = await p.embed(texts)
-            assert len(result) == 5
-
-    def test_embed_sync_request_body(self):
+    def test_request_batch_dashscope_body(self):
         p = EmbeddingProvider(api_key="sk", model="custom-model")
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({
-            "output": {"embeddings": [{"embedding": [0.0] * EMBEDDING_DIM}]}
-        }).encode("utf-8")
-        mock_response.__enter__ = MagicMock(return_value=mock_response)
-        mock_response.__exit__ = MagicMock(return_value=False)
-
-        with patch("rag.rag_embedding.urllib.request.urlopen", return_value=mock_response) as mock_urlopen:
-            p._embed_sync(["hello"])
-            req = mock_urlopen.call_args[0][0]
-            body = json.loads(req.data.decode("utf-8"))
+        payload = {"output": {"embeddings": [{"embedding": [0.0] * EMBEDDING_DIM}]}}
+        with patch(
+            "rag.rag_embedding.safe_request", return_value=_mock_response(payload)
+        ) as mock_urlopen:
+            p._request_batch(["hello"])
+            body = json.loads(mock_urlopen.call_args.kwargs["content"].decode("utf-8"))
             assert body["model"] == "custom-model"
             assert body["input"]["texts"] == ["hello"]
             assert body["parameters"]["text_type"] == "document"
+
+    @pytest.mark.asyncio
+    async def test_embed_splits_batches(self):
+        """超过单批上限时按 BATCH_SIZE 切片，顺序保持不变。"""
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        texts = [f"text_{i}" for i in range(70)]
+
+        def fake(batch: list[str], kind: str) -> list[list[float]]:
+            return [[float(t.split("_")[1])] * 4 for t in batch]
+
+        with patch.object(p, "_embed_batch_with_retry", side_effect=fake) as mock_batch:
+            result = await p.embed(texts)
+
+        sizes = [len(call.args[0]) for call in mock_batch.call_args_list]
+        assert sizes == [32, 32, 6]
+        assert [int(v[0]) for v in result] == list(range(70))
+
+    @pytest.mark.asyncio
+    async def test_embed_retries_transient_failure(self):
+        """首次失败应重试并最终成功。"""
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        with patch.object(rag_embedding, "RETRY_BASE_SECONDS", 0), patch.object(
+            p, "_request_batch", side_effect=[RuntimeError("500"), [[0.7] * 4]]
+        ) as mock_request:
+            result = await p.embed(["one"])
+        assert mock_request.call_count == 2
+        assert result[0] == [0.7] * 4
+
+    @pytest.mark.asyncio
+    async def test_embed_raises_after_retries_exhausted(self):
+        """重试耗尽后抛 RuntimeError，并记一次失败计数。"""
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        with patch.object(rag_embedding, "RETRY_BASE_SECONDS", 0), patch.object(
+            rag_embedding, "MAX_RETRIES", 1
+        ), patch.object(p, "_request_batch", side_effect=RuntimeError("boom")):
+            with pytest.raises(RuntimeError, match="embedding request failed"):
+                await p.embed(["one"])
+
+    @pytest.mark.asyncio
+    async def test_embed_hits_cache_on_repeat(self):
+        """同一文本第二次调用命中缓存，不再外呼。"""
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        cache = _MemoryCache()
+        with patch.object(rag_embedding, "_get_cache", return_value=cache), patch.object(
+            p, "_embed_batch_with_retry", return_value=[[0.4] * 4]
+        ) as mock_batch:
+            first = await p.embed(["repeat me"])
+            second = await p.embed(["repeat me"])
+
+        assert mock_batch.call_count == 1
+        assert first == second == [[0.4] * 4]
+
+    @pytest.mark.asyncio
+    async def test_embed_dedupes_within_call(self):
+        """同一次调用里的重复文本只外呼一次，返回长度不变。"""
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        with patch.object(p, "_embed_batch_with_retry", return_value=[[0.1] * 4, [0.2] * 4]) as mock_batch:
+            result = await p.embed(["a", "a", "b"])
+        assert len(mock_batch.call_args_list[0].args[0]) == 2
+        assert result == [[0.1] * 4, [0.1] * 4, [0.2] * 4]

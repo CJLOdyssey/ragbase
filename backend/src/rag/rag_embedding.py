@@ -19,6 +19,20 @@ DASHSCOPE_EMBEDDING_URL = (
     "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding"
 )
 
+# provider 对单次输入条数有上限，超了直接 400；按批发送更稳
+BATCH_SIZE = max(1, env_int("EMBEDDING_BATCH_SIZE", 32))
+MAX_RETRIES = max(0, env_int("EMBEDDING_MAX_RETRIES", 3))
+RETRY_BASE_SECONDS = 0.4
+# 文档向量长期有效，查询向量短缓存即可
+DOC_TTL_SECONDS = env_int("EMBEDDING_CACHE_TTL", 86400)
+QUERY_TTL_SECONDS = env_int("EMBEDDING_QUERY_CACHE_TTL", 600)
+
+
+def _cache_key(model: str, text: str) -> str:
+    """按模型与文本内容生成缓存键，模型不同不会命中同一份向量。"""
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return f"emb:{model}:{digest}"
+
 
 class EmbeddingProvider:
     """通过 HTTP API 进行嵌入——DashScope 原生协议或任意 OpenAI 兼容端点。
@@ -43,14 +57,38 @@ class EmbeddingProvider:
     ) -> list[list[float]]:
         """批量嵌入文本列表，每个文本返回一个向量。
 
-        任何失败都会抛出 RuntimeError——调用方必须处理；零向量回退会悄悄用
-        伪造的嵌入污染向量库。
+        重复文本只外呼一次；命中缓存的不外呼。任何失败都会抛出
+        RuntimeError——调用方必须处理；零向量回退会悄悄用伪造的嵌入污染向量库。
         """
         if not self.api_key:
-            raise RuntimeError(
-                "RAG embedding unavailable: no API key configured"
+            raise RuntimeError("RAG embedding unavailable: no API key configured")
+        if not self.model:
+            raise RuntimeError("RAG embedding unavailable: EMBEDDING_MODEL not configured")
+        if not texts:
+            return []
+
+        cache = _get_cache()
+        ttl = QUERY_TTL_SECONDS if kind == "query" else DOC_TTL_SECONDS
+
+        # 去重 + 查缓存，未命中的文本才需要外呼
+        unique = list(dict.fromkeys(texts))
+        vectors: dict[str, list[float]] = {}
+        pending: list[str] = []
+        for text in unique:
+            cached = await cache.get(_cache_key(self.model, text))
+            if cached is not None:
+                vectors[text] = cached
+            else:
+                pending.append(text)
+
+        for start in range(0, len(pending), BATCH_SIZE):
+            batch = pending[start : start + BATCH_SIZE]
+            batch_vectors = await asyncio.to_thread(
+                self._embed_batch_with_retry, batch, kind
             )
-        return await asyncio.to_thread(self._embed_sync, texts)
+            for text, vector in zip(batch, batch_vectors, strict=True):
+                vectors[text] = vector
+                await cache.set(_cache_key(self.model, text), vector, ttl_seconds=ttl)
 
         return [vectors[text] for text in texts]
 
@@ -126,3 +164,10 @@ class EmbeddingProvider:
         """嵌入单个查询字符串，返回一个向量。"""
         embeddings = await self.embed([query], kind="query")
         return embeddings[0]
+
+
+def _get_cache() -> Any:
+    """取缓存实例；Redis 未就绪时返回空实现，保证外呼路径不受影响。"""
+    from core.infra.cache import get_cache
+
+    return get_cache()
