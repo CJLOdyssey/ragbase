@@ -28,7 +28,7 @@ router = APIRouter(
 )
 
 
-@router.get("/api/monitoring/summary")
+@router.get("/api/monitoring/summary", response_model=dict[str, Any])
 async def get_quality_summary(
     request: Request,
     # window_hours=0 表示全部时间（timeseries 端点使用有界网格）。
@@ -50,7 +50,7 @@ async def get_quality_summary(
     )
 
 
-@router.get("/api/monitoring/health-score/history")
+@router.get("/api/monitoring/health-score/history", response_model=dict[str, Any])
 async def get_health_score_history(
     request: Request,
     hours: int = Query(168, ge=1, le=24 * 90),
@@ -61,7 +61,7 @@ async def get_health_score_history(
     return {"hours": hours, "points": points}
 
 
-@router.get("/api/monitoring/timeseries")
+@router.get("/api/monitoring/timeseries", response_model=dict[str, Any])
 async def get_quality_timeseries(
     request: Request,
     bounds: WindowBounds = Depends(bounded_window),
@@ -79,7 +79,7 @@ async def get_quality_timeseries(
     )
 
 
-@router.get("/api/monitoring/root-causes")
+@router.get("/api/monitoring/root-causes", response_model=dict[str, Any])
 async def get_root_causes(
     request: Request,
     bounds: WindowBounds = Depends(bounded_window),
@@ -91,7 +91,7 @@ async def get_root_causes(
     )
 
 
-@router.get("/api/monitoring/top-queries")
+@router.get("/api/monitoring/top-queries", response_model=dict[str, Any])
 async def get_top_queries(
     request: Request,
     bounds: WindowBounds = Depends(bounded_window),
@@ -110,7 +110,7 @@ async def get_top_queries(
     )
 
 
-@router.get("/api/monitoring/latency-heatmap")
+@router.get("/api/monitoring/latency-heatmap", response_model=dict[str, Any])
 async def get_latency_heatmap(
     request: Request,
     bounds: WindowBounds = Depends(bounded_window),
@@ -122,7 +122,7 @@ async def get_latency_heatmap(
     )
 
 
-@router.get("/api/monitoring/latency-scatter")
+@router.get("/api/monitoring/latency-scatter", response_model=dict[str, Any])
 async def get_latency_scatter(
     request: Request,
     bounds: WindowBounds = Depends(bounded_window),

@@ -2,7 +2,7 @@
 
 import json
 import time
-from typing import Any
+from typing import Any, Literal
 
 from auth import get_user_id
 from broker import publish_user_event
@@ -61,6 +61,44 @@ class SessionKBRequest(BaseModel):
     knowledge_base_ids: list[str] = Field(default_factory=list)
 
 
+class SessionCreateOut(BaseModel):
+    id: str
+    title: str
+    created_at: str | None
+    updated_at: str | None
+
+
+class SessionUpdateOut(BaseModel):
+    id: str
+    title: str
+    status: Literal["updated"]
+
+
+class SessionPinOut(BaseModel):
+    id: str
+    is_pinned: bool
+    status: Literal["updated"]
+
+
+class SessionKnowledgeBasesOut(BaseModel):
+    id: str
+    knowledge_base_ids: list[str]
+    status: Literal["updated"]
+
+
+class SessionDeleteOut(BaseModel):
+    status: Literal["deleted"]
+
+
+class SessionMemoryOut(BaseModel):
+    id: str
+    agent_role: str
+    content_type: str
+    summary: str
+    details: str | None
+    created_at: str | None
+
+
 @router.get("/api/sessions", response_model=list[SessionSummary])
 async def list_sessions(request: Request, limit: int = 50) -> Any:
     """列出当前用户的 session。"""
@@ -90,7 +128,7 @@ async def list_sessions(request: Request, limit: int = 50) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.post("/api/sessions", status_code=201)
+@router.post("/api/sessions", status_code=201, response_model=SessionCreateOut)
 async def add_session(request: Request, req: SessionCreateRequest) -> Any:
     """创建新的聊天 session。"""
     try:
@@ -209,7 +247,7 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.put("/api/sessions/{session_id}")
+@router.put("/api/sessions/{session_id}", response_model=SessionUpdateOut)
 async def rename_session(request: Request, session_id: str, req: SessionUpdateRequest) -> Any:
     """重命名 session 的标题。"""
     try:
@@ -231,7 +269,7 @@ async def rename_session(request: Request, session_id: str, req: SessionUpdateRe
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.put("/api/sessions/{session_id}/pin")
+@router.put("/api/sessions/{session_id}/pin", response_model=SessionPinOut)
 async def pin_session(request: Request, session_id: str, req: SessionPinRequest) -> Any:
     """置顶或取消置顶 session（侧边栏置顶功能）。"""
     try:
@@ -253,7 +291,7 @@ async def pin_session(request: Request, session_id: str, req: SessionPinRequest)
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.put("/api/sessions/{session_id}/knowledge-bases")
+@router.put("/api/sessions/{session_id}/knowledge-bases", response_model=SessionKnowledgeBasesOut)
 async def set_session_knowledge_bases(
     request: Request, session_id: str, req: SessionKBRequest
 ) -> Any:
@@ -277,7 +315,7 @@ async def set_session_knowledge_bases(
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.delete("/api/sessions/{session_id}")
+@router.delete("/api/sessions/{session_id}", response_model=SessionDeleteOut)
 async def remove_session(request: Request, session_id: str) -> Any:
     """删除 session 及其关联数据。"""
     try:
@@ -300,7 +338,7 @@ async def remove_session(request: Request, session_id: str) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.get("/api/sessions/{session_id}/memories")
+@router.get("/api/sessions/{session_id}/memories", response_model=list[SessionMemoryOut])
 async def list_session_memories(request: Request, session_id: str) -> Any:
     """列出某个 session 的所有 memory 条目。"""
     try:
@@ -329,7 +367,7 @@ async def list_session_memories(request: Request, session_id: str) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.delete("/api/memories/{memory_id}")
+@router.delete("/api/memories/{memory_id}", response_model=SessionDeleteOut)
 async def delete_session_memory(memory_id: str, request: Request) -> Any:
     """删除单条 memory（通过其所属 session 限定所有者）。"""
     try:
@@ -351,7 +389,23 @@ async def delete_session_memory(memory_id: str, request: Request) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.get("/api/sessions/{session_id}/memories/export")
+@router.get(
+    "/api/sessions/{session_id}/memories/export",
+    response_model=list[SessionMemoryOut] | str,
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "type": "array",
+                        "items": {"$ref": "#/components/schemas/SessionMemoryOut"},
+                    },
+                },
+                "text/markdown": {"schema": {"type": "string"}},
+            },
+        },
+    },
+)
 async def export_session_memories(request: Request, session_id: str, format: str = "json") -> Any:
     """将 session 的 memory 导出为 JSON 或 Markdown。"""
     try:

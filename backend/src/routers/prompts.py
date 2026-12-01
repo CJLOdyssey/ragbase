@@ -38,7 +38,25 @@ class PromptUpdate(BaseModel):
     status: str | None = None
 
 
-@router.get("/api/prompts/categories")
+class PromptCategoryOut(BaseModel):
+    value: str
+    label: str
+
+
+class PromptOut(BaseModel):
+    id: str
+    name: str
+    description: str | None
+    category: str
+    content: str
+    model: str | None
+    status: str | None
+    version: str
+    created_at: str
+    updated_at: str
+
+
+@router.get("/api/prompts/categories", response_model=list[PromptCategoryOut])
 async def list_prompt_categories() -> Any:
     return [
         {"value": "system", "label": "系统提示词"},
@@ -47,7 +65,7 @@ async def list_prompt_categories() -> Any:
     ]
 
 
-@router.get("/api/prompts")
+@router.get("/api/prompts", response_model=list[PromptOut])
 async def list_prompts(category: str | None = None) -> Any:
     """列出所有 Prompt，可按类别筛选。"""
     try:
@@ -83,7 +101,7 @@ async def _snapshot_prompt(resource_id: str, session: AsyncSession | None = None
     except Exception:
         logger.warning("Version snapshot failed for prompt %s", resource_id, exc_info=True)
 
-@router.post("/api/prompts", status_code=201)
+@router.post("/api/prompts", status_code=201, response_model=PromptOut)
 async def add_prompt(req: PromptCreate) -> Any:
     """创建新的 Prompt。"""
     try:
@@ -96,13 +114,13 @@ async def add_prompt(req: PromptCreate) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.put("/api/prompts/{prompt_id}")
+@router.put("/api/prompts/{prompt_id}", response_model=PromptOut)
 async def edit_prompt(prompt_id: str, req: PromptUpdate) -> Any:
     """更新已有的 Prompt。"""
     try:
         p = await update_prompt(prompt_id, req.model_dump(exclude_unset=True))
         if not p:
-            raise error_response(ErrorCode.PROMPT_NOT_FOUND, detail="Prompt not found")
+            raise error_response(ErrorCode.PROMPT_NOT_FOUND, detail="提示词不存在")
         await _snapshot_prompt(prompt_id)
         await log_audit("update", "prompt", p.name, "更新成功")
         return PromptRepository.to_dict(p)
@@ -115,14 +133,14 @@ async def edit_prompt(prompt_id: str, req: PromptUpdate) -> Any:
 
 @router.delete("/api/prompts/{prompt_id}", status_code=204)
 async def remove_prompt(prompt_id: str) -> None:
-    """Delete a prompt by ID."""
+    """按 ID 删除提示词。"""
     try:
         from repository import get_prompt
         target = await get_prompt(prompt_id)
         prompt_name = target.name if target else prompt_id
         ok = await delete_prompt(prompt_id)
         if not ok:
-            raise error_response(ErrorCode.PROMPT_NOT_FOUND, detail="Prompt not found")
+            raise error_response(ErrorCode.PROMPT_NOT_FOUND, detail="提示词不存在")
         await log_audit("delete", "prompt", prompt_name, "删除成功")
     except HTTPException:
         raise
