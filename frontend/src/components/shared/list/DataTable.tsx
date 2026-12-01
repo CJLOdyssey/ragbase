@@ -49,6 +49,8 @@ interface DataTableProps<T> {
   emptyState?: ReactNode;
   /** 外层容器的附加 className。 */
   className?: string;
+  /** 超过 50 行时启用虚拟滚动的视口高度。 */
+  virtualScrollHeight?: number;
 }
 
 export default function DataTable<T>({
@@ -63,6 +65,7 @@ export default function DataTable<T>({
   onSort,
   emptyState,
   className,
+  virtualScrollHeight = 520,
 }: DataTableProps<T>) {
   const antdColumns: ColumnsType<T> = columns.map((col, i) => ({
     title: col.header,
@@ -110,6 +113,8 @@ export default function DataTable<T>({
           dataSource={rows}
           rowKey={rowKey}
           pagination={false}
+          virtual={rows.length > 50}
+          scroll={rows.length > 50 ? { y: virtualScrollHeight } : undefined}
           size="small"
           // 移动端：表格按内容最窄宽度渲染，由外层容器横向滚动
           // （antd scroll prop 会复制表头导致文本重复，改用 CSS 方案）
