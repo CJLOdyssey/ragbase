@@ -102,6 +102,37 @@ async def test_get_api_key_for_use_not_found(db_engine):
 
 
 @pytest.mark.asyncio
+async def test_get_api_key_for_use_decrypt_failure_returns_none(db_engine):
+    from unittest.mock import patch
+
+    from core.infra.database import UserApiKey, get_session_factory
+    from repository.keys_crud import get_api_key_for_use
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add(
+            UserApiKey(
+                id="bad-key-for-use",
+                user_id="user1",
+                provider="openai",
+                capabilities=["llm"],
+                label="bad",
+                encrypted_key="not-valid-fernet",
+                models="",
+                is_active=True,
+            )
+        )
+        await session.commit()
+
+    with patch("repository.keys_crud_core.logger") as mock_logger:
+        result = await get_api_key_for_use("bad-key-for-use", "user1")
+
+    assert result is None
+    assert mock_logger.warning.call_count == 1
+    assert "decryption failed" in mock_logger.warning.call_args.args[0]
+
+
+@pytest.mark.asyncio
 async def test_get_api_key_for_use_anonymous_fallback(db_engine, monkeypatch):
     from repository.keys_crud import create_api_key, get_api_key_for_use
 

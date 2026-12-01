@@ -15,8 +15,11 @@ from uuid import uuid4
 
 from core.infra.database import UserApiKey, get_session_factory
 from core.infra.key_vault import decrypt_api_key, encrypt_api_key, mask_api_key, try_decrypt_api_key
+from core.infra.logging_config import get_logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = get_logger(__name__)
 
 
 def _parse_models(raw: str | None) -> list[str]:
