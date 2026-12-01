@@ -141,6 +141,13 @@ deploy_backend() {
   cd "$REPO" || fail "无法进入 $REPO"
   [[ -f .env.systemd ]] || fail ".env.systemd 缺失"
 
+  # systemd 的 EnvironmentFile 只对服务进程生效；迁移在部署 shell 中运行，
+  # 必须显式加载同一份环境变量，否则应用导入期会报密钥缺失。
+  set -a
+  # shellcheck disable=SC1091
+  source .env.systemd
+  set +a
+
   local prev_sha=""
   [[ -f .deployed_sha ]] && prev_sha="$(cat .deployed_sha)"
 
