@@ -108,3 +108,23 @@ logs:
 ## attach 到前端 tmux session (Ctrl+B D 退出)
 frontend:
 	bash scripts/dev/ragbase.sh frontend
+
+# ── 容器化生产（路线 A）──────────────────────────────────────────
+.PHONY: docker-up docker-down docker-smoke docker-logs
+
+## 拉起或更新容器（默认 latest；指定版本：make docker-up IMAGE_TAG=<sha>）
+docker-up:
+	IMAGE_TAG=${IMAGE_TAG:-latest} docker compose --env-file .env \
+	  -f docker/compose.base.yml -f docker/compose.prod.yml up -d
+
+## 停止容器（保留数据卷）
+docker-down:
+	docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml down
+
+## 部署后冒烟：首页标记 + 经反代的 /api/health
+docker-smoke:
+	bash scripts/deploy/smoke-docker.sh --base-url ${BASE_URL:-http://127.0.0.1:5173}
+
+## 跟踪容器日志
+docker-logs:
+	docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml logs -f --tail=100
