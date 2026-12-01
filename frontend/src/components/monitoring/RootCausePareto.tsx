@@ -5,7 +5,7 @@ import { fetchRootCauses } from '../../api/client/monitoring';
 import type { ReviewRootCause, TimeRangeQuery } from '../../types/monitoring';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
-import EChart, { type EChartsOption } from '../shared/EChart';
+import EChart, { type EChartsOption } from '../shared/EChartLazy';
 import { rootCauseParetoOption } from './chartOptions';
 
 interface Props {

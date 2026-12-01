@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { TimeRangeQuery } from '../../../types/monitoring';
-import EChart from '../../shared/EChart';
+import EChart from '../../shared/EChartLazy';
 import AlertsSummaryCard from '../AlertsSummaryCard';
 import DataGate from '../DataGate';
 import { formatCount, formatMs, formatPct } from '../formatters';

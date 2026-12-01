@@ -9,7 +9,7 @@ import type {
 import { ToastProvider } from '../../../utils/useToast';
 import QualityMonitor from '../QualityMonitor';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -372,8 +372,15 @@ describe('QualityMonitor', { tags: ['unit'] }, () => {
     mocks.fetchMonitoringSummary.mockResolvedValue(HEALTHY);
     renderPage();
     expect(await screen.findByTestId('health-score-card')).toBeTruthy();
-    // 服务端错误预算载荷直接渲染：总分 71，三因子齐全。
-    expect(screen.getByTestId('health-score-card').textContent).toContain('71');
+    // 总分位于仪表图的 accessible label，不能与因子文本混测。
+    // 图表经 EChartLazy 动态加载，全量并行跑时首次 import 可能超过默认 1s。
+    await waitFor(
+      () =>
+        expect(
+          screen.getByTestId('health-gauge').getAttribute('aria-label'),
+        ).toContain('71'),
+      { timeout: 5000 },
+    );
     expect(screen.getByTestId('health-factor-satisfaction')).toBeTruthy();
     expect(screen.getByTestId('health-factor-retrieval').textContent).toContain(
       '78',

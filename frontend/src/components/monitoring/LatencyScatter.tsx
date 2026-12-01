@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import EChart, { type EChartsOption } from '../shared/EChart';
+import EChart, { type EChartsOption } from '../shared/EChartLazy';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
 import { useTranslation } from 'react-i18next';

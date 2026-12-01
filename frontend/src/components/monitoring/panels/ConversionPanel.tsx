@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { TimeRangeQuery } from '../../../types/monitoring';
-import EChart, { type EChartsOption } from '../../shared/EChart';
+import EChart, { type EChartsOption } from '../../shared/EChartLazy';
 import { STATUS_COLORS } from '../../shared/statusColors';
 import { lineTrendOption, weightedDelta } from '../chartOptions';
 import DataGate from '../DataGate';

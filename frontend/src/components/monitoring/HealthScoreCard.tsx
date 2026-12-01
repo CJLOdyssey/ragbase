@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import EChart from '../shared/EChart';
+import EChart from '../shared/EChartLazy';
 import { STATUS_COLORS } from '../shared/statusColors';
 import { useTranslation } from 'react-i18next';
 import type {
