@@ -109,7 +109,7 @@ logs:
 frontend:
 	bash scripts/dev/ragbase.sh frontend
 
-# ── 容器化生产（路线 A）──────────────────────────────────────────
+# ── 容器化生产（compose）──────────────────────────────────────────
 .PHONY: docker-up docker-down docker-smoke docker-logs
 
 ## 拉起或更新容器（默认 latest；指定版本：make docker-up IMAGE_TAG=<sha>）

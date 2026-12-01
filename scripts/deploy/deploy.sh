@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RagBase 生产部署脚本（路线 B：runner 构建 dist → 服务器执行本脚本）
+# RagBase 生产部署脚本（宿主机 nginx + systemd：runner 构建 dist → 服务器执行本脚本）
 #
 # 由 .github/workflows/cd-pipeline.yml 通过 SSH 调用。职责：
 #   1. 前端：把 runner 传来的 dist 压缩包解到带 SHA 的版本目录，切换软链，reload nginx

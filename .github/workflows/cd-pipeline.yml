@@ -1,4 +1,4 @@
-# 生产部署（路线 B）：runner 构建前端 → scp dist → SSH 服务器部署
+# 生产部署（宿主机 nginx + systemd）：runner 构建前端 → scp dist → SSH 服务器部署
 #
 # 触发：push 到 main（受保护分支，只能由用户手动合并 PR 产生）
 # 前置：GitHub Secrets 需配置
