@@ -38,7 +38,9 @@ class EmbeddingProvider:
         self.model = model
         self.base_url = base_url
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(
+        self, texts: list[str], kind: str = "document"
+    ) -> list[list[float]]:
         """批量嵌入文本列表，每个文本返回一个向量。
 
         任何失败都会抛出 RuntimeError——调用方必须处理；零向量回退会悄悄用
@@ -50,8 +52,39 @@ class EmbeddingProvider:
             )
         return await asyncio.to_thread(self._embed_sync, texts)
 
-    def _embed_sync(self, texts: list[str]) -> list[list[float]]:
-        """在线程池中通过 HTTP API 同步嵌入文本。"""
+        return [vectors[text] for text in texts]
+
+    def _embed_batch_with_retry(self, texts: list[str], kind: str) -> list[list[float]]:
+        """在线程池中执行单批请求，瞬时故障按指数退避重试。"""
+        last_error: Exception | None = None
+        for attempt in range(MAX_RETRIES + 1):
+            # 每次真正发起外呼都计数，失败也计入，便于观察重试放大
+            embedding_calls_total.labels(kind=kind).inc()
+            started = time.perf_counter()
+            try:
+                return self._request_batch(texts)
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                if attempt >= MAX_RETRIES:
+                    break
+                delay = RETRY_BASE_SECONDS * (2**attempt)
+                logger.warning(
+                    "embedding batch failed (attempt %d/%d): %s — retry in %.1fs",
+                    attempt + 1,
+                    MAX_RETRIES + 1,
+                    exc,
+                    delay,
+                )
+                time.sleep(delay)
+            finally:
+                embedding_duration_seconds.labels(kind=kind).observe(
+                    time.perf_counter() - started
+                )
+        embedding_failures_total.labels(kind=kind).inc()
+        raise RuntimeError(f"embedding request failed: {last_error}") from last_error
+
+    def _request_batch(self, texts: list[str]) -> list[list[float]]:
+        """发送单批嵌入请求并解析向量。"""
         if not self.model:
             raise RuntimeError(
                 "RAG embedding unavailable: EMBEDDING_MODEL not configured"
@@ -91,5 +124,5 @@ class EmbeddingProvider:
 
     async def embed_query(self, query: str) -> list[float]:
         """嵌入单个查询字符串，返回一个向量。"""
-        embeddings = await self.embed([query])
+        embeddings = await self.embed([query], kind="query")
         return embeddings[0]

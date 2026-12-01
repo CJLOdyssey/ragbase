@@ -228,7 +228,7 @@ async def _get_rag_context(
                 latency_ms=latency_ms,
                 hit_count=len(sources),
                 sources=sources,
-                top_k=3,
+                top_k=5,
                 rerank=True,
             )
         # 影子检索：环境变量控制，尽力而为，写入独立表。

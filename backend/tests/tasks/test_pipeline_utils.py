@@ -425,7 +425,7 @@ class TestGetRagContext:
         assert kwargs["query"] == "query"
         assert kwargs["hit_count"] == 1
         assert kwargs["rerank"] is True
-        assert kwargs["top_k"] == 3
+        assert kwargs["top_k"] == 5
         assert kwargs["latency_ms"] >= 0
         assert kwargs["sources"][0]["asset_id"] == "a1"
 
