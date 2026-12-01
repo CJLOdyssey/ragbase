@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterable
+from collections.abc import AsyncIterable, AsyncIterator, Iterable
 from typing import Any
 from urllib.parse import urljoin
 
@@ -43,11 +43,28 @@ class PinnedNetworkBackend(httpcore.AsyncNetworkBackend):
         await self._backend.sleep(seconds)
 
 
+def _as_async_iterable(
+    stream: Iterable[bytes] | AsyncIterable[bytes],
+) -> AsyncIterable[bytes]:
+    """把 httpcore 的响应流统一成异步可迭代。
+
+    异步连接池返回的本身就是异步流；同步流（类型上可能出现）包一层异步生成器。
+    """
+    if isinstance(stream, AsyncIterable):
+        return stream
+
+    async def _gen() -> AsyncIterator[bytes]:
+        for chunk in stream:
+            yield chunk
+
+    return _gen()
+
+
 class _HTTPCoreByteStream(httpx.AsyncByteStream):
     def __init__(self, stream: AsyncIterable[bytes]) -> None:
         self._stream = stream
 
-    async def __aiter__(self):
+    async def __aiter__(self) -> AsyncIterator[bytes]:
         async for chunk in self._stream:
             yield chunk
 
@@ -86,7 +103,7 @@ class PinnedAsyncTransport(httpx.AsyncBaseTransport):
         return httpx.Response(
             status_code=response.status,
             headers=list(response.headers),
-            stream=_HTTPCoreByteStream(response.stream),
+            stream=_HTTPCoreByteStream(_as_async_iterable(response.stream)),
             extensions=dict(response.extensions),
         )
 

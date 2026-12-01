@@ -84,7 +84,7 @@ async def resolve_embedding_provider(
     from repository.keys import get_embedding_config
 
     cfg = await get_embedding_config(user_id=user_id, preferred_model=preferred_model)
-    if cfg is None or not cfg.get("api_key"):
+    if cfg is None or not isinstance(cfg.get("api_key"), str) or not cfg["api_key"]:
         logger.warning(
             "embedding provider unavailable | user=%s | model_hint=%s",
             user_id,

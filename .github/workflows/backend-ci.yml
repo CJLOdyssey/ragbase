@@ -100,6 +100,8 @@ jobs:
       KEY_VAULT_SECRET: ci-integration-vault-secret-0123456789abcdef
       RAGBASE_ENV: development
       E2E_BASE_URL: http://127.0.0.1:8081
+      # 契约用例会连续打多个请求，放开限流避免 429 掩盖真实断言
+      RATE_LIMIT: "9999"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -137,6 +139,11 @@ jobs:
   eval-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # 应用在导入时强制校验两项密钥（长度不少于 32），CI 用固定假值
+      AUTH_SECRET: ci-eval-auth-secret-0123456789abcdef
+      KEY_VAULT_SECRET: ci-eval-vault-secret-0123456789abcdef
+      RAGBASE_ENV: development
     services:
       postgres:
         image: pgvector/pgvector:pg16

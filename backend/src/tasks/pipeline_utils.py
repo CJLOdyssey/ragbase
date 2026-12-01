@@ -195,7 +195,8 @@ async def _get_rag_context(
                 kb_asset_ids = all_asset_ids
 
         # 每个范围检索一次；每次同时产出上下文与引用。
-        kb_context, kb_sources = "", []
+        kb_context: str = ""
+        kb_sources: list[dict[str, Any]] = []
         if kb_asset_ids:
             kb_context, kb_sources = await retrieve_results_and_context(
                 query=query,

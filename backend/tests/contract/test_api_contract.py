@@ -113,10 +113,13 @@ class TestListEndpoints:
         assert r.status_code == 200
         assert isinstance(r.json(), dict)
 
-    async def test_assets_returns_array(self, contract_client):
+    async def test_assets_returns_paginated_object(self, contract_client):
         r = await contract_client.get("/api/assets")
         assert r.status_code == 200
-        assert isinstance(r.json(), list)
+        body = r.json()
+        assert isinstance(body, dict)
+        assert {"items", "total", "page", "page_size"} <= set(body)
+        assert isinstance(body["items"], list)
 
 
 class TestErrorResponses:

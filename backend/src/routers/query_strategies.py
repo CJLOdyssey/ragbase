@@ -11,9 +11,16 @@ logger = get_logger(__name__)
 
 
 class HistoryMessage(Protocol):
-    """历史消息的 Protocol 定义，用于避免循环导入。"""
-    role: str
-    content: str
+    """历史消息的 Protocol 定义，用于避免循环导入。
+
+    用只读属性声明，允许实现方（如接口层的模型）把 role 收窄为字面量类型。
+    """
+
+    @property
+    def role(self) -> str: ...
+
+    @property
+    def content(self) -> str: ...
 
 
 class RewriteStrategy(ABC):

@@ -9,9 +9,10 @@
 """
 
 from datetime import UTC, datetime
+from typing import Any
 
 from core.infra.database import AssetDB, get_session_factory
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import Select, asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -96,7 +97,9 @@ async def update_asset_name(asset_id: str, user_id: str, name: str) -> AssetDB |
         return asset
 
 
-def _ordered_assets_stmt(user_id: str, sort_by: str | None, order: str | None):
+def _ordered_assets_stmt(
+    user_id: str, sort_by: str | None, order: str | None
+) -> Select[Any]:
     stmt = select(AssetDB).where(AssetDB.user_id == user_id)
     sort_map = {
         "usage_count": AssetDB.usage_count,

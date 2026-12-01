@@ -254,7 +254,8 @@ async def retrieve_with_advanced_strategies(
         kwargs = dict(search_kwargs)
         if embeddings is not None:
             kwargs["query_embedding"] = embeddings[index]
-        return await search_fn(text, **kwargs)
+        rows: list[dict[str, Any]] = await search_fn(text, **kwargs)
+        return rows
 
     search_started = time.perf_counter()
     batch = await asyncio.gather(
