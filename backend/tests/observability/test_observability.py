@@ -200,6 +200,19 @@ class TestEventStore:
         finally:
             os.unlink(db_path)
 
+    def test_close_flushes_pending_events(self, tmp_path):
+        from observability.schema import Event
+        from observability.store import EventStore
+
+        store = EventStore(str(tmp_path / "events.db"))
+        store.write(Event(trace_id="close", level="INFO", message="m", logger="l", timestamp=time.time()))
+        store.close()
+        store.close()  # 重复关闭应幂等
+
+        assert store._closed is True
+        assert not store._writer.is_alive()
+        assert store.count() == 1
+
     def test_get_store_singleton(self):
         import observability.store as obs_store
 

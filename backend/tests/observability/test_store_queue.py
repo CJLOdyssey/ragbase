@@ -24,13 +24,18 @@ class TestStoreQueueFull:
 
         try:
             store = EventStore(db_path)
+            original_queue = store._queue
             store._queue = MagicMock(spec=queue.SimpleQueue)
             store._queue.put.side_effect = queue.Full
 
-            evt = Event(trace_id="t", level="INFO", message="m", logger="l", timestamp=time.time())
-            store.write(evt)
-            assert store._write_errors == 1
-            store.close()
+            try:
+                evt = Event(trace_id="t", level="INFO", message="m", logger="l", timestamp=time.time())
+                store.write(evt)
+                assert store._write_errors == 1
+            finally:
+                # close() 需要向真实队列发送停止信号并等待 writer 退出。
+                store._queue = original_queue
+                store.close()
         finally:
             os.unlink(db_path)
 
@@ -85,7 +90,7 @@ class TestWriterLoopException:
             db_path = f.name
 
         try:
-            # Create schema
+            # 创建表结构
             conn = sqlite3.connect(db_path)
             conn.executescript(SCHEMA_SQL)
             conn.close()

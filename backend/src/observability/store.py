@@ -12,7 +12,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from observability.schema import SCHEMA_SQL, Event
 
@@ -22,6 +22,9 @@ _DB_PATH = os.environ.get("OBSERVABILITY_DB", str(Path(__file__).parent / "event
 
 # 拒绝写入前所需的最小可用磁盘空间（字节）。
 _DISK_MIN_FREE = int(os.environ.get("OBSERVABILITY_MIN_DISK_MB", "100")) * 1024 * 1024
+
+# 队列停止信号：让阻塞中的 writer 醒来并关闭 SQLite 连接。
+_STOP = object()
 
 
 _INSERT_SQL = """INSERT INTO events
@@ -40,7 +43,7 @@ class EventStore:
 
     def __init__(self, db_path: str = _DB_PATH) -> None:
         self._db_path = db_path
-        self._queue: queue.SimpleQueue[dict[str, Any]] = queue.SimpleQueue()
+        self._queue: queue.SimpleQueue[dict[str, Any] | object] = queue.SimpleQueue()
         self._closed = False
         self._write_errors: int = 0
         self._disk_errors: int = 0
@@ -181,8 +184,13 @@ class EventStore:
         )
 
     def close(self) -> None:
-        """将存储标记为已关闭，拒绝后续写入。"""
+        """停止后台 writer 并释放数据库连接，拒绝后续写入。"""
+        if self._closed:
+            return
         self._closed = True
+        self._queue.put(_STOP)
+        if self._writer is not threading.current_thread():
+            self._writer.join(timeout=5)
 
     def cleanup(self, retention_days: int = 30) -> int:
         """删除早于 `retention_days` 的事件并返回删除行数。
@@ -221,9 +229,16 @@ class EventStore:
         conn.execute("PRAGMA synchronous=NORMAL")
         try:
             while True:
-                rows = [self._queue.get()]
+                item = self._queue.get()
+                if item is _STOP:
+                    return
+                rows = [cast(dict[str, Any], item)]
                 while not self._queue.empty() and len(rows) < 100:
-                    rows.append(self._queue.get_nowait())
+                    item = self._queue.get_nowait()
+                    if item is _STOP:
+                        # 先提交停止信号之前的已入队事件。
+                        break
+                    rows.append(cast(dict[str, Any], item))
                 try:
                     conn.executemany(_INSERT_SQL, rows)
                     conn.commit()
@@ -232,17 +247,19 @@ class EventStore:
                     _logger.warning(
                         "observability writer dropped %d rows", len(rows), exc_info=True
                     )
-                    time.sleep(0.5)  # avoid hot-spinning on a persistent fault
+                    time.sleep(0.5)  # 持续故障时避免空转
+                if item is _STOP:
+                    return
         finally:
             conn.close()
 
 
-def _writer_size(q: "queue.SimpleQueue[dict[str, Any]]") -> int:
+def _writer_size(q: "queue.SimpleQueue[dict[str, Any] | object]") -> int:
     """返回当前队列大小。"""
     return q.qsize()
 
 
-# Module-level singleton — created on first use.
+# 模块级单例——首次使用时创建。
 _store: EventStore | None = None
 _store_lock = threading.Lock()
 
