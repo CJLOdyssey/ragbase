@@ -59,7 +59,7 @@ class RunResponse(BaseModel):
     session_id: str | None = None
 
 
-@router.post("/api/runs", response_model=RunResponse)
+@router.post("/api/runs", response_model=RunResponse, status_code=201)
 async def create_run(req: RunRequest, request: Request) -> Any:
     """创建并启动新的 agent run。"""
     requirement = req.requirement.strip()

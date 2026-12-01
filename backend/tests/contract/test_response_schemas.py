@@ -56,7 +56,7 @@ class TestRunCreateResponseSchema:
             json={"requirement": "契约测试 run", "session_id": session_id},
         )
         await contract_client.delete(f"/api/sessions/{session_id}")
-        assert r.status_code == 200
+        assert r.status_code == 201
         body = r.json()
         assert "run_id" in body, "Missing 'run_id' in run create response"
         assert "session_id" in body, "Missing 'session_id' in run create response"

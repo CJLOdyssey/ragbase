@@ -214,7 +214,7 @@ class TestRunBasic:
         with patch.object(runs_router.run_service, 'create_run', new_callable=AsyncMock) as mock_create:
             mock_create.return_value = mock_result
             resp = client.post("/api/runs", json={"requirement": "test requirement"}, headers={"X-User-ID": "admin"})
-            assert resp.status_code == 200
+            assert resp.status_code == 201
             data = resp.json()
             assert data["run_id"] == "test-run-id-123"
             assert data["status"] == "running"

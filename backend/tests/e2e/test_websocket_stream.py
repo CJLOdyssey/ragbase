@@ -47,13 +47,13 @@ class TestWebSocketStream:
         """连接 WS，创建 run，验证连接状态。"""
         _clear_rate_limits()
 
-        # 1. Create a session
+        # 1. 创建会话
         r = api.post("/api/sessions", json={"title": "WS-Test"})
         assert r.status_code == 201, r.text
         session = r.json()
         sid = session["id"]
 
-        # 2. Create a run
+        # 2. 创建 run
         r = api.post(
             "/api/runs",
             json={
@@ -62,9 +62,9 @@ class TestWebSocketStream:
             },
         )
         # run 可能成功（已配置 LLM）或失败（未配置 LLM）—— 两者都有效
-        assert r.status_code in (200, 400, 422, 500), r.text
-        if r.status_code != 200:
-            return  # Cannot test WS without a valid run_id
+        assert r.status_code in (201, 400, 422, 500), r.text
+        if r.status_code != 201:
+            return  # 没有有效的 run_id 时无法测试 WS
 
         run_id = r.json()["run_id"]
 
@@ -88,7 +88,7 @@ class TestWebSocketStream:
                         "thinking_stream", "thinking_done", "stream",
                     ), f"Unexpected message type: {data['type']}"
                     if data["type"] == "result":
-                        break  # Run completed
+                        break  # run 已完成
             except (TimeoutError, websockets.ConnectionClosed):
                 pass
 
@@ -108,7 +108,7 @@ class TestWebSocketStream:
             return
         sid = r.json()["id"]
         r = api.post("/api/runs", json={"requirement": "test", "session_id": sid})
-        if r.status_code != 200:
+        if r.status_code != 201:
             return
         run_id = r.json()["run_id"]
 

@@ -43,7 +43,7 @@ class TestRuns:
             "run_id": "r-1", "status": "running", "session_id": "s-1",
         })
         resp = client.post("/api/runs", json={"requirement": "build a website"}, headers={"X-User-ID": "admin"})
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         assert data["run_id"] == "r-1"
         assert data["status"] == "running"

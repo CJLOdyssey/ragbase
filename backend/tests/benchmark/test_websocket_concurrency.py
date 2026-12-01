@@ -46,15 +46,15 @@ class TestWebSocketConcurrency:
     def test_concurrent_ws_connections(self, api: Api):
         """建立 N 个并发 WS 连接并验证它们都收到状态消息。"""
         _clear_limits()
-        # Create N runs
+        # 创建 N 个 run
         run_ids = []
         for i in range(self.CONCURRENT_CLIENTS):
             r = api.post("/api/sessions", json={"title": f"ws-bench-{i}"})
             assert r.status_code == 201, r.text
             sid = r.json()["id"]
             r = api.post("/api/runs", json={"requirement": f"test {i}", "session_id": sid})
-            if r.status_code != 200:
-                continue  # skip if run creation fails (no LLM key)
+            if r.status_code != 201:
+                continue  # 创建 run 失败时跳过（未配置 LLM 密钥）
             run_ids.append(r.json()["run_id"])
 
         if len(run_ids) < 2:
@@ -95,7 +95,7 @@ class TestWebSocketConcurrency:
         assert r.status_code == 201, r.text
         sid = r.json()["id"]
         r = api.post("/api/runs", json={"requirement": "throughput test", "session_id": sid})
-        if r.status_code != 200:
+        if r.status_code != 201:
             pytest.skip("Run creation failed (no LLM key)")
         run_id = r.json()["run_id"]
 
