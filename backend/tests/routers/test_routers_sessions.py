@@ -20,6 +20,16 @@ class TestSessions:
         assert resp.status_code == 200
         assert isinstance(resp.json(), list)
 
+    @pytest.mark.parametrize("limit", ["0", "-1", "101", "1000"])
+    def test_list_sessions_limit_out_of_range(self, client, limit):
+        """limit 必须落在 1..100，越界一律 422（S9 分页边界口径）。"""
+        resp = client.get(f"/api/sessions?limit={limit}")
+        assert resp.status_code == 422
+
+    def test_list_sessions_limit_boundary_ok(self, client):
+        resp = client.get("/api/sessions?limit=100")
+        assert resp.status_code == 200
+
     def test_list_sessions_exception(self, client):
         with patch("routers.sessions.get_sessions", new_callable=AsyncMock, side_effect=RuntimeError("db error")):
             resp = client.get("/api/sessions")
