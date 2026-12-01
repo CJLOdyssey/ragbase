@@ -39,7 +39,7 @@ class TestRBACMode:
         with pytest.raises(HTTPException) as exc:
             checker(current_user=user)
         assert exc.value.status_code == 403
-        assert "Insufficient role" in exc.value.detail
+        assert "权限不足" in exc.value.detail
 
     def test_any_of_multiple_roles_passes(self):
         checker = require_role("admin", "manager", "editor")

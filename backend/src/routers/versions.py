@@ -44,8 +44,8 @@ def _require_known_resource_type(resource_type: str) -> None:
     if resource_type not in KNOWN_RESOURCE_TYPES:
         raise error_response(
             ErrorCode.INVALID_REQUEST,
-            detail=f"Unknown resource_type {resource_type!r}; "
-            f"known types: {sorted(KNOWN_RESOURCE_TYPES)}",
+            detail=f"未知资源类型 {resource_type!r}；"
+            f"已知类型：{sorted(KNOWN_RESOURCE_TYPES)}",
         )
 
 
@@ -57,12 +57,12 @@ async def api_get_version(
     """根据 ID 获取单个版本。"""
     v = await get_version(session, version_id)
     if not v:
-        raise error_response(ErrorCode.VERSION_NOT_FOUND, detail="Version not found")
+        raise error_response(ErrorCode.VERSION_NOT_FOUND, detail="版本不存在")
     return v
 
 
-# Declared BEFORE the parametric route: FastAPI matches in declaration
-# order, so otherwise ``detail`` gets captured as a resource_type below.
+# 必须声明在参数化路由之前：FastAPI 按声明顺序匹配，
+# 否则下方的 ``detail`` 会被当作 resource_type 捕获。
 @router.get("/api/versions/{resource_type}/{resource_id}")
 async def api_list_versions(
     resource_type: str,

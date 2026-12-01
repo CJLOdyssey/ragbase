@@ -133,9 +133,9 @@ class KeyResponse(BaseModel):
     created_at: str | None
 
 
-# Connectivity check runs in a short sync window so saving a key is never
-# blocked by a slow provider API; on timeout/failure a background task
-# keeps trying and backfills the model list (eventual consistency).
+# 连通性检查只在很短的同步窗口内执行，保存密钥不会因提供方接口变慢而阻塞；
+# 超时或失败时由后台任务继续重试，并回填模型列表
+# （最终一致）。
 _KEY_TEST_TIMEOUT = 3.0
 
 
@@ -187,7 +187,7 @@ async def _test_with_fast_path(app: Any, key_id: str, user_id: str) -> dict[str,
         return {"success": False, "models": []}
 
 
-# ── CRUD routes ──────────────────────────────────────────────────────────────
+# ── CRUD 路由 ──────────────────────────────────────────────────────────────
 
 
 @router.get("/api/keys", response_model=list[KeyResponse])
@@ -318,7 +318,7 @@ async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
         is_default=req.is_default,
     )
     if not result:
-        raise error_response(ErrorCode.KEY_NOT_FOUND, detail="Key not found or access denied")
+        raise error_response(ErrorCode.KEY_NOT_FOUND, detail="密钥不存在或无权访问")
 
     if req.api_key or req.base_url:
         test_result = await _test_with_fast_path(request.app, key_id, user_id)
@@ -351,13 +351,13 @@ async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
 async def remove_key(key_id: str, request: Request) -> Any:
     """删除 API Key。此操作不可逆 —— 加密后的 Key 将被永久移除。"""
     user_id = get_user_id(request)
-    # Get label before deletion
+    # 删除前先取出标签
     keys = await get_api_keys(user_id)
     target = next((k for k in keys if k["id"] == key_id), None)
     key_label = target["label"] if target else key_id
     deleted = await delete_api_key(key_id, user_id)
     if not deleted:
-        raise error_response(ErrorCode.KEY_NOT_FOUND, detail="Key not found or access denied")
+        raise error_response(ErrorCode.KEY_NOT_FOUND, detail="密钥不存在或无权访问")
     await log_audit("delete", "api_key", key_label, "删除成功")
     logger.info("Key deleted | user=%s | key_id=%s", user_id, key_id)
     return {"status": "deleted", "id": key_id}
