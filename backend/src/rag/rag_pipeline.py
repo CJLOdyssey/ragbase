@@ -167,16 +167,32 @@ async def retrieve_context(
 
 
 def _format_results(results: list[dict[str, Any]]) -> str:
-    """将检索结果格式化成带来源溯源的 LLM 上下文字符串。"""
+    """将检索结果格式化成带来源溯源的 LLM 上下文字符串。
+
+    单块按 CONTEXT_BLOCK_CHARS 截断，整体受 CONTEXT_TOTAL_CHARS 约束，
+    超出预算的低分块整块丢弃。
+    """
+    from core.context_budget import (
+        CONTEXT_BLOCK_CHARS,
+        CONTEXT_TOTAL_CHARS,
+        join_within_budget,
+    )
+
     parts = []
     for r in results:
         tag_str = f" [{', '.join(r['tags'])}]" if r["tags"] else ""
         asset_str = _asset_label(r["metadata"]) or ""
         display = _display_text(r)
-        parts.append(
-            f"--- [相似度: {r['similarity']:.2f}]{asset_str}{tag_str} ---\n{display}"
-        )
-    return "\n\n".join(parts)
+        # 混合检索下 similarity 可能是余弦也可能是词相似度，统一用融合分展示
+        score = r.get("rrf_score", r["similarity"])
+        parts.append(f"--- [相关度: {score:.2f}]{asset_str}{tag_str} ---\n{display}")
+
+    context, dropped = join_within_budget(
+        parts, total_limit=CONTEXT_TOTAL_CHARS, block_limit=CONTEXT_BLOCK_CHARS
+    )
+    if dropped:
+        logger.info("context budget: dropped %d of %d chunks", dropped, len(parts))
+    return context
 
 
 async def retrieve_results_and_context(

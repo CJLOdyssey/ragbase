@@ -217,6 +217,12 @@ async def _run_agent_pipeline(
     # ── 附件上下文 ────────────────────────────────────────
     # 把当前 run 绑定附件的提取文本拼入 session_context，供模型读取。
     try:
+        from core.context_budget import (
+            ATTACHMENT_BLOCK_CHARS,
+            ATTACHMENT_TOTAL_CHARS,
+            join_within_budget,
+        )
+
         atts = await list_attachments_by_run(run_id)
         blocks = [
             f"[附件: {a.filename}]\n{a.extracted_text}"
@@ -224,7 +230,16 @@ async def _run_agent_pipeline(
             if a.extracted_text and a.extracted_text.strip()
         ]
         if blocks:
-            attachment_ctx = "\n\n".join(blocks)
+            # 附件走独立预算，避免长附件把知识库与记忆挤没
+            attachment_ctx, dropped = join_within_budget(
+                blocks,
+                total_limit=ATTACHMENT_TOTAL_CHARS,
+                block_limit=ATTACHMENT_BLOCK_CHARS,
+            )
+            if dropped:
+                logger.info(
+                    "attachment budget: dropped %d of %d attachments", dropped, len(blocks)
+                )
             session_context = (
                 session_context + "\n\n" + attachment_ctx
                 if session_context

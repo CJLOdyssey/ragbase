@@ -131,12 +131,21 @@ def _parse_json_field(field: Any) -> list[Any]:
 
 
 def _build_session_context(memories: list[Any]) -> str:
+    """把记忆摘要拼成历史上下文，超出 MEMORY_TOTAL_CHARS 时从最旧的丢弃。"""
     if not memories:
         return ""
-    lines = ["\n\n【历史上下文】"]
-    for m in memories:
-        lines.append(f"- [{m.content_type}] {m.agent_role}: {m.summary}")
-    return "\n".join(lines)
+
+    from core.context_budget import MEMORY_TOTAL_CHARS, join_within_budget
+
+    lines = [f"- [{m.content_type}] {m.agent_role}: {m.summary}" for m in memories]
+    body, dropped = join_within_budget(
+        lines, total_limit=MEMORY_TOTAL_CHARS, separator="\n"
+    )
+    if dropped:
+        from core.infra.logging_config import get_logger
+
+        get_logger(__name__).info("memory budget: dropped %d of %d entries", dropped, len(lines))
+    return f"\n\n【历史上下文】\n{body}"
 
 
 async def _get_rag_context(
