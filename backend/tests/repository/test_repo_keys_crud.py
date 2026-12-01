@@ -1,6 +1,30 @@
-"""Unit tests for backend/repository/keys_crud.py — direct repo function tests."""
+"""backend/repository/keys_crud.py 的单元测试——直接测试 repo 函数。"""
 
 import pytest
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        (None, False),
+        ("", False),
+        ("0", False),
+        ("no", False),
+        ("1", True),
+        ("true", True),
+        ("YES", True),
+        (" 1 ", True),
+    ],
+)
+def test_shared_demo_enabled_values(monkeypatch, raw, expected):
+    """共享演示开关只有一份判定实现，真值集合在此固定。"""
+    from repository.keys_policy import shared_demo_enabled
+
+    if raw is None:
+        monkeypatch.delenv("ENABLE_SHARED_DEMO_KEYS", raising=False)
+    else:
+        monkeypatch.setenv("ENABLE_SHARED_DEMO_KEYS", raw)
+    assert shared_demo_enabled() is expected
 
 
 @pytest.mark.asyncio
@@ -26,22 +50,25 @@ async def test_create_api_key_default_clears_others(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_get_api_keys_with_fallback(db_engine):
+async def test_get_api_keys_with_fallback(db_engine, monkeypatch):
     from repository.keys_crud import create_api_key, get_api_keys
 
     await create_api_key("anonymous", "openai", plaintext_key="sk-anon-key-12345")
+
+    monkeypatch.delenv("ENABLE_SHARED_DEMO_KEYS", raising=False)
+    assert await get_api_keys("someuser") == []
+
+    monkeypatch.setenv("ENABLE_SHARED_DEMO_KEYS", "1")
     keys = await get_api_keys("someuser")
     assert len(keys) > 0
     assert keys[0]["provider"] == "openai"
     assert "..." in keys[0]["key_masked"]
 
-    # "anonymous" is a real key namespace: with AUTH_ENABLED, every
-    # unauthenticated request resolves to it, so guests must see these keys
-    # directly (guest-configured + pre-configured defaults) or guest chat
-    # silently fails with "no API key".
     keys_direct = await get_api_keys("anonymous")
     assert len(keys_direct) > 0
     assert keys_direct[0]["provider"] == "openai"
+
+    monkeypatch.delenv("ENABLE_SHARED_DEMO_KEYS", raising=False)
 
 
 @pytest.mark.asyncio
@@ -54,6 +81,8 @@ async def test_get_api_keys_no_fallback_for_anonymous(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_api_keys_decrypt_failure_graceful(db_engine):
+    from unittest.mock import patch
+
     from core.infra.database import UserApiKey, get_session_factory
     from repository.keys_crud import get_api_keys
 
@@ -72,9 +101,18 @@ async def test_get_api_keys_decrypt_failure_graceful(db_engine):
         session.add(obj)
         await session.commit()
 
-    keys = await get_api_keys("user1")
+    with patch("repository.keys_crud_core.logger") as mock_logger:
+        keys = await get_api_keys("user1")
+
     assert len(keys) == 1
     assert "解密失败" in keys[0]["key_masked"]
+    assert keys[0]["status"] == "decrypt_failed"
+    assert keys[0]["decryption_error"] is True
+
+    # 列表入口按用户汇总一条告警，不逐条刷日志。
+    assert mock_logger.warning.call_count == 1
+    assert mock_logger.warning.call_args.args[0].startswith("API key decryption failed")
+    assert mock_logger.warning.call_args.args[1:] == ("user1", 1, "bad-key-id-1234")
 
 
 @pytest.mark.asyncio
@@ -97,10 +135,45 @@ async def test_get_api_key_for_use_not_found(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_get_api_key_for_use_anonymous_fallback(db_engine):
+async def test_get_api_key_for_use_decrypt_failure_returns_none(db_engine):
+    from unittest.mock import patch
+
+    from core.infra.database import UserApiKey, get_session_factory
+    from repository.keys_crud import get_api_key_for_use
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add(
+            UserApiKey(
+                id="bad-key-for-use",
+                user_id="user1",
+                provider="openai",
+                capabilities=["llm"],
+                label="bad",
+                encrypted_key="not-valid-fernet",
+                models="",
+                is_active=True,
+            )
+        )
+        await session.commit()
+
+    with patch("repository.keys_crud_core.logger") as mock_logger:
+        result = await get_api_key_for_use("bad-key-for-use", "user1")
+
+    assert result is None
+    assert mock_logger.warning.call_count == 1
+    assert "decryption failed" in mock_logger.warning.call_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_get_api_key_for_use_anonymous_fallback(db_engine, monkeypatch):
     from repository.keys_crud import create_api_key, get_api_key_for_use
 
+    monkeypatch.delenv("ENABLE_SHARED_DEMO_KEYS", raising=False)
     k = await create_api_key("anonymous", "openai", plaintext_key="sk-anon-key")
+    assert await get_api_key_for_use(k.id, "someuser") is None
+
+    monkeypatch.setenv("ENABLE_SHARED_DEMO_KEYS", "1")
     result = await get_api_key_for_use(k.id, "someuser")
     assert result is not None
     assert result["api_key"] == "sk-anon-key"
@@ -144,13 +217,15 @@ async def test_update_api_key_wrong_owner(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_update_api_key_anonymous_fallback(db_engine):
+async def test_update_api_key_anonymous_fallback_denied(db_engine):
     from repository.keys_crud import create_api_key, update_api_key
 
     k = await create_api_key("anonymous", "openai", plaintext_key="sk-anon")
-    result = await update_api_key(k.id, "realuser", label="adopted")
-    assert result is not None
-    assert result["label"] == "adopted"
+    assert await update_api_key(k.id, "realuser", label="adopted") is None
+
+    own_result = await update_api_key(k.id, "anonymous", label="owner-label")
+    assert own_result is not None
+    assert own_result["label"] == "owner-label"
 
 
 @pytest.mark.asyncio
@@ -208,11 +283,12 @@ async def test_delete_api_key_wrong_owner(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_delete_api_key_anonymous_fallback(db_engine):
+async def test_delete_api_key_anonymous_fallback_denied(db_engine):
     from repository.keys_crud import create_api_key, delete_api_key
 
     k = await create_api_key("anonymous", "openai", plaintext_key="sk-del")
-    assert await delete_api_key(k.id, "realuser") is True
+    assert await delete_api_key(k.id, "realuser") is False
+    assert await delete_api_key(k.id, "anonymous") is True
 
 
 @pytest.mark.asyncio
@@ -226,9 +302,10 @@ async def test_get_default_api_key(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_get_default_api_key_fallback_anonymous(db_engine):
+async def test_get_default_api_key_fallback_anonymous(db_engine, monkeypatch):
     from repository.keys_crud import create_api_key, get_default_api_key
 
+    monkeypatch.setenv("ENABLE_SHARED_DEMO_KEYS", "1")
     await create_api_key("anonymous", "openai", plaintext_key="sk-anon-def", is_default=True)
     result = await get_default_api_key("someuser")
     assert result is not None
@@ -254,12 +331,11 @@ async def test_get_default_api_key_guest_fallback(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_get_default_api_key_system_wide_fallback(db_engine):
+async def test_get_default_api_key_does_not_use_other_users_default(db_engine):
     from repository.keys_crud import create_api_key, get_default_api_key
 
     await create_api_key("otheruser", "openai", plaintext_key="sk-other", is_default=True)
-    result = await get_default_api_key("u_newguest_xyz")
-    assert result is not None
+    assert await get_default_api_key("u_newguest_xyz") is None
 
 
 @pytest.mark.asyncio
@@ -267,7 +343,7 @@ async def test_get_embedding_api_key(db_engine):
     from repository.keys_crud import create_api_key, get_embedding_api_key
 
     await create_api_key("user1", "openai", capabilities=["embedding"], plaintext_key="sk-emb")
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result == "sk-emb"
 
 
@@ -276,7 +352,7 @@ async def test_get_embedding_api_key_both(db_engine):
     from repository.keys_crud import create_api_key, get_embedding_api_key
 
     await create_api_key("user1", "openai", capabilities=["llm", "embedding"], plaintext_key="sk-both")
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result == "sk-both"
 
 
@@ -284,41 +360,41 @@ async def test_get_embedding_api_key_both(db_engine):
 async def test_get_embedding_api_key_none(db_engine):
     from repository.keys_crud import get_embedding_api_key
 
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result is None
 
 
 @pytest.mark.asyncio
 async def test_get_embedding_api_key_beyond_row_window(db_engine):
-    """SQL-side filtering must find a matching key beyond the old 50-row window."""
+    """SQL 端过滤必须能找到旧 50 行窗口之外的匹配 key。"""
     from repository.keys_crud import create_api_key, get_embedding_api_key
 
     for i in range(60):
         await create_api_key("user1", "openai", plaintext_key=f"sk-llm-{i}")
     await create_api_key("user1", "openai", capabilities=["embedding"], plaintext_key="sk-emb-60")
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result == "sk-emb-60"
 
 
 @pytest.mark.asyncio
 async def test_get_embedding_config_prefers_embedding_model_key(db_engine):
-    """A key whose models list names an embedding model wins over an older bare key."""
+    """models 列表中指定了 embedding 模型的 key 优先于更早的普通 key。"""
     from repository.keys_crud import create_api_key, get_embedding_config
 
-    # Older key: embedding capability but LLM-only models.
+    # 较旧的密钥：具备嵌入能力，但模型列表只有 LLM。
     await create_api_key(
         "user1", "custom", capabilities=["embedding"],
         plaintext_key="sk-deepseek", base_url="https://api.deepseek.com",
         models=["deepseek-v4-flash"],
     )
-    # Newer key: siliconflow with bge-m3.
+    # 较新的密钥：siliconflow，使用 bge-m3。
     await create_api_key(
         "user1", "custom", capabilities=["embedding"],
         plaintext_key="sk-silicon", base_url="https://api.siliconflow.cn/v1",
         models=["BAAI/bge-m3", "deepseek-ai/DeepSeek-V4"],
     )
 
-    cfg = await get_embedding_config()
+    cfg = await get_embedding_config("user1")
     assert cfg is not None
     assert cfg["api_key"] == "sk-silicon"
     assert cfg["base_url"] == "https://api.siliconflow.cn/v1"
@@ -327,20 +403,100 @@ async def test_get_embedding_config_prefers_embedding_model_key(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_embedding_config_falls_back_to_oldest(db_engine):
-    """No embedding-named models → oldest key wins, its own endpoint kept, env model."""
+    """没有 embedding 命名的模型 → 最早的 key 胜出，保留其自身 endpoint 和环境变量模型。"""
     from rag.rag_embedding import EMBEDDING_MODEL
     from repository.keys_crud import create_api_key, get_embedding_config
 
     await create_api_key("user1", "dashscope", capabilities=["embedding"], plaintext_key="sk-old")
     await create_api_key("user1", "custom", capabilities=["embedding"], plaintext_key="sk-new")
 
-    cfg = await get_embedding_config()
+    cfg = await get_embedding_config("user1")
     assert cfg == {"api_key": "sk-old", "base_url": None, "model": EMBEDDING_MODEL}
 
 
 @pytest.mark.asyncio
+async def test_get_embedding_config_is_scoped_to_requesting_user(db_engine):
+    """A 的密钥不能被 B 解析到（改前 B 会拿到全库最早一把）。"""
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "user-a",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-a",
+        base_url="https://a.example/v1",
+        models=["model-a-embedding"],
+    )
+    await create_api_key(
+        "user-b",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-b",
+        base_url="https://b.example/v1",
+        models=["model-b-embedding"],
+    )
+
+    cfg_a = await get_embedding_config("user-a")
+    cfg_b = await get_embedding_config("user-b")
+
+    assert cfg_a is not None and cfg_b is not None
+    assert cfg_a["api_key"] == "sk-a"
+    assert cfg_a["model"] == "model-a-embedding"
+    assert cfg_b["api_key"] == "sk-b"
+    assert cfg_b["model"] == "model-b-embedding"
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_config_no_key_user_does_not_borrow(
+    db_engine, monkeypatch
+):
+    """无嵌入密钥的用户不再借用他人密钥（共享演示默认关闭）。"""
+    monkeypatch.delenv("ENABLE_SHARED_DEMO_KEYS", raising=False)
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "user-a", "custom", capabilities=["embedding"], plaintext_key="sk-a"
+    )
+
+    assert await get_embedding_config("user-c") is None
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_config_empty_user_id_fails_closed(db_engine):
+    """空 user_id 一律 fail-closed，绝不落到全库池。"""
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "user-a", "custom", capabilities=["embedding"], plaintext_key="sk-a"
+    )
+
+    assert await get_embedding_config("") is None
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_config_shared_demo_fallback(db_engine, monkeypatch):
+    """显式打开共享演示开关时，无密钥用户回落到 anonymous。"""
+    monkeypatch.setenv("ENABLE_SHARED_DEMO_KEYS", "1")
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "anonymous",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-anon",
+        models=["BAAI/bge-m3"],
+    )
+
+    cfg = await get_embedding_config("user-c")
+
+    assert cfg is not None
+    assert cfg["api_key"] == "sk-anon"
+    assert cfg["model"] == "BAAI/bge-m3"
+
+
+@pytest.mark.asyncio
 async def test_get_tool_api_key_matches_capabilities(db_engine):
-    """A key carrying the tool capability is served for its provider."""
+    """带有 tool 能力的 key 会为其 provider 提供服务。"""
     from repository.keys_crud import create_api_key, get_tool_api_key
 
     await create_api_key("user1", "tavily", capabilities=["tool"], plaintext_key="tavily-secret")
@@ -350,7 +506,7 @@ async def test_get_tool_api_key_matches_capabilities(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_tool_api_key_requires_tool_capability(db_engine):
-    """Provider match alone is not enough — the key must carry the tool capability."""
+    """仅 provider 匹配还不够——key 必须带有 tool 能力。"""
     from repository.keys_crud import create_api_key, get_tool_api_key
 
     await create_api_key("user1", "tavily", plaintext_key="tavily-llm-only")
@@ -360,7 +516,7 @@ async def test_get_tool_api_key_requires_tool_capability(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_tool_api_key_provider_scope(db_engine):
-    """A tool-capable key of another provider is not served for this provider."""
+    """其他 provider 的具工具能力 key 不会被用于当前 provider。"""
     from repository.keys_crud import create_api_key, get_tool_api_key
 
     await create_api_key("user1", "openai", capabilities=["tool"], plaintext_key="openai-tool")
@@ -587,7 +743,7 @@ async def test_get_api_keys_with_last_used_at(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_default_api_key_non_guest_no_fallback(db_engine):
-    """Non-guest user with no keys and no anonymous keys returns None."""
+    """非访客用户且无 key、无匿名 key 时返回 None。"""
     from repository.keys_crud import get_default_api_key
 
     result = await get_default_api_key("regular_user_123")
@@ -596,7 +752,7 @@ async def test_get_default_api_key_non_guest_no_fallback(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_default_api_key_anonymous_user_no_keys(db_engine):
-    """anonymous user with no keys returns None."""
+    """匿名用户无 key 时返回 None。"""
     from repository.keys_crud import get_default_api_key
 
     result = await get_default_api_key("anonymous")
@@ -605,7 +761,7 @@ async def test_get_default_api_key_anonymous_user_no_keys(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_api_key_for_model_matches_models_list(db_engine):
-    """A key whose models list contains the requested model is returned."""
+    """models 列表包含所请求模型的 key 会被返回。"""
     from repository.keys_crud import create_api_key, get_api_key_for_model
 
     await create_api_key("user1", "custom", plaintext_key="sk-deepseek", base_url="https://api.deepseek.com", models=["deepseek-v4-flash"], is_default=False)
@@ -619,19 +775,19 @@ async def test_get_api_key_for_model_matches_models_list(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_api_key_for_model_substring_does_not_match(db_engine):
-    """Model lookup must match a full comma-separated entry, not a substring."""
+    """模型查找必须匹配完整的逗号分隔项，而非子串。"""
     from repository.keys_crud import create_api_key, get_api_key_for_model
 
     await create_api_key("user1", "custom", plaintext_key="sk-deepseek", base_url="https://api.deepseek.com", models=["deepseek-v4-flash"], is_default=False)
 
-    # "deepseek-v4-flash" as a substring would naively match "deepseek-v4-flash-x"
+    # 若按子串匹配，"deepseek-v4-flash" 会错误命中 "deepseek-v4-flash-x"
     assert await get_api_key_for_model("deepseek-v4-flash-x", "user1") is None
     assert await get_api_key_for_model("unknown-model", "user1") is None
 
 
 @pytest.mark.asyncio
 async def test_get_api_key_for_model_anonymous_fallback(db_engine):
-    """Non-guest users fall back to anonymous keys when they have none of their own."""
+    """非访客用户没有自己的密钥时回退到 anonymous 密钥。"""
     from repository.keys_crud import create_api_key, get_api_key_for_model
 
     await create_api_key("anonymous", "custom", plaintext_key="sk-anon-sf", base_url="https://api.siliconflow.cn/v1", models=["Qwen/Qwen3-8B"], is_default=False)
@@ -639,3 +795,44 @@ async def test_get_api_key_for_model_anonymous_fallback(db_engine):
     result = await get_api_key_for_model("Qwen/Qwen3-8B", "some_user_123")
     assert result is not None
     assert result["base_url"] == "https://api.siliconflow.cn/v1"
+
+
+@pytest.mark.asyncio
+async def test_get_llm_config_uses_llm_capability_key(db_engine):
+    """llm 端点解析只取声明 llm 能力的密钥，且按用户隔离。"""
+    from repository.keys import get_llm_config
+    from repository.keys_crud import create_api_key
+
+    await create_api_key(
+        "user-llm",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-embedding-only",
+        base_url="https://embed.example/v1",
+        models=["bge-m3"],
+    )
+    await create_api_key(
+        "user-llm",
+        "custom",
+        capabilities=["llm"],
+        plaintext_key="sk-chat",
+        base_url="https://chat.example/v1",
+        models=["chat-model"],
+    )
+    await create_api_key(
+        "user-other",
+        "custom",
+        capabilities=["llm"],
+        plaintext_key="sk-other",
+        models=["other-model"],
+    )
+
+    cfg = await get_llm_config("user-llm")
+    assert cfg is not None
+    assert cfg["api_key"] == "sk-chat"
+    assert cfg["model"] == "chat-model"
+    assert cfg["base_url"] == "https://chat.example/v1"
+
+    other = await get_llm_config("user-other")
+    assert other is not None and other["api_key"] == "sk-other"
+    assert await get_llm_config("user-without-key") is None

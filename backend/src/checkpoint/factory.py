@@ -1,9 +1,9 @@
-"""Checkpointer factory — creates the appropriate backend checkpointer.
+"""Checkpointer 工厂 —— 创建相应后端的 checkpointer。
 
-Supported backends:
-- ``memory``  — in-memory (no persistence, for tests / CI)
-- ``sqlite``  — local SQLite file (default)
-- ``postgres`` — PostgreSQL via ``langgraph-checkpoint-postgres``
+支持的后端：
+- ``memory``  —— 内存（不持久化，用于测试 / CI）
+- ``sqlite``  —— 本地 SQLite 文件（默认）
+- ``postgres`` —— 通过 ``langgraph-checkpoint-postgres`` 连接 PostgreSQL
 """
 
 import os
@@ -25,9 +25,9 @@ def _resolve_backend(backend: str | None, dsn: str | None) -> tuple[str, str | N
 
 
 async def _create_checkpointer_async(backend: str, dsn: str | None) -> BaseCheckpointSaver[Any]:
-    """Create the checkpointer based on backend configuration.
+    """根据后端配置创建 checkpointer。
 
-    Internal — shared async logic for both entry-points.
+    内部函数 —— 两个入口共用的异步逻辑。
     """
     if backend == "postgres":
         if not dsn:
@@ -51,8 +51,8 @@ async def _create_checkpointer_async(backend: str, dsn: str | None) -> BaseCheck
         )
         saver = AsyncPostgresSaver(conn)
         await saver.setup()
-        # Keep a reference to the underlying connection so close_checkpointer()
-        # can release it — previously every run leaked a physical PG connection.
+        # 保留底层连接的引用，使 close_checkpointer()
+        # 能够释放它——此前每次 run 都会泄漏一个物理 PG 连接。
         setattr(saver, "_ckpt_conn", conn)  # noqa: B010 — dynamic attr on BaseCheckpointSaver
         return saver
 
@@ -82,13 +82,13 @@ def create_checkpointer(
     backend: str | None = None,
     dsn: str | None = None,
 ) -> BaseCheckpointSaver[Any]:
-    """Create a checkpointer (sync wrapper — suitable for CLI / tests).
+    """创建 checkpointer（同步包装 —— 适用于 CLI / 测试）。
 
-    When called without arguments, reads ``CHECKPOINTER_BACKEND`` and
-    ``CHECKPOINTER_DSN`` from environment. Defaults to SQLite.
+    无参调用时，从环境变量读取 ``CHECKPOINTER_BACKEND`` 和
+    ``CHECKPOINTER_DSN``。默认使用 SQLite。
 
-    For async contexts (Celery worker, FastAPI lifespan) call
-    ``create_checkpointer_async`` instead.
+    在异步上下文（Celery worker、FastAPI lifespan）中请改用
+    ``create_checkpointer_async``。
     """
     import asyncio
     import concurrent.futures
@@ -114,22 +114,22 @@ async def create_checkpointer_async(
     backend: str | None = None,
     dsn: str | None = None,
 ) -> BaseCheckpointSaver[Any]:
-    """Async checkpointer factory — safe to await inside a running loop.
+    """异步 checkpointer 工厂 —— 可在运行中的事件循环内安全 await。
 
-    Preferred over ``create_checkpointer`` in Celery tasks and other async
-    contexts because it avoids the overhead and edge-cases of crossing thread
-    boundaries.
+    在 Celery 任务和其他异步上下文中优先于
+    ``create_checkpointer``，因为它避免了跨线程边界的
+    开销和边界情况。
     """
     backend, dsn = _resolve_backend(backend, dsn)
     return await _create_checkpointer_async(backend, dsn)
 
 
 async def close_checkpointer(saver: BaseCheckpointSaver[Any]) -> None:
-    """Close the underlying connection of a checkpointer, if any.
+    """关闭 checkpointer 的底层连接（如有）。
 
-    Pipelines create a fresh checkpointer per run (LangGraph graphs are
-    compiled per run); without this the underlying psycopg/aiosqlite
-    connection leaks. ``MemorySaver`` has no connection — no-op for it.
+    Pipeline 每次运行都会创建新的 checkpointer（LangGraph graph
+    按运行编译）；若不关闭，底层 psycopg/aiosqlite 连接会泄漏。
+    ``MemorySaver`` 没有连接 —— 对其为空操作。
     """
     conn = getattr(saver, "_ckpt_conn", None)
     close = getattr(conn, "close", None) if conn is not None else None

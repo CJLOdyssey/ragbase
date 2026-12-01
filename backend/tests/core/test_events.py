@@ -1,4 +1,4 @@
-"""Tests for the async event bus (backend/core/infra/events.py)."""
+"""异步事件总线测试（backend/core/infra/events.py）。"""
 
 import asyncio
 

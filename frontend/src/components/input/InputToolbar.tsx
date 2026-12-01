@@ -41,15 +41,15 @@ interface InputToolbarProps {
   commands?: CommandOption[];
   placeholder?: string;
   maxLength?: number;
-  /** Show stop button instead of send button (interrupt streaming) */
+  /** 显示停止按钮而非发送按钮（中断流式输出） */
   isRunning?: boolean;
-  /** Called when stop button is clicked */
+  /** 点击停止按钮时调用 */
   onStop?: () => void;
-  /** Session ID for KB binding */
+  /** 用于 KB 绑定的会话 ID */
   sessionId?: string | null;
-  /** Knowledge base IDs bound to the current session */
+  /** 绑定到当前会话的知识库 ID */
   knowledgeBaseIds?: string[];
-  /** Called when KB selection changes */
+  /** KB 选择变化时调用 */
   onKBChange?: (ids: string[]) => void;
 }
 
@@ -107,7 +107,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
       sendMode: settings.sendMode,
     });
 
-    // ── Slash-command palette ──
+    // ── 斜杠命令面板 ──
 
     // 清理未完成的上传 AbortController（组件卸载时取消所有进行中的请求）
     useEffect(() => {
@@ -137,7 +137,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        // Let palette intercept first (arrow keys, Enter, Escape when open)
+        // 让命令面板优先拦截（打开时处理方向键、Enter、Escape）
         const handled = palette.handleKeyDown(e, composer.value);
         if (handled) {
           if (e.key === 'Enter' && !e.shiftKey && palette.open) {
@@ -145,7 +145,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
           }
           return;
         }
-        // Fall through to composer (Enter to send, etc.)
+        // 否则回落到输入框（Enter 发送等）
         composer.handleKeyDown(e);
       },
       [palette, composer, handleCommandSelect],
@@ -159,7 +159,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
       [composer, palette],
     );
 
-    // ── File handling ──
+    // ── 文件处理 ──
 
     // 选中即传（行业模式）：文件上传与会话解耦（后端支持 pre-session 上传），
     // 选中立刻上传拿 attachment id，发送时消息只带 id。
@@ -235,7 +235,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
         const target = prev.find((f) => f.id === id);
         if (target?.attachmentId) {
           deleteAttachment(target.attachmentId).catch(() => {
-            /* orphan server file — best effort cleanup */
+            /* 孤立的服务端文件 —— 尽力清理 */
           });
         }
         return prev.filter((f) => f.id !== id);

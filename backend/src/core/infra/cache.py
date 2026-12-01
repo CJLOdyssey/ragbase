@@ -1,4 +1,4 @@
-"""Simple Redis-based async cache with TTL for frequently-accessed config data.
+"""基于 Redis 的简单异步缓存，带 TTL，用于频繁访问的配置数据。
 
 Usage:
     from core.infra.cache import get_cache
@@ -27,7 +27,7 @@ DEFAULT_TTL = env_int("REDIS_CACHE_TTL", 300)
 
 
 class Cache:
-    """Redis-backed async cache with JSON serialization and configurable TTL."""
+    """基于 Redis 的异步缓存，支持 JSON 序列化和可配置 TTL。"""
 
     def __init__(self) -> None:
         self._redis: Any = None
@@ -43,7 +43,7 @@ class Cache:
         return f"{CACHE_PREFIX}{name}"
 
     async def get(self, name: str) -> Any | None:
-        """Return the cached JSON value for a name, or None if missing or disabled."""
+        """返回某个名称对应的缓存 JSON 值，缺失或缓存禁用时返回 None。"""
         if not CACHE_ENABLED:
             return None
         try:
@@ -59,7 +59,7 @@ class Cache:
     async def set(
         self, name: str, value: Any, ttl_seconds: int = DEFAULT_TTL
     ) -> None:
-        """Cache a JSON-serializable value under a name with a TTL in seconds."""
+        """以指定名称缓存一个可 JSON 序列化的值，TTL 以秒为单位。"""
         if not CACHE_ENABLED:
             return
         try:
@@ -70,7 +70,7 @@ class Cache:
             logger.debug("Cache set failed for %s", name, exc_info=True)
 
     async def delete(self, name: str) -> None:
-        """Remove a cached value by name."""
+        """按名称移除缓存值。"""
         if not CACHE_ENABLED:
             return
         try:
@@ -80,7 +80,7 @@ class Cache:
             logger.debug("Cache delete failed for %s", name, exc_info=True)
 
     async def invalidate_pattern(self, pattern: str) -> None:
-        """Delete all keys matching a pattern (use sparingly in production)."""
+        """删除匹配某个模式的所有键（生产环境中请谨慎使用）。"""
         if not CACHE_ENABLED:
             return
         try:

@@ -1,4 +1,4 @@
-"""add_fk_indexes_memory_edges_nodes_agents
+"""为记忆边、节点与智能体添加外键索引
 
 Revision ID: 17962fcb5c1d
 Revises: ce044eef104c
@@ -17,7 +17,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Add missing FK indexes for query performance."""
+    """为查询性能补充缺失的外键索引。"""
     op.create_index(op.f('ix_memory_entries_run_id'), 'memory_entries', ['run_id'], unique=False)
     op.create_index(op.f('ix_team_agents_agent_config_id'), 'team_agents', ['agent_config_id'], unique=False)
     op.create_index(op.f('ix_workflow_edges_from_node_id'), 'workflow_edges', ['from_node_id'], unique=False)
@@ -26,7 +26,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Remove the added indexes."""
+    """移除新增的索引。"""
     op.drop_index(op.f('ix_workflow_nodes_agent_config_id'), table_name='workflow_nodes')
     op.drop_index(op.f('ix_workflow_edges_to_node_id'), table_name='workflow_edges')
     op.drop_index(op.f('ix_workflow_edges_from_node_id'), table_name='workflow_edges')

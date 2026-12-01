@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import EChart, { type EChartsOption } from '../shared/EChart';
+import EChart, { type EChartsOption } from '../shared/EChartLazy';
 import { useTranslation } from 'react-i18next';
 import type { RetrievalLogItem } from '../../api/client/retrievalLogs';
 import { axisLabelBase, axisLineBase, axisUnitName } from './chartAxis';

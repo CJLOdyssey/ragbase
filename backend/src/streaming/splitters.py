@@ -1,14 +1,14 @@
-"""SSE stream splitters — cross-chunk <think> tag state machines."""
+"""SSE 流拆分器 —— 处理跨数据块的 <think> 标签状态机。"""
 
 
 class ThinkTagSplitter:
-    """Streaming splitter for models that emit chain-of-thought inside <think>.
+    """面向在 <think> 标签内输出思维链的模型所提供的流式拆分器。
 
-    Some providers (e.g. SiliconFlow's GLM-Z1) return reasoning inline in
-    ``content`` wrapped in ``<think>...</think>`` instead of via
-    ``reasoning_content``. This state machine accumulates those tags across SSE
-    chunks and routes the enclosed text to "thinking" and everything else to
-    "content", so the UI can render the chain-of-thought separately.
+    某些提供商（例如 SiliconFlow 的 GLM-Z1）在 ``content`` 中以内联方式
+    返回被 ``<think>...</think>`` 包裹的推理内容，而非通过
+    ``reasoning_content``。该状态机跨 SSE 数据块累积这些标签，
+    将标签内的文本路由到 "thinking"，其余文本路由到 "content"，
+    以便前端单独渲染思维链。
     """
 
     __slots__ = ("_in_think", "_buffer")
@@ -18,7 +18,7 @@ class ThinkTagSplitter:
         self._buffer: list[str] = []
 
     def feed(self, text: str) -> tuple[list[str], list[str]]:
-        """Process one content chunk; return (thinking_parts, content_parts)."""
+        """处理一个 content 数据块；返回 (thinking_parts, content_parts)。"""
         thinking: list[str] = []
         content: list[str] = []
         rest = text
@@ -45,7 +45,7 @@ class ThinkTagSplitter:
         return thinking, content
 
     def finish(self) -> tuple[str | None, str | None]:
-        """Flush any trailing buffer. Returns (leftover_thinking, leftover_content)."""
+        """清空残留的缓冲区。返回 (leftover_thinking, leftover_content)。"""
         leftover = "".join(self._buffer)
         self._buffer = []
         if leftover:
@@ -57,20 +57,20 @@ class ThinkTagSplitter:
 
 
 class ReasoningSplitter:
-    """Streaming splitter for ``reasoning_content`` that may carry <think> tags.
+    """针对可能携带 <think> 标签的 ``reasoning_content`` 的流式拆分器。
 
-    SiliconFlow's GLM-Z1 emits chain-of-thought in ``reasoning_content``
-    wrapped in ``<think>`` — the tag may be sliced across SSE chunks
-    (``'<th'`` + ``'ink'`` + ``'>'``) and the closing tag is often omitted
-    entirely. DeepSeek's native ``reasoning_content`` carries NO tag at all.
+    SiliconFlow 的 GLM-Z1 在 ``reasoning_content`` 中输出被 ``<think>``
+    包裹的思维链 —— 该标签可能被切分到多个 SSE 数据块中
+    （``'<th'`` + ``'ink'`` + ``'>'``），且结束标签常常完全省略。
+    DeepSeek 原生的 ``reasoning_content`` 则完全不带标签。
 
-    State machine over two modes:
-    - content mode: boundedly wait for a fully-assembled ``<think>`` opening
-      tag (cross-chunk slicing); past a small character budget the stream is
-      treated as tag-less (DeepSeek) and emitted immediately.
-    - thinking mode: strip a fully-assembled ``</think>`` closing tag
-      (cross-chunk slicing) and emit everything before it; the remainder is
-      re-processed (may open a new think block).
+    在两种模式下运行的状态机：
+    - content 模式：有界等待完整组装出的 ``<think>`` 起始标签
+      （应对跨块切分）；超过少量字符预算仍未等到时，将流视为
+      无标签（DeepSeek）并立即输出。
+    - thinking 模式：剥离完整组装出的 ``</think>`` 结束标签
+      （应对跨块切分）并输出其之前的全部内容；剩余部分重新处理
+      （可能开启新的 think 块）。
     """
 
     __slots__ = ("_pending", "_in_think")
@@ -87,7 +87,7 @@ class ReasoningSplitter:
         self._in_think = False
 
     def feed(self, text: str) -> list[str]:
-        """Process one reasoning chunk; return thinking parts to emit."""
+        """处理一个推理数据块；返回需要输出的 thinking 部分。"""
         out: list[str] = []
         rest = text
         while rest:
@@ -99,7 +99,7 @@ class ReasoningSplitter:
         return out
 
     def _feed_content(self, text: str, out: list[str]) -> str:
-        """Content mode: wait for the opening tag, or stream tag-less input."""
+        """content 模式：等待起始标签，或直接流式输出无标签的输入。"""
         self._pending.append(text)
         joined = "".join(self._pending)
         idx = joined.find(self._OPEN_TAG)
@@ -119,7 +119,7 @@ class ReasoningSplitter:
         return tail
 
     def _feed_thinking(self, text: str, out: list[str]) -> str:
-        """Thinking mode: strip the closing tag (cross-chunk), keep the rest."""
+        """thinking 模式：剥离结束标签（支持跨块），保留其余内容。"""
         self._pending.append(text)
         joined = "".join(self._pending)
         idx = joined.find(self._CLOSE_TAG)
@@ -141,7 +141,7 @@ class ReasoningSplitter:
         return joined[idx + len(self._CLOSE_TAG):]
 
     def finish(self) -> str | None:
-        """Flush any remaining buffered thinking text."""
+        """清空缓冲区中剩余的所有 thinking 文本。"""
         leftover = "".join(self._pending)
         self._pending = []
         self._in_think = False

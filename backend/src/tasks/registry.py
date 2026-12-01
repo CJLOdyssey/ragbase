@@ -1,4 +1,4 @@
-"""Celery task registry."""
+"""Celery 任务注册表。"""
 
 import time
 from collections.abc import Callable
@@ -35,7 +35,7 @@ def run_agent(
     user_id: str = "system",
     prompt_id: str | None = None,
 ) -> Any:
-    """Run the agent pipeline for a requirement in the background."""
+    """在后台针对某个需求运行 agent 流水线。"""
     t0 = time.time()
     logger.info(
         "Celery task START | run=%s | session=%s | model=%s | retry=%d",
@@ -88,11 +88,11 @@ def index_asset(
     asset_id: str,
     user_id: str,
 ) -> Any:
-    """Index an asset's chunks into pgvector — async, idempotent.
+    """将资源的分块索引到 pgvector —— 异步、幂等。
 
-    Retries are safe: the pipeline clears previous chunks before writing and
-    persists a failed terminal state before re-raising, so attempt N never
-    leaves half-indexed fragments behind.
+    重试是安全的：流水线在写入前会清除旧分块，
+    并在重新抛出异常前持久化失败的终态，
+    因此第 N 次尝试绝不会遗留半索引的片段。
     """
     t0 = time.time()
     logger.info(
@@ -119,7 +119,7 @@ def index_asset(
 
 @_task()
 def reindex_sweep() -> Any:
-    """Celery beat entry: queue reindexes for changed/unindexed assets."""
+    """Celery beat 入口：为发生变化/未索引的资源排队重建索引。"""
     result = run_reindex_sweep()
     logger.info("Celery reindex sweep | queued=%s", result.get("queued"))
     return result
@@ -127,11 +127,11 @@ def reindex_sweep() -> Any:
 
 @_task()
 def health_snapshot() -> Any:
-    """Celery beat entry: persist hourly composite health-score snapshots.
+    """Celery beat 入口：持久化每小时的综合健康分快照。
 
-    No task-level retries: per-user failures are contained inside the sweep
-    (fail-open), and whole-task failure means infra is down — beat simply
-    fires again next hour.
+    不设置任务级重试：单用户故障在遍历内部被隔离
+    （失败放行），而整个任务失败意味着基础设施不可用 ——
+    beat 下一小时会再次触发。
     """
     result = run_health_snapshot()
     logger.info(
@@ -143,7 +143,7 @@ def health_snapshot() -> Any:
 
 @_task()
 def purge_orphan_vectors() -> Any:
-    """Celery beat entry: clear vector chunks for assets without a KB binding."""
+    """Celery beat 入口：清除未绑定知识库资源的向量分块。"""
     result = run_purge_orphan_vectors()
     logger.info("Celery purge orphans | purged=%s", result.get("purged"))
     return result
@@ -159,11 +159,11 @@ def complete_agent(
     thinking: str | None = None,
     question: str | None = None,
 ) -> Any:
-    """Persist a completed run's final answer in the background.
+    """在后台持久化已完成 run 的最终答案。
 
-    Deliberately no retries: streaming events were already published to the
-    client channel, so replaying the task would double-stream; failures are
-    terminalized (run status + error event) inside _complete_pipeline.
+    有意不设置重试：流式事件已经发布到客户端通道，重放任务会导致
+    重复推送；失败会在 _complete_pipeline 内部被终结化处理
+    （更新 run 状态 + 错误事件）。
     """
     t0 = time.time()
     logger.info(

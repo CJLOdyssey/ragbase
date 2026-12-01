@@ -27,7 +27,7 @@ describe('ToggleSwitch', { tags: ['unit'] }, () => {
     const { container } = render(
       <ToggleSwitch checked={false} onChange={vi.fn()} size="sm" />,
     );
-    // sm size renders label with w-9 (20px) vs md w-10 (24px)
+    // sm 尺寸标签使用 w-9（20px），md 使用 w-10（24px）
     expect(container.querySelector('label[class*="w-9"]')).toBeInTheDocument();
   });
 
@@ -35,7 +35,7 @@ describe('ToggleSwitch', { tags: ['unit'] }, () => {
     const { container } = render(
       <ToggleSwitch checked={false} onChange={vi.fn()} />,
     );
-    // md size renders label with w-10 (24px) Tailwind class
+    // md 尺寸标签使用 Tailwind 类 w-10（24px）
     expect(container.querySelector('label[class*="w-10"]')).toBeInTheDocument();
   });
 

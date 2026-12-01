@@ -38,7 +38,7 @@ const STATUS_COLOR: Record<StatusKind, string> = {
   inviting: STATUS_COLORS.amber,
 };
 
-/** Domain adapter over the shared capsule pill (DIP). */
+/** 基于共享 capsule pill 的领域适配器（DIP）。 */
 function StatusPill({ kind }: { kind: StatusKind }) {
   const { t } = useTranslation();
   return (
@@ -74,7 +74,7 @@ function RoleBadge({ role }: { role: string }) {
   );
 }
 
-/** Centered cell wrapper matching assets visual baseline. */
+/** 居中单元格容器，与 assets 的视觉基线保持一致。 */
 function CellCenter({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-center text-center min-w-0">

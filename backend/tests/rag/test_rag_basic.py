@@ -1,4 +1,4 @@
-"""Basic tests for backend/rag_chunking.py — Chunk model, chunking, metadata."""
+"""backend/rag_chunking.py 基础测试——Chunk 模型、分块、元数据。"""
 
 
 
@@ -110,8 +110,8 @@ class TestSemanticChunk:
         assert all(c.session_id == "sess-1" for c in result)
 
     def test_semantic_chunk_tail_window_no_infinite_loop(self):
-        """Regression: when the final window touched len(words), the old
-        start = end - overlap arithmetic pinned start and looped forever."""
+        """回归测试：当最后一个窗口触及 len(words) 时，旧的
+        start = end - overlap 计算会卡住 start 并导致无限循环。"""
         from rag.rag_chunking import semantic_chunk
 
         words = ["word"] * 150  # tail window lands exactly on len(words)
@@ -128,7 +128,7 @@ class TestSemanticChunk:
         result = hierarchical_chunk(text, "sess-1", child_size=100, child_overlap=20)
         assert len(result) > 1
         for c in result:
-            # Parent text is the normalized full section; child is a sub-window.
+            # 父文本是规范化后的完整章节；子文本是子窗口。
             assert c.metadata["parent_text"] == "# 章一 " + " ".join(words)
             assert c.text in c.metadata["parent_text"]
             assert c.metadata["parent_id"]

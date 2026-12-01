@@ -1,4 +1,4 @@
-"""Password policy tests — equivalence class + boundary value analysis."""
+"""密码策略测试——等价类 + 边界值分析。"""
 
 import pytest
 from auth.password_policy import validate_password

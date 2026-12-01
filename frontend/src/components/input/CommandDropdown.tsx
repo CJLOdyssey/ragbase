@@ -11,10 +11,10 @@ interface Props {
 }
 
 /**
- * Inline command palette popover — shown when user types '/' in the textarea.
+ * 内联命令面板浮层 —— 当用户在 textarea 中输入 '/' 时显示。
  *
- * Renders filtered commands with keyboard-driven highlight.
- * Positioned above the textarea toolbar.
+ * 渲染过滤后的命令，并通过键盘驱动高亮。
+ * 位于 textarea 工具栏上方。
  */
 export default function CommandDropdown({
   commands,

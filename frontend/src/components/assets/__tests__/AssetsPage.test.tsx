@@ -20,6 +20,7 @@ const { mocks, kbMocks } = vi.hoisted(() => ({
     getIndexProgress: vi
       .fn()
       .mockResolvedValue({ stage: null, percentage: 0, message: '' }),
+    getIndexProgressBatch: vi.fn().mockResolvedValue({}),
     retryIndexAsset: vi.fn().mockResolvedValue({ retrying: true }),
     importUrl: vi.fn().mockResolvedValue({
       id: 'a1',

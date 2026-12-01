@@ -1,4 +1,4 @@
-"""Tests for the periodic reindex sweep (backend/tasks/reindex_sweep.py)."""
+"""周期性重建索引扫描测试（backend/tasks/reindex_sweep.py）。"""
 
 import os
 from datetime import UTC, datetime, timedelta
@@ -10,7 +10,7 @@ from tasks.reindex_sweep import _reindex_sweep
 
 @pytest.fixture(autouse=True)
 def _no_inflight():
-    """Keep the in-flight guard offline by default (no Redis in unit tests)."""
+    """默认让 in-flight 守卫保持离线（单元测试中没有 Redis）。"""
     with patch("tasks.reindex_sweep.is_index_in_flight", new=AsyncMock(return_value=False)):
         yield
 
@@ -21,6 +21,8 @@ def _asset(asset_id: str, user_id: str, path: str, indexed: bool, updated_at: da
     a.user_id = user_id
     a.storage_path = path
     a.indexed = indexed
+    # 真实扫描只处理已绑定知识库的资产。
+    a.knowledge_base_id = "kb1"
     a.updated_at = updated_at
     a.created_at = updated_at
     return a
@@ -47,10 +49,10 @@ class TestReindexSweep:
 
     @pytest.mark.asyncio
     async def test_reindexes_changed_file(self, tmp_path):
-        """File mtime newer than updated_at → queued."""
+        """文件 mtime 晚于 updated_at → 入队。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
-        # Simulate an external replacement: file is newer than the DB row.
+        # 模拟外部替换：文件比数据库记录更新。
         future = datetime.now(UTC) + timedelta(minutes=5)
         os.utime(f, (future.timestamp(), future.timestamp()))
         asset = _asset("a1", "u1", str(f), indexed=True, updated_at=datetime.now(UTC))
@@ -69,7 +71,10 @@ class TestReindexSweep:
     async def test_skips_unchanged_indexed(self, tmp_path):
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
-        asset = _asset("a1", "u1", str(f), indexed=True, updated_at=datetime.now(UTC))
+        # 固定 mtime，避免文件系统时间精度使“刚写入”的文件被误判为更新。
+        mtime = datetime.now(UTC) - timedelta(minutes=10)
+        os.utime(f, (mtime.timestamp(), mtime.timestamp()))
+        asset = _asset("a1", "u1", str(f), indexed=True, updated_at=mtime)
 
         session = _session_with_assets([asset])
         with (
@@ -82,7 +87,7 @@ class TestReindexSweep:
 
     @pytest.mark.asyncio
     async def test_retries_unindexed(self, tmp_path):
-        """A failed first index (indexed=False) is retried."""
+        """首次索引失败（indexed=False）会被重试。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         asset = _asset("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
@@ -110,7 +115,7 @@ class TestReindexSweep:
 
     @pytest.mark.asyncio
     async def test_uses_created_at_when_updated_at_missing(self, tmp_path):
-        """updated_at is None → falls back to created_at for mtime comparison."""
+        """updated_at 为 None → 回退到 created_at 进行 mtime 比较。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         past = datetime.now(UTC) - timedelta(minutes=10)
@@ -123,11 +128,11 @@ class TestReindexSweep:
             patch("tasks.registry.index_asset") as task,
         ):
             result = await _reindex_sweep()
-        assert result == {"queued": 1}  # file (now) newer than created_at (10m ago) -> reindex
+        assert result == {"queued": 1}  # 文件时间（当前）晚于 created_at（10 分钟前）-> 触发重建索引
         task.delay.assert_called_once()
 
     def test_run_reindex_sweep_sync_wrapper(self, tmp_path):
-        """Sync entrypoint delegates to the async sweep."""
+        """同步入口委托给异步扫描。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         asset = _asset("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
@@ -146,10 +151,10 @@ class TestReindexSweep:
 
 
 def _session_with_assets(assets):
-    """Session whose execute -> .all() chain returns projected rows synchronously.
+    """execute -> .all() 链条同步返回投影行的 Session。
 
-    The sweep selects explicit columns, so rows come back as Row-like objects;
-    MagicMock assets stand in for them (attribute access only).
+    该扫描选取显式列，因此返回的是类 Row 对象；
+    用 MagicMock 资产代替它们（仅支持属性访问）。
     """
     result_mock = MagicMock()
     result_mock.all.return_value = assets

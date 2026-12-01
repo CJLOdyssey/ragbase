@@ -1,5 +1,6 @@
 import { listKeys } from '../api/client';
 import { rewriteQuery } from '../api/client';
+import { isKeyUsable } from '../api/client/keys';
 import type { ChatMessage } from '../types';
 import Logger from '../utils/logger';
 
@@ -11,7 +12,7 @@ export async function resolveKeyAndModel(): Promise<{
 }> {
   try {
     const keys = await listKeys();
-    const activeKeys = keys.filter((k) => k.is_active);
+    const activeKeys = keys.filter((k) => isKeyUsable(k));
     const persistedModel = localStorage.getItem('ragbase-selected-model');
     return resolveKey(activeKeys, persistedModel ?? undefined);
   } catch {
@@ -89,8 +90,7 @@ export function buildEditVersions(
     history.length === 0 || history[history.length - 1] !== old.content
       ? [...history, old.content, trimmed]
       : [...history, trimmed];
-  // 版本 → runId：旧版本继承已加载的版本链；缺失时兜底为被编辑 turn 自身，
-  // 使切回（←）能定位到被编辑 turn 所在分支，而非停在当前分支。
+  // 版本 → runId 映射缺失时沿用被编辑 turn 的分支，保证切回定位正确。
   const baseRunIds = old.versionRunIds
     ? [...old.versionRunIds]
     : editedRunId
@@ -103,8 +103,8 @@ export function resolveKey(
   activeKeys: KeyItem[],
   persistedModel: string | undefined,
 ): { keyId?: string; model?: string } {
-  // Route to the key whose models contain the model the user actually selected in the UI,
-  // so a SiliconFlow/Groq model is never sent to a DeepSeek base URL.
+  // 路由到模型列表包含用户在界面实际所选模型的密钥，
+  // 避免把 SiliconFlow/Groq 模型发送到 DeepSeek 的 base URL。
   const owningKey = persistedModel
     ? activeKeys.find((k) => k.models.includes(persistedModel))
     : undefined;

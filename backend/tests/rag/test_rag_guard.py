@@ -1,4 +1,4 @@
-"""Tests for the pre-index document guard (rag_guard.py, OWASP LLM08)."""
+"""索引前文档守卫测试（rag_guard.py，OWASP LLM08）。"""
 
 from rag.rag_guard import (
     _CONTROL_CHARS,
@@ -42,7 +42,7 @@ class TestScanDocument:
         assert len(reasons) >= 3
 
     def test_precision_legit_docs_not_flagged(self):
-        """Precision over recall: ordinary prose must never be blocked."""
+        """精确率优先于召回率：普通散文绝不能被拦截。"""
         legit = [
             "系统提示词存储于服务端，前端不可读取。",
             "从现在开始，我们将介绍产品的安装步骤。",

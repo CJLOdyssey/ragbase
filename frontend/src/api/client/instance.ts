@@ -22,8 +22,8 @@ interface RetryConfig extends InternalAxiosRequestConfig {
 
 if (api.interceptors?.request) {
   api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-    // RBAC mode: user identity comes from httpOnly JWT cookie (auto-sent via withCredentials)
-    // No X-User-ID header needed — backend reads user_id from JWT
+    // RBAC 模式：用户身份来自 httpOnly JWT cookie（由 withCredentials 自动发送）
+    // 不需要 X-User-ID 请求头 —— 后端从 JWT 读取 user_id
     Logger.debug('[API] %s %s', config.method?.toUpperCase(), config.url);
     return config;
   });
@@ -43,7 +43,7 @@ if (api.interceptors?.response) {
     async (error: AxiosError) => {
       const originalRequest = error.config as RetryConfig;
 
-      // 401 on non-auth routes → try refresh (single-flight)
+      // 非认证路由返回 401 → 尝试刷新（单飞）
       if (
         error.response?.status === 401 &&
         !originalRequest._retry &&

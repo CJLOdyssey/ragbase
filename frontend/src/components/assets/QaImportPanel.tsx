@@ -18,7 +18,7 @@ interface Row {
 
 let rowSeq = 0;
 
-/** Bulk curated-QA importer — one vector chunk per question/answer pair. */
+/** 批量精选问答导入器 —— 每个问答对生成一个向量分块。 */
 export default function QaImportPanel({ assetId, onDone }: QaImportPanelProps) {
   const { t } = useTranslation();
   const [rows, setRows] = useState<Row[]>([

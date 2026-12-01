@@ -1,6 +1,6 @@
-"""RAG test-retrieval API tests (unit, in-memory sqlite).
+"""RAG 测试检索 API 测试（单元测试，内存 SQLite）。
 
-Uses the shared routers/conftest.py fixtures.
+使用共享的 routers/conftest.py 夹具。
 """
 
 from unittest.mock import patch
@@ -16,7 +16,7 @@ class TestRagTestRetrieval:
         assert response.status_code == 400
 
     async def test_no_embedding_returns_empty(self, client):
-        """Without an embedding provider the pipeline yields no hits."""
+        """没有嵌入 provider 时，pipeline 不产生任何命中。"""
         with patch(
             "routers.rag_test.retrieve_sources",
             return_value=[],
@@ -58,7 +58,7 @@ class TestRagTestRetrieval:
         assert data["sources"][0]["similarity"] == 0.72
 
     async def test_kb_scope_passes_asset_ids(self, client):
-        """knowledgeBaseId resolves to asset ids forwarded to retrieve_sources."""
+        """knowledgeBaseId 解析为 asset id 列表并转发给 retrieve_sources。"""
         with (
             patch(
                 "routers.rag_test.list_asset_ids_by_kb",
@@ -82,7 +82,7 @@ class TestRagTestRetrieval:
         assert kwargs["user_id"] == "admin-login"
 
     async def test_rewrite_applies(self, client):
-        """rewrite=true rewrites before retrieval."""
+        """rewrite=true 时先改写再检索。"""
         with (
             patch(
                 "routers.rag_test.rewrite_query",

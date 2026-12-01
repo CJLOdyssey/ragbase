@@ -96,8 +96,7 @@ async def _complete_pipeline(
             approved=False,
             status="completed",
         )
-        # 只要有消息就入库：续写结果保存为 chat_message（刷新后仍可见；
-        # 此前只写 runs.code，刷新后续写内容会从视图消失）。
+        # 续写结果保存为 chat_message，确保刷新后仍可见。
         saved_thinking = f"{thinking or ''}{''.join(thinking_chunks)}" or None
         with contextlib.suppress(Exception):
             await save_message(

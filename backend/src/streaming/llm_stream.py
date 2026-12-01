@@ -1,7 +1,7 @@
-"""LLM SSE streaming — parse chunks, emit callbacks, record metrics.
+"""LLM SSE 流式处理 —— 解析数据块、触发回调、记录指标。
 
-Splitters and request-building live in ``splitters`` / ``request_builder``;
-this module re-exports their public functions for backward compatibility.
+分块拆分器与请求构建位于 ``splitters`` / ``request_builder``；
+本模块重新导出它们的公开函数以保持向后兼容。
 """
 
 from __future__ import annotations
@@ -20,14 +20,15 @@ from core.infra.metrics import (
     llm_requests_total,
     llm_tokens_total,
 )
+from core.infra.safe_http import PinnedAsyncTransport
 
-# Hard guard on runaway SSE streams (free-tier LLMs can stream forever, each
-# chunk resetting httpx's read timeout). Truncate past this many SSE lines.
+# 对失控的 SSE 流设置硬上限（免费额度 LLM 可能无限输出，每个
+# 分块都会重置 httpx 的读取超时）。超过此行数后截断。
 #
-# The model supports up to MAX_STREAM_TOKENS output tokens; reasoning models
-# (DeepSeek-R1) can emit very long chain-of-thought, so the line budget must
-# comfortably fit that (SSE emits ~one token per line on these providers).
-# Configurable via LLM_MAX_STREAM_LINES; defaults to 4x the token budget.
+# 模型最多输出 MAX_STREAM_TOKENS 个 token；推理模型
+# （DeepSeek-R1）可能产生很长的思维链，因此行数预算必须
+# 留有余量（这些服务商的 SSE 每行约一个 token）。
+# 可通过 LLM_MAX_STREAM_LINES 配置；默认为 token 预算的 4 倍。
 _MAX_STREAM_TOKENS = int(os.environ.get("LLM_MAX_STREAM_TOKENS", "16384"))
 _MAX_STREAM_LINES = int(os.environ.get("LLM_MAX_STREAM_LINES", str(_MAX_STREAM_TOKENS * 4)))
 
@@ -57,9 +58,9 @@ async def stream_llm_response(
     stream_cb: Any = None,
     tool_definitions: list[dict[str, Any]] | None = None,
 ) -> tuple[list[str], list[str], dict[int, dict[str, Any]], str | None, dict[str, Any]]:
-    """Stream SSE from the LLM endpoint, parse chunks, emit callbacks.
+    """从 LLM 端点流式接收 SSE，解析数据块并触发回调。
 
-    Returns (content_chunks, thinking_chunks, tool_calls_map, finish_reason, usage_info).
+    返回 (content_chunks, thinking_chunks, tool_calls_map, finish_reason, usage_info)。
     """
     content_chunks: list[str] = []
     thinking_chunks: list[str] = []
@@ -74,7 +75,7 @@ async def stream_llm_response(
     _start_time = time.time()
     _model_name = body.get("model", "unknown")
 
-    # Circuit breaker guard — rejects the call if LLM API is in failure state
+    # 熔断器守卫——LLM API 处于失败状态时拒绝调用
     try:
         await llm_circuit.acquire()
     except CircuitBreakerOpenError:
@@ -83,7 +84,12 @@ async def stream_llm_response(
 
     try:
         async with (
-            httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0), proxy=None) as client,
+            httpx.AsyncClient(
+                transport=PinnedAsyncTransport(),
+                timeout=httpx.Timeout(120.0, connect=15.0),
+                trust_env=False,
+                proxy=None,
+            ) as client,
             client.stream("POST", url, headers=headers, json=body) as response,
         ):
             if response.status_code != 200:
@@ -95,9 +101,9 @@ async def stream_llm_response(
             async for line in response.aiter_lines():
                 _line_n += 1
                 if _line_n > _MAX_STREAM_LINES:
-                    # Hard guard: runaway model output (free-tier LLMs can stream
-                    # forever, resetting the read timeout with each chunk) must not
-                    # pin the worker indefinitely. Truncate and treat as finished.
+                    # 硬上限：失控的模型输出（免费额度 LLM 可能无限输出，
+                    # 每个分块都会重置读取超时）不得
+                    # 无限占用 worker。截断并按完成处理。
                     logger.warning(
                         "LLM stream truncated at %d lines (guard) | url=%s",
                         _MAX_STREAM_LINES, url,
@@ -124,10 +130,10 @@ async def stream_llm_response(
 
                 rc = delta.get("reasoning_content")
                 if rc:
-                    # reasoning_content carries a <think> tag that is sliced
-                    # across SSE chunks and often has no closing tag. Strip it
-                    # cross-chunk and emit the cleaned chain-of-thought inline
-                    # so thinking streams BEFORE the answer, not after.
+                    # reasoning_content 中的 <think> 标签会被 SSE 分块
+                    # 切分，且常常没有闭合标签。跨分块剥离该标签，
+                    # 并将清理后的思维链内联输出，
+                    # 使思考过程先于答案输出。
                     for part in _reasoning_splitter.feed(rc):
                         thinking_chunks.append(part)
                         if stream_cb:
@@ -186,8 +192,8 @@ async def stream_llm_response(
                 await stream_cb({"event": "on_custom_token", "data": {"content": chunk}})
     _pending_content.clear()
 
-    # Flush any trailing <think> block that wasn't explicitly closed (some
-    # models omit the closing tag on truncation) and leftover content.
+    # 刷新未显式闭合的尾部 <think> 块（部分
+    # 模型在截断时会省略闭合标签）及剩余内容。
     leftover_thinking, leftover_content = _think_splitter.finish()
     if leftover_thinking:
         thinking_chunks.append(leftover_thinking)
@@ -199,8 +205,8 @@ async def stream_llm_response(
         if stream_cb:
             await stream_cb({"event": "on_custom_token", "data": {"content": leftover_content}})
 
-    # reasoning_content is emitted inline via _reasoning_splitter; flush any
-    # buffered text whose opening <think> never fully assembled.
+    # reasoning_content 通过 _reasoning_splitter 内联输出；刷新
+    # 起始 <think> 未完整组装时缓冲的文本。
     r_leftover = _reasoning_splitter.finish()
     if r_leftover:
         thinking_chunks.append(r_leftover)
@@ -208,7 +214,7 @@ async def stream_llm_response(
             with contextlib.suppress(Exception):
                 await stream_cb({"event": "on_custom_thinking", "data": {"content": r_leftover}})
 
-    # Record application-level metrics
+    # 记录应用层指标
     _elapsed = time.time() - _start_time
     if finish_reason == "stop":
         llm_requests_total.labels(model=_model_name, status="success").inc()

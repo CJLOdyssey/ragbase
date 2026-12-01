@@ -1,10 +1,9 @@
-"""Time-bucketed monitoring grids (trend/heatmap/scatter shared helpers).
+"""按时间分桶的监控网格（趋势/热力图/散点图共享辅助函数）。
 
-Split out of ``repository.monitoring`` to honor the ≤400-line module rule.
-Bucketing happens in Python instead of SQL ``date_trunc``/``strftime``:
-the in-memory sqlite used by unit tests lacks PG's date functions, and the
-Python path keeps behavior identical across both backends — same trade-off
-as the nearest-rank percentiles in the parent module.
+从 ``repository.monitoring`` 中拆出，以遵守 ≤400 行的模块规则。
+分桶在 Python 中完成，而非使用 SQL 的 ``date_trunc``/``strftime``：
+单元测试使用的内存 sqlite 缺少 PG 的日期函数，Python 路径可保证两种后端
+行为一致——与父模块中最近秩百分位数的取舍相同。
 """
 
 from datetime import UTC, datetime, timedelta
@@ -31,7 +30,7 @@ MAX_BUCKETS = 48
 
 
 def bucket_hours(span_hours: float) -> int:
-    """Finest ladder granularity keeping the grid within MAX_BUCKETS points."""
+    """使网格点数不超过 MAX_BUCKETS 的最细阶梯粒度。"""
     for bucket in _BUCKET_LADDER_H:
         if span_hours / bucket <= MAX_BUCKETS:
             return bucket
@@ -44,11 +43,11 @@ async def resolve_grid_anchor(
     lower_eff: datetime | None,
     upper: datetime,
 ) -> tuple[datetime, float]:
-    """Effective span anchor for aligned bucket grids (timeseries/heatmap).
+    """对齐分桶网格的有效跨度锚点（时序/热力图）。
 
-    Explicit lower bound wins; otherwise fall back to the user's oldest
-    retrieval row ("all time"), or the last 24h when the log is empty.
-    Returns ``(anchor, span_hours>=1)``.
+    显式下界优先；否则回退到用户最早的检索记录（“全部时间”），
+    日志为空时取最近 24 小时。
+    返回 ``(anchor, span_hours>=1)``。
     """
     anchor = lower_eff
     if anchor is None:
@@ -65,7 +64,7 @@ async def resolve_grid_anchor(
 
 
 def align_index(ts: datetime, start: datetime, bucket: int, size: int) -> int | None:
-    """Bucket-grid index for ``ts``; None when outside ``[start, start+size)``."""
+    """``ts`` 的分桶网格索引；超出 ``[start, start+size)`` 时返回 None。"""
     ts = ts if ts.tzinfo else ts.replace(tzinfo=UTC)
     offset = (ts - start).total_seconds() / 3600
     idx = int(offset // bucket)
@@ -80,16 +79,13 @@ async def quality_timeseries(
     since: datetime | None = None,
     until: datetime | None = None,
 ) -> dict[str, Any]:
-    """Retrieval + feedback trends on one aligned time grid.
+    """在同一对齐时间网格上的检索 + 反馈趋势。
 
-    ``window_hours <= 0`` means "all time": the span is derived from the
-    oldest log row and the grid is capped at the most recent MAX_BUCKETS
-    buckets. Explicit ``since``/``until`` override the sliding window.
+    ``window_hours <= 0`` 表示“全部时间”：跨度由最早日志行推导，
+    网格上限为最近的 MAX_BUCKETS 个桶。显式 ``since``/``until`` 覆盖滑动窗口。
 
-    ``include_previous`` (preset windows only) doubles the fetched range
-    and additionally returns the immediately preceding equal-length period
-    on the same bucket grid — index-aligned for ghost-line overlays and
-    true previous-period deltas.
+    ``include_previous``（仅预设窗口）将获取范围加倍，并额外返回同一分桶网格上
+    紧邻的等长前一周期——索引对齐，便于叠加幽灵线并计算真实的前期差值。
     """
     factory = get_session_factory()
 
@@ -103,8 +99,8 @@ async def quality_timeseries(
         bucket = bucket_hours(span_h)
         n_points = min(max(-(-span_h // bucket), 1), MAX_BUCKETS)
 
-        # The previous period only exists for preset windows; a custom range
-        # has no canonical "previous" counterpart.
+        # 仅预设时间窗存在上一周期；自定义范围
+        # 没有标准的“上一周期”对应项。
         periods = (
             2
             if include_previous and window_hours > 0 and since is None and until is None
@@ -143,7 +139,7 @@ async def quality_timeseries(
             )
         ).all()
 
-    # Align both sources onto one grid: point i covers (start + i*bucket, …].
+    # 将两组数据对齐到同一网格：第 i 点覆盖 (start + i*bucket, …]。
     grid: list[dict[str, Any]] = [
         {
             "ts": (start + timedelta(hours=i * bucket)).isoformat(),
@@ -188,7 +184,7 @@ async def quality_timeseries(
             "avg_latency_ms": (
                 round(sum(p["latencies"]) / len(p["latencies"])) if p["latencies"] else None
             ),
-            # Per-bucket percentiles drive the latency band chart on the page.
+            # 每桶百分位驱动页面上的延迟带图表。
             "latency_p50_ms": percentile_nearest_rank(p["latencies"], 50),
             "latency_p95_ms": percentile_nearest_rank(p["latencies"], 95),
             "latency_p99_ms": percentile_nearest_rank(p["latencies"], 99),

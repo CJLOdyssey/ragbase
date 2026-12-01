@@ -1,4 +1,4 @@
-"""Tests for agent pipeline and stream emitter."""
+"""agent pipeline 与 stream emitter 测试。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -7,7 +7,7 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_run_agent_pipeline_importable():
-    """Verify agent pipeline and run_agent are importable."""
+    """验证 agent pipeline 与 run_agent 可导入。"""
     from tasks import _run_agent_pipeline, run_agent
 
     assert _run_agent_pipeline is not None
@@ -16,7 +16,7 @@ async def test_run_agent_pipeline_importable():
 
 @pytest.mark.asyncio
 async def test_stream_emitter_buffers_chunks():
-    """Verify StreamEmitter buffers streaming chunks before publishing."""
+    """验证 StreamEmitter 在发布前会缓冲流式数据块。"""
     from streaming.emitter import StreamEmitter
 
     with (
@@ -38,7 +38,7 @@ async def test_stream_emitter_buffers_chunks():
 
 @pytest.mark.asyncio
 async def test_stream_emitter_tool_events():
-    """Tool start is emitted by the graph as on_custom_thinking and streamed."""
+    """工具启动由 graph 以 on_custom_thinking 事件发出并流式传输。"""
     from streaming.emitter import StreamEmitter
 
     with (

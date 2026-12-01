@@ -1,6 +1,5 @@
-"""Unit tests for backend/auth/auth_jwt.py (JWT token creation and decoding)."""
+"""backend/auth/auth_jwt.py 的单元测试（JWT token 创建与解码）。"""
 
-import json
 import time
 
 import pytest
@@ -76,39 +75,8 @@ class TestDecodeJWT:
         payload = decode_jwt(tampered, TEST_SECRET)
         assert payload is None
 
-    def test_base64url_decode_pads_correctly(self):
-        from auth.auth_jwt import _base64url_decode
-
-        result = _base64url_decode("eyJzdWIiOiAidGVzdCJ9")
-        assert json.loads(result) == {"sub": "test"}
-
-    def test_simplified_token_format(self):
-        from auth.auth_jwt import decode_jwt
-
-        now = int(time.time())
-        raw = f"testuser:{now}:abcdef1234567890"
-        import base64
-
-        token = base64.urlsafe_b64encode(raw.encode()).rstrip(b"=").decode()
-        payload = decode_jwt(token, "some_secret")
-        assert payload is None  # Wrong signature
-
-    def test_simplified_token_expired(self):
-        from auth.auth_jwt import decode_jwt
-
-        past = int(time.time()) - 90000
-        import base64
-        import hashlib
-        import hmac
-
-        raw = f"testuser:{past}"
-        sig = hmac.new(b"secret", raw.encode(), hashlib.sha256).hexdigest()[:16]
-        token = base64.urlsafe_b64encode(f"{raw}:{sig}".encode()).rstrip(b"=").decode()
-        payload = decode_jwt(token, "secret")
-        assert payload is None
-
-    def test_simplified_token_valid(self):
-        """Create a valid simplified token and verify it decodes correctly."""
+    def test_legacy_simplified_token_rejected(self):
+        """已废弃的 base64 简化令牌（即使签名正确）必须被拒绝。"""
         import base64
         import hashlib
         import hmac
@@ -119,20 +87,25 @@ class TestDecodeJWT:
         raw = f"testuser:{now}"
         sig = hmac.new(b"secret", raw.encode(), hashlib.sha256).hexdigest()[:16]
         token = base64.urlsafe_b64encode(f"{raw}:{sig}".encode()).rstrip(b"=").decode()
-        payload = decode_jwt(token, "secret")
-        assert payload is not None
-        assert payload["sub"] == "testuser"
+        assert decode_jwt(token, "secret") is None
 
-    def test_simplified_token_malformed_base64(self):
-        """Malformed base64 in simplified token returns None."""
+    def test_legacy_simplified_token_expired_rejected(self):
+        """已废弃的简化令牌过期/未过期均被拒绝。"""
         from auth.auth_jwt import decode_jwt
-        # Non-base64 string that can't be decoded
-        payload = decode_jwt("!!!not@base64!!!", "secret")
-        assert payload is None
+
+        past = int(time.time()) - 90000
+        import base64
+        import hashlib
+        import hmac
+
+        raw = f"testuser:{past}"
+        sig = hmac.new(b"secret", raw.encode(), hashlib.sha256).hexdigest()[:16]
+        token = base64.urlsafe_b64encode(f"{raw}:{sig}".encode()).rstrip(b"=").decode()
+        assert decode_jwt(token, "secret") is None
 
     def test_decode_jwt_exception_catch_all(self):
-        """The catch-all except branch handles unexpected errors gracefully."""
-        # A token that causes json.loads to fail on valid-looking base64
+        """兜底 except 分支优雅处理意外错误。"""
+        # 使 json.loads 在看似合法的 base64 上失败的令牌
         import base64
 
         from auth.auth_jwt import decode_jwt
@@ -147,24 +120,6 @@ class TestDecodeJWT:
         from auth.auth_jwt import decode_jwt
         token = jwt.encode({"sub": "no-exp"}, TEST_SECRET, algorithm="HS256")
         assert decode_jwt(token, TEST_SECRET) is None
-
-    def test_base64url_decode_different_paddings(self):
-        """Test base64url_decode with 0, 1, 2 padding chars needed."""
-        import base64
-
-        from auth.auth_jwt import _base64url_decode
-
-        # No padding needed (len divisible by 4)
-        data = base64.urlsafe_b64encode(b"abcd").rstrip(b"=").decode()
-        assert _base64url_decode(data) == b"abcd"
-
-        # 1 padding needed
-        data = base64.urlsafe_b64encode(b"abcde").rstrip(b"=").decode()
-        assert _base64url_decode(data) == b"abcde"
-
-        # 2 padding needed
-        data = base64.urlsafe_b64encode(b"abcdef").rstrip(b"=").decode()
-        assert _base64url_decode(data) == b"abcdef"
 
     def test_create_token_custom_ttl(self):
         from auth.auth_jwt import create_token, decode_jwt

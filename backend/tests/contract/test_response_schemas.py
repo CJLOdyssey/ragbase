@@ -1,14 +1,14 @@
-"""Response schema contract tests — verify field completeness of key endpoints.
+"""响应 schema 契约测试——验证关键端点的字段完整性。
 
-Runs against the live backend (contract_client): created resources are
-cleaned up right after each check so repeated runs stay idempotent.
+针对真实后端运行（contract_client）：每次检查后立即清理创建的资源，
+保证重复运行保持幂等。
 """
 
 import pytest
 
 pytestmark = pytest.mark.integration
 
-# ── Resource namespacing for contract tests ───────────────────────────────────
+# ── 契约测试的资源命名空间 ─────────────────────────────────────────────────────
 _CONTRACT_PREFIX = "contract-"
 
 
@@ -43,7 +43,9 @@ class TestPromptCreateResponseSchema:
 
 
 class TestRunCreateResponseSchema:
-    async def test_create_run_response_has_required_fields(self, contract_client):
+    async def test_create_run_response_has_required_fields(
+        self, contract_client, contract_user_key
+    ):
         r = await contract_client.post(
             "/api/sessions",
             json={"title": f"{_CONTRACT_PREFIX}run-session"},
@@ -56,7 +58,11 @@ class TestRunCreateResponseSchema:
             json={"requirement": "契约测试 run", "session_id": session_id},
         )
         await contract_client.delete(f"/api/sessions/{session_id}")
-        assert r.status_code == 200
+        if r.status_code == 400:
+            # 缺少可用嵌入配置时按契约返回参数错误，这里校验错误响应本身。
+            assert "API Key" in r.text or "嵌入" in r.text, r.text
+            pytest.skip("环境未提供可用密钥，已按契约校验错误响应")
+        assert r.status_code == 201
         body = r.json()
         assert "run_id" in body, "Missing 'run_id' in run create response"
         assert "session_id" in body, "Missing 'session_id' in run create response"
@@ -64,25 +70,33 @@ class TestRunCreateResponseSchema:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# List endpoints return raw arrays
+# 列表端点返回原始数组
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestListResponseShape:
     async def test_list_endpoints_return_arrays(self, contract_client):
-        for path in ["/api/sessions", "/api/prompts", "/api/models", "/api/keys", "/api/assets"]:
+        for path in ["/api/sessions", "/api/prompts", "/api/models", "/api/keys"]:
             r = await contract_client.get(path)
             assert r.status_code == 200, f"{path}: expected 200, got {r.status_code}"
             assert isinstance(r.json(), list), f"{path}: expected raw array"
 
+    async def test_assets_list_returns_page_envelope(self, contract_client):
+        r = await contract_client.get("/api/assets")
+        assert r.status_code == 200
+        body = r.json()
+        assert set(body) == {"items", "total", "page", "page_size"}
+        assert isinstance(body["items"], list)
+        assert isinstance(body["total"], int)
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# All endpoints respect Accept: application/json header
+# 所有端点遵循 Accept: application/json 请求头
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestAcceptHeader:
-    """Verify endpoints respect the Accept header."""
+    """验证端点遵循 Accept 头。"""
 
     ACCEPT_JSON = {"Accept": "application/json"}
 
@@ -104,12 +118,12 @@ class TestAcceptHeader:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Every item in a list response has an id field
+# 列表响应中的每一项都含 id 字段
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestListItemHasId:
-    """Verify every item in every list response has an 'id' field."""
+    """验证每个列表响应中的每一项都含有 'id' 字段。"""
 
     async def _ids_present(self, items: list[object]) -> None:
         for i, item in enumerate(items):

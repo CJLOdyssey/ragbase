@@ -1,4 +1,4 @@
-"""Unit tests for backend/repository/ (base patterns and imports)."""
+"""backend/repository/ 的单元测试（基础模式与导入）。"""
 
 
 

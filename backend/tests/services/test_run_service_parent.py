@@ -18,7 +18,7 @@ def _patch_create_task():
 
 
 def _create_run_patches():
-    """Common patches for create_run: session creation, key resolve, dispatch."""
+    """create_run 的通用补丁：会话创建、key 解析、dispatch。"""
     return (
         patch("services.run_service.load_config"),
         patch("services.run_service.create_session"),
@@ -33,7 +33,7 @@ def _create_run_patches():
 
 
 class _PatchedRun:
-    """Enter all create_run patches; exposes the key mocks as attributes."""
+    """启动所有 create_run 补丁；将 key 的 mock 暴露为属性。"""
 
     def __init__(self):
         self.patches = _create_run_patches()

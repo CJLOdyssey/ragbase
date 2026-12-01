@@ -1,4 +1,4 @@
-"""Retrieval activity log repository tests (unit, in-memory sqlite)."""
+"""检索活动日志 repository 测试（单元，内存 sqlite）。"""
 
 from core.infra.database import RetrievalLogDB, get_session_factory
 from repository.retrieval_logs import create_retrieval_log

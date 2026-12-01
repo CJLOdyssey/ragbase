@@ -1,4 +1,4 @@
-"""add description and status to teams
+"""向 teams 添加 description 和 status
 
 Revision ID: c848912454db
 Revises: 3a5020dfb72d
@@ -18,7 +18,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """升级数据库模式。"""
     op.add_column("teams", sa.Column("description", sa.String(256), nullable=True))
     op.add_column("teams", sa.Column("status", sa.String(16), nullable=False, server_default="active"))
     # DROP DEFAULT is PostgreSQL-only; SQLite keeps the server default.
@@ -27,6 +27,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """降级数据库模式。"""
     op.drop_column("teams", "status")
     op.drop_column("teams", "description")

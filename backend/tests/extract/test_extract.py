@@ -1,4 +1,4 @@
-"""Tests for the extract registry + extractors (backend/extract/)."""
+"""extract 注册表 + extractor 的测试（backend/extract/）。"""
 
 import zipfile
 from pathlib import Path
@@ -11,7 +11,7 @@ from pypdf import PdfWriter
 
 
 def _make_docx(path: Path, paragraphs: list[str]) -> None:
-    """Build a minimal DOCX (OOXML zip) with the given paragraph texts."""
+    """使用给定的段落文本构建一个最小 DOCX（OOXML zip）文件。"""
     body = "".join(
         f'<w:p><w:r><w:t xml:space="preserve">{p}</w:t></w:r></w:p>' for p in paragraphs
     )

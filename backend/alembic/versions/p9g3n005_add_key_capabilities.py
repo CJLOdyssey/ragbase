@@ -1,6 +1,6 @@
-"""Add user_api_keys.capabilities (JSONB array), drop usage_type.
+"""为 user_api_keys 添加 capabilities（JSONB 数组），移除 usage_type。
 
-Legacy mapping: chat->[llm] vector->[embedding] general->[llm,embedding]
+旧映射：chat->[llm] vector->[embedding] general->[llm,embedding]
                 image->[tool] tool->[tool] audio->[]
 """
 
@@ -51,7 +51,7 @@ def downgrade() -> None:
     )
     conn = op.get_bind()
     rows = conn.execute(sa.text("SELECT id, capabilities FROM user_api_keys")).fetchall()
-    # Best-effort: first capability wins; empty -> chat
+    # 尽力而为：取第一个可用能力；为空则回退到 chat
     for key_id, caps in rows:
         usage = caps[0] if caps else "chat"
         conn.execute(

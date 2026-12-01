@@ -1,7 +1,7 @@
-"""Health score snapshots — hourly error-budget samples per active user.
+"""健康分快照 —— 每位活跃用户每小时的错误预算采样。
 
-Feeds the monitoring page's score trend. Retained 90 days; the beat task
-prunes older rows each run.
+用于监控页面的分数趋势。保留 90 天；beat 任务每次运行都会
+清理更早的记录。
 """
 
 import sqlalchemy as sa

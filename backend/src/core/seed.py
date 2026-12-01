@@ -1,4 +1,4 @@
-"""Default data seeding — roles and admin user bootstrap."""
+"""默认数据播种 —— 角色与管理员用户初始化。"""
 
 import os
 
@@ -10,19 +10,19 @@ from core.infra.logging_config import get_logger
 
 logger = get_logger(__name__)
 
-# Bootstrap admin password. Dev/test default only — production must inject it.
+# 引导管理员密码：仅用于开发/测试，生产环境必须通过环境变量注入。
 DEFAULT_ADMIN_PASSWORD = "admin123"
 ADMIN_PASSWORD_ENV = "SEED_ADMIN_PASSWORD"
 ENVIRONMENT_ENV = "RAGBASE_ENV"
 
 
 def resolve_admin_password() -> str:
-    """Admin bootstrap password with environment-aware enforcement.
+    """管理员初始化密码，按环境执行相应策略。
 
-    - SEED_ADMIN_PASSWORD set → use it (any environment).
-    - RAGBASE_ENV=production without it → fail loud: never ship the dev
-      default admin password to production (CWE-798 / 12-factor config).
-    - Otherwise (dev/test) → documented default with a warning.
+    - 设置了 SEED_ADMIN_PASSWORD → 使用它（任何环境）。
+    - RAGBASE_ENV=production 但未设置 → 直接报错：绝不把开发环境的
+      默认管理员密码带到生产环境（CWE-798 / 12-factor 配置）。
+    - 其他情况（开发/测试）→ 使用文档记载的默认值并给出警告。
     """
     password = os.environ.get(ADMIN_PASSWORD_ENV)
     if password:
@@ -41,13 +41,13 @@ def resolve_admin_password() -> str:
 
 
 async def seed_default_roles_and_admin() -> None:
-    """Create default roles (admin, member) and an admin user if they don't exist."""
+    """若不存在则创建默认角色（admin、auditor、member）和管理员用户。"""
     import asyncio
 
     import bcrypt
 
     async def _hash_password(password: str) -> str:
-        # bcrypt is CPU-bound (~100-250ms) — keep it off the event loop.
+        # bcrypt 是 CPU 密集操作（约 100-250ms）——放到事件循环之外执行。
         return await asyncio.to_thread(
             lambda: bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
         )
@@ -60,6 +60,9 @@ async def seed_default_roles_and_admin() -> None:
         member_role = await session.execute(select(RoleDB).where(RoleDB.name == "member"))
         if not member_role.scalar_one_or_none():
             session.add(RoleDB(name="member", permissions={"read": True}))
+        auditor_role = await session.execute(select(RoleDB).where(RoleDB.name == "auditor"))
+        if not auditor_role.scalar_one_or_none():
+            session.add(RoleDB(name="auditor", permissions={"audit": True}))
         await session.commit()
 
     async with factory() as session:

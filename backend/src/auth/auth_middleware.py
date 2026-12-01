@@ -1,7 +1,6 @@
-"""FastAPI middleware that validates JWT tokens on protected routes."""
+"""在受保护路由上校验 JWT 令牌的 FastAPI 中间件。"""
 
 from typing import Any, cast
-from urllib.parse import parse_qs
 
 from core.infra.logging_config import get_logger
 from fastapi import Request
@@ -14,26 +13,39 @@ from auth.auth_rbac import PUBLIC_PATHS, PUBLIC_PREFIXES
 logger = get_logger(__name__)
 
 
+def _unauthorized_response(request: Request) -> JSONResponse:
+    """统一认证失败响应，并阻止下游以匿名/未知身份继续处理。"""
+    request.state.is_authenticated = False
+    request.state.user_invalid_token = True
+    return JSONResponse(
+        status_code=401,
+        content={
+            "detail": {
+                "error": {"code": "AUTH_001", "message": "未登录或会话已过期"}
+            }
+        },
+    )
+
+
 class AuthMiddleware(BaseHTTPMiddleware):
-    """FastAPI middleware that validates JWT tokens on protected routes."""
+    """在受保护路由上校验 JWT 令牌的 FastAPI 中间件。"""
 
     async def dispatch(self, request: Request, call_next: Any) -> Response:
-        """Validate JWT tokens on incoming requests."""
-        # Skip auth for public paths
+        """对入站请求校验 JWT token。"""
+        # 公共路径跳过鉴权
         path = request.url.path
         if path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES):
             return cast(Response, await call_next(request))
 
-        # Extract token from Authorization header, query param, or httpOnly cookie
+        # 从 Authorization 请求头或 httpOnly Cookie 中提取令牌。
+        # 刻意不支持 URL 查询参数 `?token=`（令牌不得泄漏到访问日志、
+        # Referer 或浏览器历史记录中）。
         auth_header = request.headers.get("Authorization", "")
-        token = ""
-        if auth_header.startswith("Bearer "):
-            token = auth_header[7:]
-        elif "token=" in request.url.query:
-            # Also support query param for WebSocket
-            token = parse_qs(request.url.query).get("token", [""])[0]
-        else:
-            token = request.cookies.get("access_token", "")
+        token = (
+            auth_header[7:]
+            if auth_header.startswith("Bearer ")
+            else request.cookies.get("access_token", "")
+        )
 
         client_ip = request.client.host if request.client else "?"
         user_agent = request.headers.get("user-agent", "")[:255]
@@ -44,18 +56,10 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         set_audit_context(client_ip=client_ip, user_agent=user_agent, request_id=request_id)
 
-        # No token → reject with 401
+        # 无 token → 返回 401
         if not token:
-            request.state.is_authenticated = False
             logger.warning("Auth missing token | client=%s | path=%s", client_ip, path)
-            return JSONResponse(
-                status_code=401,
-                content={
-                    "detail": {
-                        "error": {"code": "AUTH_001", "message": "未登录或会话已过期"}
-                    }
-                },
-            )
+            return _unauthorized_response(request)
 
         payload = decode_jwt(token, AUTH_SECRET)
         if payload is None:
@@ -63,45 +67,38 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 "Auth token rejected | client=%s | path=%s",
                 client_ip, path,
             )
-            request.state.is_authenticated = False
-            return JSONResponse(
-                status_code=401,
-                content={
-                    "detail": {
-                        "error": {"code": "AUTH_001", "message": "未登录或会话已过期"}
-                    }
-                },
-            )
+            return _unauthorized_response(request)
 
-        user_id = payload.get("sub", "unknown")
-        user = None
+        user_id = payload.get("sub")
+        if not isinstance(user_id, str) or not user_id:
+            logger.warning("Auth token missing valid sub | client=%s | path=%s", client_ip, path)
+            return _unauthorized_response(request)
+
         # 校验用户仍存在：用户合并/删除后旧 JWT 的 sub 已失效
-        if user_id != "unknown":
-            try:
-                from repository.auth import get_user_by_id
+        try:
+            from repository.auth import get_user_by_id
 
-                user = await get_user_by_id(user_id)
-            except Exception:
-                logger.warning(
-                    "Auth user lookup failed | user_id=%s | client=%s",
-                    user_id, client_ip,
-                    exc_info=True,
-                )
-                user = None
-            if user is None:
-                logger.warning(
-                    "Auth token user not found | user_id=%s | client=%s | path=%s",
-                    user_id, client_ip, path,
-                )
-                request.state.user_invalid_token = True
-                request.state.is_authenticated = False
-                return cast(Response, await call_next(request))
+            user = await get_user_by_id(user_id)
+        except Exception:
+            logger.warning(
+                "Auth user lookup failed | user_id=%s | client=%s",
+                user_id, client_ip,
+                exc_info=True,
+            )
+            return _unauthorized_response(request)
 
-        # Attach user info to request state
+        if user is None:
+            logger.warning(
+                "Auth token user not found | user_id=%s | client=%s | path=%s",
+                user_id, client_ip, path,
+            )
+            return _unauthorized_response(request)
+
+        # 将用户信息附加到请求状态
         request.state.user_id = user_id
         request.state.is_authenticated = True
         set_audit_context(
-            user_name=user.username if user is not None else "",
+            user_name=user.username,
             client_ip=client_ip,
             user_agent=user_agent,
             request_id=request_id,

@@ -182,7 +182,7 @@ describe('RagBaseWorkstation', () => {
   it('collapses the sidebar', () => {
     renderWorkstation();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
-    // After collapse, the sidebar is hidden (width=0)
+    // 折叠后侧边栏隐藏（width=0）
     const aside = document.querySelector('aside');
     expect(aside?.classList.contains('w-0')).toBe(true);
   });
@@ -209,8 +209,7 @@ describe('RagBaseWorkstation', () => {
   });
 
   it('forces the drawer closed when the viewport crosses to mobile', async () => {
-    // 桌面打开页面（侧边栏展开）→ 窗口缩到手机宽度，
-    // 侧边栏必须收起为抽屉态（此前以展开态压住消息区——占屏 70%+）。
+    // 视口缩到手机宽度时，侧边栏应收起为抽屉态。
     let currentMatches = false;
     const listeners = new Set<() => void>();
     (window.matchMedia as ReturnType<typeof vi.fn>).mockImplementation(

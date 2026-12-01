@@ -1,7 +1,7 @@
-// Centralized semantic color tokens for status / category badges.
-// Replaces ad-hoc inline `rgba(...)` literals scattered across pages (DRY / 合成复用).
-// Surface & text colors remain CSS variables (var(--color-*)); only SEMANTIC
-// status hues are centralized here.
+// 状态/分类徽标使用的集中式语义色 token。
+// 替代散落在各页面中的临时内联 `rgba(...)` 字面量（DRY / 合成复用）。
+// 表面色与文字色仍使用 CSS 变量（var(--color-*)）；这里只集中
+// 管理语义状态色。
 
 export const STATUS_COLORS = {
   green: '#10b981',
@@ -15,7 +15,7 @@ export const STATUS_COLORS = {
 
 export type StatusColorName = keyof typeof STATUS_COLORS;
 
-/** Convert a hex color to an rgba() string with the given alpha. */
+/** 将十六进制颜色转换为带指定 alpha 的 rgba() 字符串。 */
 export function withAlpha(hex: string, alpha: number): string {
   const h = hex.replace('#', '');
   const r = parseInt(h.slice(0, 2), 16);
@@ -45,7 +45,7 @@ const STATUS_COLOR_NAME: Record<string, StatusColorName> = {
   critical: 'red',
 };
 
-/** Map a semantic state to its canonical status color. */
+/** 将语义状态映射到其规范的状态颜色。 */
 export function statusColor(status: string): string {
   return STATUS_COLORS[STATUS_COLOR_NAME[status] ?? 'gray'];
 }

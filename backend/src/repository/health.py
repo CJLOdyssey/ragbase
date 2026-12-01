@@ -1,10 +1,9 @@
-"""Health-check probes for the /api/health endpoint.
+"""用于 /api/health 端点的健康检查探针。
 
-Each probe returns ``"ok"`` or the failure message — never raises, so a
-single broken dependency reports its own error without taking the whole
-health endpoint down.
+每个探针返回 ``"ok"`` 或失败消息——从不抛异常，因此单个依赖故障只报告
+自身错误，不会拖垮整个健康检查端点。
 
-Usage::
+用法::
 
     from repository.health import check_database, check_redis
 
@@ -19,7 +18,7 @@ from sqlalchemy import text
 
 
 async def check_database() -> str:
-    """Return 'ok' if a SELECT 1 succeeds, else the error message."""
+    """SELECT 1 成功则返回 'ok'，否则返回错误消息。"""
     try:
         factory = get_session_factory()
         async with factory() as session:
@@ -30,7 +29,7 @@ async def check_database() -> str:
 
 
 async def check_redis() -> str:
-    """Return 'ok' if Redis ping succeeds, else the error message."""
+    """Redis ping 成功则返回 'ok'，否则返回错误消息。"""
     try:
         r = get_redis()
         await r.ping()

@@ -22,7 +22,7 @@ export interface ChatState {
   lastAbandonedRunId: string | null;
   interruptedMessageId: string | null;
   continuingId: string | null;
-  /** When set, the next streamed answer merges into this agent message as a new version (edit-regenerate) */
+  /** 设置后，下一个流式回答将作为新版本合并到此智能体消息中（编辑-重新生成） */
   editTargetId: string | null;
   skipThinking: boolean;
   pendingVersions: string[] | null;
@@ -31,7 +31,7 @@ export interface ChatState {
   pendingRegenerate: RegeneratePending | null;
   setThumbsFeedback: (msgId: string, value: 'up' | 'down' | null) => void;
   wsStatus: WsConnectionStatus;
-  /** Conversation ID at submission time */
+  /** 提交时的会话 ID */
   submissionConvId: string | null;
 
   restoreSession: (

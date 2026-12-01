@@ -25,8 +25,8 @@ dependencies = [
     "pdfplumber",
     "pgvector>=0.4.2,<1",
     "prometheus-client>=0.25.0,<1",
-    # psycopg 3 (not psycopg2) is what langgraph-checkpoint-postgres probes for;
-    # without it the postgres checkpointer extra is installed but unimportable.
+    # langgraph-checkpoint-postgres 探测的是 psycopg 3（而非 psycopg2）；
+    # 缺少它时 postgres checkpointer extra 虽被安装却无法导入。
     "psycopg[binary]>=3.2,<4",
     "psycopg2-binary>=2.9.12,<3",
     "pydantic>=2.13.4,<3",
@@ -40,10 +40,10 @@ dependencies = [
     "websockets>=15.0.1,<16",
 ]
 
-# PEP 735 dependency groups — `uv sync --group dev --group test` (uv 0.6+).
-# NOTE: CI (astral-sh/setup-uv@v6) installs a current uv that only reads this
-# table — the legacy [project.optional-dependencies] `dev` group made every CI
-# run fail with "Group dev is not defined".
+# PEP 735 依赖组 —— 使用 `uv sync --group dev --group test`（uv 0.6+）。
+# 注意：CI（astral-sh/setup-uv@v6）安装的新版 uv 只读取此表；
+# 旧式的 [project.optional-dependencies] `dev` 组会让每次 CI
+# 报错 "Group dev is not defined"。
 [dependency-groups]
 dev = [
     "bandit>=1.7.0",
@@ -88,7 +88,7 @@ python_version = "3.12"
 warn_unused_ignores = true
 # backend/src 作为顶层模块根（core/broker/repository 等，与运行时 PYTHONPATH=backend/src 一致）
 mypy_path = ["backend/src", "backend/stubs"]
-exclude = ["backend/tests/", "backend/stubs/", "backend/alembic/", "backend/src/system_team/"]
+exclude = ["backend/tests/", "backend/stubs/", "backend/alembic/"]
 
 # 与 mypy_path / 运行时 PYTHONPATH 对齐同一导入根，否则 IDE LSP（pyright）
 # 解析不到 from auth import … 等顶层导入，报 unknown import symbol 误报。
@@ -127,21 +127,15 @@ filterwarnings = [
 source = ["backend/src"]
 omit = [
     "backend/tests/*",
-    "backend/thinking_tree/*",
-    "backend/system_team/*",
-    "backend/main.py",
-    "backend/checkpoint/*",
-    "backend/rag/rag_store.py",
-    "backend/graph/agent_graph.py",
 ]
 
 [tool.bandit]
 exclude_dirs = ["backend/tests", ".venv", ".opencode"]
 skips = [
-    "B101",  # assert — tests/ is already excluded; remaining asserts are intentional defensive checks
-    "B102",  # exec — sandboxed tool code validator runs with empty __builtins__ (no arbitrary code execution)
-    "B104",  # 0.0.0.0 — required for Docker container networking; not exposed to public internet
-    "B608",  # SQL injection — false positive: all SQL uses parameterized text() with params= bound variables
+    "B101",  # assert —— tests/ 已排除；其余 assert 均为有意的防御性检查
+    "B102",  # exec —— 沙箱化工具代码校验器运行在空 __builtins__ 下（无法执行任意代码）
+    "B104",  # 0.0.0.0 —— Docker 容器网络所需；未暴露到公网
+    "B608",  # SQL 注入 —— 误报：所有 SQL 均使用带绑定参数的 text()
 ]
 
 [tool.bandit.asserts]
@@ -156,33 +150,4 @@ exclude_lines = [
     "raise NotImplementedError",
     "if TYPE_CHECKING:",
 ]
-
-[tool.mutmut]
-# CI 硬门禁运行范围：core/infra/（纯逻辑、单测覆盖）。
-# 引擎（graph/workflow/checkpoint）依赖 langgraph 重 mock，逐步扩量（见 2026-08-05 plan P5）。
-# mutmut 3.7 配置要点：
-#   - source_paths 必须是 backend/src/（mutant 模块名从相对路径派生，须与 trampoline 记录的
-#     core.infra.X 一致；配成 backend/src/core/infra/ 会派生 infra.X 导致 0 关联）
-#   - only_mutate 限定实际突变的文件（只动 core/infra，避免引擎/全局慢 + no-tests 拉低 score）
-#   - pytest_add_cli_args_test_selection 只跑 core/infra 测试（stats 关联用）
-#   - pytest_add_cli_args 追加 -n 0 覆盖 pyproject pytest addopts 的 -n auto（xdist 跨进程
-#     丢失 trampoline stats，导致 0 关联）
-#   - PYTHONPATH=backend/src 必须在 mutmut 进程 env（PytestRunner 同进程调 pytest，不读 test_runner）
-source_paths = ["src/"]
-only_mutate = ["src/core/infra/*.py"]
-exclude_paths = [
-    "backend/system_team/",
-    "backend/thinking_tree/",
-    "backend/checkpoint/",
-    "backend/graph/",
-]
-test_runner = "env PYTHONPATH=backend/src python3 -m pytest -p no:cacheprovider -q --no-header"
-pytest_add_cli_args_test_selection = ["backend/tests/core/infra"]
-also_copy = ["backend/tests/core/infra"]
-pytest_add_cli_args = ["-n", "0"]
-# 基线 45.7%（2026-08-05 实测，257 killed / 562 有测试 mutants）。
-# 主要漏网：rate_limit(107 survived) / logging_config(65) / redis_sentinel(62)。
-# CI 门禁阈值 40%（mutmut.yml 硬编码，与 run 波动的 killed 数留缓冲）。
-# TODO: 补 core/infra 单测后逐步提到 60%+。
-score_threshold = 40
 

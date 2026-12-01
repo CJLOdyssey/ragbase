@@ -1,9 +1,9 @@
-/* ant-overrides.css — antd v6 theme overrides.
-   antd v6: all antd styles live in @layer antd (StyleProvider layer); this
-   file is unlayered, so it wins the cascade regardless of specificity —
-   !important is only kept where we must beat OUR OWN non-important rules. */
+/* ant-overrides.css —— antd v6 主题覆盖。
+   antd v6：所有 antd 样式都位于 @layer antd（StyleProvider 层）；
+   此文件未分层，因此无论优先级如何都在层叠中胜出 ——
+   !important 仅保留在必须胜过我们自身非重要规则的地方。 */
 
-/* ── Antd component overrides ── */
+/* ── Antd 组件覆盖 ── */
 
 .ant-pagination.ant-pagination {
   margin: 0;
@@ -147,13 +147,13 @@
   content: none;
 }
 
-/* Select — v6 DOM: `.ant-select-selector` removed; bg/border live on
-   `.ant-select`. Only background overridden (border = same token value;
-   untouched to preserve v6 focus/hover accent borders).
-   `.ant-select-selection-item` still exists in v6 (select/style): the old
-   color override was dropped because selected-text color comes from the
-   antd `colorText` token (App.tsx ConfigProvider passes the
-   `--color-text-primary` value), which already matches the theme vars. */
+/* Select —— v6 DOM：`.ant-select-selector` 已移除；背景/边框位于
+   `.ant-select` 上。仅覆盖背景（边框 = 相同的 token 值；
+   不改动以保留 v6 的 focus/hover 强调边框）。
+   `.ant-select-selection-item` 在 v6 中仍存在（select/style）：旧的
+   颜色覆盖已移除，因为选中文本颜色来自
+   antd 的 `colorText` token（App.tsx 的 ConfigProvider 传入
+   `--color-text-primary` 值），已与主题变量一致。 */
 .ant-select-single.ant-select.ant-select {
   background: var(--color-surface-raised);
 }
@@ -174,7 +174,7 @@
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
 
-/* ── Dropdown menus ── */
+/* ── 下拉菜单 ── */
 .ant-dropdown .ant-dropdown-menu.ant-dropdown-menu {
   background: var(--color-surface-overlay);
   border-color: var(--color-border);
@@ -215,10 +215,10 @@
   border-color: var(--color-border-subtle);
 }
 
-/* ── API key table overrides (previously inline in ApiProviderTab.tsx) ──
-   NOTE (v6 migration): !important removed — `.api-key-table` (0,2,1)+ is
-   unlayered and beats antd's layered .ant-table rules at normal priority.
-   v6 keeps the .ant-table-thead/tbody/row-selected class names. */
+/* ── API key 表格覆盖（之前内联在 ApiProviderTab.tsx 中） ──
+   注意（v6 迁移）：已移除 !important —— `.api-key-table`（0,2,1）+ 未分层，
+   在普通优先级下即可胜过 antd 分层的 .ant-table 规则。
+   v6 保留 .ant-table-thead/tbody/row-selected 类名。 */
 .api-key-table .ant-table-thead > tr > th,
 .api-key-table .ant-table-tbody > tr > td {
   border-bottom: none;

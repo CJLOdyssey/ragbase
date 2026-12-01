@@ -1,11 +1,11 @@
-"""Per-test time limits to prevent hung tests from blocking CI.
+"""为每个测试设置时间限制，防止挂起的测试阻塞 CI。
 
-Enforces:
-  - 10s default for unit tests.
-  - 60s for integration and slow tests.
-  - ``@pytest.mark.timeout(N)`` for custom limits on specific tests.
+强制执行：
+  - 单元测试默认 10 秒。
+  - 集成测试和慢速测试 60 秒。
+  - ``@pytest.mark.timeout(N)`` 用于为特定测试设置自定义限制。
 
-Requires ``pytest-timeout`` package. Install with: pip install pytest-timeout
+需要 ``pytest-timeout`` 包。安装命令：pip install pytest-timeout
 """
 
 import pytest
@@ -20,16 +20,16 @@ def pytest_configure(config: pytest.Config) -> None:
 
 @pytest.fixture(autouse=True)
 def _enforce_test_timeout(request: pytest.FixtureRequest) -> None:
-    """Apply per-test timeout based on markers.
+    """根据标记为每个测试应用超时设置。
 
-    Priority (highest first):
-      1. ``@pytest.mark.timeout(N)`` — explicit override on the test.
-      2. CLI ``--timeout=N`` flag — if set, skip marker-based timeout (let the CLI handle it).
-      3. ``@pytest.mark.slow`` or ``@pytest.mark.integration`` → 120s.
-      4. Default → 30s (unit test).
+    优先级（从高到低）：
+      1. ``@pytest.mark.timeout(N)`` —— 测试上的显式覆盖。
+      2. 命令行 ``--timeout=N`` 标志 —— 若设置，则跳过基于标记的超时（交由 CLI 处理）。
+      3. ``@pytest.mark.slow`` 或 ``@pytest.mark.integration`` —— 120 秒。
+      4. 默认值 —— 30 秒（单元测试）。
 
-    The ``pytest-timeout`` plugin handles the actual timeout enforcement;
-    this fixture applies the marker so the plugin sees it.
+    实际的超时强制由 ``pytest-timeout`` 插件处理；
+    此夹具只是应用标记，以便插件识别。
     """
     has_explicit_timeout = request.node.get_closest_marker("timeout") is not None
     if has_explicit_timeout:

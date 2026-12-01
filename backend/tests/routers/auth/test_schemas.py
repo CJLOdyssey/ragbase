@@ -1,4 +1,4 @@
-"""Schema tests — split from test_routers_auth.py."""
+"""Schema 测试 — 从 test_routers_auth.py 拆分而来。"""
 
 from routers.auth.schemas import _cookie_secure
 from starlette.requests import Request
@@ -23,10 +23,10 @@ def _req(scheme: str = "http", xfp: str | None = None) -> Request:
 
 
 class TestAuthSchemas:
-    """Schema-related tests from remaining_coverage."""
+    """来自 remaining_coverage 的 Schema 相关测试。"""
 
     def test_auth_config_endpoint(self, client):
-        """Cover schemas auth config response."""
+        """覆盖 schemas 中的 auth 配置响应。"""
         resp = client.get("/api/auth/config")
         assert resp.status_code == 200
         data = resp.json()

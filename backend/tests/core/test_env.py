@@ -1,4 +1,4 @@
-"""Unit tests for core.env — .env loading and safe typed reads."""
+"""core.env 的单元测试——.env 加载与安全的类型化读取。"""
 
 from unittest.mock import patch
 

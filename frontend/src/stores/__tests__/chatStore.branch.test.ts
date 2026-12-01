@@ -1,7 +1,7 @@
-// NOTE: the helper module must be imported FIRST so its shared mock fns are
-// initialized before any vi.mock factory runs. chatStore is only imported
-// dynamically (never statically) so no module-load-time mock is triggered
-// before this file finishes evaluating.
+// 注意：助手模块必须最先导入，使其共享的 mock 函数
+// 在任何 vi.mock 工厂执行前完成初始化。chatStore 仅以
+// 动态方式导入（绝不静态），以免触发模块加载时的 mock
+// ——该 mock 会在本文件求值完成前生效。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   chatStoreMocks as _chatStoreMocks,

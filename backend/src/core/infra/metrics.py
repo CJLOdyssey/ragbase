@@ -1,10 +1,10 @@
-"""Prometheus RED metrics for HTTP endpoint observability and application-level
-monitoring (LLM calls, tool invocations, graph execution)."""
+"""Prometheus RED 指标，用于 HTTP 端点可观测性和应用级监控
+（LLM 调用、工具调用、图执行）。"""
 
 from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from starlette.responses import Response
 
-# ── HTTP-level RED metrics ──────────────────────────────────────────────────
+# ── HTTP 层 RED 指标 ──────────────────────────────────────────────────
 
 http_requests_total = Counter(
     "http_requests_total",
@@ -22,10 +22,10 @@ http_request_duration_seconds = Histogram(
 http_errors_total = Counter(
     "http_errors_total",
     "Total HTTP errors",
-    labelnames=["method", "endpoint"],
+    labelnames=["method", "endpoint", "status"],
 )
 
-# ── Application-level metrics ──────────────────────────────────────────────
+# ── 应用层指标 ──────────────────────────────────────────────
 
 llm_requests_total = Counter(
     "llm_requests_total",
@@ -44,6 +44,46 @@ llm_tokens_total = Counter(
     "llm_tokens_total",
     "Total tokens consumed by LLM calls",
     labelnames=["model", "type"],
+)
+
+embedding_calls_total = Counter(
+    "embedding_calls_total",
+    "Total embedding provider calls",
+    labelnames=["kind"],
+)
+
+embedding_failures_total = Counter(
+    "embedding_failures_total",
+    "Total embedding provider calls that failed after retries",
+    labelnames=["kind"],
+)
+
+rerank_calls_total = Counter(
+    "rerank_calls_total",
+    "Total rerank provider calls",
+    labelnames=["status"],
+)
+
+# RAG 链路阶段耗时：按 leg 聚合可定位慢请求所在阶段
+retrieval_leg_duration_seconds = Histogram(
+    "retrieval_leg_duration_seconds",
+    "RAG retrieval stage duration in seconds",
+    labelnames=["leg"],
+    buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+)
+
+embedding_duration_seconds = Histogram(
+    "embedding_duration_seconds",
+    "Embedding provider duration in seconds",
+    labelnames=["kind"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+)
+
+rerank_duration_seconds = Histogram(
+    "rerank_duration_seconds",
+    "Rerank provider duration in seconds",
+    labelnames=["status"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
 )
 
 tool_invocations_total = Counter(
@@ -102,6 +142,6 @@ db_pool_overflow = Gauge(
 
 
 def metrics_endpoint() -> Response:
-    """Return Prometheus metrics in text format."""
+    """以文本格式返回 Prometheus 指标。"""
     return Response(content=generate_latest(), media_type="text/plain; charset=utf-8")
 

@@ -1,9 +1,9 @@
-"""Seed realistic fake data for admin account — knowledge bases, assets, and prompts.
+"""为管理员账户填充逼真的模拟数据——知识库、资产和提示词。
 
 Usage:
     cd /path/to/ragbase && python3 backend/scripts/seed_fake_data.py
 
-Idempotent: safe to run multiple times (skips existing items).
+幂等：可安全多次运行（会跳过已存在的项目）。
 """
 import asyncio
 import os
@@ -35,7 +35,7 @@ KNOWLEDGE_BASES = [
 ]
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Assets — documents (md/txt/pdf)
+# 素材——文档（md/txt/pdf）
 # ──────────────────────────────────────────────────────────────────────────────
 ASSETS = [
     # ── 产品技术文档 ──
@@ -676,7 +676,7 @@ PROMPTS = [
 async def main():
     factory = get_session_factory()
 
-    # Get admin user ID
+    # 获取管理员用户 ID
     async with factory() as session:
         from orm.auth import UserDB
         r = await session.execute(select(UserDB).where(UserDB.username == "admin"))
@@ -687,7 +687,7 @@ async def main():
         admin_id = admin.id
         print(f"✅ Found admin user: {admin.username} ({admin_id})")
 
-    # ── Seed knowledge bases ──
+    # ── 填充知识库 ──
     kb_id_map = {}
     async with factory() as session:
         from orm.infra import KnowledgeBaseDB
@@ -708,7 +708,7 @@ async def main():
         await session.commit()
         print(f"✅ Knowledge Bases: {count} created, {len(KNOWLEDGE_BASES) - count} skipped")
 
-    # ── Seed assets ──
+    # ── 填充素材 ──
     uploads_dir = os.path.join(PROJECT_ROOT, "backend", "uploads", "seed")
     os.makedirs(uploads_dir, exist_ok=True)
 
@@ -720,7 +720,7 @@ async def main():
         for a in ASSETS:
             if a["name"] in existing:
                 continue
-            # Write placeholder file
+            # 写入占位文件
             safe_name = a["name"].replace("/", "_")
             file_path = os.path.join(uploads_dir, safe_name)
             with open(file_path, "w") as f:
@@ -744,7 +744,7 @@ async def main():
         await session.commit()
         print(f"✅ Assets: {count} created, {len(ASSETS) - count} skipped")
 
-    # ── Seed prompts ──
+    # ── 填充提示词 ──
     async with factory() as session:
         from orm.prompt_db import PromptDB
         r = await session.execute(select(PromptDB))

@@ -1,9 +1,9 @@
-"""Periodic purge of orphan vector chunks — assets without a KB binding.
+"""定期清理孤立向量分块 —— 即未绑定知识库的资源。
 
-Celery beat runs this hourly: clears vector chunks for assets whose
-knowledge_base_id is NULL and indexed flag is True, then resets the indexed
-flag so they can be properly re-indexed once assigned to a KB.  Idempotent —
-no harm running when there are no orphans.
+Celery beat 每小时运行一次：清除 knowledge_base_id 为 NULL 且
+indexed 标记为 True 的资源的向量分块，然后重置 indexed 标记，
+使其在被分配到知识库后能够正常重建索引。具备幂等性 ——
+没有孤立数据时运行也无妨。
 """
 
 from typing import Any
@@ -47,7 +47,7 @@ async def _purge_orphan_vectors() -> dict[str, int]:
 
 
 def run_purge_orphan_vectors() -> dict[str, Any]:
-    """Sync entrypoint for the Celery task wrapper."""
+    """Celery 任务包装器的同步入口点。"""
     import asyncio
 
     return asyncio.run(_purge_orphan_vectors())

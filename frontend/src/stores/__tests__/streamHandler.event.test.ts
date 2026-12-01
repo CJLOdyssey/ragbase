@@ -73,8 +73,8 @@ describe('handleStreamEvent', { tags: ['unit'] }, () => {
   });
 
   it('starts a NEW message when run id is stale but streamingId is cleared', () => {
-    // A leftover run id (result event lost / state reset) must not swallow the
-    // first chunk of a stream; only treat it as continuation while streaming.
+    // 残留的 run id（结果事件丢失 / 状态重置）不得吞掉流的
+    // 首个数据块；仅在流式输出期间才视为续写。
     const s = makeState({ streamingId: null, currentRunId: 'run-1' });
     const get = vi.fn(() => s);
     const set = vi.fn((fn: (state: typeof s) => Partial<typeof s>) => fn(s));

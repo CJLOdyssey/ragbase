@@ -18,7 +18,7 @@ const VIEW_PATH_MAP: Record<ManageView, string> = {
   'knowledge-bases': '/knowledge-bases',
 };
 
-/** ManageView → URL path */
+/** ManageView → URL 路径 */
 export function viewToPath(view: ManageView): string {
   return VIEW_PATH_MAP[view];
 }
@@ -30,7 +30,7 @@ export function pathToView(pathname: string): ManageView {
   );
   if (entry) return entry[0] as ManageView;
 
-  // /chat/:sessionId → chat
+  // /chat/:sessionId → 聊天页
   if (pathname.startsWith('/chat/')) return 'chat';
 
   return 'chat';

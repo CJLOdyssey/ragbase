@@ -80,7 +80,7 @@ describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
     );
 
     expect(result.editTargetId).toBeNull();
-    // New thinking starts fresh; the old message is NOT archived (branch model).
+    // 新 thinking 从头开始；旧消息不会归档（分支模型）。
     expect(result.messages![1].thinking).toBe(' new think');
     expect(result.messages![1].versions).toBeUndefined();
     expect(result.messages![1].thinkingVersions).toBeUndefined();

@@ -1,21 +1,21 @@
-"""Reusable domain validation rules — pure functions, transport-agnostic.
+"""可复用的领域校验规则 —— 纯函数，与传输层无关。
 
-Each validator has a single responsibility (SRP) and returns normalized
-values so callers never re-implement cleanup logic (PoLA).
+每个校验器只负责单一职责（SRP），并返回规范化后的值，
+使调用方无需重复实现清理逻辑（PoLA）。
 """
 
 from urllib.parse import urlparse
 
 
 def validate_base_url(v: str | None) -> str | None:
-    """Normalize and validate an optional API base URL.
+    """规范化并校验可选的 API base URL。
 
-    - ``None`` / empty / whitespace → ``None`` (caller uses provider default)
-    - Must be an absolute http(s) URL, otherwise raise ``ValueError``.
+    - ``None`` / 空 / 空白 → ``None``（调用方使用提供商默认值）
+    - 必须是绝对 http(s) URL，否则抛出 ``ValueError``。
 
-    Guards against garbage being stored and later concatenated into request
-    paths like ``{base_url}/embeddings`` (e.g. an email leaking in produced
-    ``admin@example.com/embeddings`` → hard failure at call time).
+    防止存入垃圾数据后被拼接到请求路径中，如 ``{base_url}/embeddings``
+    （例如混入邮箱会生成 ``admin@example.com/embeddings`` →
+    调用时直接失败）。
     """
     if v is None:
         return None

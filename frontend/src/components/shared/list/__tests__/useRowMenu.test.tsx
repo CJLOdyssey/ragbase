@@ -24,7 +24,7 @@ function Harness({ id = 'row-1' }: { id?: string }) {
       {registerTrigger && (
         <span
           ref={(el) => {
-            // simulate trigger registration on mount
+            // 模拟挂载时注册触发器
             registerTrigger(id, el);
           }}
         />

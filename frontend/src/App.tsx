@@ -1,4 +1,9 @@
-import type * as React from 'react';
+import {
+  lazy,
+  Suspense,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { StyleProvider } from '@ant-design/cssinjs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider, theme } from 'antd';
@@ -7,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './components/auth/AuthContext';
 import LoginModal from './components/auth/LoginModal';
-import RagBaseWorkstation from './components/studio/RagBaseWorkstation';
 import { useSettings } from './contexts/SettingsContext';
 import { palette } from './theme/palette';
 import { useResolvedIsDark } from './theme/useResolvedTheme';
@@ -20,9 +24,35 @@ const CSS_VARS = {
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 2, staleTime: 30_000, refetchOnWindowFocus: false },
+    queries: {
+      retry: (failureCount, error) => {
+        const status = (error as { status?: number } | null)?.status;
+        if (typeof status === 'number' && status >= 400 && status < 500) {
+          return false;
+        }
+        return failureCount < 2;
+      },
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+    },
   },
 });
+
+const RagBaseWorkstation = lazy(
+  () => import('./components/studio/RagBaseWorkstation'),
+);
+
+function RouteFallback() {
+  return (
+    <div className="h-dvh w-full" aria-busy="true" role="status">
+      <div className="h-14 border-b border-[var(--color-border)]" />
+      <div className="p-6 space-y-4">
+        <div className="h-10 w-2/5 rounded-md bg-[var(--color-surface-hover)]" />
+        <div className="h-64 w-full rounded-md bg-[var(--color-surface-hover)]" />
+      </div>
+    </div>
+  );
+}
 
 function Fallback({ error, resetErrorBoundary }: FallbackProps) {
   const { t } = useTranslation();
@@ -56,7 +86,7 @@ function AppInit() {
   return null;
 }
 
-function AuthGate({ children }: { children: React.ReactNode }) {
+function AuthGate({ children }: { children: ReactNode }) {
   const { loginModalOpen, closeLoginModal } = useAuth();
 
   return (
@@ -75,15 +105,27 @@ function getCssVar(name: string): string {
   );
 }
 
+function subscribeToAccent(onStoreChange: () => void) {
+  // 主题类名或内联样式变化时重新读取 CSS 变量。
+  const observer = new MutationObserver(onStoreChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class', 'style'],
+  });
+  return () => observer.disconnect();
+}
+
 function ThemedApp() {
   const { settings } = useSettings();
   const { t } = useTranslation();
-  // 令牌取自静态调色板（见 theme/palette.ts）——不能渲染期 getCssVar 读 DOM：
-  // .dark class 在 effect 中翻转，渲染期读到的是上一次主题的值（竞态，
-  // 曾导致弹窗配色不随主题切换）。accent 不随主题变，读 DOM 无竞态。
   const isDark = useResolvedIsDark(settings.theme);
   const colors = palette[isDark ? 'dark' : 'light'];
-  const accentColor = getCssVar(CSS_VARS.accent) || '#6366f1';
+  // CSS 变量是外部样式状态；订阅 DOM 变化，避免 effect 同步回写 state。
+  const accentColor = useSyncExternalStore(
+    subscribeToAccent,
+    () => getCssVar(CSS_VARS.accent) || '#6366f1',
+    () => '#6366f1',
+  );
 
   // cssinjs 运行时支持 { name, dependencies } 对象（useStyleRegister 读取
 // layer.name 包 @layer），但当前安装版本 .d.ts 声明滞后为 boolean——
@@ -151,24 +193,21 @@ return (
             <ToastProvider>
               <AuthGate>
                 <AppInit />
-                <Routes>
-                  <Route path="/" element={<RagBaseWorkstation />} />
-                  <Route
-                    path="/chat/:sessionId"
-                    element={<RagBaseWorkstation />}
-                  />
-                  <Route
-                    path="*"
-                    element={
-                      <ErrorBoundary
-                        FallbackComponent={Fallback}
-                        onError={logError}
-                      >
-                        <RagBaseWorkstation />
-                      </ErrorBoundary>
-                    }
-                  />
-                </Routes>
+                <ErrorBoundary
+                  FallbackComponent={Fallback}
+                  onError={logError}
+                >
+                  <Suspense fallback={<RouteFallback />}>
+                    <Routes>
+                      <Route path="/" element={<RagBaseWorkstation />} />
+                      <Route
+                        path="/chat/:sessionId"
+                        element={<RagBaseWorkstation />}
+                      />
+                      <Route path="*" element={<RagBaseWorkstation />} />
+                    </Routes>
+                  </Suspense>
+                </ErrorBoundary>
               </AuthGate>
             </ToastProvider>
           </BrowserRouter>

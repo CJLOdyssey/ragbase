@@ -1,4 +1,4 @@
-"""Redis Sentinel: create_redis direct/Sentinel paths + defaults."""
+"""Redis Sentinel：create_redis 直连/Sentinel 路径及默认值。"""
 
 import importlib
 from unittest.mock import patch

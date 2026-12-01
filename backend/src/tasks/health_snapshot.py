@@ -1,10 +1,10 @@
-"""Hourly health-score snapshot — Celery beat entry (error-budget model).
+"""每小时健康分快照 —— Celery beat 入口（错误预算模型）。
 
-Samples every user with recent retrieval/feedback activity, computes the
-24h composite score via ``services.health_score`` and persists one row per
-user so the monitoring page renders a score trend that is independent of
-dashboard polling. Old rows are pruned on each run. Per-user failures are
-contained (fail-open) so one dirty dataset never blocks everyone else.
+采样所有近期有检索/反馈活动的用户，
+通过 ``services.health_score`` 计算 24 小时综合分数，
+并为每个用户持久化一行数据，使监控页面能够渲染
+不依赖仪表盘轮询的分数趋势。每次运行都会清理旧数据行。
+单用户故障被隔离（失败放行），某一脏数据不会影响其他用户。
 """
 
 import asyncio
@@ -57,7 +57,7 @@ async def _health_snapshot() -> dict[str, int]:
             )
             snapped += 1
         except Exception:
-            # Fail-open: 一个用户的数据问题不能阻断其余用户的快照。
+            # 失败放行：一个用户的数据问题不能阻断其余用户的快照。
             failed += 1
             logger.warning("health snapshot failed for %s", user_id, exc_info=True)
 
@@ -71,5 +71,5 @@ async def _health_snapshot() -> dict[str, int]:
 
 
 def run_health_snapshot() -> dict[str, Any]:
-    """Sync entrypoint for the Celery task wrapper."""
+    """Celery 任务包装器的同步入口点。"""
     return asyncio.run(_health_snapshot())

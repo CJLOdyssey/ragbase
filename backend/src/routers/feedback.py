@@ -1,4 +1,4 @@
-"""Run quality feedback routes — online eval loop intake."""
+"""运行质量反馈路由——在线评估回路入口。"""
 
 from typing import Any
 
@@ -20,7 +20,7 @@ class FeedbackIn(BaseModel):
 
 @router.post("/api/runs/{run_id}/feedback", status_code=201)
 async def submit_feedback(run_id: str, req: FeedbackIn, request: Request) -> Any:
-    """Record answer-quality feedback for a run (good/bad)."""
+    """记录某次运行的回答质量反馈（好/差）。"""
     user_id = get_user_id(request)
     run = await get_run_for_user(run_id, user_id)
     if run is None:
@@ -35,6 +35,6 @@ async def submit_feedback(run_id: str, req: FeedbackIn, request: Request) -> Any
 
 @router.get("/api/feedback")
 async def get_my_feedback(request: Request) -> Any:
-    """Export my feedback — the curation channel into the golden set."""
+    """导出我的反馈——通往黄金用例集的精选通道。"""
     user_id = get_user_id(request)
     return await list_feedback(user_id)

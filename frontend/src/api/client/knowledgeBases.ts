@@ -17,7 +17,7 @@ export interface KnowledgeBase {
   updatedAt: string;
 }
 
-/** Frontend-facing camelCase form of KbParserConfig. */
+/** 面向前端的 KbParserConfig 的 camelCase 形式。 */
 export interface ParserConfigForm {
   chunkSize: number;
   overlap: number;

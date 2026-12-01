@@ -1,4 +1,4 @@
-"""Additional tests for backend/observability/store.py — cleanup, edge cases, error paths."""
+"""backend/observability/store.py 的补充测试——清理、边界情况、错误路径。"""
 
 import os
 import tempfile
@@ -17,7 +17,7 @@ class TestEventStoreCleanup:
 
         try:
             store = EventStore(db_path)
-            # Write an event with old timestamp
+            # 写入旧时间戳的事件
             old_ts = time.time() - 40 * 86400  # 40 days ago
             evt = Event(
                 trace_id="old",
@@ -29,7 +29,7 @@ class TestEventStoreCleanup:
             store.write(evt)
             time.sleep(0.2)
 
-            # Write a recent event
+            # 写入新时间戳的事件
             recent_ts = time.time()
             evt2 = Event(
                 trace_id="recent",
@@ -44,7 +44,7 @@ class TestEventStoreCleanup:
             deleted = store.cleanup(retention_days=30)
             assert deleted >= 1
 
-            # Recent event should still be there
+            # 新事件应仍然存在
             recent = store.search("recent")
             assert len(recent) >= 1
 
@@ -75,7 +75,7 @@ class TestEventStoreCleanup:
         try:
             store = EventStore(db_path)
             store.close()
-            # connect with a bad path to trigger cleanup error
+            # 使用错误路径连接以触发清理错误
             store._db_path = "/nonexistent/path/events.db"
             result = store.cleanup(retention_days=30)
             assert result == -1

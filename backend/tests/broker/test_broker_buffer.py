@@ -1,5 +1,5 @@
-"""Tests for broker buffer operations (buffer_run_messages / drain_buffer / stop_buffer)
-and the per-user event channel (publish/subscribe_user_events)."""
+"""broker 缓冲区操作测试（buffer_run_messages / drain_buffer / stop_buffer）
+以及按用户划分的事件通道（publish/subscribe_user_events）。"""
 
 import asyncio
 import json
@@ -12,12 +12,12 @@ class TestBufferRunMessages:
     @patch("broker.get_redis")
     @pytest.mark.asyncio
     async def test_buffer_worker_blocks_on_get_message(self, mock_get_redis):
-        """Regression: worker must call get_message in BLOCKING mode.
+        """回归测试：worker 必须以阻塞模式调用 get_message。
 
-        get_message() defaults to timeout=0 (non-blocking). Without timeout=None
-        the outer wait_for never fires and the worker busy-spins ~100k iter/sec,
-        pegging a CPU core for the whole run. This test pins the blocking call
-        signature so the busy-loop cannot regress.
+        get_message() 默认 timeout=0（非阻塞）。若不传 timeout=None，
+        外层 wait_for 永远不会触发，worker 会以约 10 万次/秒空转，
+        整个过程占满一个 CPU 核心。本测试锁定阻塞调用的签名，
+        防止忙循环回归。
         """
         from broker import _buffer_tasks, _buffers, buffer_run_messages, stop_buffer
 
@@ -52,7 +52,7 @@ class TestBufferRunMessages:
     @patch("broker.get_redis")
     @pytest.mark.asyncio
     async def test_buffer_worker_buffers_messages(self, mock_get_redis):
-        """The worker accumulates published messages into the run's buffer."""
+        """worker 将已发布的消息累积到 run 的缓冲区中。"""
         from broker import _buffer_tasks, _buffers, buffer_run_messages, stop_buffer
 
         payload = {"type": "stream", "content": "hi"}
@@ -124,7 +124,7 @@ class TestBufferRunMessages:
         messages = [
             {"type": "subscribe"},
             {"type": "message", "data": json.dumps({"type": "text", "content": "a"})},
-            # 非 str data（如二进制）必须跳过，不进入 buffer
+            # 非 str 数据（如二进制）必须跳过，不进入 buffer
             {"type": "message", "data": b"\x00\x01"},
             {"type": "message", "data": json.dumps({"type": "stream", "content": "b"})},
         ]
@@ -184,7 +184,7 @@ class TestBufferRunMessages:
         _buffers.clear()
         mock_get_redis.side_effect = ConnectionError("redis down")
 
-        # Must not raise; an empty buffer is registered so the run proceeds.
+        # 不得抛异常；注册空缓冲使 run 继续。
         await buffer_run_messages("run-failopen")
         assert "run-failopen" in _buffers
         assert _buffers["run-failopen"] == []

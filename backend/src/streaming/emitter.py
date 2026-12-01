@@ -1,4 +1,4 @@
-"""Streaming emitter — bridges raw httpx streaming events to Redis pub/sub + DB."""
+"""流式事件发射器 —— 将原始 httpx 流式事件桥接到 Redis 发布/订阅 + 数据库。"""
 
 import os
 from typing import Any
@@ -14,10 +14,10 @@ STREAM_DEFAULT_MAX_BUFFER_SIZE = 20000
 
 
 class StreamEmitter:
-    """Async callable that converts graph/LLM stream events into run messages.
+    """将 graph/LLM 流事件转换为 run 消息的异步可调用对象。
 
-    Consumed as the ``stream_cb`` of ``SingleAgentGraph`` and published to
-    Redis (live frontend) plus persisted as chat messages (history).
+    作为 ``SingleAgentGraph`` 的 ``stream_cb`` 使用，发布到
+    Redis（供前端实时展示）并持久化为聊天消息（历史记录）。
     """
 
     def __init__(self, run_id: str, sources: list[dict[str, Any]] | None = None):
@@ -41,9 +41,9 @@ class StreamEmitter:
 
     def _checked_append(self, buffer: list[str], item: str, label: str) -> None:
         buffer.append(item)
-        # Limit by accumulated character count, not chunk count — the model
-        # streams 1-2 char chunks, so a 1000-chunk cap truncates the start of
-        # long messages. Drop oldest chunks only when total chars overflow.
+        # 按累计字符数而非分块数限制——模型
+        # 每次输出 1-2 个字符的分块，限制 1000 块会截断长消息开头。
+        # 仅当总字符数超限时丢弃最旧的分块。
         buf_id = id(buffer)
         total = self._buffer_chars.get(buf_id, 0) + len(item)
         dropped = 0
@@ -62,8 +62,8 @@ class StreamEmitter:
 
     async def __call__(self, event: dict[str, Any]) -> None:
         kind = event.get("event", "")
-        # Event producers (LangGraph callbacks) may emit data=None; treat it
-        # as absent rather than crashing on .get().
+        # 事件生产者（LangGraph 回调）可能发出 data=None；视为
+        # 缺失，而不是在 .get() 时崩溃。
         data = event.get("data") or {}
 
         if kind == "on_custom_token":
@@ -80,8 +80,8 @@ class StreamEmitter:
                         },
                     )
                 except Exception:
-                    # Per-token chunk: debug level to avoid log flooding on
-                    # sustained Redis issues (final message publish keeps exception).
+                    # 逐 token 分块：使用 debug 级别，避免 Redis 持续
+                    # 故障时日志刷屏（最终消息发布仍保留异常）。
                     logger.debug("Stream chunk publish failed for run %s", self._run_id, exc_info=True)
 
         elif kind == "on_custom_thinking":
@@ -140,7 +140,7 @@ class StreamEmitter:
                     },
                 )
             except Exception:
-                # Side-effect events must not break the stream callback chain.
+                # 副作用事件不得中断流式回调链。
                 logger.exception("Client action publish failed for run %s", self._run_id)
 
         elif kind == "on_tool_results":
@@ -150,8 +150,8 @@ class StreamEmitter:
             if tool_name and refs:
                 await self.emit_tool_results(tool_name, tool_call_id, refs)
 
-        # on_tool_start / on_tool_end are handled at the graph level
-        # via on_custom_thinking (see _tools_node in graph.py)
+        # on_tool_start / on_tool_end 在图层面处理，
+        # 通过 on_custom_thinking（见 graph.py 的 _tools_node）
 
     async def emit_balance_warning(self, message: str = "") -> None:
         try:
@@ -164,7 +164,7 @@ class StreamEmitter:
                 },
             )
         except Exception:
-            # Balance warning is advisory; a Redis failure must not surface.
+            # 余额警告仅为提示；Redis 故障不得暴露给用户。
             logger.exception("Balance warning publish failed for run %s", self._run_id)
 
     def emit_thinking_nodes(self, nodes: list[dict[str, Any]]) -> None:
@@ -262,7 +262,7 @@ class StreamEmitter:
             logger.debug("_flush_buffers: thinking_text without [result], len=%d, content=%s...",
                          len(thinking_text), thinking_text[:80])
 
-        # Merge pending thinking from a previous tools-only flush with current thinking
+        # 将上次仅工具刷新的待处理 thinking 与当前 thinking 合并
         if self._pending_thinking:
             thinking_text = (
                 self._pending_thinking + "\n\n" + thinking_text if thinking_text else self._pending_thinking
@@ -301,8 +301,8 @@ class StreamEmitter:
                 )
                 saved_with_content = True
             except Exception:
-                # Publish and save are independent: a failed publish must not
-                # drop the message from history (and vice versa).
+                # 发布与保存相互独立：发布失败不得
+                # 导致消息从历史中丢失（反之亦然）。
                 logger.exception("Stream save failed for run %s", self._run_id)
 
         if thinking_text:
@@ -328,7 +328,7 @@ class StreamEmitter:
     async def emit_message(
         self, agent_name: str, content: str, msg_type: str = "message", thinking: str | None = None
     ) -> None:
-        """Publish and persist a chat message for the run (public entry point)."""
+        """为 run 发布并持久化一条聊天消息（公开入口）。"""
         self._message_index += 1
         payload = {
             "type": msg_type,
@@ -349,9 +349,9 @@ class StreamEmitter:
         except Exception:
             logger.exception("Stream publish failed for run %s", self._run_id)
         if msg_type == "message":
-            # Publish and save are independent: a failed publish must not drop
-            # the message from history (and vice versa) — same contract as
-            # _flush_buffers.
+            # 发布与保存相互独立：发布失败不得导致消息
+            # 从历史中丢失（反之亦然）——与
+            # _flush_buffers 的约定一致。
             try:
                 await save_message(
                     run_id=self._run_id,

@@ -1,4 +1,4 @@
-"""Tests for document text extraction (backend/rag/rag_parsing.py)."""
+"""文档文本提取测试（backend/rag/rag_parsing.py）。"""
 
 import zipfile
 from pathlib import Path
@@ -9,7 +9,7 @@ from rag.rag_parsing import extract_text
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 def _make_docx(path: Path, paragraphs: list[str]) -> None:
-    """Build a minimal DOCX (OOXML zip) with the given paragraph texts."""
+    """使用给定的段落文本构建一个最小 DOCX（OOXML zip）文件。"""
     body = "".join(
         f'<w:p><w:r><w:t xml:space="preserve">{p}</w:t></w:r></w:p>' for p in paragraphs
     )
@@ -23,7 +23,7 @@ def _make_docx(path: Path, paragraphs: list[str]) -> None:
 
 
 def _make_xlsx(path: Path, shared: list[str], cells: list[list[int | str]]) -> None:
-    """Build a minimal XLSX: sharedStrings + one worksheet of cells."""
+    """构造最小 XLSX：sharedStrings + 一个含单元格的工作表。"""
     shared_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -52,7 +52,7 @@ def _make_xlsx(path: Path, shared: list[str], cells: list[list[int | str]]) -> N
 
 
 def _make_pptx(path: Path, slide_texts: list[list[str]]) -> None:
-    """Build a minimal PPTX: one <a:t> run per string in ppt/slides/slideN.xml."""
+    """构造最小 PPTX：ppt/slides/slideN.xml 中每个字符串对应一个 <a:t> run。"""
     ns = "http://schemas.openxmlformats.org/drawingml/2006/main"
     with zipfile.ZipFile(path, "w") as zf:
         for i, runs in enumerate(slide_texts, start=1):
@@ -81,7 +81,7 @@ class TestExtractText:
         assert "纯文本内容" in extract_text(p)
 
     def test_pdf_with_text_layer(self):
-        """A real PDF with a text layer must extract its content."""
+        """带文本层的真实 PDF 必须能提取出内容。"""
         text = extract_text(FIXTURES / "sample.pdf")
         assert "Hello PDF Index" in text
 

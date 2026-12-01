@@ -1,22 +1,24 @@
-"""FastAPI application entry point — app factory, middleware, routers, error handling."""
+"""FastAPI 应用入口 —— app 工厂、中间件、路由器、错误处理。"""
 
 import importlib
 import os
+import secrets
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-# Make `backend` importable when running as `python backend/src/core/app.py`.
+# 以 `python backend/src/core/app.py` 方式运行时，使 `backend` 可导入。
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-# ── Startup guard (must be first — catches pre-init crashes) ──────────────
+# ── 启动守卫（必须最先执行——捕获初始化前的崩溃）──────────────
 from observability.startup_guard import mark_starting
 
 mark_starting()
@@ -46,6 +48,7 @@ from routers import (
 
 from core.app_lifespan import shutdown, startup
 from core.env import env_float
+from core.error_codes import ErrorCode
 from core.infra.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -53,7 +56,7 @@ logger = get_logger(__name__)
 APP_VERSION = "0.1.0"
 
 
-# Sentry APM — must be initialized before the FastAPI app is built.
+# Sentry APM——必须在 FastAPI 应用构建前初始化。
 _sentry_dsn = os.environ.get("SENTRY_DSN", "")
 if _sentry_dsn:
     sentry_sdk: Any = importlib.import_module("sentry_sdk")
@@ -78,7 +81,7 @@ else:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Application lifespan manager — runs startup and shutdown hooks."""
+    """应用生命周期管理器 —— 运行启动和关闭钩子。"""
     await startup(app)
     yield
     await shutdown(app)
@@ -90,7 +93,7 @@ app = FastAPI(
     title="RagBase API",
     description="企业级 RAG 知识库问答平台 API — 文档上传、索引、检索、生成",
     version=APP_VERSION,
-    # OWASP A02: production 关闭公开 API 文档（Schema 是攻击面地图）。
+    # OWASP A02：生产环境关闭公开 API 文档（Schema 是攻击面地图）。
     docs_url=None if _is_production else "/docs",
     redoc_url=None if _is_production else "/redoc",
     openapi_url=None if _is_production else "/openapi.json",
@@ -98,17 +101,16 @@ app = FastAPI(
 )
 
 
-# ── OpenAPI security schemes ────────────────────────────────────────────────
-# RagBase uses a global AuthMiddleware (Starlette) rather than per-route
-# FastAPI Depends.  The middleware handles real authentication; this
-# custom_openapi() function ensures the generated OpenAPI spec declares
-# the Bearer scheme so that Swagger UI shows an "Authorize" button and
-# client generators include JWT auth headers.
+# ── OpenAPI 安全声明 ───────────────────────────────────────────────────────
+# RagBase 使用全局 AuthMiddleware（Starlette），而非逐个路由写
+# FastAPI Depends。真实鉴权由该中间件完成；custom_openapi() 的作用是让
+# 生成的 OpenAPI 规范声明 Bearer 方案，使 Swagger UI 显示「Authorize」
+# 按钮，客户端生成器也会带上 JWT 认证头。
 def custom_openapi() -> dict[str, Any]:
-    """Build OpenAPI schema with security declarations.
+    """构建带安全声明的 OpenAPI schema。
 
-    Called lazily by FastAPI on first /openapi.json request.  Caches the
-    result on ``app.openapi_schema`` so subsequent calls are O(1).
+    由 FastAPI 在首次请求 /openapi.json 时惰性调用。结果缓存
+    在 ``app.openapi_schema`` 上，后续调用为 O(1)。
     """
     if app.openapi_schema:
         return app.openapi_schema
@@ -122,7 +124,7 @@ def custom_openapi() -> dict[str, Any]:
         routes=app.routes,
     )
 
-    # Declare the Bearer JWT scheme (matches auth.py's JWT logic).
+    # 声明 Bearer JWT 方案（与 auth.py 的 JWT 逻辑一致）。
     openapi_schema.setdefault("components", {}).setdefault(
         "securitySchemes", {}
     )["Bearer"] = {
@@ -132,15 +134,15 @@ def custom_openapi() -> dict[str, Any]:
         "description": "使用 /api/auth/login 获取的 JWT token",
     }
 
-    # Apply Bearer globally — every route requires auth by default.
-    # Individual routes can override with `security: []` if they are public.
+    # 全局应用 Bearer——所有路由默认需要认证。
+    # 公开路由可用 `security: []` 单独覆盖。
     openapi_schema["security"] = [{"Bearer": []}]
 
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 
 
-app.openapi = custom_openapi  # type: ignore[method-assign]  # FastAPI hook override
+app.openapi = custom_openapi  # type: ignore[method-assign]  # 覆盖 FastAPI 的钩子
 
 
 from observability import router as debug_router
@@ -148,9 +150,14 @@ from observability import router as debug_router
 app.include_router(debug_router)
 
 
-# Middleware — Starlette wraps in reverse add order, so the LAST add_middleware
-# call is the OUTERMOST middleware. Execution order (request in):
-# request-size → security-headers → CSP → CORS → request-log → auth → rate-limit.
+# 中间件——Starlette 按添加顺序反向包裹，因此最后一次 add_middleware
+# 调用的是最外层中间件。执行顺序（请求进入）：
+# 请求体大小 → 安全响应头 → CSP → CORS → 请求日志 → 限流 → 认证。
+# 限流必须排在认证之前，否则未认证洪水会先消耗数据库连接池。
+from auth import AuthMiddleware
+
+app.add_middleware(AuthMiddleware)
+
 from core.infra.rate_limit import RateLimitMiddleware
 
 app.add_middleware(
@@ -158,10 +165,6 @@ app.add_middleware(
     rate=int(os.environ.get("RATE_LIMIT", "60")),
     window_seconds=int(os.environ.get("RATE_LIMIT_WINDOW", "60")),
 )
-
-from auth import AuthMiddleware
-
-app.add_middleware(AuthMiddleware)
 
 from core.infra.request_logger import RequestLogMiddleware
 
@@ -171,7 +174,7 @@ _cors_origins_raw = os.environ.get("CORS_ORIGINS", "")
 if _cors_origins_raw:
     _cors_origins = [o.strip() for o in _cors_origins_raw.split(",") if o.strip()]
 elif _is_production:
-    # OWASP A02: production 必须显式配置允许来源——不允许静默回退到开发默认值。
+    # OWASP A02：生产环境必须显式配置允许来源——不允许静默回退到开发默认值。
     _prod_origin = os.environ.get("CORS_ORIGIN")
     if not _prod_origin:
         raise RuntimeError(
@@ -181,7 +184,7 @@ elif _is_production:
         )
     _cors_origins = [_prod_origin]
 else:
-    # Development defaults only when CORS_ORIGINS is not explicitly set.
+    # 仅在未显式设置 CORS_ORIGINS 时使用开发默认值。
     _cors_origins = [
         "http://localhost:5173",
         "http://localhost:5174",
@@ -204,7 +207,7 @@ app.add_middleware(
     allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-User-ID", "X-Requested-With", "Accept"],
+    allow_headers=["Content-Type", "Authorization", "X-Requested-With", "Accept"],
 )
 
 from core.infra.csp_middleware import CSPMiddleware
@@ -220,7 +223,7 @@ from core.infra.request_size_middleware import RequestSizeLimitMiddleware
 app.add_middleware(RequestSizeLimitMiddleware)
 
 
-# ── Routers ─────────────────────────────────────────────────────────────────
+# ── 路由注册 ────────────────────────────────────────────────────────────────
 routers = [auth, events, runs, run_continue, sessions, attachments, models, keys,
            prompts, providers, versions, assets, feedback, monitoring, feedback_review,
            query, retrieval_logs,
@@ -229,53 +232,90 @@ for r in routers:
     app.include_router(r.router)
 
 
-# ── Exception handler ──────────────────────────────────────────────────────
+# ── 异常处理 ────────────────────────────────────────────────────────────────
+_HTTP_ERROR_CODES = {
+    400: ErrorCode.INVALID_REQUEST,
+    401: ErrorCode.AUTH_UNAUTHORIZED,
+    403: ErrorCode.AUTH_INSUFFICIENT_ROLE,
+    404: ErrorCode.NOT_FOUND,
+    409: ErrorCode.INVALID_REQUEST,
+    413: ErrorCode.INVALID_REQUEST,
+    429: ErrorCode.RATE_LIMITED,
+}
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    if isinstance(exc.detail, dict) and isinstance(exc.detail.get("error"), dict):
+        content = {"detail": exc.detail}
+    else:
+        code = _HTTP_ERROR_CODES.get(exc.status_code, ErrorCode.INVALID_REQUEST)
+        message = exc.detail if isinstance(exc.detail, str) and exc.detail else "请求失败"
+        content = {"detail": {"error": {"code": code.value, "message": message}}}
+    return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    logger.warning("Request validation failed | path=%s", request.url.path)
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": {
+                "error": {"code": ErrorCode.VALIDATION_ERROR.value, "message": "请求参数校验失败"},
+            },
+        },
+    )
+
+
 @app.exception_handler(Exception)
 def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Handle uncaught exceptions — log and return 500 JSON response."""
+    """处理未捕获异常 —— 记录日志并返回 500 JSON 响应。"""
     logger.error(
         "Unhandled exception on %s %s: %s", request.method, request.url.path, exc, exc_info=True
     )
     return JSONResponse(
         status_code=500,
-        content={"detail": "服务器内部错误，请查看日志了解详情"},
+        content={
+            "detail": {
+                "error": {"code": ErrorCode.INTERNAL_ERROR.value, "message": "服务器内部错误，请查看日志了解详情"},
+            },
+        },
     )
 
 
-# ── Health / Metrics / Version ─────────────────────────────────────────────
+# ── 健康检查 / 指标 / 版本 ──────────────────────────────────────────────────
 
 
 def _get_process_cpu_seconds() -> float | None:
-    """Return total CPU seconds consumed by this process (from /proc/pid/stat).
+    """返回本进程消耗的总 CPU 秒数（来自 /proc/pid/stat）。
 
-    Linux exposes utime+stime (fields 13-14) and cutime+cstime (fields 15-16)
-    in clock ticks, where CLK_TCK is almost always 100.
+    Linux 以时钟滴答为单位给出 utime+stime（字段 13-14）和
+    cutime+cstime（字段 15-16），其中 CLK_TCK 几乎总是 100。
     """
     try:
         with open(f"/proc/{os.getpid()}/stat") as f:
             parts = f.read().split()
         total_ticks = int(parts[13]) + int(parts[14]) + int(parts[15]) + int(parts[16])
-        return round(total_ticks / 100, 1)  # CLK_TCK=100 on Linux
+        return round(total_ticks / 100, 1)  # Linux 上 CLK_TCK=100
     except Exception:
         return None
 
 
 @app.get("/api/metrics")
 async def metrics(request: Request) -> Response:
-    """Prometheus metrics endpoint.
-
-    OWASP A02: when METRICS_TOKEN is set, the endpoint requires
-    ``Authorization: Bearer <token>`` so internal operational data is not
-    publicly readable; unset keeps the endpoint open (dev / scraped by an
-    internal Prometheus with network-level access control).
-    """
+    """Prometheus 指标端点；生产环境必须配置 METRICS_TOKEN。"""
     metrics_token = os.environ.get("METRICS_TOKEN", "")
+    is_production = os.environ.get("RAGBASE_ENV", "development") == "production"
+    if is_production and not metrics_token:
+        return Response(status_code=404)
     if metrics_token:
         auth_header = request.headers.get("Authorization", "")
-        if auth_header != f"Bearer {metrics_token}":
+        expected = f"Bearer {metrics_token}"
+        if not secrets.compare_digest(auth_header, expected):
             return JSONResponse(
                 status_code=401,
-                content={"detail": {"error": {"code": "AUTH_001", "message": "未授权"}}},
+                content={"detail": {"error": {"code": ErrorCode.AUTH_UNAUTHORIZED.value, "message": "未授权"}}},
             )
     from core.infra.metrics import metrics_endpoint
     return metrics_endpoint()
@@ -283,7 +323,7 @@ async def metrics(request: Request) -> Response:
 
 @app.get("/api/health")
 async def health() -> JSONResponse:
-    """Deep health check — verifies DB, Redis, and self CPU health."""
+    """深度健康检查 —— 校验 DB、Redis 和自身 CPU 健康状态。"""
     from repository.health import check_database, check_redis
 
     db_status = await check_database()
@@ -304,7 +344,7 @@ async def health() -> JSONResponse:
 
 @app.get("/api/version")
 def version() -> dict[str, str]:
-    """Application version endpoint."""
+    """应用版本端点。"""
     return {"version": APP_VERSION}
 
 

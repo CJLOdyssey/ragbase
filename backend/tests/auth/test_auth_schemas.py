@@ -1,4 +1,4 @@
-"""Unit tests for backend/routers/auth/schemas.py (Pydantic request/response models)."""
+"""backend/routers/auth/schemas.py 的单元测试（Pydantic 请求/响应模型）。"""
 
 import os
 import unittest.mock
@@ -93,15 +93,10 @@ class TestAuthSchemas:
     def test_change_password_request(self):
         from routers.auth.schemas import ChangePasswordRequest
 
-        req = ChangePasswordRequest(old_password="old", new_password="new")
+        req = ChangePasswordRequest(old_password="old", new_password="NewPass1!")
         assert req.old_password == "old"
-        assert req.new_password == "new"
+        assert req.new_password == "NewPass1!"
 
-    def test_merge_request(self):
-        from routers.auth.schemas import MergeRequest
-
-        req = MergeRequest(guest_id="guest-uuid")
-        assert req.guest_id == "guest-uuid"
 
     def test_verify_request(self):
         from routers.auth.schemas import VerifyRequest
@@ -129,7 +124,72 @@ class TestAuthSchemas:
         assert resp.enabled is True
         assert resp.mode == "rbac"
 
+    @pytest.mark.parametrize("model_name", ["RegisterRequest", "VerifyRequest", "ResetPasswordRequest"])
+    @pytest.mark.parametrize("code", ["", "12345", "1234567", "abcdef", "12345a", "１２３４５６"])
+    def test_code_requires_exactly_six_ascii_digits(self, model_name, code):
+        from routers.auth import schemas
 
+        model = getattr(schemas, model_name)
+        payload = {
+            "email": "a@b.com",
+            "code": code,
+            "password": "Str0ng!Pass",
+            "new_password": "Str0ng!Pass",
+        }
+        fields = {name: payload[name] for name in ("email", "code", "password", "new_password") if name in model.model_fields}
+        with pytest.raises(ValidationError):
+            model(**fields)
+
+    @pytest.mark.parametrize(
+        ("model_name", "password_field"),
+        [
+            ("RegisterRequest", "password"),
+            ("ResetPasswordRequest", "new_password"),
+            ("ChangePasswordRequest", "new_password"),
+        ],
+    )
+    def test_new_password_reuses_runtime_policy(self, model_name, password_field):
+        from auth.password_policy import policy
+        from routers.auth import schemas
+
+        model = getattr(schemas, model_name)
+        fields = {"email": "a@b.com", "code": "123456", "old_password": "legacy-password"}
+        for invalid in (
+            "",
+            "Aa1!",
+            "Aa1!" + "x" * (policy.max_length - 3),
+            "password1",
+            "alllower1!",
+            "ALLUPPER1!",
+            "NoDigits!",
+            "NoSpecial1",
+        ):
+            with pytest.raises(ValidationError):
+                model(**fields, **{password_field: invalid})
+
+        minimum = "Aa1!" + "x" * (policy.min_length - 4)
+        maximum = "Aa1!" + "x" * (policy.max_length - 4)
+        for valid in (minimum, maximum):
+            assert getattr(model(**fields, **{password_field: valid}), password_field) == valid
+
+    @pytest.mark.parametrize(
+        ("model_name", "password_field"),
+        [("LoginRequest", "password"), ("ChangePasswordRequest", "old_password")],
+    )
+    def test_existing_password_fields_only_enforce_length(self, model_name, password_field):
+        from auth.password_policy import policy
+        from routers.auth import schemas
+
+        model = getattr(schemas, model_name)
+        fields = {"email": "a@b.com", "new_password": "NewPass1!"}
+        with pytest.raises(ValidationError):
+            model(**fields, **{password_field: ""})
+        with pytest.raises(ValidationError):
+            model(**fields, **{password_field: "x" * (policy.max_length + 1)})
+        # 既有弱密码必须仍能登录/校验原密码，不能套用新密码强度策略。
+        assert getattr(model(**fields, **{password_field: "pass"}), password_field) == "pass"
+        maximum = "x" * policy.max_length
+        assert getattr(model(**fields, **{password_field: maximum}), password_field) == maximum
 
 
 @pytest.mark.requirement("REQ-AUTH-001")
@@ -169,8 +229,8 @@ class TestAuthHelpers:
         mock_request = MagicMock()
         mock_request.headers = {"X-Forwarded-For": "203.0.113.1, 10.0.0.1"}
         mock_request.client.host = "198.51.100.1"
-        # Security: XFF is NOT trusted by default (spoofing bypasses IP rate
-        # limits); the peer address is authoritative unless TRUST_PROXY_HEADERS=1.
+        # 安全：XFF 默认不受信任（伪造可绕过 IP 限流）；
+        # 除非 TRUST_PROXY_HEADERS=1，否则以对端地址为准。
         result = _client_ip(mock_request)
         assert result == "198.51.100.1"
 

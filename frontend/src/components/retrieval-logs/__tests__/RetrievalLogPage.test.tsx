@@ -1,4 +1,7 @@
-import { listRetrievalLogs } from '../../../api/client/retrievalLogs';
+import {
+  getRetrievalStats,
+  listRetrievalLogs,
+} from '../../../api/client/retrievalLogs';
 import RetrievalLogPage from '../RetrievalLogPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -7,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../api/client/retrievalLogs', () => ({
   listRetrievalLogs: vi.fn(),
+  getRetrievalStats: vi.fn(),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -31,6 +35,17 @@ describe('RetrievalLogPage', () => {
       },
     });
     vi.clearAllMocks();
+    vi.mocked(getRetrievalStats).mockResolvedValue({
+      latencyDistribution: [],
+      hitRate: {
+        total: 0,
+        emptyRecall: 0,
+        hitRecall: 0,
+        emptyRecallRate: 0,
+      },
+      volumeTrend: [],
+      dailyActivity: [],
+    });
   });
 
   const renderWithClient = (
@@ -234,6 +249,48 @@ describe('RetrievalLogPage', () => {
     await waitFor(() => {
       expect(screen.getByText('2 sources')).toBeInTheDocument();
     });
+  });
+
+  it('restores the cursor stack and resets pagination when filters change', async () => {
+    vi.mocked(listRetrievalLogs).mockImplementation(async (params) => ({
+      items: [],
+      total: 40,
+      page: params?.page ?? 1,
+      pageSize: 20,
+      nextCursor: params?.cursor === 'cursor-2' ? 'cursor-3' : 'cursor-2',
+    }));
+
+    renderWithClient(<RetrievalLogPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'common.next' }));
+    await waitFor(() =>
+      expect(listRetrievalLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, cursor: 'cursor-2' }),
+      ),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.prev' }));
+    await waitFor(() =>
+      expect(listRetrievalLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, cursor: undefined }),
+      ),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.next' }));
+    await waitFor(() =>
+      expect(listRetrievalLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, cursor: 'cursor-2' }),
+      ),
+    );
+    fireEvent.click(screen.getByRole('checkbox'));
+    await waitFor(() =>
+      expect(listRetrievalLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          page: 1,
+          cursor: undefined,
+          empty_only: true,
+        }),
+      ),
+    );
   });
 
   it('shows pagination when total > page_size', async () => {

@@ -1,6 +1,6 @@
-"""Content-Security-Policy ASGI middleware for defense-in-depth XSS protection.
+"""Content-Security-Policy ASGI 中间件，用于纵深防御 XSS。
 
-Pure ASGI to avoid Starlette BaseHTTPMiddleware header encoding issues with h11.
+采用纯 ASGI 实现，以避免 Starlette BaseHTTPMiddleware 与 h11 的请求头编码问题。
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ CSP_POLICY = os.environ.get("CSP_POLICY", _DEFAULT_CSP).strip()
 
 
 class CSPMiddleware:
-    """Pure ASGI middleware that adds Content-Security-Policy header."""
+    """添加 Content-Security-Policy 请求头的纯 ASGI 中间件。"""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

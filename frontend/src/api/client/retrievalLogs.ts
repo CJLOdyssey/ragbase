@@ -22,15 +22,19 @@ export interface RetrievalLogListResponse {
   total: number;
   page: number;
   pageSize: number;
+  /** 下一页游标；为空表示已到末页。 */
+  nextCursor?: string | null;
 }
 
 export interface RetrievalLogParams {
   page?: number;
   page_size?: number;
+  /** 游标翻页：首屏不传，之后带上一页返回的 nextCursor。 */
+  cursor?: string;
   empty_only?: boolean;
   max_latency_ms?: number;
   since_hours?: number;
-  /** ISO 8601 — custom absolute range wins over since_hours. */
+  /** ISO 8601 —— 自定义绝对范围优先于 since_hours。 */
   since?: string;
   until?: string;
 }
@@ -56,7 +60,7 @@ export interface HitRateStats {
 }
 
 export interface VolumeTrendPoint {
-  /** ISO 8601 bucket start (UTC). */
+  /** ISO 8601 时间桶起始时间（UTC）。 */
   ts: string;
   count: number;
   avgLatency: number;
@@ -79,7 +83,7 @@ export interface RetrievalStatsParams {
   empty_only?: boolean;
   max_latency_ms?: number;
   since_hours?: number;
-  /** ISO 8601 — custom absolute range wins over since_hours. */
+  /** ISO 8601 —— 自定义绝对范围优先于 since_hours。 */
   since?: string;
   until?: string;
 }

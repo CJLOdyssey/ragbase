@@ -21,10 +21,10 @@ Usage (needs embedding key + live pgvector):
     DATABASE_URL=... PYTHONPATH=backend/src \
       uv run python backend/scripts/eval_rag.py \\
           --corpus backend/tests/eval/corpus/SPEC.md --golden backend/tests/eval/golden_qa.json
-    # CI gate (bge-m3 embed + rerank, per-metric thresholds + negative precision):
+    # CI 门禁（bge-m3 嵌入 + 重排序、各指标阈值 + 负样本精确率）：
       EMBEDDING_API_KEY=... RERANK_API_KEY=... \
       ... --rerank --recall-fail-below 0.97 --mrr-fail-below 0.9 --negative-fail-below 0.65
-    # with RAGAS (needs an LLM-capable key):
+    # 使用 RAGAS（需要支持 LLM 的密钥）：
       ... --ragas
 
 Metrics reported overall and split by case category (lexical vs semantic) —
@@ -48,8 +48,10 @@ from rag.rag_store import PgVectorStore  # noqa: E402
 from repository.keys import get_embedding_config, get_rerank_config  # noqa: E402
 
 _EVAL_SESSION = "eval:corpus"
+# 评估脚本没有登录用户：显式声明归属，避免退回「全库最早一把 key」的全局解析。
+_EVAL_USER_ID = os.environ.get("EVAL_USER_ID", "anonymous")
 _RAGAS_LLM_MODEL = "deepseek-ai/DeepSeek-V4-Flash"
-# Judge prompts: each must make the model emit a parseable verdict only.
+# 评审提示词：每条都必须让模型只输出可解析的判定结果。
 _PROMPT_FAITHFULNESS = (
     "你是评估器。判断回答中的每个陈述能否被给定上下文支撑。"
     '严格只输出 JSON，例如 {"supported": 2, "total": 3}，禁止其他文字。'
@@ -119,9 +121,9 @@ async def _retrieve(
 async def _retrieve_multi(
     args: argparse.Namespace, provider: EmbeddingProvider, store: PgVectorStore, query: str
 ) -> list[dict]:
-    """Multi-query retrieval: original query + LLM rewrite, both embedded and
-    searched, fused by RRF. Keeps lexical precision (original) while adding
-    semantic breadth (rewrite) — Azure agentic-retrieval pattern."""
+    """多查询检索：原始查询 + LLM 改写，两者都会进行嵌入和
+    搜索，并通过 RRF 融合。保留原始查询的词法精度，同时增加
+    改写带来的语义广度——Azure 智能体检索模式。"""
     llm_cfg = await _resolve_llm_config()
     queries = [query]
     if llm_cfg:
@@ -149,23 +151,23 @@ async def _retrieve_multi(
 
 
 async def _resolve_embedding_config(args: argparse.Namespace) -> dict | None:
-    """Embedding endpoint, preferring explicit env over DB keys.
+    """嵌入端点，优先使用显式环境变量而非数据库密钥。
 
-    CI passes EMBEDDING_API_KEY (+ optional EMBEDDING_BASE_URL/MODEL) so the
-    eval gate runs without seeding user_api_keys; locally we fall back to the
-    configured DB key. --embedding-model overrides the model either way.
+    CI 会传入 EMBEDDING_API_KEY（以及可选的 EMBEDDING_BASE_URL/MODEL），
+    使评估门禁无需预置 user_api_keys 即可运行；本地则回退到数据库中配置的密钥。
+    无论哪种情况，--embedding-model 都会覆盖模型。
     """
     env_key = os.environ.get("EMBEDDING_API_KEY")
     if env_key:
-        # Never inherit the ambient EMBEDDING_MODEL (e.g. backend/.env sets
-        # text-embedding-v3 for the DashScope legacy path) — the model is the
-        # CLI override or the built-in default only.
+        # 绝不继承环境中已有的 EMBEDDING_MODEL（例如 backend/.env 为 DashScope
+        # 旧协议设置了 text-embedding-v3）——模型只取命令行覆盖项或内置默认值，
+        # 不接受其他来源。
         return {
             "api_key": env_key,
             "base_url": os.environ.get("EMBEDDING_BASE_URL", "https://api.siliconflow.cn/v1"),
             "model": args.embedding_model or "BAAI/bge-m3",
         }
-    cfg = await get_embedding_config()
+    cfg = await get_embedding_config(user_id=_EVAL_USER_ID)
     if cfg is None or cfg["api_key"] is None:
         return None
     if args.embedding_model:
@@ -174,7 +176,7 @@ async def _resolve_embedding_config(args: argparse.Namespace) -> dict | None:
 
 
 async def _resolve_rerank_config(args: argparse.Namespace) -> dict | None:
-    """Rerank endpoint, preferring explicit env over DB keys (CI symmetry)."""
+    """重排序端点，优先使用显式环境变量而非数据库密钥（与 CI 保持一致）。"""
     env_key = os.environ.get("RERANK_API_KEY")
     if env_key:
         return {
@@ -182,14 +184,14 @@ async def _resolve_rerank_config(args: argparse.Namespace) -> dict | None:
             "base_url": os.environ.get("RERANK_BASE_URL", "https://api.siliconflow.cn/v1"),
             "model": args.rerank_model or "BAAI/bge-reranker-v2-m3",
         }
-    return await get_rerank_config()
+    return await get_rerank_config(user_id=_EVAL_USER_ID)
 
 
 async def _rerank_eval(args: argparse.Namespace, query: str, results: list[dict]) -> list[dict]:
-    """Cross-encoder rerank with the eval-resolved endpoint; no-op when unavailable.
+    """使用评估解析出的端点进行交叉编码器重排序；端点不可用时不作任何操作。
 
-    Mirrors rag_pipeline._rerank_results but resolves the endpoint from env
-    first, so the CI gate reranks without a seeded user_api_keys row.
+    与 rag_pipeline._rerank_results 逻辑一致，但优先从环境变量解析端点，
+    因此 CI 门禁无需预置 user_api_keys 记录即可执行重排序。
     """
     cfg = await _resolve_rerank_config(args)
     if cfg is None or cfg["api_key"] is None:
@@ -204,7 +206,7 @@ async def _rerank_eval(args: argparse.Namespace, query: str, results: list[dict]
 
 
 def _negative_hits(results: list[dict], negatives: list[str]) -> bool:
-    """True when any retrieved chunk contains any negative snippet."""
+    """当任一检索到的分块包含任一负样本片段时返回 True。"""
     return any(n in r["text"] for r in results for n in negatives)
 
 
@@ -304,7 +306,7 @@ async def _main(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# RAGAS-style quality metrics (local implementation, no ragas dependency)
+# RAGAS 风格质量指标（本地实现，不依赖 ragas）
 # ---------------------------------------------------------------------------
 
 def _chat_sync(base_url: str, api_key: str, model: str, messages: list[dict]) -> str:
@@ -324,7 +326,7 @@ async def _chat(base_url: str, api_key: str, model: str, messages: list[dict]) -
 
 
 async def _rewrite_query(llm: dict, query: str) -> str:
-    """Rewrite a question into retrieval-friendly form (keep codes/spec names)."""
+    """将问题改写为更利于检索的形式（保留编号/规格名称）。"""
     rewritten = await _chat(
         llm["base_url"], llm["api_key"], llm["model"],
         [
@@ -342,7 +344,7 @@ async def _rewrite_query(llm: dict, query: str) -> str:
 
 
 def _ratio(text: str) -> float | None:
-    """Parse an LLM verdict: 'n/total', JSON keys, or a bare float."""
+    """解析 LLM 的判定结果：'n/total'、JSON 键或纯浮点数。"""
     import re
 
     m = re.search(r"(\d+)\s*/\s*(\d+)", text)
@@ -361,10 +363,10 @@ def _ratio(text: str) -> float | None:
 
 
 async def _resolve_llm_config() -> dict | None:
-    cfg = await get_rerank_config()
+    cfg = await get_rerank_config(user_id=_EVAL_USER_ID)
     if cfg and cfg["api_key"]:
         return {"api_key": cfg["api_key"], "base_url": cfg["base_url"], "model": _RAGAS_LLM_MODEL}
-    emb = await get_embedding_config()
+    emb = await get_embedding_config(user_id=_EVAL_USER_ID)
     if emb and emb["api_key"] and emb["base_url"]:
         return {"api_key": emb["api_key"], "base_url": emb["base_url"], "model": _RAGAS_LLM_MODEL}
     return None

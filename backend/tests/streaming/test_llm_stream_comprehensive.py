@@ -1,4 +1,4 @@
-"""Comprehensive tests for backend/streaming/llm_stream.py — all functions and edge cases."""
+"""backend/streaming/llm_stream.py 的全面测试 — 覆盖所有函数与边界情况。"""
 
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -7,7 +7,7 @@ import httpx
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-# ── Mock SSE helpers ────────────────────────────────────────────────────────
+# ── SSE mock 辅助函数 ────────────────────────────────────────────────────────
 
 class _MockStreamCtx:
     def __init__(self, sse_lines, status_code=200):
@@ -52,7 +52,7 @@ class _MockClientCtx:
         return None
 
 
-# ── Tests: convert_messages_to_api ──────────────────────────────────────────
+# ── 测试：convert_messages_to_api ──────────────────────────────────────────
 
 
 class TestConvertMessagesToApi:
@@ -125,7 +125,7 @@ class TestConvertMessagesToApi:
         assert len(result[0]["tool_calls"]) == 2
 
 
-# ── Tests: build_llm_request_body ───────────────────────────────────────────
+# ── 测试：build_llm_request_body ───────────────────────────────────────────
 
 
 class TestBuildLlmRequestBody:
@@ -213,7 +213,7 @@ class TestBuildLlmRequestBody:
         assert body["thinking"] == {"type": "enabled"}
 
 
-# ── Tests: build_tool_calls_list ────────────────────────────────────────────
+# ── 测试：build_tool_calls_list ────────────────────────────────────────────
 
 
 class TestBuildToolCallsList:
@@ -276,7 +276,7 @@ class TestBuildToolCallsList:
         assert result[0]["args"] == {}
 
 
-# ── Tests: stream_llm_response ──────────────────────────────────────────────
+# ── 测试：stream_llm_response ──────────────────────────────────────────────
 
 
 class TestStreamLlmResponse:
@@ -357,7 +357,7 @@ class TestStreamLlmResponse:
                 {"model": "m", "messages": []},
                 tool_definitions=[{"type": "function", "function": {"name": "t"}}],
             )
-        # "before tool" should be discarded (pending_content cleared when tool_calls seen)
+        # 遇到 tool_calls 时应丢弃 "工具调用前" 内容（清空 pending_content）
         assert content == []
 
     @pytest.mark.asyncio
@@ -619,8 +619,8 @@ class TestStreamLlmResponse:
     async def test_stream_callback_exception_suppressed_for_thinking(self):
         from streaming.llm_stream import stream_llm_response
 
-        # Only the reasoning_content callback is wrapped in contextlib.suppress;
-        # content callbacks propagate. Test that reasoning callback exception is suppressed.
+        # 只有 reasoning_content 回调被 contextlib.suppress 包裹；
+        # content 回调会继续抛出。测试 reasoning 回调异常被抑制。
         call_count = 0
 
         async def _cb(event):
@@ -628,7 +628,7 @@ class TestStreamLlmResponse:
             call_count += 1
             if event.get("event") == "on_custom_thinking":
                 raise Exception("thinking callback error")
-            # content callback succeeds
+            # content 回调成功
 
         sse = [
             'data: {"choices":[{"delta":{"reasoning_content":"t"},"finish_reason":null}]}',

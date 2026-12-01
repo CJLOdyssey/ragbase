@@ -1,4 +1,4 @@
-"""Tests for knowledge_bases router."""
+"""knowledge_bases 路由测试。"""
 
 from datetime import UTC, datetime
 
@@ -10,7 +10,7 @@ from routers.models import ModelInfo
 
 @pytest.fixture(autouse=True)
 def _fake_embedding_models(monkeypatch):
-    """Seed one embedding-capable model for embed-model validation."""
+    """植入一条支持嵌入的模型记录，用于 embed_model 校验。"""
 
     async def fake_get_user_models(user_id: str) -> list[ModelInfo]:
         return [
@@ -24,7 +24,7 @@ def _fake_embedding_models(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_list_knowledge_bases_empty(client: TestClient):
-    """Should return empty list when no knowledge bases exist."""
+    """没有知识库时应返回空列表。"""
     response = client.get("/api/knowledge-bases")
     assert response.status_code == 200
     data = response.json()
@@ -33,7 +33,7 @@ async def test_list_knowledge_bases_empty(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_create_knowledge_base(client: TestClient):
-    """Should create a new knowledge base."""
+    """应创建新的知识库。"""
     response = client.post(
         "/api/knowledge-bases",
         json={
@@ -54,7 +54,7 @@ async def test_create_knowledge_base(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_create_knowledge_base_requires_embed_model(client: TestClient):
-    """Missing embed_model should be rejected (422)."""
+    """缺少 embed_model 时应被拒绝（422）。"""
     response = client.post(
         "/api/knowledge-bases", json={"name": "No Model KB"}
     )
@@ -63,7 +63,7 @@ async def test_create_knowledge_base_requires_embed_model(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_create_knowledge_base_rejects_unknown_model(client: TestClient):
-    """A model not declared on any active key must be rejected (400)."""
+    """未在任何生效 key 中声明的模型必须被拒绝（400）。"""
     response = client.post(
         "/api/knowledge-bases",
         json={"name": "KB", "embedModel": "not-a-real-model"},
@@ -72,21 +72,18 @@ async def test_create_knowledge_base_rejects_unknown_model(client: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_create_knowledge_base_truncates_name(client: TestClient):
-    """Should truncate name to 256 characters."""
-    long_name = "x" * 300
+async def test_create_knowledge_base_rejects_long_name(client: TestClient):
+    """超长 name 在 schema 层拒绝（422），不再静默截断。"""
     response = client.post(
         "/api/knowledge-bases",
-        json={"name": long_name, "description": "Test", "embedModel": "bge-m3"},
+        json={"name": "x" * 257, "description": "Test", "embedModel": "bge-m3"},
     )
-    assert response.status_code == 201
-    data = response.json()
-    assert len(data["name"]) == 256
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio
 async def test_create_knowledge_base_strips_whitespace(client: TestClient):
-    """Should strip whitespace from name."""
+    """应去除 name 首尾的空白字符。"""
     response = client.post(
         "/api/knowledge-bases",
         json={"name": "  Test KB  ", "description": "Test", "embedModel": "bge-m3"},
@@ -98,15 +95,15 @@ async def test_create_knowledge_base_strips_whitespace(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_update_knowledge_base(client: TestClient):
-    """Should update knowledge base name and description."""
-    # Create a KB first
+    """应更新知识库的 name 和 description。"""
+    # 先创建一个知识库
     create_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Original", "description": "Original desc", "embedModel": "bge-m3"},
     )
     kb_id = create_response.json()["id"]
 
-    # Update it
+    # 更新它
     response = client.put(
         f"/api/knowledge-bases/{kb_id}",
         json={"name": "Updated", "description": "Updated desc"},
@@ -120,15 +117,15 @@ async def test_update_knowledge_base(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_update_knowledge_base_partial(client: TestClient):
-    """Should update only provided fields."""
-    # Create a KB first
+    """应只更新提供的字段。"""
+    # 先创建一个知识库
     create_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Original", "description": "Original desc", "embedModel": "bge-m3"},
     )
     kb_id = create_response.json()["id"]
 
-    # Update only name
+    # 仅更新名称
     response = client.put(
         f"/api/knowledge-bases/{kb_id}",
         json={"name": "Updated"}
@@ -141,7 +138,7 @@ async def test_update_knowledge_base_partial(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_update_knowledge_base_not_found(client: TestClient):
-    """Should return 404 when updating non-existent KB."""
+    """更新不存在的 KB 时应返回 404。"""
     response = client.put(
         "/api/knowledge-bases/nonexistent",
         json={"name": "Updated"}
@@ -151,21 +148,21 @@ async def test_update_knowledge_base_not_found(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_delete_knowledge_base(client: TestClient):
-    """Should delete knowledge base."""
-    # Create a KB first
+    """应删除知识库。"""
+    # 先创建一个知识库
     create_response = client.post(
         "/api/knowledge-bases",
         json={"name": "To Delete", "description": "Test", "embedModel": "bge-m3"},
     )
     kb_id = create_response.json()["id"]
 
-    # Delete it
+    # 删除它
     response = client.delete(f"/api/knowledge-bases/{kb_id}")
     assert response.status_code == 200
     data = response.json()
     assert data == {"deleted": True}
 
-    # Verify it's gone
+    # 验证已删除
     list_response = client.get("/api/knowledge-bases")
     kbs = list_response.json()
     assert not any(kb["id"] == kb_id for kb in kbs)
@@ -173,22 +170,22 @@ async def test_delete_knowledge_base(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_delete_knowledge_base_not_found(client: TestClient):
-    """Should return 404 when deleting non-existent KB."""
+    """删除不存在的 KB 时应返回 404。"""
     response = client.delete("/api/knowledge-bases/nonexistent")
     assert response.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_assign_asset_to_knowledge_base(client: TestClient):
-    """Should assign an asset to a knowledge base."""
-    # Create a KB
+    """应将资产分配到知识库。"""
+    # 创建知识库
     kb_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Test KB", "description": "Test", "embedModel": "bge-m3"},
     )
     kb_id = kb_response.json()["id"]
 
-    # Create an asset
+    # 创建素材
 
     factory = get_session_factory()
     async with factory() as session:
@@ -204,7 +201,7 @@ async def test_assign_asset_to_knowledge_base(client: TestClient):
         session.add(asset)
         await session.commit()
 
-    # Assign asset to KB
+    # 将素材分配到知识库
     response = client.post(
         "/api/assets/test-asset-123/assign-kb",
         json={"knowledgeBaseId": kb_id}
@@ -216,8 +213,8 @@ async def test_assign_asset_to_knowledge_base(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_unassign_asset_from_knowledge_base(client: TestClient):
-    """Should unassign an asset from knowledge base (set to null)."""
-    # Create an asset
+    """应取消资产与知识库的关联（设为 null）。"""
+    # 创建素材
 
     factory = get_session_factory()
     async with factory() as session:
@@ -233,7 +230,7 @@ async def test_unassign_asset_from_knowledge_base(client: TestClient):
         session.add(asset)
         await session.commit()
 
-    # Unassign asset (set knowledge_base_id to null)
+    # 取消素材分配（将 knowledge_base_id 设为 null）
     response = client.post(
         "/api/assets/test-asset-456/assign-kb",
         json={"knowledgeBaseId": None}
@@ -245,7 +242,7 @@ async def test_unassign_asset_from_knowledge_base(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_assign_asset_not_found(client: TestClient):
-    """Should return 404 when assigning non-existent asset."""
+    """分配不存在的资产时应返回 404。"""
     response = client.post(
         "/api/assets/nonexistent/assign-kb",
         json={"knowledgeBaseId": "some-kb-id"}
@@ -255,7 +252,7 @@ async def test_assign_asset_not_found(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_create_knowledge_base_with_parser_config(client: TestClient):
-    """parserConfig round-trips through create → response."""
+    """parserConfig 在 create → 响应之间往返保持一致。"""
     response = client.post(
         "/api/knowledge-bases",
         json={
@@ -271,7 +268,7 @@ async def test_create_knowledge_base_with_parser_config(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_create_knowledge_base_rejects_bad_parser_config(client: TestClient):
-    """Out-of-range chunking params must be rejected (422)."""
+    """超出范围的分块参数必须被拒绝（422）。"""
     response = client.post(
         "/api/knowledge-bases",
         json={
@@ -285,7 +282,7 @@ async def test_create_knowledge_base_rejects_bad_parser_config(client: TestClien
 
 @pytest.mark.asyncio
 async def test_assign_assets_kb_batch(client: TestClient):
-    """Should assign many assets to one KB in one request."""
+    """应在一次请求中把多个资产分配给同一个 KB。"""
     kb_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Batch KB", "embedModel": "bge-m3"},
@@ -323,7 +320,7 @@ async def test_assign_assets_kb_batch(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_assign_assets_kb_batch_skips_foreign_assets(client: TestClient):
-    """Assets not owned by the caller are skipped and reported."""
+    """不属于调用者的资产会被跳过并报告。"""
     kb_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Batch KB 2", "embedModel": "bge-m3"},
@@ -361,7 +358,7 @@ async def test_assign_assets_kb_batch_skips_foreign_assets(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_assign_assets_kb_batch_unknown_kb(client: TestClient):
-    """Unknown KB id must 404."""
+    """未知的 KB id 必须返回 404。"""
     response = client.post(
         "/api/assets/assign-kb/batch",
         json={"assetIds": ["a-1"], "knowledgeBaseId": "no-such-kb"},
@@ -371,9 +368,67 @@ async def test_assign_assets_kb_batch_unknown_kb(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_assign_assets_kb_batch_rejects_empty(client: TestClient):
-    """Empty asset_ids must be rejected (422)."""
+    """空的 asset_ids 必须被拒绝（422）。"""
     response = client.post(
         "/api/assets/assign-kb/batch",
         json={"assetIds": [], "knowledgeBaseId": "kb-x"},
     )
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("model_name", "field", "value"),
+    [
+        ("KBCreateIn", "name", ""),
+        ("KBCreateIn", "name", "x" * 257),
+        ("KBCreateIn", "description", "x" * 10001),
+        ("KBCreateIn", "embed_model", ""),
+        ("KBCreateIn", "embed_model", "x" * 256),
+        ("KBUpdateIn", "name", ""),
+        ("KBUpdateIn", "name", "x" * 257),
+        ("KBUpdateIn", "description", "x" * 10001),
+        ("KBUpdateIn", "embed_model", ""),
+        ("KBUpdateIn", "embed_model", "x" * 256),
+    ],
+)
+def test_kb_input_length_boundaries(model_name, field, value):
+    from pydantic import ValidationError
+    from routers import knowledge_bases
+
+    model = getattr(knowledge_bases, model_name)
+    payload = {"name": "KB", "embed_model": "bge-m3"}
+    payload[field] = value
+    with pytest.raises(ValidationError):
+        model(**payload)
+
+
+@pytest.mark.parametrize("model_name", ["KBCreateIn", "KBUpdateIn"])
+def test_kb_input_accepts_boundaries(model_name):
+    from routers import knowledge_bases
+
+    model = getattr(knowledge_bases, model_name)
+    req = model(name="x" * 256, description="x" * 10000, embed_model="x" * 255)
+    assert req.name == "x" * 256
+    assert req.description == "x" * 10000
+    assert req.embed_model == "x" * 255
+
+
+def test_kb_update_accepts_optional_nulls():
+    from routers.knowledge_bases import KBUpdateIn
+
+    req = KBUpdateIn(name=None, description=None, embed_model=None)
+    assert req.name is None
+    assert req.description is None
+    assert req.embed_model is None
+
+
+@pytest.mark.asyncio
+async def test_update_knowledge_base_rejects_invalid_lengths_before_business_logic(client: TestClient):
+    """更新字段同样在请求校验阶段拒绝超长内容。"""
+    for payload in (
+        {"name": "x" * 257},
+        {"description": "x" * 10001},
+        {"embedModel": "x" * 256},
+    ):
+        response = client.put("/api/knowledge-bases/nonexistent", json=payload)
+        assert response.status_code == 422

@@ -1,21 +1,20 @@
-"""Cross-encoder reranking via OpenAI-compatible /rerank endpoints.
+"""通过 OpenAI 兼容的 /rerank 端点进行交叉编码器重排。
 
-SiliconFlow (BAAI/bge-reranker-v2-m3) verified live: POST {base}/rerank
-with {"model", "query", "documents", "top_n"} → results[{index, score}].
+SiliconFlow（BAAI/bge-reranker-v2-m3）已实测验证：POST {base}/rerank，
+请求体 {"model", "query", "documents", "top_n"} → results[{index, score}]。
 """
 
 import asyncio
 import json
-import urllib.request
 from typing import Any
 
-from domain.ssrf import validate_public_url
+from core.infra.safe_http import safe_request
 
 RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
 
 
 class RerankProvider:
-    """Cross-encoder reranker over an OpenAI-compatible endpoint."""
+    """基于 OpenAI 兼容端点的交叉编码器重排器。"""
 
     def __init__(self, api_key: str, base_url: str, model: str = RERANK_MODEL):
         self.api_key = api_key
@@ -25,7 +24,7 @@ class RerankProvider:
     async def rerank(
         self, query: str, documents: list[str], top_n: int
     ) -> list[int]:
-        """Return the document indices ranked by relevance, best first."""
+        """返回按相关性排序的文档索引，最佳者在前。"""
         if not documents or top_n <= 0:
             return list(range(len(documents)))
         return await asyncio.to_thread(self._rerank_sync, query, documents, top_n)
@@ -37,14 +36,18 @@ class RerankProvider:
             {"model": self.model, "query": query, "documents": documents, "top_n": top_n}
         ).encode("utf-8")
         url = f"{self.base_url}/rerank"
-        # SSRF guard: base_url is user-influenced — must be public.
-        validate_public_url(url)
-        req = urllib.request.Request(url, data=body, method="POST")
-        req.add_header("Authorization", f"Bearer {self.api_key}")
-        req.add_header("Content-Type", "application/json")
-
-        with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310
-            result = json.loads(resp.read().decode("utf-8"))
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        response = safe_request(
+            "POST",
+            url,
+            headers=headers,
+            content=body,
+            timeout=30,
+        )
+        result = json.loads(response.read().decode("utf-8"))
 
         ranked: list[dict[str, Any]] = result.get("results") or []
         if not ranked:

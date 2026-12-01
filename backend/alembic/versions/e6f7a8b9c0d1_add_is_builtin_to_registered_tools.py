@@ -1,4 +1,4 @@
-"""add_is_builtin_to_registered_tools
+"""为已注册工具添加 is_builtin 字段
 
 Revision ID: e6f7a8b9c0d1
 Revises: 17962fcb5c1d

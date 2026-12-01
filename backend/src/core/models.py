@@ -1,4 +1,4 @@
-"""Pydantic data models shared across the application."""
+"""全应用共享的 Pydantic 数据模型。"""
 
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class Role(StrEnum):
-    """Agent roles for team-based conversations."""
+    """团队对话中的 agent 角色。"""
 
     PM = "pm"
     PROGRAMMER = "programmer"
@@ -17,7 +17,7 @@ class Role(StrEnum):
 
     @property
     def display_name(self) -> str:
-        """Chinese display name for the role."""
+        """角色的中文显示名称。"""
         mapping = {
             Role.PM: "产品经理",
             Role.PROGRAMMER: "资深程序员",
@@ -27,7 +27,7 @@ class Role(StrEnum):
 
 
 class AgentConfig(BaseModel):
-    """Agent configuration — name, model, temperature, prompts."""
+    """Agent 配置 —— 名称、模型、温度、提示词。"""
 
     id: str = Field(default_factory=lambda: str(uuid4()))
     name: str = Field(..., min_length=1, max_length=64)
@@ -43,7 +43,7 @@ class AgentConfig(BaseModel):
 
 
 class Message(BaseModel):
-    """A chat message with role, content, and optional thinking."""
+    """一条聊天消息，包含角色、内容和可选的 thinking。"""
 
     role: str  # string role identifier, not enum
     content: str
@@ -53,7 +53,7 @@ class Message(BaseModel):
     @field_validator("content")
     @classmethod
     def content_not_empty(cls, v: str) -> str:
-        """Validate that content is not empty."""
+        """校验内容非空。"""
         stripped = v.strip()
         if not stripped:
             raise ValueError("content must not be empty")
@@ -61,7 +61,7 @@ class Message(BaseModel):
 
 
 class ConversationStatus(StrEnum):
-    """Possible states for a team conversation."""
+    """团队对话的可能状态。"""
 
     IN_PROGRESS = "in_progress"
     CONVERGED = "converged"
@@ -70,14 +70,14 @@ class ConversationStatus(StrEnum):
 
 
 class ConversationRound(BaseModel):
-    """A single round in a team conversation with its messages."""
+    """团队对话中的单轮及其消息。"""
 
     round_number: int = Field(ge=1)
     messages: list[Message] = Field(min_length=1)
 
 
 class MemoryEntryItem(BaseModel):
-    """A memory entry stored for session context retrieval."""
+    """为会话上下文检索存储的记忆条目。"""
 
     id: str
     agent_role: str
@@ -88,7 +88,7 @@ class MemoryEntryItem(BaseModel):
 
 
 class AttachmentResponse(BaseModel):
-    """Attachment metadata returned from the API."""
+    """API 返回的附件元数据。"""
 
     id: str
     session_id: str | None = None
@@ -101,7 +101,7 @@ class AttachmentResponse(BaseModel):
 
 
 class CommandResponse(BaseModel):
-    """Registered command definition returned to the frontend."""
+    """返回给前端的已注册命令定义。"""
 
     id: str
     name: str
@@ -113,7 +113,7 @@ class CommandResponse(BaseModel):
 
 
 class CommandExecuteRequest(BaseModel):
-    """Request to execute a registered command."""
+    """执行已注册命令的请求。"""
 
     command_id: str
     session_id: str
@@ -121,7 +121,7 @@ class CommandExecuteRequest(BaseModel):
 
 
 class CommandExecuteResponse(BaseModel):
-    """Response from executing a command."""
+    """执行命令的响应。"""
 
     success: bool
     message: str = ""
@@ -129,7 +129,7 @@ class CommandExecuteResponse(BaseModel):
 
 
 class SessionSummary(BaseModel):
-    """Lightweight session summary for list views."""
+    """用于列表视图的轻量会话摘要。"""
 
     id: str
     title: str
@@ -142,7 +142,7 @@ class SessionSummary(BaseModel):
 
 
 class RunSummary(BaseModel):
-    """Lightweight run summary for session detail views."""
+    """用于会话详情视图的轻量 run 摘要。"""
 
     id: str
     session_id: str | None = None
@@ -161,7 +161,7 @@ class RunSummary(BaseModel):
 
 
 class MessageItem(BaseModel):
-    """A chat message item returned from the API."""
+    """API 返回的一条聊天消息条目。"""
 
     id: str
     role: str
@@ -173,11 +173,11 @@ class MessageItem(BaseModel):
 
 
 class RunDetail(RunSummary):
-    """Detailed run view — inherits ``messages``/``attachments`` from RunSummary."""
+    """详细 run 视图 —— 继承 RunSummary 的 ``messages``/``attachments``。"""
 
 
 class MemoryItem(BaseModel):
-    """A memory entry returned from the API."""
+    """API 返回的一条记忆条目。"""
 
     id: str
     agent_role: str
@@ -188,7 +188,7 @@ class MemoryItem(BaseModel):
 
 
 class SessionDetailResponse(BaseModel):
-    """Full session detail response including runs and memories."""
+    """完整会话详情响应，包含 runs 和 memories。"""
 
     id: str
     title: str

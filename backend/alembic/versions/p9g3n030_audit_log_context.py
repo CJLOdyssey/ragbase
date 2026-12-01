@@ -1,14 +1,14 @@
-"""Add request-context columns to audit_logs.
+"""为 audit_logs 添加请求上下文字段。
 
 Revision ID: p9g3n030
 Revises: p9g3n029
 Create Date: 2026-09-13
 
-Adds ``user_name`` / ``client_ip`` / ``user_agent`` / ``request_id`` so audit
-entries carry the authenticated user and request origin. Populated by
-AuthMiddleware via ``core.audit.set_audit_context``.
+新增 ``user_name`` / ``client_ip`` / ``user_agent`` / ``request_id``，
+使审计记录携带已认证用户和请求来源。由 AuthMiddleware 通过
+``core.audit.set_audit_context`` 填充。
 
-Idempotent: safe on fresh and legacy databases.
+幂等：在全新库和旧库上都安全。
 """
 
 from collections.abc import Sequence
@@ -40,8 +40,8 @@ def upgrade() -> None:
         return
     for name, type_ in _COLUMNS:
         if not _column_exists(inspector, 'audit_logs', name):
-            # server_default keeps legacy rows valid under NOT NULL;
-            # the ORM supplies '' for new rows.
+            # server_default 使旧数据在 NOT NULL 下仍有效；
+            # 新行由 ORM 提供 ''。
             op.add_column(
                 'audit_logs',
                 sa.Column(name, type_, nullable=False, server_default=''),

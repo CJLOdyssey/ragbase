@@ -1,13 +1,10 @@
-"""Pre-index document guard — OWASP LLM08 (Vector & Embedding Weaknesses).
+"""索引前文档防护——OWASP LLM08（向量与嵌入弱点）。
 
-Rejects text that must never reach the vector store: zero-width/control
-characters (hidden-text smuggling) and high-precision prompt-injection
-markers. Precision over recall: a legit document must never be blocked, so
-the marker list is deliberately small and hand-picked (classic injection
-phrases only — not bare words like "system prompt", which occur in legit
-guides). The full OWASP control set is: validate before indexing, ingest
-only trusted sources; this module implements the content half, and
-ALLOWED_INDEX_SOURCES the source whitelist half.
+拒绝绝不能进入向量库的文本：零宽/控制字符（隐藏文本夹带）以及高精度提示注入标记。
+精度优先于召回：合法文档绝不能被拦截，因此标记列表刻意保持精简并人工挑选
+（仅经典注入短语——不包括 "system prompt" 这类在合法指南中也会出现的裸词）。
+完整的 OWASP 控制集为：索引前校验、仅摄取可信来源；本模块实现内容这一半，
+ALLOWED_INDEX_SOURCES 实现来源白名单另一半。
 """
 
 import re
@@ -42,13 +39,12 @@ _INSTRUCTION_MARKERS: tuple[str, ...] = (
     "忽略你的系统提示",
 )
 
-# Sources that may enter the index. Future connectors (sharepoint/s3/db/dir)
-# must be added here at their own ingestion boundary, not silently.
+# 允许进入索引的来源；未来的连接器（sharepoint/s3/db/dir）必须在各自的入库边界显式加入。
 ALLOWED_INDEX_SOURCES = frozenset({"upload", "url"})
 
 
 def scan_document(text: str) -> list[str]:
-    """Return human-readable rejection reasons (empty = clean)."""
+    """返回人类可读的拒绝原因（空 = 干净）。"""
     reasons: list[str] = []
     control = _CONTROL_CHARS.findall(text)
     if control:
@@ -64,11 +60,10 @@ _REDACTION = "[已过滤]"
 
 
 def require_kb_binding(asset: Any) -> str:
-    """Vector-write precondition: asset must be assigned to a knowledge base.
+    """向量写入前置条件：资源必须已分配到某个知识库。
 
-    Invariant: any vector-write operation (index, add/edit chunk, QA import)
-    must belong to a KB so the embedding model is deterministic and vectors
-    live in a retrievable cohort. Raises ValueError when unassigned.
+    不变式：任何向量写操作（索引、新增/编辑分块、QA 导入）都必须归属于某个 KB，
+    以保证嵌入模型是确定的、向量位于可检索的同组中。未分配时抛出 ValueError。
     """
     kb_id: str | None = getattr(asset, "knowledge_base_id", None)
     if not kb_id:
@@ -77,13 +72,11 @@ def require_kb_binding(asset: Any) -> str:
 
 
 def sanitize_context(text: str) -> str:
-    """Deterministically neutralize untrusted retrieved text before injection.
+    """在注入前确定性地中和不可信的检索文本。
 
-    Strips zero-width/control characters and replaces high-precision
-    instruction markers with an inert placeholder. The model never sees the
-    instruction text, so compliance does not depend on prompt instructions
-    (prompt text is a soft layer; this is the hard one — OWASP LLM01
-    "validate/scrub documents" applied at the injection boundary).
+    剥离零宽/控制字符，并将高精度指令标记替换为惰性占位符。模型永远看不到
+    指令文本，因此合规性不依赖提示词指令（提示词是软层；这是硬层——在注入边界
+    应用 OWASP LLM01 的“校验/清洗文档”）。
     """
     cleaned = _CONTROL_CHARS.sub("", text)
     for marker in _INSTRUCTION_MARKERS:

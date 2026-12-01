@@ -2,8 +2,8 @@ import { Form, InputNumber, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 /**
- * Chunking-parameter fields bound to the enclosing antd Form context.
- * Kept separate from KbNewModal to hold the cross-field overlap<size rule.
+ * 绑定到外层 antd Form 上下文的分块参数字段。
+ * 与 KbNewModal 分开，以承载跨字段的 overlap<size 规则。
  */
 export default function ChunkingFields() {
   const { t } = useTranslation();

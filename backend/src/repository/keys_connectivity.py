@@ -1,17 +1,16 @@
-"""API key connectivity testing — verifying live keys against provider endpoints."""
+"""API key 连通性测试——针对提供方端点验证可用密钥。"""
 
 import asyncio
 import json
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from core.infra.safe_http import safe_request
 from domain.model_types import infer_model_type
-from domain.ssrf import validate_public_url
 
 from repository.keys_crud import get_api_key_for_use
 
-# SiliconFlow /models sub_type filter values (official OpenAPI) → model type.
+# SiliconFlow /models 的 sub_type 过滤值（官方 OpenAPI）→ 模型类型。
 _SUB_TYPE_TO_MODEL_TYPE: dict[str, str] = {
     "chat": "llm",
     "embedding": "embedding",
@@ -22,8 +21,8 @@ _SUB_TYPE_TO_MODEL_TYPE: dict[str, str] = {
     "speech-to-text": "speech2text",
 }
 
-# Audio models carry no sub_type; classify by name heuristic. ASR checked first
-# because e.g. "SenseVoice" also matches the TTS "voice" marker.
+# 音频模型没有 sub_type；按名称启发式分类。优先检查 ASR，
+# 因为 "SenseVoice" 等名称也匹配 TTS 的 "voice" 标记。
 _ASR_NAME_MARKERS = ("asr", "whisper", "paraformer", "sherpa", "sensevoice")
 _TTS_NAME_MARKERS = ("tts", "voice", "speech", "cosyvoice", "edge-tts", "moss")
 
@@ -31,13 +30,17 @@ _FETCH_TIMEOUT = 8
 
 
 async def test_api_key_connection(key_id: str, user_id: str) -> dict[str, Any]:
-    """Test connectivity for a stored key. Does NOT return the key itself.
+    """测试已存储密钥的连通性。不会返回密钥本身。
 
-    Runs the blocking HTTP call in a thread pool to avoid blocking the event loop.
+    在线程池中运行阻塞式 HTTP 调用，避免阻塞事件循环。
     """
     key_cfg = await get_api_key_for_use(key_id, user_id)
     if not key_cfg:
-        return {"success": False, "message": "Key not found or inactive"}
+        return {
+            "success": False,
+            "message": "密钥不存在或不可用",
+            "reason": "unavailable",
+        }
 
     return await asyncio.to_thread(_test_connection_sync, key_cfg)
 
@@ -47,10 +50,10 @@ async def fetch_models_for_provider(
     api_key: str,
     base_url: str | None = None,
 ) -> dict[str, Any]:
-    """Probe a provider's /models endpoint with a transient (unpersisted) key.
+    """使用临时（不持久化）密钥探测提供方的 /models 端点。
 
-    Used by the fetch-models route where the user's raw key is never stored;
-    returns the same payload shape as :func:`test_api_key_connection`.
+    用于获取模型列表的路由，该路由绝不存储用户的原始密钥；
+    返回与 :func:`test_api_key_connection` 相同结构的数据。
     """
     return await asyncio.to_thread(
         _test_connection_sync,
@@ -59,7 +62,7 @@ async def fetch_models_for_provider(
 
 
 def _test_connection_sync(key_cfg: dict[str, Any]) -> dict[str, Any]:
-    """Test API key connectivity synchronously via HTTP in a thread pool."""
+    """在线程池中通过 HTTP 同步测试 API key 连通性。"""
     endpoints = {
         "openai": "https://api.openai.com/v1/models",
         "deepseek": "https://api.deepseek.com/v1/models",
@@ -79,7 +82,7 @@ def _test_connection_sync(key_cfg: dict[str, Any]) -> dict[str, Any]:
         test_url = endpoints.get(key_cfg["provider"], "")
 
     if not test_url:
-        return {"success": False, "message": "No base URL configured", "models": [], "types": {}}
+        return {"success": False, "message": "未配置服务地址", "models": [], "types": {}}
 
     success, models, types, message = _classify_models(
         test_url, key_cfg["api_key"], key_cfg["provider"]
@@ -88,7 +91,7 @@ def _test_connection_sync(key_cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def _parse_models_from_response(resp: Any) -> list[str]:
-    """Extract model IDs from the provider's /models response."""
+    """从提供方的 /models 响应中提取模型 ID。"""
     try:
         body = json.loads(resp.read().decode())
         data = body.get("data", [])
@@ -103,7 +106,7 @@ def _parse_models_from_response(resp: Any) -> list[str]:
 
 
 def _is_siliconflow(provider: str, base_url: str) -> bool:
-    """True when the provider is SiliconFlow (name or base URL)."""
+    """当提供方为 SiliconFlow 时返回 True（按名称或 base URL 判断）。"""
     provider_l = (provider or "").lower()
     base_l = (base_url or "").lower()
     return (
@@ -114,24 +117,23 @@ def _is_siliconflow(provider: str, base_url: str) -> bool:
 
 
 def _fetch_models_for_url(url: str, api_key: str) -> list[str]:
-    """GET a /models-style endpoint with Bearer auth. Raises on HTTP error.
-
-    SSRF guard: the target host must be public — private/loopback/link-local
-    hosts (cloud metadata, internal services) are rejected before any request.
-    """
-    validate_public_url(url)
-    req = urllib.request.Request(url, method="GET")
-    req.add_header("Authorization", f"Bearer {api_key}")
-    req.add_header("Content-Type", "application/json")
-
-    with urllib.request.urlopen(req, timeout=_FETCH_TIMEOUT) as resp:  # nosec B310
-        if resp.status != 200:
-            raise ConnectionError(f"HTTP {resp.status}")
-        return _parse_models_from_response(resp)
+    """使用 Bearer 认证对 /models 风格端点发起 GET。HTTP 错误时抛异常。"""
+    response = safe_request(
+        "GET",
+        url,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        timeout=_FETCH_TIMEOUT,
+    )
+    if response.status_code != 200:
+        raise ConnectionError(f"服务返回 HTTP {response.status_code}")
+    return _parse_models_from_response(response)
 
 
 def _infer_audio_type(model_id: str) -> str:
-    """Heuristic type for audio models that lack a sub_type: tts vs speech2text."""
+    """对缺少 sub_type 的音频模型做启发式类型判断：tts 还是 speech2text。"""
     m = model_id.lower()
     if any(marker in m for marker in _ASR_NAME_MARKERS):
         return "speech2text"
@@ -143,22 +145,20 @@ def _infer_audio_type(model_id: str) -> str:
 def _classify_models(
     base_url: str, api_key: str, provider: str
 ) -> tuple[bool, list[str], dict[str, str], str]:
-    """Fetch models in a single HTTP phase and map each to a model type.
+    """在单个 HTTP 阶段获取模型，并将每个模型映射到类型。
 
-    SiliconFlow: one request per sub_type filter plus a type=audio request,
-    fetched concurrently. On ANY fetch failure, degrade to a single full-list
-    request with types inferred via name heuristics; if the degrade request
-    also fails, report failure with the underlying message.
-    Other providers: single full-list request, types inferred via name
-    heuristics (infer_model_type).
-    Returns (success, models, {model_id: type}, message).
+    SiliconFlow：每个 sub_type 过滤器各发一个请求，另加一个 type=audio 请求，
+    并发获取。任一请求失败时，降级为单次完整列表请求，类型通过名称启发式推断；
+    若降级请求也失败，则报告失败并附带底层错误消息。
+    其他提供方：单次完整列表请求，类型通过名称启发式推断（infer_model_type）。
+    返回 (success, models, {model_id: type}, message)。
     """
 
     def fetch_full() -> tuple[bool, list[str], dict[str, str], str]:
         try:
             models = _fetch_models_for_url(base_url, api_key)
             types = {m: infer_model_type(m, provider) for m in models}
-            return True, models, types, "Connection successful"
+            return True, models, types, "连接成功"
         except Exception as e:
             return False, [], {}, str(e)
 
@@ -198,4 +198,4 @@ def _classify_models(
                     types[model_id] = audio_type
             else:
                 types[model_id] = model_type
-    return True, models, types, "Connection successful"
+    return True, models, types, "连接成功"

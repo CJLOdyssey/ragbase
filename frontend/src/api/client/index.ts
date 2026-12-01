@@ -7,6 +7,7 @@ export {
   deleteKey,
   testKeyConnection,
   getKeyUsage,
+  isKeyUsable,
 } from './keys';
 export type { KeyItem } from './keys';
 export {

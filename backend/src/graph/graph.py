@@ -1,6 +1,6 @@
-"""LangGraph-based single Agent engine with DeepSeek thinking support.
+"""基于 LangGraph 的单 Agent 引擎，支持 DeepSeek thinking。
 
-Architecture:
+架构：
   START -> agent -> [has tool_calls?] --yes--> tools -> agent
                     `-- no ---> END
 """
@@ -22,7 +22,7 @@ from graph.nodes import GraphNodesMixin
 
 
 class SingleAgentGraph(GraphNodesMixin):
-    """Builds and runs a ReAct agent graph with DeepSeek thinking support."""
+    """构建并运行带 DeepSeek thinking 支持的 ReAct agent graph。"""
 
     def __init__(
         self,
@@ -34,7 +34,7 @@ class SingleAgentGraph(GraphNodesMixin):
         checkpointer: BaseCheckpointSaver[Any] | None = None,
         image_model: bool = False,
     ):
-        """Initialize the ReAct agent graph with LLM and checkpointer."""
+        """用 LLM 和 checkpointer 初始化 ReAct agent graph。"""
         self.model = model
         self.image_model = image_model
         self.api_key = api_key
@@ -65,7 +65,7 @@ class SingleAgentGraph(GraphNodesMixin):
         self._stream_cb: Callable[..., Any] | None = None
 
     def _build_graph(self) -> CompiledStateGraph[Any]:
-        """Build the LangGraph StateGraph."""
+        """构建 LangGraph StateGraph。"""
         builder = StateGraph(AgentState)
         builder.add_node("agent", self._agent_node)
         builder.add_node("tools", self._tools_node)
@@ -77,12 +77,12 @@ class SingleAgentGraph(GraphNodesMixin):
     # ── Public API ─────────────────────────────────────────────
 
     def set_stream_callback(self, cb: Callable[..., Any]) -> None:
-        """Set the callback for streaming events."""
+        """设置流式事件回调。"""
         self._stream_cb = cb
 
     @property
     def graph(self) -> CompiledStateGraph[Any]:
-        """Return the compiled LangGraph state graph."""
+        """返回编译后的 LangGraph 状态图。"""
         return self._graph
 
     async def run(
@@ -95,7 +95,7 @@ class SingleAgentGraph(GraphNodesMixin):
         run_id: str = "",
         no_rag_hits: bool = False,
     ) -> dict[str, Any]:
-        """Run the agent graph with the given requirement and return results."""
+        """用给定需求运行 agent graph 并返回结果。"""
         config = cast(
             RunnableConfig,
             {

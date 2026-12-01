@@ -1,4 +1,4 @@
-"""Keys API router tests — capabilities multi-value contract."""
+"""Keys API 路由测试 — capabilities 多值契约。"""
 
 
 def test_add_key_rejects_unknown_capability(client):
@@ -35,3 +35,5 @@ def test_key_list_returns_model_types(client):
     assert resp.status_code == 200
     row = next(k for k in resp.json() if k["label"] == "types")
     assert row["model_types"] == {"gpt-4o": "embedding"}
+    assert row["status"] == "ok"
+    assert row["decryption_error"] is False

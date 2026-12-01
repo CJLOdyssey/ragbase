@@ -1,8 +1,8 @@
-"""Streaming — SSE LLM parsing and per-run event emission to Redis + DB.
+"""流式处理 —— LLM SSE 解析以及按 run 向 Redis + 数据库发射事件。
 
-Curated re-exports of the public streaming API. Consumers may import from
-here or directly from the defining module (e.g. ``from streaming import
-StreamEmitter`` or ``from streaming.emitter import StreamEmitter``).
+精选重新导出的公开流式 API。使用方可以从此处导入，
+也可以直接从定义模块导入（例如 ``from streaming import
+StreamEmitter`` 或 ``from streaming.emitter import StreamEmitter``）。
 """
 
 from streaming.emitter import StreamEmitter

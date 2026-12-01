@@ -158,8 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    // 清理旧版本遗留的 localStorage 访问令牌（现已纯 httpOnly cookie，
-    // JS 不可读；残留值只会扩大 XSS 暴露面）。
+    // 清除遗留的 localStorage 令牌，访问令牌只保留在 httpOnly cookie。
     localStorage.removeItem('ragbase-access-token');
 
     function applySession(me: Awaited<ReturnType<typeof getMe>>) {
@@ -189,13 +188,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled && me) {
           applySession(me);
         }
-        // getMe returned falsy → no valid session. Do NOT dispatch
-        // auth:unauthorized here; errors.ts normalizeError owns that
-        // responsibility for 401/403 responses on actual API calls.
+        // getMe 返回假值 → 没有有效会话。不要在此派发
+        // auth:unauthorized；实际 API 调用返回 401/403 时，由 errors.ts 的
+        // normalizeError 负责该事件。
       } catch {
-        // refreshAccessToken failed — again, errors.ts dispatches
-        // auth:unauthorized when the next API call 401s. Avoid
-        // double-dispatch from AuthContext.
+        // refreshAccessToken 失败 —— 同样由 errors.ts 在下次 API 返回 401 时
+        // 派发 auth:unauthorized。避免
+        // AuthContext 重复派发。
       }
     }
 
@@ -210,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await refreshAndRestore();
         }
       } catch {
-        // Auth config unavailable
+        // 认证配置不可用
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -286,7 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await apiLogout();
     } catch {
-      // access_token may already be expired
+      // access_token 可能已过期
     }
     localStorage.removeItem('ragbase-access-token');
     setUser(null);

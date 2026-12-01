@@ -11,7 +11,7 @@ from tasks.complete_pipeline import _complete_pipeline
 
 @pytest.fixture
 def mock_deps():
-    """Mock all external dependencies for _complete_pipeline."""
+    """为 _complete_pipeline mock 所有外部依赖。"""
     patchers = [
         patch("tasks.complete_pipeline.load_config"),
         patch("tasks.complete_pipeline.update_run_status", new_callable=AsyncMock),
@@ -245,7 +245,7 @@ class TestCompletePipeline:
         assert call_kwargs["thinking"] == "prevextra"
 
     async def test_tracemalloc_starts_when_not_tracing(self, mock_deps):
-        """Line 41: tracemalloc.start() called when MEM_TRACE on and not already tracing."""
+        """第 41 行：MEM_TRACE 开启且尚未追踪时调用 tracemalloc.start()。"""
         mock_deps["stream_prefix_completion"].return_value = (" output", [])
 
         with patch("tasks.complete_pipeline.tracemalloc") as mock_tm, patch.dict(

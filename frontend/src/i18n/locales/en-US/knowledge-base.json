@@ -48,6 +48,9 @@
     "overlapRequired": "Please enter an overlap",
     "overlapLessThanSize": "Overlap must be smaller than the chunk size",
     "contextualRetrieval": "Contextual Retrieval",
-    "contextualRetrievalHint": "Prepend document-level context to chunks before embedding — improves retrieval accuracy by ~67% (Anthropic technique)"
+    "contextualRetrievalHint": "Prepend document-level context to chunks before embedding — improves retrieval accuracy by ~67% (Anthropic technique)",
+    "sectionBasic": "Basic information",
+    "sectionEmbedModel": "Embedding model",
+    "sectionChunking": "Chunking configuration"
   }
 }

@@ -1,6 +1,6 @@
-"""API key CRUD — encrypt, store, list, update, delete user API keys.
+"""API key CRUD——加密、存储、列出、更新、删除用户的 API key。
 
-Usage::
+用法::
 
     from repository.keys_crud import create_api_key, get_api_keys
 
@@ -13,32 +13,38 @@ from typing import Any
 from uuid import uuid4
 
 from core.infra.database import UserApiKey, get_session_factory
-from core.infra.key_vault import decrypt_api_key, encrypt_api_key, mask_api_key
+from core.infra.key_vault import decrypt_api_key, encrypt_api_key, mask_api_key, try_decrypt_api_key
+from core.infra.logging_config import get_logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from repository.keys_policy import shared_demo_enabled
+
+logger = get_logger(__name__)
+
 
 def _parse_models(raw: str | None) -> list[str]:
-    """Split the comma-joined models column into a non-empty list."""
+    """将以逗号连接的 models 列拆分为非空列表。"""
     return [m.strip() for m in raw.split(",") if m.strip()] if raw else []
 
 
 def _can_access(row: UserApiKey, user_id: str) -> bool:
-    """True when the caller owns the key, or it is an anonymous fallback key.
+    """仅当调用方拥有该密钥时返回 True。"""
+    return row.user_id == user_id
 
-    Anonymous (pre-login) keys are shared infrastructure; any authenticated
-    user may read/update/delete them, but an "anonymous" caller cannot touch
-    an authenticated user's key.
-    """
-    return row.user_id == user_id or (
-        user_id != "anonymous" and row.user_id == "anonymous"
-    )
+
+def mask_api_key_status(ciphertext: str) -> tuple[str, bool]:
+    """返回展示用掩码，以及存储的密钥是否无法解密。"""
+    plaintext = try_decrypt_api_key(ciphertext)
+    if plaintext is None:
+        return "**** (解密失败，请重新录入)", True
+    return mask_api_key(plaintext), False
 
 
 async def _clear_other_defaults(
     session: AsyncSession, user_id: str, exclude_id: str | None = None
 ) -> None:
-    """Demote every other default key of the user before setting a new one."""
+    """在设置新默认密钥前，降级该用户的所有其他默认密钥。"""
     stmt = select(UserApiKey).where(
         UserApiKey.user_id == user_id,
         UserApiKey.is_default.is_(True),
@@ -60,7 +66,7 @@ async def create_api_key(
     model_types: dict[str, str] | None = None,
     is_default: bool = False,
 ) -> UserApiKey:
-    """Save a new API key — encrypts before storage, returns the created key."""
+    """保存新的 API key——存储前加密，返回创建的密钥。"""
     factory = get_session_factory()
     async with factory() as session:
         # If set as default, clear other defaults for this user
@@ -87,40 +93,23 @@ async def create_api_key(
         return obj
 
 
-async def get_api_keys(
-    user_id: str,
-    fallback_ids: list[str] | None = None,
-) -> list[dict[str, Any]]:
-    """List a user's API keys — keys are MASKED, never returned raw.
+async def get_api_keys(user_id: str) -> list[dict[str, Any]]:
+    """列出用户的 API 密钥——只返回掩码，绝不返回原文。
 
-    Falls back to 'anonymous' user's keys when the current user has none,
-    so new browsers can use pre-configured keys without re-entering.
-
-    ``fallback_ids``: additional user IDs to search (e.g. X-User-ID from before login),
-    so keys created under a client-generated anonymous ID remain visible after
-    the user authenticates.
+    当前用户没有密钥时回退到 anonymous 用户的密钥，便于新浏览器直接使用预配置密钥。
     """
     factory = get_session_factory()
     async with factory() as session:
-        rows: list[UserApiKey] = []
-        seen_ids: set[str] = set()
-        # Search candidate IDs in priority order, deduplicating by key id.
-        for cid in [user_id] + (fallback_ids or []):
-            if not cid:
-                continue
-            stmt = (
-                select(UserApiKey)
-                .where(UserApiKey.user_id == cid)
-                .order_by(UserApiKey.created_at)
-            )
-            result = await session.execute(stmt)
-            for r in result.scalars().all():
-                if r.id not in seen_ids:
-                    rows.append(r)
-                    seen_ids.add(r.id)
+        stmt = (
+            select(UserApiKey)
+            .where(UserApiKey.user_id == user_id)
+            .order_by(UserApiKey.created_at)
+        )
+        result = await session.execute(stmt)
+        rows: list[UserApiKey] = list(result.scalars().all())
 
-        # Ultimate fallback: anonymous user's keys (pre-configured defaults)
-        if not rows and user_id != "anonymous":
+        # 最终回退：显式开启共享演示时读取 anonymous 用户的预配置密钥。
+        if not rows and user_id != "anonymous" and shared_demo_enabled():
             stmt = (
                 select(UserApiKey)
                 .where(UserApiKey.user_id == "anonymous")
@@ -130,13 +119,11 @@ async def get_api_keys(
             rows = list(result.scalars().all())
 
         results = []
+        failed_ids: list[str] = []
         for r in rows:
-            # Decryption failure must not block the list; surface a hint instead
-            # of masking the whole keys page (plaintext is never exposed).
-            try:
-                key_masked = mask_api_key(decrypt_api_key(r.encrypted_key))
-            except Exception:
-                key_masked = "**** (解密失败，请重新添加)"
+            key_masked, decryption_error = mask_api_key_status(r.encrypted_key)
+            if decryption_error:
+                failed_ids.append(r.id)
             results.append(
                 {
                     "id": r.id,
@@ -149,23 +136,34 @@ async def get_api_keys(
                     "models": _parse_models(r.models),
                     "is_active": r.is_active,
                     "is_default": r.is_default,
+                    "status": "decrypt_failed" if decryption_error else "ok",
+                    "decryption_error": decryption_error,
                     "last_used_at": r.last_used_at.isoformat() if r.last_used_at else None,
                     "created_at": r.created_at.isoformat() if r.created_at else None,
                 }
+            )
+
+        # 逐条告警会把列表接口的日志刷满，这里按用户汇总一条。
+        if failed_ids:
+            logger.warning(
+                "API key decryption failed | user=%s | count=%d | keys=%s",
+                user_id,
+                len(failed_ids),
+                ",".join(failed_ids),
             )
         return results
 
 
 async def get_api_key_for_use(key_id: str, user_id: str) -> dict[str, Any] | None:
-    """Fetch a decrypted API key for actual use (not masked).
+    """获取解密后的 API key 以供实际使用（非掩码）。
 
     Args:
-        key_id: The UUID of the key to retrieve.
-        user_id: The owning user ID.
+        key_id: 要获取密钥的 UUID。
+        user_id: 所属用户 ID。
 
     Returns:
-        A dict with provider, api_key (plaintext), base_url, and models,
-        or None if the key is not found or inactive.
+        包含 provider、api_key（明文）、base_url 和 models 的字典；
+        密钥未找到或已停用时返回 None。
 
     """
     factory = get_session_factory()
@@ -178,7 +176,7 @@ async def get_api_key_for_use(key_id: str, user_id: str) -> dict[str, Any] | Non
         result = await session.execute(stmt)
         row = result.scalar_one_or_none()
 
-        if row is None and user_id != "anonymous":
+        if row is None and user_id != "anonymous" and shared_demo_enabled():
             stmt = select(UserApiKey).where(
                 UserApiKey.id == key_id,
                 UserApiKey.user_id == "anonymous",
@@ -190,6 +188,13 @@ async def get_api_key_for_use(key_id: str, user_id: str) -> dict[str, Any] | Non
         if not row:
             return None
 
+        api_key = try_decrypt_api_key(row.encrypted_key)
+        if api_key is None:
+            logger.warning(
+                "API key decryption failed | key=%s | user=%s", row.id, row.user_id
+            )
+            return None
+
         row.last_used_at = datetime.now(UTC)
         await session.commit()
 
@@ -198,7 +203,7 @@ async def get_api_key_for_use(key_id: str, user_id: str) -> dict[str, Any] | Non
             "provider": row.provider,
             "capabilities": list(row.capabilities or []),
             "model_types": row.model_types,
-            "api_key": decrypt_api_key(row.encrypted_key),
+            "api_key": api_key,
             "base_url": row.base_url,
             "models": _parse_models(row.models),
         }
@@ -216,7 +221,7 @@ async def update_api_key(
     capabilities: list[str] | None = None,
     model_types: dict[str, str] | None = None,
 ) -> dict[str, Any] | None:
-    """Update an API key configuration."""
+    """更新 API key 配置。"""
     factory = get_session_factory()
     async with factory() as session:
         row = await session.get(UserApiKey, key_id)
@@ -261,7 +266,7 @@ async def update_api_key(
 
 
 async def delete_api_key(key_id: str, user_id: str) -> bool:
-    """Delete an API key. Returns False if not found or not owned by user."""
+    """删除 API key。未找到或不归用户所有时返回 False。"""
     factory = get_session_factory()
     async with factory() as session:
         row = await session.get(UserApiKey, key_id)

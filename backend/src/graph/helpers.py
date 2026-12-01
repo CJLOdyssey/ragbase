@@ -1,4 +1,4 @@
-"""Graph helpers — context-guard template loading, balance detection."""
+"""Graph 辅助函数 —— 上下文防护模板加载、余额检测。"""
 
 import contextlib
 from typing import Any
@@ -31,12 +31,12 @@ _EMPTY_ERROR = ""
 
 
 def _is_balance_error(error_body: str) -> bool:
-    """Check if an API error body indicates insufficient balance/quota."""
+    """检查 API 错误响应体是否表示余额/配额不足。"""
     return is_balance_error(error_body or _EMPTY_ERROR)
 
 
 async def _load_context_guard_template() -> str | None:
-    """Fetch the active context-guard template from the prompts store."""
+    """从 prompts 存储中获取生效的上下文防护模板。"""
     from repository.prompts import get_prompts_as_dicts
 
     try:
@@ -72,7 +72,7 @@ async def load_active_user_prompt(prompt_id: str) -> str:
 
 
 async def _emit_balance_warning(stream_cb: Any) -> None:
-    """Emit a balance warning event to the frontend via the stream callback."""
+    """通过流式回调向前端发送余额警告事件。"""
     if hasattr(stream_cb, "emit_balance_warning"):
         await stream_cb.emit_balance_warning(
             "模型余额不足，请检查 API Key 配置并确保账户有足够额度"

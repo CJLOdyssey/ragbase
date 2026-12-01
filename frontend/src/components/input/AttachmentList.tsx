@@ -42,8 +42,8 @@ function renderIcon(f: AttachedFile) {
 }
 
 /**
- * Shared attachment list — used by InputToolbar (attach bar above the textarea).
- * Thumbnails for uploaded images; optional onPreview makes the name a button.
+ * 共享附件列表 —— 由 InputToolbar 使用（textarea 上方的附件栏）。
+ * 已上传图片显示缩略图；可选的 onPreview 使名称变为按钮。
  */
 export default function AttachmentList({ files, onRemove, onPreview }: Props) {
   if (files.length === 0) return null;

@@ -1,4 +1,4 @@
-"""Token-budget repository tests (unit, in-memory sqlite)."""
+"""Token 预算 repository 测试（单元，内存 sqlite）。"""
 
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4

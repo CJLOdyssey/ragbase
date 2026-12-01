@@ -1,13 +1,13 @@
-"""Add knowledge_base_ids column to sessions table.
+"""为 sessions 表添加 knowledge_base_ids 列。
 
 Revision ID: p9g3n029
 Revises: p9g3n028
 Create Date: 2026-09-01
 
-Adds the `knowledge_base_ids` JSONB column to store which knowledge bases
-are bound to a chat session for RAG retrieval.  Defaults to empty list.
+新增 `knowledge_base_ids` JSONB 列，用于记录某个聊天会话绑定了
+哪些知识库以供 RAG 检索。默认值为空列表。
 
-Idempotent: safe on fresh and legacy databases.
+幂等：在全新库和旧库上都安全。
 """
 
 from collections.abc import Sequence

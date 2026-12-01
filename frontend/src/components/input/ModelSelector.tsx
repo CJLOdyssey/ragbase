@@ -22,7 +22,7 @@ function writeRecentModels(ids: string[]) {
   try {
     localStorage.setItem(RECENT_KEY, JSON.stringify(ids));
   } catch {
-    // storage unavailable — recent list applies for this session only
+    // 存储不可用 —— 最近列表仅在当前会话生效
   }
 }
 
@@ -30,7 +30,7 @@ interface Props {
   models: ModelOption[];
   selectedModel: string;
   onChange: (id: string) => void;
-  /** Called when the user clicks the selector while no models are available */
+  /** 当没有可用模型时用户点击选择器时调用 */
   onConfigure?: () => void;
 }
 
@@ -170,13 +170,13 @@ export default function ModelSelector({
   const current = models.find((m) => m.id === selectedModel);
   const isEmpty = models.length === 0;
 
-  // Latch once models are available: render-phase state adjustment (React-sanctioned
-  // pattern for deriving state from props). Prevents flashing "请配置API" on refresh.
+  // 模型可用后锁定一次：渲染阶段调整状态（React 允许
+  // 这是一种由 props 派生状态的模式）。避免刷新时闪现“请配置API”。
   if (!hasLoadedOnce && modelsReady(models, selectedModel)) {
     setHasLoadedOnce(true);
   }
 
-  // Fallback: if models never arrive after 4s, mark as loaded so "请配置API" shows.
+  // 回退：若 4 秒后模型仍未到达，则标记为已加载，以显示“请配置API”。
   useEffect(() => {
     if (hasLoadedOnce) return;
     const timer = setTimeout(() => setHasLoadedOnce(true), 4000);
@@ -212,7 +212,7 @@ export default function ModelSelector({
     [groups, recentSet],
   );
 
-  // All options flattened for keyboard navigation
+  // 展平所有选项以便键盘导航
   const allOptions = useMemo(
     () => [...recentModels, ...fullProviders.flatMap((g) => g.items)],
     [recentModels, fullProviders],

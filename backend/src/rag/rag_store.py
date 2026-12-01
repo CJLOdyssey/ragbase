@@ -1,18 +1,21 @@
-"""pgvector + pg_trgm hybrid vector store for RAG pipeline.
+"""用于 RAG 流水线的 pgvector + pg_trgm 混合向量库。
 
-Schema (alembic p9g3n006): vector_chunks (id, session_id, run_id, text, tags,
-embedding vector(1024), user_id, asset_id, metadata).
+表结构（alembic p9g3n006）：vector_chunks (id, session_id, run_id, text, tags,
+embedding vector(1024), user_id, asset_id, metadata)。
 
-Retrieval is hybrid: HNSW cosine leg (pgvector) ‖ pg_trgm word-similarity leg
-(GIN), fused with Reciprocal Rank Fusion (k=60) — the pattern from pgvector's
-official hybrid_search/rrf.py example. user_id is a mandatory filter on every
-search: chunks are isolated per owner, never leakable across users.
+检索为混合式：HNSW 余弦分支（pgvector）‖ pg_trgm 词相似度分支（GIN），
+通过倒数排名融合（Reciprocal Rank Fusion，k=60）合并——来自 pgvector 官方
+hybrid_search/rrf.py 示例的模式。user_id 是每次搜索的强制过滤条件：分块按
+所有者隔离，绝不会跨用户泄露。
 """
 
+import asyncio
 import json
+import os
 from collections.abc import Sequence
 from typing import Any
 
+from core.env import env_int
 from core.infra.logging_config import get_logger
 from sqlalchemy import text
 
@@ -23,78 +26,128 @@ from rag.rag_store_curation import CurationMixin, _vector_literal
 logger = get_logger(__name__)
 
 _RRF_K = 60
-_LEXICAL_MIN_LEN = 3  # pg_trgm degenerates below a trigram's worth of chars
+_LEXICAL_MIN_LEN = 3  # 字符数不足一个三元组时 pg_trgm 的匹配效果会退化
+
+# HNSW 候选池大小；后过滤命中率低时靠迭代扫描继续向下取
+_HNSW_EF_SEARCH = max(40, env_int("HNSW_EF_SEARCH", 100))
+_HNSW_ITERATIVE = os.environ.get("HNSW_ITERATIVE_SCAN", "relaxed_order")
 
 
-class PgVectorStore(CurationMixin):
-    """PostgreSQL vector store with hybrid search and per-user isolation.
+async def _tune_hnsw(session: Any) -> None:
+    """为本次查询设置 HNSW 参数；旧版本或未装索引时静默跳过。"""
+    try:
+        await session.execute(
+            text(
+                "SELECT set_config('hnsw.ef_search', :ef, true), "
+                "set_config('hnsw.iterative_scan', :it, true)"
+            ),
+            {"ef": str(_HNSW_EF_SEARCH), "it": _HNSW_ITERATIVE},
+        )
+    except Exception:
+        logger.debug("hnsw tuning skipped", exc_info=True)
 
-    Requires:
-      CREATE EXTENSION IF NOT EXISTS vector;
-      CREATE EXTENSION IF NOT EXISTS pg_trgm;
-    """
+# 表结构是进程级事实：建表只在进程内做一次，请求路径不再发 DDL
+_schema_ready = False
+_schema_locks: dict[int, asyncio.Lock] = {}
 
-    def __init__(self) -> None:
-        self._initialized = False
 
-    async def _ensure_table(self) -> None:
-        if self._initialized:
+def _schema_lock() -> asyncio.Lock:
+    """取当前事件循环对应的锁，避免跨循环复用同一把锁。"""
+    loop = asyncio.get_running_loop()
+    lock = _schema_locks.get(id(loop))
+    if lock is None:
+        lock = asyncio.Lock()
+        _schema_locks[id(loop)] = lock
+    return lock
+
+
+async def _bootstrap_schema() -> None:
+    """表不存在时才建扩展、表与向量索引；已存在则不发任何 DDL。"""
+    from core.infra.database import get_session_factory
+
+    factory = get_session_factory()
+    async with factory() as session:
+        existing = (
+            await session.execute(text("SELECT to_regclass('vector_chunks')"))
+        ).scalar()
+        if existing is not None:
             return
-        from core.infra.database import get_session_factory
 
-        factory = get_session_factory()
-        async with factory() as session:
-            try:
-                await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-            except Exception:
-                logger.warning("pgvector extension not available — install it first")
+        try:
+            await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        except Exception:
+            logger.warning("pgvector extension not available — install it first")
 
+        await session.execute(
+            text(
+                f"""
+                CREATE TABLE IF NOT EXISTS vector_chunks (
+                    id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    run_id TEXT,
+                    text TEXT NOT NULL,
+                    tags TEXT[] DEFAULT '{{}}',
+                    embedding vector({EMBEDDING_DIM}),
+                    user_id TEXT NOT NULL DEFAULT '',
+                    asset_id TEXT,
+                    metadata JSONB,
+                    embed_model TEXT,
+                    enabled BOOLEAN NOT NULL DEFAULT TRUE
+                )
+            """
+            )
+        )
+
+        try:
             await session.execute(
                 text(
-                    f"""
-                    CREATE TABLE IF NOT EXISTS vector_chunks (
-                        id TEXT PRIMARY KEY,
-                        session_id TEXT NOT NULL,
-                        run_id TEXT,
-                        text TEXT NOT NULL,
-                        tags TEXT[] DEFAULT '{{}}',
-                        embedding vector({EMBEDDING_DIM}),
-                        user_id TEXT NOT NULL DEFAULT '',
-                        asset_id TEXT,
-                        metadata JSONB,
-                        enabled BOOLEAN NOT NULL DEFAULT TRUE
-                    )
-                """
+                    "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
+                    "ON vector_chunks USING hnsw (embedding vector_cosine_ops)"
                 )
             )
-
+        except Exception:
             try:
                 await session.execute(
                     text(
                         "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                        "ON vector_chunks USING hnsw (embedding vector_cosine_ops)"
+                        "ON vector_chunks USING ivfflat (embedding vector_cosine_ops)"
                     )
                 )
             except Exception:
-                try:
-                    await session.execute(
-                        text(
-                            "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                            "ON vector_chunks USING ivfflat (embedding vector_cosine_ops)"
-                        )
-                    )
-                except Exception:
-                    logger.warning("No vector index available — searches will be sequential")
-            await session.commit()
-        self._initialized = True
+                logger.warning("No vector index available — searches will be sequential")
+        await session.commit()
+
+
+async def ensure_vector_schema() -> None:
+    """进程内初始化一次向量表结构，供启动预热与无 lifespan 的任务调用。"""
+    global _schema_ready
+    if _schema_ready:
+        return
+    async with _schema_lock():
+        if _schema_ready:
+            return
+        await _bootstrap_schema()
+        _schema_ready = True
+
+
+class PgVectorStore(CurationMixin):
+    """支持混合搜索与按用户隔离的 PostgreSQL 向量库。
+
+    需要：
+      CREATE EXTENSION IF NOT EXISTS vector;
+      CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    """
+
+    async def _ensure_table(self) -> None:
+        # 仅保证表可用；实际建表在进程内只会发生一次
+        await ensure_vector_schema()
 
     async def add(self, chunks: list[Chunk], user_id: str) -> None:
-        """Insert chunks with embeddings, tagged with their owning user.
+        """插入带嵌入的分块，并标记其所属用户。
 
-        Chunk ids are content hashes (session-independent), so the same text
-        re-ingested in a different session hits ON CONFLICT: session_id and
-        run_id must follow the newest insert, or ``clear_session`` would leave
-        an orphan row bound to a stale session.
+        分块 id 是内容哈希（与会话无关），因此同一文本在不同会话重新摄取时会
+        命中 ON CONFLICT：session_id 和 run_id 必须以最新插入为准，否则
+        ``clear_session`` 会留下绑定到过期会话的孤立行。
         """
         if not chunks:
             return
@@ -103,45 +156,55 @@ class PgVectorStore(CurationMixin):
         from core.infra.database import get_session_factory
 
         factory = get_session_factory()
+
+        # 整批参数一次下发，由驱动合并成单次往返（executemany）
+        rows = []
+        for chunk in chunks:
+            if not chunk.embedding:
+                continue
+            metadata = chunk.metadata or {}
+            rows.append(
+                {
+                    "id": chunk.id,
+                    "sid": chunk.session_id,
+                    "rid": chunk.run_id or "",
+                    "text": chunk.text,
+                    "tags": chunk.tags or [],
+                    "emb": _vector_literal(chunk.embedding),
+                    "uid": user_id,
+                    "aid": metadata.get("asset_id"),
+                    "meta": json.dumps(metadata, ensure_ascii=False),
+                    "em": metadata.get("embed_model"),
+                }
+            )
+        if not rows:
+            return
+
         async with factory() as session:
-            for chunk in chunks:
-                if not chunk.embedding:
-                    continue
-                emb_str = _vector_literal(chunk.embedding)
-                metadata = chunk.metadata or {}
-                await session.execute(
-                    text(
-                        """
-                        INSERT INTO vector_chunks
-                            (id, session_id, run_id, text, tags, embedding,
-                             user_id, asset_id, metadata)
-                        VALUES (:id, :sid, :rid, :text, :tags,
-                                CAST(:emb AS vector), :uid, :aid, CAST(:meta AS jsonb))
-                        ON CONFLICT (id) DO UPDATE
-                        SET session_id = EXCLUDED.session_id,
-                            run_id = EXCLUDED.run_id,
-                            text = EXCLUDED.text,
-                            tags = EXCLUDED.tags,
-                            embedding = EXCLUDED.embedding,
-                            user_id = EXCLUDED.user_id,
-                            asset_id = EXCLUDED.asset_id,
-                            metadata = EXCLUDED.metadata
-                        """
-                    ),
-                    {
-                        "id": chunk.id,
-                        "sid": chunk.session_id,
-                        "rid": chunk.run_id or "",
-                        "text": chunk.text,
-                        "tags": chunk.tags,
-                        "emb": emb_str,
-                        "uid": user_id,
-                        "aid": metadata.get("asset_id"),
-                        "meta": json.dumps(metadata, ensure_ascii=False),
-                    },
-                )
+            await session.execute(
+                text(
+                    """
+                    INSERT INTO vector_chunks
+                        (id, session_id, run_id, text, tags, embedding,
+                         user_id, asset_id, metadata, embed_model)
+                    VALUES (:id, :sid, :rid, :text, :tags,
+                            CAST(:emb AS vector), :uid, :aid, CAST(:meta AS jsonb), :em)
+                    ON CONFLICT (id) DO UPDATE
+                    SET session_id = EXCLUDED.session_id,
+                        run_id = EXCLUDED.run_id,
+                        text = EXCLUDED.text,
+                        tags = EXCLUDED.tags,
+                        embedding = EXCLUDED.embedding,
+                        user_id = EXCLUDED.user_id,
+                        asset_id = EXCLUDED.asset_id,
+                        metadata = EXCLUDED.metadata,
+                        embed_model = EXCLUDED.embed_model
+                    """
+                ),
+                rows,
+            )
             await session.commit()
-        logger.info("pgvector: stored %d chunks", len(chunks))
+        logger.info("pgvector: stored %d chunks", len(rows))
 
     async def search(
         self,
@@ -157,20 +220,18 @@ class PgVectorStore(CurationMixin):
         embed_model_filter: bool = False,
         method: str = "hybrid",
     ) -> list[dict[str, Any]]:
-        """Vector / lexical / hybrid search over the chunk store.
+        """对分块存储进行向量 / 词法 / 混合搜索。
 
-        method: 'hybrid' (default) fuses HNSW cosine ‖ pg_trgm legs via RRF;
-        'semantic' runs the vector leg only; 'lexical' the trgm leg only.
+        method：'hybrid'（默认）通过 RRF 融合 HNSW 余弦 ‖ pg_trgm 两个分支；
+        'semantic' 仅运行向量分支；'lexical' 仅运行 trgm 分支。
 
-        user_id is mandatory — chunks of other owners are never candidates.
-        min_score (optional) drops vector-leg hits below a similarity floor —
-        low-scoring chunks never enter the RRF fusion. The lexical leg is
-        already bounded by the pg_trgm word_similarity_threshold (0.3).
-        ``embed_model`` + ``embed_model_filter`` restrict candidates to one
-        embedding cohort (NULL matches legacy chunks without the marker) so
-        query vectors are only compared against same-space vectors.
-        Returns list of {text, tags, session_id, run_id, asset_id, metadata,
-        similarity, score}, ordered by RRF score descending.
+        user_id 为必填——其他所有者的分块永不会成为候选。
+        min_score（可选）会丢弃相似度低于下限的向量分支命中——低分分块不会
+        进入 RRF 融合。词法分支已受 pg_trgm word_similarity_threshold (0.3) 限制。
+        ``embed_model`` + ``embed_model_filter`` 将候选限制为单一嵌入组
+        （NULL 匹配没有该标记的旧分块），确保查询向量只与同空间向量比较。
+        返回 {text, tags, session_id, run_id, asset_id, metadata, similarity, score}
+        列表，按 RRF 分数降序排列。
         """
         await self._ensure_table()
 
@@ -189,9 +250,9 @@ class PgVectorStore(CurationMixin):
 
             if embed_model_filter:
                 if embed_model is None:
-                    where_clauses.append("(metadata->>'embed_model') IS NULL")
+                    where_clauses.append("embed_model IS NULL")
                 else:
-                    where_clauses.append("metadata->>'embed_model' = :em")
+                    where_clauses.append("embed_model = :em")
                     params["em"] = embed_model
 
             where_sql = " AND ".join(where_clauses)
@@ -201,7 +262,11 @@ class PgVectorStore(CurationMixin):
             legs: list[list[dict[str, Any]]] = []
 
             if method in ("hybrid", "semantic"):
-                # Add min_score filter only for vector search
+                # HNSW 先取候选再按过滤条件筛选，小用户在大库中会凑不满候选；
+                # 开启迭代扫描让索引继续往下取，直到满足 LIMIT
+                await _tune_hnsw(session)
+
+                # 仅对向量检索添加 min_score 过滤
                 vec_where = where_sql
                 vec_params = {**params}
                 if min_score is not None:
@@ -244,11 +309,14 @@ class PgVectorStore(CurationMixin):
                 legs.append(_rows_to_dicts(lex_rows.fetchall()))
 
         if len(legs) == 1:
-            # Single-leg method: order by similarity (RRF is meaningless with
-            # one ranking); score mirrors similarity for downstream merging.
+            # 单腿检索：按相似度排序（单路排序下 RRF 无意义）；
+            # score 与 similarity 保持一致，便于下游合并。
             leg = legs[0]
+            sim_key = "vector_similarity" if method == "semantic" else "lexical_similarity"
             for row in leg:
                 row["score"] = row["similarity"]
+                row[sim_key] = row["similarity"]
+                row["rrf_score"] = row["similarity"]
             return sorted(leg, key=lambda r: r["score"], reverse=True)[:top_k]
         return _rrf_fuse(legs, top_k)
 
@@ -259,10 +327,10 @@ class PgVectorStore(CurationMixin):
         tag_filter: list[str] | None = None,
         asset_ids: list[str] | None = None,
     ) -> list[str | None]:
-        """Distinct embedding-model cohorts inside the candidate scope.
+        """候选范围内的不同嵌入模型组。
 
-        Mirrors what indexing records in chunk metadata; NULL covers legacy
-        chunks written before per-KB binding (session-message ingest too).
+        与索引时记录在分块 metadata 中的信息一致；NULL 涵盖按 KB 绑定之前写入的
+        旧分块（也包含会话消息摄取的分块）。
         """
         await self._ensure_table()
         from core.infra.database import get_session_factory
@@ -280,7 +348,7 @@ class PgVectorStore(CurationMixin):
             rows = await session.execute(
                 text(
                     f"""
-                    SELECT DISTINCT metadata->>'embed_model' AS em
+                    SELECT DISTINCT embed_model AS em
                     FROM vector_chunks
                     WHERE {" AND ".join(where_clauses)}
                 """
@@ -290,11 +358,11 @@ class PgVectorStore(CurationMixin):
             return [r[0] for r in rows.fetchall()]
 
     async def clear_asset(self, asset_id: str) -> None:
-        """Delete all chunks of an asset — used on asset delete and reindex."""
+        """删除某个资源的所有分块——用于资源删除与重建索引。"""
         await self.clear_assets([asset_id])
 
     async def clear_assets(self, asset_ids: list[str]) -> None:
-        """Batch-delete chunks of multiple assets (e.g. KB-wide rebind purge)."""
+        """批量删除多个资源的分块（如 KB 范围重绑定的清理）。"""
         if not asset_ids:
             return
         await self._ensure_table()
@@ -314,7 +382,7 @@ class PgVectorStore(CurationMixin):
         user_id: str,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
-        """List an asset's chunks for preview — owner-scoped, capped by limit."""
+        """列出资源分块以供预览——限定所有者，受 limit 上限约束。"""
         await self._ensure_table()
         from core.infra.database import get_session_factory
 
@@ -362,10 +430,10 @@ def _scope_filters(
     tag_filter: list[str] | None,
     asset_ids: list[str] | None,
 ) -> list[str]:
-    """Shared WHERE fragments for scoped chunk queries; binds SQL params.
+    """用于限定范围的分块查询的共享 WHERE 片段；绑定 SQL 参数。
 
-    ``asset_ids`` uses tri-state semantics: None = unfiltered, [] = match
-    nothing, non-empty = restricted set. Caller appends ``user_id = :uid``.
+    ``asset_ids`` 采用三态语义：None = 不过滤，[] = 不匹配任何项，
+    非空 = 限定集合。调用方追加 ``user_id = :uid``。
     """
     clauses: list[str] = []
     if session_id:
@@ -408,10 +476,17 @@ def _rows_to_dicts(rows: Sequence[Any]) -> list[dict[str, Any]]:
 def _rrf_fuse(
     legs: list[list[dict[str, Any]]], top_k: int, k: int = _RRF_K
 ) -> list[dict[str, Any]]:
-    """Fuse ranked legs with Reciprocal Rank Fusion: sum of 1/(k + rank)."""
+    """用倒数排名融合合并各排序分支：sum of 1/(k + rank)。"""
     merged: dict[str, dict[str, Any]] = {}
-    for leg in legs:
+    for leg_index, leg in enumerate(legs):
+        # 第 0 腿是向量（余弦），第 1 腿是词法（pg_trgm），两者的相似度不可直接比较
+        sim_key = "vector_similarity" if leg_index == 0 else "lexical_similarity"
         for rank, row in enumerate(leg, start=1):
             entry = merged.setdefault(row["id"], {**row, "score": 0.0})
             entry["score"] += 1.0 / (k + rank)
-    return sorted(merged.values(), key=lambda r: r["score"], reverse=True)[:top_k]
+            entry.setdefault(sim_key, row.get("similarity"))
+
+    fused = sorted(merged.values(), key=lambda r: r["score"], reverse=True)[:top_k]
+    for row in fused:
+        row["rrf_score"] = row["score"]
+    return fused

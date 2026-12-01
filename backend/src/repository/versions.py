@@ -1,9 +1,9 @@
-"""Version repository — manages version snapshots for business entities.
+"""版本仓库——管理业务实体的版本快照。
 
-Follows Functional Cohesion: all methods serve the single purpose of
-managing version snapshots. No knowledge of business entity types.
+遵循功能内聚：所有方法都服务于管理版本快照这一单一职责，
+不了解业务实体的类型。
 
-Usage::
+用法::
 
     from repository.versions import create_version, list_versions
 
@@ -32,11 +32,10 @@ async def create_version(
     snapshot: dict[str, Any],
     created_by: str | None = None,
 ) -> dict[str, Any]:
-    """Create a new version snapshot. Returns the created version dict.
+    """创建新的版本快照。返回创建的版本字典。
 
-    Version numbers are computed as ``max(version_num) + 1`` and guarded by
-    a unique index; on a concurrent-writer conflict the insert is retried
-    inside a SAVEPOINT so the caller's outer transaction stays intact.
+    版本号按 ``max(version_num) + 1`` 计算，并由唯一索引保护；发生并发写入
+    冲突时，在 SAVEPOINT 内重试插入，从而保持调用方外层事务完好。
     """
     attempt = 0
     while True:
@@ -67,9 +66,9 @@ async def create_version(
         except IntegrityError:
             if attempt >= _MAX_NUMBERING_RETRIES:
                 raise
-            # Another writer took this number between our SELECT and INSERT;
-            # the savepoint rollback already discarded the unpersisted row —
-            # loop back and recompute max(version_num).
+            # 另一个写入者在 SELECT 与 INSERT 之间占用了该编号；
+            # savepoint 回滚已丢弃未持久化的行——
+            # 回到循环重新计算 max(version_num)。
             continue
         return {
             "id": v.id,
@@ -89,7 +88,7 @@ async def list_versions(
     limit: int = 50,
     offset: int = 0,
 ) -> list[dict[str, Any]]:
-    """List versions for a resource, newest first."""
+    """列出某资源的版本，最新的在前。"""
     result = await session.execute(
         select(VersionDB)
         .where(
@@ -113,7 +112,7 @@ async def list_versions(
 
 
 async def get_version(session: AsyncSession, version_id: str) -> dict[str, Any] | None:
-    """Get a single version by ID."""
+    """根据 ID 获取单个版本。"""
     result = await session.execute(
         select(VersionDB).where(VersionDB.id == version_id)
     )

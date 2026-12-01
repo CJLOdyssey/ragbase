@@ -1,4 +1,4 @@
-"""Tests for versions.py repository."""
+"""versions.py repository 测试。"""
 
 import uuid
 
@@ -35,7 +35,7 @@ class TestVersions:
         async with factory() as session:
             versions = await list_versions(session, "agent", "a1")
             assert len(versions) == 2
-            # Newest first
+            # 最新的在前
             assert versions[0]["version_num"] == 2
             assert versions[1]["version_num"] == 1
 

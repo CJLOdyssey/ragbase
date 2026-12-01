@@ -1,4 +1,4 @@
-"""add_method_headers_to_registered_tools
+"""为已注册工具添加方法与请求头
 
 Revision ID: b7e1f0c4619a
 Revises: 07f6aa60fbdc

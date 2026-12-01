@@ -1,15 +1,15 @@
-"""Add composite index on retrieval_logs (user_id, created_at).
+"""为 retrieval_logs 添加联合索引 (user_id, created_at)。
 
 Revision ID: p9g3n026
 Revises: p9g3n025
 Create Date: 2026-08-26
 
-The monitoring/retrieval-log hot query filters ``WHERE user_id = ? AND
-created_at BETWEEN ? AND ?``. The two single-column indexes force the
-planner to pick one and filter the rest post-hoc (QA A5-12); a composite
-index answers both predicates in one seek on large tables.
+监控/检索日志的热点查询使用 ``WHERE user_id = ? AND
+created_at BETWEEN ? AND ?`` 过滤。两个单列索引迫使规划器
+只能选其一、其余条件事后过滤（QA A5-12）；联合索引可在
+大表上一次定位就满足两个谓词。
 
-Idempotent like its predecessors: safe on fresh and legacy databases.
+与此前若干迁移一样幂等：在全新库和旧库上都安全。
 """
 
 from collections.abc import Sequence

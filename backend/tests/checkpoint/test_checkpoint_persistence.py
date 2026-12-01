@@ -1,7 +1,7 @@
-"""Checkpoint persistence recovery tests.
+"""Checkpoint 持久化恢复测试。
 
-Validates that LangGraph checkpoints survive process restarts,
-cross-process access, error rollback, and optional PostgreSQL backend.
+验证 LangGraph checkpoints 能够经受进程重启、
+跨进程访问、错误回滚以及可选的 PostgreSQL 后端。
 
 Usage:
     PYTHONPATH=. python3 -m pytest tests/checkpoint/test_checkpoint_persistence.py -v
@@ -16,24 +16,24 @@ from uuid import uuid4
 
 import pytest
 
-# Ensure backend is importable
+# 确保 backend 可被导入
 _sys_insert = str(Path(__file__).resolve().parent.parent.parent)
 if _sys_insert not in sys.path:
     sys.path.insert(0, _sys_insert)
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Helpers
+# 辅助函数
 # ─────────────────────────────────────────────────────────────────────
 
 
 def _make_config(thread_id: str, checkpoint_ns: str = "") -> dict:
-    """Build a RunnableConfig-compatible dict for checkpoint operations."""
+    """为 checkpoint 操作构造兼容 RunnableConfig 的字典。"""
     return {"configurable": {"thread_id": thread_id, "checkpoint_ns": checkpoint_ns}}
 
 
 def _make_checkpoint(**channel_values) -> dict:
-    """Build a minimal Checkpoint dict with required fields."""
+    """构造包含必需字段的最小 Checkpoint 字典。"""
     return {
         "v": 1,
         "id": str(uuid4()),
@@ -45,12 +45,12 @@ def _make_checkpoint(**channel_values) -> dict:
 
 
 def _make_metadata(source: str = "loop", step: int = 0) -> dict:
-    """Build a minimal CheckpointMetadata dict."""
+    """构造最小的 CheckpointMetadata 字典。"""
     return {"source": source, "step": step, "parents": {}}
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Local fixtures — scoped to this test module only
+# 局部夹具——仅作用于本测试模块
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -69,7 +69,7 @@ def checkpoint_db_path(tmp_path):
     os.environ["CHECKPOINTER_BACKEND"] = "sqlite"
     os.environ["CHECKPOINTER_DSN"] = db_path
     yield db_path
-    # Cleanup
+    # 清理
     for key, value in saved.items():
         if value is None:
             os.environ.pop(key, None)
@@ -81,13 +81,13 @@ def checkpoint_db_path(tmp_path):
 
 @pytest.fixture
 async def checkpointer_sqlite(checkpoint_db_path):
-    """Create an AsyncSqliteSaver backed by a temp file."""
+    """创建以临时文件为后端的 AsyncSqliteSaver。"""
     from checkpoint import create_checkpointer_async
 
     cp = await create_checkpointer_async()
     yield cp
 
-    # Cleanup: close connection
+    # 清理：关闭连接
     try:
         conn = getattr(cp, "conn", None)
         if conn is not None:
@@ -98,7 +98,7 @@ async def checkpointer_sqlite(checkpoint_db_path):
 
 @pytest.fixture
 async def checkpointer_sqlite_fresh(checkpoint_db_path):
-    """Create a fresh AsyncSqliteSaver instance against the same DB file."""
+    """针对同一数据库文件创建新的 AsyncSqliteSaver 实例。"""
     from checkpoint import create_checkpointer_async
 
     cp = await create_checkpointer_async()
@@ -113,25 +113,25 @@ async def checkpointer_sqlite_fresh(checkpoint_db_path):
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 1: Cross-process persistence with SQLite
+# 用例 1：SQLite 下的跨进程持久化
 # ─────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
 async def test_sqlite_persistence_cross_process(checkpointer_sqlite, checkpointer_sqlite_fresh):
-    """Process A writes a checkpoint, Process B reads it back from the same DB file.
+    """进程 A 写入 checkpoint，进程 B 从同一数据库文件读回。
 
-    This simulates what happens when a server restarts — a new process
-    opens the same checkpoint DB and must recover prior state.
+    这模拟服务器重启的场景——新进程打开同一个 checkpoint 数据库，
+    必须恢复先前的状态。
     """
     config = _make_config("test-t1")
     checkpoint = _make_checkpoint(msg="hello", agent_state="initial")
     metadata = _make_metadata(source="input", step=0)
 
-    # Process A: write
+    # 进程 A：写入
     await checkpointer_sqlite.aput(config, checkpoint, metadata, {})
 
-    # Process B (fresh instance, same DB file): read back
+    # 进程 B（新实例、同一数据库文件）：读回
     result = await checkpointer_sqlite_fresh.aget(config)
     assert result is not None, "Checkpoint should survive across checkpointer instances"
     assert result["channel_values"]["msg"] == "hello"
@@ -139,17 +139,16 @@ async def test_sqlite_persistence_cross_process(checkpointer_sqlite, checkpointe
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 2: Recovery after simulated restart via subprocess
+# 用例 2：通过子进程模拟重启后的恢复
 # ─────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
 async def test_recovery_after_restart(tmp_path):
-    """Simulate a hard process exit after writing state, then verify recovery.
+    """模拟写入状态后进程硬退出，再验证恢复。
 
-    A subprocess writes checkpoint state and exits abruptly (sys.exit after
-    closing the connection — no graceful teardown). The main process then
-    opens the same DB file and confirms the state was durably persisted.
+    子进程写入 checkpoint 状态后突然退出（关闭连接后调用 sys.exit，
+    不做优雅收尾）。主进程随后打开同一数据库文件，确认状态已持久落盘。
     """
     db_path = str(tmp_path / "recovery.db")
 
@@ -180,14 +179,14 @@ async def test_recovery_after_restart(tmp_path):
         conn = getattr(cp, "conn", None)
         if conn is not None:
             await conn.close()
-        # Use sys.exit for clean shutdown — os._exit skips flush
+        # 使用 sys.exit 正常退出——os._exit 会跳过 flush
         sys.exit(0)
 
     asyncio.run(main())
     """)
 
     script_path = tmp_path / "_writer.py"
-    script_path.write_text(writer_script)
+    script_path.write_text(writer_script, encoding="utf-8")
 
     result = subprocess.run(
         [sys.executable, str(script_path)],
@@ -201,7 +200,7 @@ async def test_recovery_after_restart(tmp_path):
         f"STDOUT: {result.stdout}\nSTDERR: {result.stderr}"
     )
 
-    # Now recover from the same DB file in this process
+    # 在当前进程中从同一 DB 文件恢复
     os.environ["CHECKPOINTER_BACKEND"] = "sqlite"
     os.environ["CHECKPOINTER_DSN"] = db_path
     from checkpoint import create_checkpointer_async
@@ -214,7 +213,7 @@ async def test_recovery_after_restart(tmp_path):
     assert recovered["channel_values"]["recovered"] is True
     assert recovered["channel_values"]["step_count"] == 5
 
-    # Cleanup
+    # 清理
     try:
         conn = getattr(recovery_cp, "conn", None)
         if conn is not None:
@@ -226,16 +225,15 @@ async def test_recovery_after_restart(tmp_path):
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 3: PostgreSQL backend — optional import check
+# 用例 3：PostgreSQL 后端——可选导入检查
 # ─────────────────────────────────────────────────────────────────────
 
 
 def test_postgres_backend_optional():
-    """Verify the AsyncPostgresSaver import route compiles without crash.
+    """验证 AsyncPostgresSaver 的导入路径可正常编译、不崩溃。
 
-    This test does NOT require a running PostgreSQL instance — it only
-    validates the import path.  If the langgraph-postgres extra is not
-    installed the test is skipped.
+    本测试不需要运行中的 PostgreSQL 实例——只验证导入路径。
+    如果未安装 langgraph-postgres 额外依赖，测试会被跳过。
     """
     postgres_saver = pytest.importorskip(
         "langgraph.checkpoint.postgres.aio",
@@ -246,22 +244,21 @@ def test_postgres_backend_optional():
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 4: Error rollback — checkpoint survives mid-step failure
+# 用例 4：错误回滚——步骤中途失败后检查点仍保留
 # ─────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
 async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_sqlite_fresh):
-    """Verify that a checkpoint written before an error remains retrievable.
+    """验证出错前写入的 checkpoint 仍可读取。
 
-    Scenario: the agent writes state at step 3, encounters a tool error
-    during the ReAct loop at step 4, and the system must recover from
-    the last known good state (step 3).
+    场景：agent 在第 3 步写入状态，在第 4 步的 ReAct 循环中遇到工具错误，
+    系统必须从最后一个已知的良好状态（第 3 步）恢复。
     """
     thread_id = "rollback-t1"
     config = _make_config(thread_id)
 
-    # Write step 3 state — the "before error" snapshot
+    # 写入第 3 步状态——即「出错前」的快照
     before_error = _make_checkpoint(
         messages=["assistant: calling tool"],
         step=3,
@@ -269,22 +266,22 @@ async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_
     )
     await checkpointer_sqlite.aput(config, before_error, _make_metadata(step=3), {})
 
-    # Simulate: tool error occurs at step 4, but system does NOT persist
-    # the intermediate error state.  In a real agent, the framework would
-    # only call put() after successful tool execution.
+    # 模拟：第 4 步发生工具错误，但系统不会持久化
+    # 中间错误状态。真实 agent 中，框架只会
+    # 在工具执行成功后才调用 put()。
     error_occurred = True
     if error_occurred:
-        # The error checkpoint is intentionally NOT persisted — the
-        # framework should fall back to the last good checkpoint.
+        # 错误 checkpointer 有意不持久化——
+        # 框架应回退到上一个正常的 checkpointer。
 
-        # Verify the pre-error state is still the latest persisted state
+        # 验证错误前状态仍是最新持久化状态
         recovered = await checkpointer_sqlite_fresh.aget(config)
         assert recovered is not None, (
             "Should still recover the step-3 checkpoint after tool error"
         )
         assert recovered["channel_values"]["step"] == 3
 
-    # Now simulate a successful recovery: write a new checkpoint at step 5
+    # 模拟成功恢复：在第 5 步写入新 checkpointer
     after_recovery = _make_checkpoint(
         messages=["assistant: tool completed"],
         step=5,
@@ -293,7 +290,7 @@ async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_
     saved = await checkpointer_sqlite.aput(config, after_recovery, _make_metadata(step=5), {})
     assert saved is not None, "Checkpoint put should return a saved config"
 
-    # Verify the latest state is now step 5 (not step 3)
+    # 验证最新状态为第 5 步（而非第 3 步）
     latest = await checkpointer_sqlite_fresh.aget(saved)
     assert latest is not None, "Should recover the step-5 checkpoint"
     assert latest["channel_values"]["step"] == 5

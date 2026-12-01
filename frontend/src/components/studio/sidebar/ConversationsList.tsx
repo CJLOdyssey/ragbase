@@ -23,9 +23,9 @@ interface ConversationsListProps {
   onMemories?: (sessionId: string) => void;
 }
 
-// Fallback: if the prop is empty but localStorage has conversations (e.g.
-// when React state propagation fails through memo boundaries), read directly
-// from the real sessions cache (writeSessionsCache 落盘的数据源)。
+// 回退：若 prop 为空但 localStorage 中有会话（例如
+// React 状态未能跨 memo 边界传播时），直接读取
+// 读取真实会话缓存（writeSessionsCache 落盘的数据源）。
 function readLocalConversations(): Conversation[] | null {
   const cached = readSessionsCache();
   return cached.length > 0 ? cached.map(toConversation) : null;

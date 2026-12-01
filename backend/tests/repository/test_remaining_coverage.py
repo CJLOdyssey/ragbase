@@ -1,17 +1,15 @@
-"""Tests for remaining uncovered repository code: attachments, memory, auth, tools, mcps, skills, keys_connectivity."""
+"""其余未覆盖 repository 代码的测试：attachments、memory、auth、tools、mcps、skills、keys_connectivity。"""
 
 import os
 import unittest.mock
 import uuid
 
 os.environ.setdefault("KEY_VAULT_SECRET", "0123456789abcdef0123456789abcdef")
-os.environ.setdefault("AUTH_MODE", "legacy")
-os.environ.setdefault("AUTH_ENABLED", "0")
 os.environ.setdefault("CHECKPOINTER_BACKEND", "memory")
 os.environ.setdefault("DATABASE_POOL_SIZE", "0")
 
 
-# ── Attachments ──────────────────────────────────────────────────────────
+# ── 附件 ──────────────────────────────────────────────────────────
 
 
 class TestAttachments:
@@ -104,7 +102,7 @@ class TestAttachments:
         assert result is None
 
 
-# ── Memory Repo ──────────────────────────────────────────────────────────
+# ── 记忆仓库 ──────────────────────────────────────────────────────────
 
 
 class TestMemoryRepo:
@@ -203,7 +201,7 @@ class TestMemoryRepo:
         assert result is False
 
 
-# ── Auth: revoke_token_family ────────────────────────────────────────────
+# ── 认证：revoke_token_family ────────────────────────────────────────────
 
 
 class TestAuthRevokeTokenFamily:
@@ -222,31 +220,26 @@ class TestAuthRevokeTokenFamily:
         consumed_user, family_id, _ = await consume_refresh_token(token)
         assert consumed_user is not None
 
-        # Create a new token in the same family
+        # 在同一令牌族中创建新令牌
         token2, _ = await create_refresh_token(user.id, family_id=family_id)
         await revoke_token_family(family_id)
 
-        # Token should now be consumed (revoked)
+        # 令牌现在应已被消费（撤销）
         consumed2, _, _ = await consume_refresh_token(token2)
         assert consumed2 is None
 
 
-# ── Tools/MCPs/Skills: to_dict and list_tool_plugins ────────────────────
+# ── 工具/MCP/技能：to_dict 与 list_tool_plugins ────────────────────
 
 
 class TestKeysConnectivityV1Slash:
     def test_base_url_v1_trailing_slash(self):
         from repository.keys_connectivity import _test_connection_sync
 
-        with (
-            unittest.mock.patch("urllib.request.urlopen") as mock_open,
-            unittest.mock.patch("repository.keys_connectivity.validate_public_url"),
-        ):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 200
+            mock_resp.status_code = 200
             mock_resp.read.return_value = b'{"data": [{"id": "m1"}]}'
-            mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
-            mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
             mock_open.return_value = mock_resp
 
             result = _test_connection_sync({
@@ -255,18 +248,16 @@ class TestKeysConnectivityV1Slash:
                 "base_url": "https://api.example.com/v1/",
             })
             assert result["success"] is True
-            call_url = mock_open.call_args[0][0].full_url
+            call_url = mock_open.call_args.args[1]
             assert call_url.endswith("/models")
 
     def test_deepseek_provider_no_base_url(self):
         from repository.keys_connectivity import _test_connection_sync
 
-        with unittest.mock.patch("urllib.request.urlopen") as mock_open:
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 200
+            mock_resp.status_code = 200
             mock_resp.read.return_value = b'{"data": []}'
-            mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
-            mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
             mock_open.return_value = mock_resp
 
             result = _test_connection_sync({
@@ -275,18 +266,16 @@ class TestKeysConnectivityV1Slash:
                 "base_url": "",
             })
             assert result["success"] is True
-            call_url = mock_open.call_args[0][0].full_url
+            call_url = mock_open.call_args.args[1]
             assert "deepseek" in call_url
 
     def test_anthropic_provider_no_base_url(self):
         from repository.keys_connectivity import _test_connection_sync
 
-        with unittest.mock.patch("urllib.request.urlopen") as mock_open:
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 200
+            mock_resp.status_code = 200
             mock_resp.read.return_value = b'{"data": []}'
-            mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
-            mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
             mock_open.return_value = mock_resp
 
             result = _test_connection_sync({
@@ -295,5 +284,5 @@ class TestKeysConnectivityV1Slash:
                 "base_url": "",
             })
             assert result["success"] is True
-            call_url = mock_open.call_args[0][0].full_url
+            call_url = mock_open.call_args.args[1]
             assert "anthropic" in call_url

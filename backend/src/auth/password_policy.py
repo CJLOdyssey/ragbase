@@ -1,4 +1,4 @@
-"""Password strength validation for registration and password changes."""
+"""注册和修改密码时的密码强度校验。"""
 
 from dataclasses import dataclass
 
@@ -37,7 +37,7 @@ COMMON_PASSWORDS = {
 
 @dataclass
 class PasswordPolicy:
-    """Password strength requirements for registration and password changes."""
+    """注册和修改密码时的密码强度要求。"""
 
     min_length: int = 8
     max_length: int = 128
@@ -52,9 +52,9 @@ policy = PasswordPolicy()
 
 
 def validate_password(password: str) -> str | None:
-    """Validate password against the configured policy.
+    """按配置的策略校验密码。
 
-    Returns an error message string if validation fails, or None if valid.
+    校验失败返回错误信息字符串，通过则返回 None。
     """
     if len(password) < policy.min_length:
         return f"密码长度不能少于 {policy.min_length} 位"

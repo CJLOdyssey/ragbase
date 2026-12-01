@@ -9,8 +9,8 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// setup.tsx globally mocks AuthContext for component tests; this suite tests
-// the REAL provider, so unmock it (hoisted before the imports above run).
+// setup.tsx 为组件测试全局 mock 了 AuthContext；本测试套件测试
+// 真实 provider，因此取消 mock（提升后再上面的导入执行前生效）。
 vi.unmock('@/components/auth/AuthContext');
 
 vi.mock('@/api/client/auth', () => ({

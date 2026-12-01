@@ -1,4 +1,4 @@
-"""Drop content-generation leftovers: compose_templates table and project_runs generation columns.
+"""删除内容生成遗留物：compose_templates 表以及 project_runs 的 generation 列。
 
 Revision ID: p9g3n002
 Revises: p9g3n001

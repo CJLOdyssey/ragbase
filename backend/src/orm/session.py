@@ -1,4 +1,4 @@
-"""Session, ProjectRun, MemoryEntry, ChatMessage ORM models."""
+"""Session、ProjectRun、MemoryEntry、ChatMessage ORM 模型。"""
 
 
 from datetime import UTC, datetime

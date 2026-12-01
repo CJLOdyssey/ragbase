@@ -1,4 +1,4 @@
-"""RAG quality feedback table — online eval loop intake (feedback_logs)."""
+"""RAG 质量反馈表 —— 在线评估回路的入口（feedback_logs）。"""
 
 import sqlalchemy as sa
 from alembic import op

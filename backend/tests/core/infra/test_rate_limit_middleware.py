@@ -1,4 +1,4 @@
-"""RateLimitMiddleware tests: exempt paths, IP extraction, 429 response."""
+"""RateLimitMiddleware 测试：豁免路径、IP 提取、429 响应。"""
 
 from unittest.mock import AsyncMock, patch
 
@@ -25,6 +25,18 @@ class TestMiddlewareExempt:
         from core.infra.rate_limit import RateLimitMiddleware
         app = AsyncMock()
         await RateLimitMiddleware(app)({"type": "http", "path": "/ws/session-1", "headers": []}, AsyncMock(), AsyncMock())
+        app.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_metrics_path_exempt(self):
+        """指标端点由 Prometheus 抓取，不能与业务流量共用限流配额。"""
+        from core.infra.rate_limit import RateLimitMiddleware
+        app = AsyncMock()
+        mw = RateLimitMiddleware(app)
+        with patch.object(mw.limiter, "is_allowed", return_value=False) as limiter:
+            scope = {"type": "http", "path": "/api/metrics", "headers": [], "client": ("1.2.3.4", 1)}
+            await mw(scope, AsyncMock(), AsyncMock())
+        limiter.assert_not_called()
         app.assert_called_once()
 
     @pytest.mark.asyncio
@@ -106,9 +118,9 @@ class TestIPExtraction:
 
     @pytest.mark.asyncio
     async def test_xff_ignored_without_trust(self):
-        """Security: X-Forwarded-For must NOT be trusted by default —
-        direct exposure deployments must key rate limits on the peer address
-        (OWASP A07 — spoofed XFF bypasses IP rate limiting)."""
+        """安全：默认情况下绝不能信任 X-Forwarded-For —
+        直接对外暴露的部署必须以对等地址作为限流键
+        （OWASP A07 — 伪造的 XFF 会绕过 IP 限流）。"""
         from core.infra.rate_limit import RateLimitMiddleware
         mw = RateLimitMiddleware(AsyncMock(), rate=1000)
         with patch("core.infra.asgi._TRUST_PROXY_HEADERS", False), \

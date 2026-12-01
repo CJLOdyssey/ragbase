@@ -1,4 +1,4 @@
-"""Integration tests for FastAPI REST API routes using in-memory SQLite and TestClient."""
+"""使用内存 SQLite 和 TestClient 的 FastAPI REST API 路由集成测试。"""
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -51,7 +51,7 @@ class TestApiEndpoints:
         assert "openai" in data
 
     def test_versions_list(self, client):
-        # resource_type 白名单（A5-04）：仅注册过的类型可查；agent 未注册 → 400
+        # resource_type 白名单：仅注册过的类型可查；agent 未注册 → 400
         resp = client.get("/api/versions/agent/test-nonexistent")
         assert resp.status_code == 400
         resp = client.get("/api/versions/prompt/test-nonexistent")
@@ -214,7 +214,7 @@ class TestRunBasic:
         with patch.object(runs_router.run_service, 'create_run', new_callable=AsyncMock) as mock_create:
             mock_create.return_value = mock_result
             resp = client.post("/api/runs", json={"requirement": "test requirement"}, headers={"X-User-ID": "admin"})
-            assert resp.status_code == 200
+            assert resp.status_code == 201
             data = resp.json()
             assert data["run_id"] == "test-run-id-123"
             assert data["status"] == "running"

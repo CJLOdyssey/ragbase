@@ -1,13 +1,11 @@
-"""PII detection for LLM output / retrieval context (OWASP LLM02 / S5).
+"""LLM 输出与检索上下文的 PII 检测（OWASP LLM02）。
 
-Detection + audit by default: flagged output is logged and surfaced as a
-warning event — never silently altered. ``redact_pii`` is provided for
-injection-boundary use where redaction is a deliberate product decision.
+默认只检测并审计：命中内容会记入日志并作为告警事件上报，绝不静默改写。
+``redact_pii`` 仅在注入边界使用，因为脱敏是明确的产品决策。
 
-Patterns are deliberately conservative (high precision, low recall): email /
-mainland CN phone / CN 18-digit ID / explicit ``sk-`` API keys. Long random
-strings without a marker are NOT flagged — chunks of indexed documents are
-full of opaque ids.
+检测规则刻意保守（高精度、低召回）：邮箱 / 中国大陆手机号 /
+18 位身份证号 / 明确带 ``sk-`` 前缀的 API 密钥。无标记的长随机字符串不会被判定，
+因为被索引文档中存在大量不透明 ID。
 """
 
 import re
@@ -28,9 +26,9 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 
 def scan_pii(text: str) -> list[dict[str, str]]:
-    """Return one entry per detected PII occurrence (deduped by type+match).
+    """每检测到一个 PII 出现就返回一条记录（按 type+match 去重）。
 
-    Each entry: {"type": PII_TYPES member, "match": truncated matched text}.
+    每条记录：{"type": PII_TYPES 成员, "match": 截断后的匹配文本}。
     """
     found: list[dict[str, str]] = []
     seen: set[tuple[str, str]] = set()

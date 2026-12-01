@@ -1,4 +1,4 @@
-"""Tests for backend.tasks.pipeline_utils — shared pipeline helpers."""
+"""backend.tasks.pipeline_utils 测试 — 共享的 pipeline 辅助函数。"""
 
 from unittest.mock import MagicMock
 

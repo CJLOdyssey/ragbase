@@ -1,19 +1,19 @@
-"""Drop stripped studio tables.
+"""删除已从共享基座中剥离的 studio 表。
 
 Revision ID: c0nt3nt01drop
 Revises: f7c3d9a1b2e4
 Create Date: 2026-08-06
 
-Drops tables stripped from the shared base: teams, team_agents, agent_configs,
-registered_tools, mcp_servers, registered_skills, workflow_configs,
-workflow_nodes, workflow_edges, and the sessions.agent_id column.
+删除从共享基座剥离的表：teams、team_agents、agent_configs、
+registered_tools、mcp_servers、registered_skills、workflow_configs、
+workflow_nodes、workflow_edges，以及 sessions.agent_id 列。
 
-Downgrade recreates each table with its FULL schema as of f7c3d9a1b2e4
-(columns added/removed by every revision up to that point, plus all indexes
-that existed back then — including the FK indexes 17962fcb5c1d adds, whose
-downgrade runs later in the rollback and expects them present). Skeleton
-recreation here previously broke ``alembic downgrade base`` at a1f2b3c4d5e6
-(QA A3-11).
+降级时按 f7c3d9a1b2e4 时的完整 schema 重建每张表
+（包含截至该版本各次迁移增删的列，以及当时存在的全部索引
+—— 包括 17962fcb5c1d 添加的外键索引；它的降级在回滚中
+更晚执行，并期望这些索引仍然存在）。此前这里只做骨架式重建，
+导致 ``alembic downgrade base`` 在 a1f2b3c4d5e6 处失败
+（QA A3-11）。
 """
 
 from collections.abc import Sequence
@@ -50,10 +50,10 @@ def upgrade() -> None:
 
 
 def _create_teams() -> None:
-    """teams at f7c3d9a1b2e4 = base + category + description/status.
+    """f7c3d9a1b2e4 处的 teams = base + category + description/status。
 
-    workflow_config_id is attached afterwards so the FK can reference
-    workflow_configs, which itself references teams (creation-order cycle).
+    workflow_config_id 随后才挂上，以便外键可以引用
+    workflow_configs，而后者又引用 teams（创建顺序上的循环）。
     """
     op.create_table(
         "teams",
@@ -82,8 +82,8 @@ def _create_teams() -> None:
     op.create_index(op.f("ix_workflow_configs_team_id"), "workflow_configs", ["team_id"], unique=True)
     with op.batch_alter_table("teams") as batch_op:
         batch_op.add_column(sa.Column("workflow_config_id", sa.String(36), nullable=True))
-        # Named constraint only materializes on PostgreSQL; SQLite stores an
-        # inline FK that the next batch recreate picks up automatically.
+        # 命名约束只在 PostgreSQL 上具体化；SQLite 存储的是
+        # 内联外键，下次批量重建会自动处理。
         if op.get_bind().dialect.name == "postgresql":
             batch_op.create_foreign_key(
                 "fk_teams_workflow_config_id",
@@ -95,8 +95,8 @@ def _create_teams() -> None:
 
 
 def _create_registered_skills() -> None:
-    """registered_skills at f7c3d9a1b2e4 = base − description/owner_id/prompt_id
-    + content + script_files + mcp_names."""
+    """f7c3d9a1b2e4 处的 registered_skills = base − description/owner_id/prompt_id
+    + content + script_files + mcp_names。"""
     op.create_table(
         "registered_skills",
         sa.Column("id", sa.String(36), primary_key=True),
@@ -117,8 +117,8 @@ def _create_registered_skills() -> None:
 
 
 def downgrade() -> None:
-    # Creation order resolves the FK web: teams ↔ workflow_configs cycle is
-    # broken by attaching teams.workflow_config_id after both tables exist.
+    # 建表顺序解开外键环：teams ↔ workflow_configs 的循环通过
+    # 在两表都建好后再添加 teams.workflow_config_id 来打破。
     _create_teams()
     op.create_table(
         "agent_configs",
@@ -155,7 +155,7 @@ def downgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
-    # registered_tools at f7c3d9a1b2e4 = base + method/headers + is_builtin.
+    # f7c3d9a1b2e4 处的 registered_tools = 基础字段 + method/headers + is_builtin。
     op.create_table(
         "registered_tools",
         sa.Column("id", sa.String(36), primary_key=True),
@@ -188,8 +188,8 @@ def downgrade() -> None:
         sa.ForeignKeyConstraint(["team_id"], ["teams.id"], ondelete="CASCADE"),
     )
     op.create_index(op.f("ix_team_agents_team_id"), "team_agents", ["team_id"], unique=False)
-    # FK indexes added by 17962fcb5c1d existed here historically; its
-    # downgrade runs later in the rollback and drops them by name.
+    # 17962fcb5c1d 添加的外键索引历史上曾在此处；其
+    # 降级在回滚的稍后阶段执行，并按名称删除这些索引。
     op.create_index(
         op.f("ix_team_agents_agent_config_id"), "team_agents", ["agent_config_id"], unique=False
     )
@@ -242,8 +242,8 @@ def downgrade() -> None:
 
     with op.batch_alter_table("sessions") as batch_op:
         batch_op.add_column(sa.Column("agent_id", sa.String(36), nullable=True))
-        # Same name and ondelete as the original 3a5020dfb72d definition so
-        # the PG constraint the upgrade drops is restored byte-for-byte.
+        # 名称与 ondelete 与最初的 3a5020dfb72d 定义一致，从而
+        # 升级时删除的 PostgreSQL 约束能逐字节还原。
         batch_op.create_foreign_key(
             "sessions_agent_id_fkey",
             "agent_configs",

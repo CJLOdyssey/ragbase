@@ -1,10 +1,9 @@
-"""Node robustness tests — exception paths of _tools_node / _image_node.
+"""节点健壮性测试——_tools_node / _image_node 的异常路径。
 
-Covers the QA A7 change: UI event emissions are wrapped in
-``contextlib.suppress`` so a failing stream callback must never break tool
-execution, image generation, or answer construction. Also pins the
-unknown-tool behavior (the tool registry was removed — any tool call
-resolves to an "Unknown tool" result).
+覆盖 QA A7 的改动：UI 事件发射被包裹在
+``contextlib.suppress`` 中，因此流式回调失败绝不能中断工具执行、
+图像生成或答案构造。同时固定未知工具的行为（工具注册表已移除——
+任何工具调用都会解析为 "Unknown tool" 结果）。
 """
 
 from __future__ import annotations
@@ -19,7 +18,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 @pytest.fixture
 def graph() -> SingleAgentGraph:
-    """Create a SingleAgentGraph with MemorySaver and mocked ChatOpenAI."""
+    """创建一个使用 MemorySaver 和 mock ChatOpenAI 的 SingleAgentGraph。"""
     with patch("graph.graph.ChatOpenAI") as MockLLM:
         MockLLM.return_value = MagicMock()
         g = SingleAgentGraph(
@@ -39,7 +38,7 @@ def _tool_call_message(tool_name: str = "search") -> AIMessage:
 
 
 class TestToolsNodeRobustness:
-    """_tools_node must survive stream-callback failures and unknown tools."""
+    """_tools_node 必须能承受流式回调失败和未知工具。"""
 
     @pytest.mark.asyncio
     async def test_cb_failure_does_not_break_tools_node(self, graph: SingleAgentGraph):
@@ -101,7 +100,7 @@ class TestToolsNodeRobustness:
 
 
 class TestImageNodeRobustness:
-    """_image_node must survive stream-callback failures and missing prompts."""
+    """_image_node 必须能承受流式回调失败和提示词缺失。"""
 
     @pytest.mark.asyncio
     async def test_cb_failure_still_returns_aimessage(self, graph: SingleAgentGraph):

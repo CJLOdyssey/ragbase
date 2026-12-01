@@ -1,4 +1,4 @@
-"""LLM configuration — env-driven, Pydantic-validated, BYOK by default."""
+"""LLM 配置 —— 环境变量驱动、Pydantic 校验、默认 BYOK。"""
 
 import os
 
@@ -13,7 +13,7 @@ load_dotenv()
 
 
 class LLMConfig(BaseModel):
-    """LLM runtime settings with Pydantic validation (bounds enforced)."""
+    """带 Pydantic 校验的 LLM 运行时设置（强制边界）。"""
 
     # Reject unknown keys so a mapping typo fails loudly instead of silently
     # being ignored downstream.
@@ -29,18 +29,18 @@ class LLMConfig(BaseModel):
     max_requirement_length: int = Field(default=2000, ge=1, le=10000)
 
     def __repr__(self) -> str:
-        """Safe string representation with the API key masked."""
+        """对 API key 打码的安全字符串表示。"""
         safe = self.model_dump()
         safe["api_key"] = "***" if self.api_key else "(unset)"
         return f"LLMConfig({safe})"
 
 
 def load_config() -> LLMConfig:
-    """Load configuration from environment variables.
+    """从环境变量加载配置。
 
-    Reads DEEPSEEK_API_KEY/OPENAI_API_KEY for backward compatibility only —
-    the server never uses them as a fallback (BYOK pattern). Users configure
-    their own keys through the frontend key vault instead.
+    读取 DEEPSEEK_API_KEY/OPENAI_API_KEY 仅为向后兼容 ——
+    服务端绝不会将其用作回退（BYOK 模式）。用户应通过前端
+    密钥保险库配置自己的密钥。
     """
     api_key = os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OPENAI_API_KEY", "")
     api_base = os.environ.get("OPENAI_BASE_URL") or None

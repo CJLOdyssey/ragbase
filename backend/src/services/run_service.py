@@ -1,8 +1,8 @@
-"""RunService — orchestrates run creation, continuation, and lifecycle.
+"""RunService —— 编排 run 的创建、续写和生命周期。
 
-Decouples HTTP routing (routers/runs.py) from run orchestration logic
-(tasks/*, repository/*, broker.py).  Routers become thin HTTP adapters;
-RunService holds the business process.
+将 HTTP 路由（routers/runs.py）与 run 编排逻辑
+（tasks/*、repository/*、broker.py）解耦。路由层变为轻量的
+HTTP 适配器；RunService 承载业务流程。
 """
 from __future__ import annotations
 
@@ -39,19 +39,19 @@ RUN_DISPATCH = os.environ.get("RUN_DISPATCH", "thread")
 
 
 class RunService:
-    """Business-logic facade for run creation and lifecycle.
+    """run 创建与生命周期的业务逻辑门面。
 
-    Callers (HTTP routers) are responsible for:
-      - HTTP request/response marshalling
-      - authentication (user_id extraction)
-      - WebSocket lifecycle
+    调用方（HTTP 路由）负责：
+      - HTTP 请求/响应的封装
+      - 认证（提取 user_id）
+      - WebSocket 生命周期
 
-    RunService handles everything else:
-      - session management (create / lookup)
-      - API key resolution from vault
-      - run persistence
-      - Redis buffer subscription
-      - background task dispatching
+    RunService 负责其余一切：
+      - session 管理（创建 / 查找）
+      - 从密钥库解析 API Key
+      - run 持久化
+      - Redis 缓冲区订阅
+      - 后台任务派发
     """
 
     def __init__(self) -> None:
@@ -73,9 +73,9 @@ class RunService:
         attachment_ids: list[str] | None = None,
         prompt_id: str | None = None,
     ) -> dict[str, Any]:
-        """Create a run, resolve credentials, subscribe to buffer, dispatch pipeline.
+        """创建 run、解析凭据、订阅缓冲区并派发流水线。
 
-        Returns a dict with ``run_id``, ``session_id``, ``status``.
+        返回包含 ``run_id``、``session_id``、``status`` 的字典。
         """
         from repository import create_run as db_create_run
 
@@ -98,7 +98,7 @@ class RunService:
                 # 归属校验：禁止向他人会话追加 run（跨用户写）。
                 raise ValueError("无权访问该对话")
 
-        # ── Key resolution ──────────────────────────────────────────
+        # ── 密钥解析 ──────────────────────────────────────────
         effective_model = model or config.model
         api_key, api_base, image_model = await resolve_credentials(
             user_id, effective_model, key_id=key_id
@@ -107,20 +107,18 @@ class RunService:
         if not api_key:
             raise ValueError("请先在设置中配置 API Key")
 
-        # ── Persist run ─────────────────────────────────────────────
+        # ── 持久化 run ─────────────────────────────────────────────
         try:
             req_versions: list[str] | None = None
             if parent_run_id:
-                # 归属校验：parent 必须是本人会话内的 run。非本人/不存在
-                # 视为无 parent（版本链不继承）—— 恶意引用他人 run 无法
-                # 复制其 requirement 历史，仅残留无害的无效指针。
+                # 仅继承本人会话内的 parent run，拒绝跨用户引用。
                 parent = await get_run_for_user(parent_run_id, user_id)
                 if parent:
-                    # Version list INCLUDES the current requirement (enhanced chain).
-                    # parent_versions, when present, already ends with parent.requirement,
-                    # so only append this run's requirement. On the FIRST edit
-                    # parent_versions is empty — seed it with parent.requirement (the
-                    # previous version) so the history isn't lost and nothing duplicates.
+                    # 版本列表包含当前 requirement（增强链）。
+                    # parent_versions 若存在，已以 parent.requirement 结尾，
+                    # 因此只需追加本次 run 的 requirement。首次编辑时
+                    # parent_versions 为空——用 parent.requirement（即
+                    # 上一版本）作为种子，避免历史丢失或重复。
                     parent_versions = parse_json_list(parent.requirement_versions)
                     base = parent_versions if parent_versions else [parent.requirement]
                     req_versions = base + [requirement]
@@ -134,7 +132,7 @@ class RunService:
             logger.error("Failed to create run: %s", e, exc_info=True)
             raise
 
-        # ── Cross-client sync ─────────────────────────────────────────
+        # ── 跨客户端同步 ─────────────────────────────────────────
         # 发消息（新 run）后广播会话更新：其他浏览器/端收到事件即失效并
         # 重拉会话列表（创建时的会话 updated/run 数变化）。fail-open。
         await publish_user_event(
@@ -146,9 +144,9 @@ class RunService:
             },
         )
 
-        # ── Bind pre-uploaded attachments ─────────────────────────────
-        # Pre-uploaded files (POST /api/attachments) carry session_id but no
-        # run_id; binding happens here so the pipeline can inject their links.
+        # ── 绑定预上传附件 ─────────────────────────────
+        # 预上传文件（POST /api/attachments）带 session_id 但没有
+        # run_id；在此绑定，使管线能够注入下载链接。
         if attachment_ids:
             try:
                 from repository.attachments import bind_attachments_to_run
@@ -161,10 +159,8 @@ class RunService:
             except Exception:
                 logger.exception("Failed to bind attachments for run=%s", run_id)
 
-        # ── Persist user message ─────────────────────────────────────
-        # 只要有消息就入库：用户问题也落库 chat_messages（此前仅存 runs.
-        # requirement，加载时由 with_requirement_message 运行时合成）。
-        # 该函数幂等保护：若消息已存在则跳过。
+        # ── 持久化用户消息 ─────────────────────────────────────
+        # 用户问题落库 chat_messages；已存在则跳过（幂等）。
         try:
             await save_message(
                 run_id=run_id,
@@ -176,8 +172,8 @@ class RunService:
         except Exception:
             logger.warning("Failed to persist user message for run %s", run_id)
 
-        # ── Update session timestamp ────────────────────────────────
-        # Best-effort touch（刷新 updated_at 用于会话列表排序）：失败不影响建 run。
+        # ── 更新会话时间戳 ────────────────────────────────
+        # 尽力更新时间戳（刷新 updated_at 用于会话列表排序）：失败不影响建 run。
         try:
             existing_sess = await get_session(session_id)
             if existing_sess:
@@ -185,13 +181,13 @@ class RunService:
         except Exception:
             logger.debug("Session timestamp refresh failed for %s", session_id, exc_info=True)
 
-        # ── Redis buffer (subscribe *before* task starts) ───────────
+        # ── Redis 缓冲（在任务启动前订阅）───────────
         try:
             await buffer_run_messages(run_id)
         except Exception:
             logger.warning("Redis buffer setup failed for run %s; continuing without buffer", run_id, exc_info=True)
 
-        # ── Dispatch pipeline ───────────────────────────────────────
+        # ── 分派管线 ───────────────────────────────────────
         try:
             if RUN_DISPATCH == "celery":
                 from tasks import registry as _reg
@@ -269,7 +265,7 @@ class RunService:
                 # 归属校验：禁止在他人会话中发起续写（跨用户写）。
                 raise ValueError("无权访问该对话")
 
-        # ── Key resolution ──────────────────────────────────────────
+        # ── 密钥解析 ──────────────────────────────────────────
         effective_model = model or config.model
         api_key, api_base, image_model = await resolve_credentials(
             user_id, effective_model, tolerate_vault_errors=True
@@ -281,10 +277,10 @@ class RunService:
         if image_model:
             raise ValueError("图片生成模型不支持继续生成")
 
-        # ── Persist run ─────────────────────────────────────────────
+        # ── 持久化 run ─────────────────────────────────────────────
         run_id = await db_create_run(content, session_id=session_id)
 
-        # ── Persist user message ─────────────────────────────────────
+        # ── 持久化用户消息 ─────────────────────────────────────
         # 只要有消息就入库：续写 run 的用户消息 = 原问题（question）——
         # 视图显示「原问题 + 续写回答」，而非半截文本当问题。
         try:
@@ -304,7 +300,7 @@ class RunService:
         except Exception:
             logger.warning("Redis buffer setup failed for run %s; continuing without buffer", run_id, exc_info=True)
 
-        # ── Dispatch background pipeline ────────────────────────────
+        # ── 分派后台管线 ────────────────────────────
         if RUN_DISPATCH == "celery":
             from tasks import registry as _reg
 
@@ -342,15 +338,15 @@ class RunService:
         return {"run_id": run_id, "status": "running", "session_id": session_id}
 
     async def cancel_run(self, run_id: str, user_id: str | None = None) -> dict[str, Any]:
-        """Cancel an in-flight run — propagate cancellation to the LLM stream.
+        """取消进行中的 run —— 将取消操作传播到 LLM 流。
 
-        Thread mode: ``task.cancel()`` unwinds the await chain and aborts the
-        upstream httpx request; the pipeline marks the run ``cancelled``.
-        Celery mode: best-effort revoke (no hard kill).
+        线程模式：``task.cancel()`` 展开 await 链并中止上游
+        httpx 请求；流水线将 run 标记为 ``cancelled``。
+        Celery 模式：尽力撤销（不做强制终止）。
 
-        When ``user_id`` is given, ownership is enforced via the run's session
-        — a run the caller cannot access reports ``not_found`` (never leaks
-        existence, never cancels someone else's task).
+        给定 ``user_id`` 时，通过 run 所属的 session 校验所有权 ——
+        调用方无权访问的 run 会返回 ``not_found``（绝不泄露其存在，
+        也绝不取消他人的任务）。
         """
         if user_id:
             run = await get_run_for_user(run_id, user_id)
@@ -383,11 +379,11 @@ class RunService:
         return {"run_id": run_id, "status": "cancelled", "cancelled": True}
 
     async def get_run(self, run_id: str, user_id: str | None = None) -> dict[str, Any] | None:
-        """Fetch a single run by id, optionally enforcing session ownership.
+        """按 id 获取单个 run，可选地校验 session 所有权。
 
-        When ``user_id`` is given, ``get_run_for_user`` returns None for runs
-        whose session belongs to another user — the caller cannot tell the
-        difference between "missing" and "forbidden" (no existence leak).
+        给定 ``user_id`` 时，对于 session 属于其他用户的 run，
+        ``get_run_for_user`` 返回 None —— 调用方无法区分
+        “不存在”与“无权访问”（不泄露存在性）。
         """
         if user_id:
             run = await get_run_for_user(run_id, user_id)
@@ -399,10 +395,10 @@ class RunService:
         return serialize_run(run, messages)
 
     async def list_runs(self, limit: int = 20, user_id: str | None = None) -> list[dict[str, Any]]:
-        """List recent runs, optionally scoped to a user's own sessions.
+        """列出最近的 run，可选地限定为某个用户自己的 session。
 
-        When ``user_id`` is given, only runs whose sessions belong to that user
-        are returned (``project_runs`` has no user_id column).
+        给定 ``user_id`` 时，仅返回 session 属于该用户的 run
+        （``project_runs`` 没有 user_id 列）。
         """
         if user_id:
             runs = await get_runs_for_user(user_id, limit=min(limit, 100))

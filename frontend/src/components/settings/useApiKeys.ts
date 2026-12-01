@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import * as api from '../../api/client';
-import type { KeyItem } from '../../api/client';
+import {
+  createKey,
+  deleteKey,
+  getKeyUsage,
+  isKeyUsable,
+  listKeys,
+  testKeyConnection,
+  updateKey,
+  type KeyItem,
+} from '../../api/client/keys';
+import { listModels } from '../../api/client/models';
 import Logger from '../../utils/logger';
 
 function maskKey(raw: string): string {
@@ -35,6 +44,7 @@ export function useApiKeys() {
   });
 
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(
@@ -47,7 +57,7 @@ export function useApiKeys() {
   const loadKeys = async () => {
     try {
       setLoading(true);
-      const serverKeys = await api.listKeys();
+      const serverKeys = await listKeys();
       setKeys(serverKeys);
     } catch (err) {
       Logger.warn('Failed to load API keys from server', err);
@@ -61,7 +71,7 @@ export function useApiKeys() {
     const load = async () => {
       try {
         setLoading(true);
-        const serverKeys = await api.listKeys();
+        const serverKeys = await listKeys();
         if (!cancelled) setKeys(serverKeys);
       } catch (err) {
         Logger.warn('Failed to load API keys from server', err);
@@ -77,8 +87,7 @@ export function useApiKeys() {
 
   useEffect(() => {
     let cancelled = false;
-    api
-      .getKeyUsage()
+    getKeyUsage()
       .then((data) => {
         if (!cancelled) setUsage(data);
       })
@@ -88,12 +97,11 @@ export function useApiKeys() {
     };
   }, [keys]);
 
-  // Model type map from /api/models — feeds the model tab grouping. Failure
-  // falls back to the ModelSelector's own 'llm' default; never crashes the modal.
+  // 来自 /api/models 的模型类型映射 —— 用于模型标签页分组。失败时
+  // 回退到 ModelSelector 自带的 'llm' 默认值；不会让弹窗崩溃。
   useEffect(() => {
     let cancelled = false;
-    api
-      .listModels()
+    listModels()
       .then((infos) => {
         if (!cancelled) {
           setModelTypeMap(new Map(infos.map((i) => [i.id, i.type])));
@@ -118,7 +126,9 @@ export function useApiKeys() {
   }) => {
     setModalError(null);
     const maskedNew = maskKey(keyData.apiKey);
-    const dup = keys.find((k) => k.key_masked === maskedNew);
+    const dup = keys.find(
+      (k) => isKeyUsable(k) && k.key_masked === maskedNew,
+    );
     if (dup) {
       setModalError(
         t('providerEdit.keyExists', { name: dup.label || dup.provider }),
@@ -127,7 +137,7 @@ export function useApiKeys() {
     }
     setSaving(true);
     try {
-      await api.createKey({
+      await createKey({
         provider: keyData.provider,
         capabilities: keyData.capabilities,
         label: keyData.label,
@@ -166,7 +176,7 @@ export function useApiKeys() {
   ): Promise<boolean> => {
     setError(null);
     try {
-      await api.updateKey(id, {
+      await updateKey(id, {
         capabilities: updates.capabilities,
         label: updates.label,
         api_key: updates.apiKey,
@@ -199,7 +209,7 @@ export function useApiKeys() {
     if (!confirmDeleteIds || confirmDeleteIds.length === 0) return;
     setError(null);
     try {
-      await Promise.all(confirmDeleteIds.map((id) => api.deleteKey(id)));
+      await Promise.all(confirmDeleteIds.map((id) => deleteKey(id)));
       await loadKeys();
       void queryClient.invalidateQueries({ queryKey: ['keys'] });
     } catch (err: unknown) {
@@ -211,16 +221,24 @@ export function useApiKeys() {
   };
 
   const handleTestConnection = async (key: KeyItem) => {
+    if (!isKeyUsable(key)) {
+      setNotice(null);
+      setError(t('api.keyDecryptFailedHint'));
+      return;
+    }
     setTestingId(key.id);
+    setError(null);
     try {
-      const result = await api.testKeyConnection(key.id);
+      const result = await testKeyConnection(key.id);
       if (result.success) {
-        alert(t('api.testSuccess'));
+        setNotice(t('api.testSuccess'));
       } else {
-        alert(t('api.testFail') + ': ' + result.message);
+        setNotice(null);
+        setError(t('api.testFail') + ': ' + result.message);
       }
     } catch {
-      alert(t('api.testError'));
+      setNotice(null);
+      setError(t('api.testError'));
     }
     setTestingId(null);
   };
@@ -235,7 +253,9 @@ export function useApiKeys() {
       base_url: '',
       models: [],
       is_active: true,
-      is_default: keys.length === 0,
+      is_default: !keys.some((k) => isKeyUsable(k)),
+      status: 'ok',
+      decryption_error: false,
       last_used_at: null,
       created_at: null,
     });
@@ -248,7 +268,7 @@ export function useApiKeys() {
   };
 
   const allModels = keys
-    .filter((k) => k.is_active)
+    .filter((k) => isKeyUsable(k))
     .flatMap((k) =>
       k.models.map((m) => ({
         model: m,
@@ -261,6 +281,7 @@ export function useApiKeys() {
     keys,
     loading,
     error,
+    notice,
     modalError,
     saving,
     editingKey,
@@ -272,6 +293,7 @@ export function useApiKeys() {
     setEditingKey,
     setModalError,
     setError,
+    setNotice,
     setConfirmDeleteIds,
     showAddForm,
     handleUpdateKey,

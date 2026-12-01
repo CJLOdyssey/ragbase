@@ -169,8 +169,8 @@ export function handleResultEvent(
   });
   Logger.info('[chat] result received — status set to idle');
   activeStreamMsgIds.delete(runId || '');
-  // Run done: stop the WS stream. Otherwise onclose auto-reconnects and the
-  // backend drain_buffer replay duplicates the completed conversation.
+  // run 已结束：停止 WebSocket 流。否则 onclose 会自动重连，且
+  // 后端 drain_buffer 重放会重复已完成的会话。
   if (runId) disconnectRun(runId);
 }
 
@@ -194,8 +194,8 @@ export function handleTeamResultEvent(
     if (_s.streamingId) {
       msgs = _s.messages.map((m) => {
         if (m.id !== _s.streamingId) return m;
-        // Replace the unlabeled concatenated stream output with the composed
-        // per-node artifact blocks so each node's result is presented separately.
+        // 用按节点组合的产物块替换无标签的拼接流式输出，
+        // 使每个节点的结果分别展示。
         const updated: Record<string, unknown> = { thinkingDone: true };
         if (display) updated.content = display;
         return { ...m, ...updated } as ChatMessage;

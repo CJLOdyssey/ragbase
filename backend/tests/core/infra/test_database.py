@@ -1,4 +1,4 @@
-"""Tests for backend.core.infra.database — singleton engine and session factory."""
+"""backend.core.infra.database 测试 — 单例引擎与会话工厂。"""
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
@@ -15,7 +15,7 @@ from core.infra.database import (
 
 @pytest.fixture(autouse=True)
 def _restore_database_globals():
-    """Save and restore the global singletons so tests don't leak state."""
+    """保存并恢复全局单例，避免测试间状态泄漏。"""
     saved_engine = db_mod._async_engine
     saved_factory = db_mod._async_session_factory
     saved_engine_loop = db_mod._engine_loop
@@ -28,12 +28,12 @@ def _restore_database_globals():
 
 
 def test_slow_query_threshold_default() -> None:
-    """SLOW_QUERY_THRESHOLD is 0.5 seconds."""
+    """SLOW_QUERY_THRESHOLD 为 0.5 秒。"""
     assert SLOW_QUERY_THRESHOLD == 0.5
 
 
 def test_attach_slow_query_listeners_accepts_any_engine() -> None:
-    """_attach_slow_query_listeners works with any object that looks like an engine."""
+    """_attach_slow_query_listeners 可用于任何形似 engine 的对象。"""
     from sqlalchemy import create_engine
 
     real_engine = create_engine("sqlite://", echo=False)
@@ -50,7 +50,7 @@ def test_attach_slow_query_listeners_accepts_any_engine() -> None:
 @patch("core.infra.database.create_async_engine")
 @patch("core.infra.database._attach_slow_query_listeners")
 def test_get_async_engine_singleton(mock_attach: MagicMock, mock_create: MagicMock) -> None:
-    """get_async_engine returns the same engine on repeated calls."""
+    """重复调用 get_async_engine 返回同一个引擎。"""
     db_mod._async_engine = None
     db_mod._async_session_factory = None
 
@@ -68,7 +68,7 @@ def test_get_async_engine_singleton(mock_attach: MagicMock, mock_create: MagicMo
 @patch("core.infra.database.create_async_engine")
 @patch("core.infra.database._attach_slow_query_listeners")
 def test_get_async_engine_with_zero_pool_size(mock_attach: MagicMock, mock_create: MagicMock) -> None:
-    """When DATABASE_POOL_SIZE=0, poolclass should be NullPool."""
+    """当 DATABASE_POOL_SIZE=0 时，poolclass 应为 NullPool。"""
     db_mod._async_engine = None
     db_mod._async_session_factory = None
 
@@ -79,7 +79,7 @@ def test_get_async_engine_with_zero_pool_size(mock_attach: MagicMock, mock_creat
         engine = get_async_engine()
 
     assert engine is mock_engine
-    # Check that create_async_engine was called with poolclass=NullPool
+    # 检查 create_async_engine 使用了 poolclass=NullPool
     kwargs = mock_create.call_args[1]
     from sqlalchemy.pool import NullPool
 
@@ -88,7 +88,7 @@ def test_get_async_engine_with_zero_pool_size(mock_attach: MagicMock, mock_creat
 
 @patch("core.infra.database.get_async_engine")
 def test_get_session_factory(mock_get_engine: MagicMock) -> None:
-    """get_session_factory returns a session factory bound to the engine."""
+    """get_session_factory 返回绑定到该引擎的会话工厂。"""
     db_mod._async_session_factory = None
 
     mock_engine = MagicMock()
@@ -97,7 +97,7 @@ def test_get_session_factory(mock_get_engine: MagicMock) -> None:
     factory = get_session_factory()
     assert factory is not None
 
-    # Second call returns same factory
+    # 第二次调用返回同一个工厂
     factory2 = get_session_factory()
     assert factory2 is factory
     assert mock_get_engine.call_count == 1
@@ -105,7 +105,7 @@ def test_get_session_factory(mock_get_engine: MagicMock) -> None:
 
 @patch("core.infra.database.get_async_engine")
 def test_get_async_engine_reuses_existing(mock_create: MagicMock) -> None:
-    """If _async_engine is already set, get_async_engine returns it without creating new."""
+    """若 _async_engine 已设置，get_async_engine 直接返回它，不再创建新的。"""
     mock_engine = MagicMock()
     db_mod._async_engine = mock_engine
 
@@ -115,7 +115,7 @@ def test_get_async_engine_reuses_existing(mock_create: MagicMock) -> None:
 
 
 def test_get_async_engine_with_pool_kwargs() -> None:
-    """get_async_engine passes pool_size and max_overflow when pool_size > 0."""
+    """当 pool_size > 0 时，get_async_engine 传入 pool_size 和 max_overflow。"""
     db_mod._async_engine = None
     db_mod._async_session_factory = None
 
@@ -133,7 +133,7 @@ def test_get_async_engine_with_pool_kwargs() -> None:
 
 
 def test_re_exports_are_accessible() -> None:
-    """All ORM models are re-exported from database module."""
+    """所有 ORM 模型都从 database 模块重新导出。"""
     from core.infra.database import (
         AttachmentDB,
         ChatMessage,
@@ -150,9 +150,9 @@ def test_re_exports_are_accessible() -> None:
 
 
 def test_engine_recreated_across_loops(monkeypatch) -> None:
-    """Celery threads pool runs each task under a fresh asyncio.run() loop; the
-    engine must be recreated when the running loop changes (asyncpg would
-    otherwise fail with "attached to a different loop")."""
+    """Celery 线程池为每个任务运行新的 asyncio.run() 循环；
+    当运行中的循环变化时必须重建引擎（否则 asyncpg 会报
+    "attached to a different loop" 错误）。"""
     import asyncio
 
     # Test env uses sqlite (sync dialect — no loop binding); force the asyncpg
@@ -176,7 +176,7 @@ def test_engine_recreated_across_loops(monkeypatch) -> None:
     assert e1 is not e2  # different loops → different engines
     assert len(engines) == 2
 
-    # Same loop still yields the singleton.
+    # 同一事件循环仍返回单例。
     async def _twice() -> tuple[object, object]:
         return get_async_engine(), get_async_engine()
 

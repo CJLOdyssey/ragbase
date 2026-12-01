@@ -1,4 +1,4 @@
-"""Redis Sentinel: _get_sentinel singleton, host parsing, password."""
+"""Redis Sentinel：_get_sentinel 单例、主机解析、密码。"""
 
 import importlib
 from unittest.mock import patch

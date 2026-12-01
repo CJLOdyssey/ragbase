@@ -19,8 +19,8 @@ class TestKeys:
         assert data["capabilities"] == ["embedding"]
 
     def test_create_key_both_type(self, client):
-        # capabilities != pure embedding → hits test_api_key_connection (real network).
-        # Mock it to avoid a 15s real connection attempt.
+        # capabilities 不是纯嵌入 → 会触发 test_api_key_connection（真实网络请求）。
+        # 对其 mock，避免 15 秒真实连接尝试。
         with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
             mock_test.return_value = {"success": True, "models": ["gpt-4"]}
             resp = client.post("/api/keys", json={
@@ -64,7 +64,7 @@ class TestKeys:
         assert resp.status_code == 422
 
     def test_create_key_connection_check_times_out(self, client):
-        """Slow provider must NOT block key save — degraded result + background refresh."""
+        """慢 provider 绝不能阻塞 key 保存 — 降级结果 + 后台刷新。"""
         import asyncio as _asyncio
 
         async def _slow(*args, **kwargs):
@@ -83,7 +83,7 @@ class TestKeys:
         mock_schedule.assert_called_once()
 
     def test_create_key_connection_check_raises(self, client):
-        """Provider crash must still save the key and schedule a background refresh."""
+        """provider 崩溃时仍须保存 key 并安排后台刷新。"""
         with patch("routers.keys.test_api_key_connection", new=AsyncMock(side_effect=RuntimeError("boom"))), \
              patch("routers.keys._schedule_key_models_refresh") as mock_schedule:
             resp = client.post("/api/keys", json={
@@ -209,13 +209,13 @@ class TestKeys:
 
 
 class TestKeysIntegration:
-    """Integration tests: create key → list → verify persistence across requests."""
+    """集成测试：创建 key → 列表 → 验证跨请求持久化。"""
 
     USER_ID = "integration-test-user"
     X_USER_ID = "u_test_anonymous_xyz"
 
     def test_create_and_list_key(self, client):
-        """POST /api/keys → 201 → GET /api/keys returns the created key."""
+        """POST /api/keys → 201 → GET /api/keys 返回已创建的 key。"""
         with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
             mock_test.return_value = {"success": True, "models": ["gpt-4"]}
             create_resp = client.post("/api/keys", json={
@@ -230,7 +230,7 @@ class TestKeysIntegration:
             assert created["label"] == "integration-key"
             assert "..." in created["key_masked"]
 
-        # Verify the key appears in the list (simulates page refresh)
+        # 验证密钥出现在列表中（模拟页面刷新）
         list_resp = client.get("/api/keys", headers={"X-User-ID": self.USER_ID})
         assert list_resp.status_code == 200
         keys = list_resp.json()
@@ -240,8 +240,8 @@ class TestKeysIntegration:
         )
 
     def test_create_key_then_list_with_different_user_shows_fallback(self, client):
-        """Keys created under X-User-ID are visible when queried with a different
-        user_id but the X-User-ID passed as fallback."""
+        """以 X-User-ID 创建的 key，在使用不同 user_id 但传入 X-User-ID 作为
+        fallback 查询时仍然可见。"""
         with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
             mock_test.return_value = {"success": True, "models": ["gpt-4"]}
             create_resp = client.post("/api/keys", json={
@@ -253,7 +253,7 @@ class TestKeysIntegration:
             assert create_resp.status_code == 201
             created_id = create_resp.json()["id"]
 
-        # Query with a different user_id but include X_USER_ID as fallback header
+        # 使用不同 user_id 查询，但带上 X_USER_ID 作为回退请求头
         list_resp = client.get("/api/keys", headers={
             "X-User-ID": self.X_USER_ID,
         })
@@ -265,7 +265,7 @@ class TestKeysIntegration:
         )
 
     def test_create_multiple_keys_and_list_all(self, client):
-        """Create 3 keys for the same user → list returns all."""
+        """为同一用户创建 3 个 key → 列表返回全部。"""
         ids = []
         for i, provider in enumerate(["openai", "deepseek", "anthropic"]):
             with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:

@@ -1,4 +1,4 @@
-"""Tests for backend.tasks.prefix_completion — stream_prefix_completion."""
+"""backend.tasks.prefix_completion 测试 — stream_prefix_completion。"""
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -31,7 +31,7 @@ def _mock_stream(lines: list[str], status: int = 200) -> AsyncMock:
 
 
 async def async_iter(items):
-    """Create an async iterator from a list."""
+    """从列表创建异步迭代器。"""
     for item in items:
         yield item
 
@@ -40,14 +40,17 @@ class TestStreamPrefixCompletion:
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
     async def test_success_with_content(self, mock_publish):
-        """Happy path: stream returns content tokens, each published as stream."""
+        """正常路径：stream 返回 content token，每个都作为 stream 发布。"""
         from tasks.prefix_completion import stream_prefix_completion
 
         chunk1 = json.dumps({"choices": [{"delta": {"content": "Hello"}}]})
         chunk2 = json.dumps({"choices": [{"delta": {"content": " world"}}]})
         lines = [f"data: {chunk1}", f"data: {chunk2}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -63,14 +66,17 @@ class TestStreamPrefixCompletion:
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
     async def test_success_with_thinking(self, mock_publish):
-        """Stream returns both reasoning_content and content."""
+        """stream 同时返回 reasoning_content 和 content。"""
         from tasks.prefix_completion import stream_prefix_completion
 
         chunk1 = json.dumps({"choices": [{"delta": {"reasoning_content": "thinking...", "content": ""}}]})
         chunk2 = json.dumps({"choices": [{"delta": {"content": "answer"}}]})
         lines = [f"data: {chunk1}", f"data: {chunk2}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -86,10 +92,13 @@ class TestStreamPrefixCompletion:
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
     async def test_non_200_raises(self, mock_publish):
-        """Non-200 status raises HTTPStatusError."""
+        """非 200 状态码抛出 HTTPStatusError。"""
         from tasks.prefix_completion import stream_prefix_completion
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream([], status=500)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream([], status=500)),
+        ):
             with pytest.raises(httpx.HTTPStatusError):
                 await stream_prefix_completion(
                     "http://test.com/chat", {}, {"model": "test"}, "run-1"
@@ -98,12 +107,15 @@ class TestStreamPrefixCompletion:
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
     async def test_empty_and_non_data_lines_skipped(self, mock_publish):
-        """Lines not starting with 'data: ' are skipped."""
+        """不以 'data: ' 开头的行会被跳过。"""
         from tasks.prefix_completion import stream_prefix_completion
 
         lines = ["", "event: ping", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -114,12 +126,15 @@ class TestStreamPrefixCompletion:
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
     async def test_invalid_json_chunk_skipped(self, mock_publish):
-        """Invalid JSON in data line is skipped."""
+        """data 行中的无效 JSON 会被跳过。"""
         from tasks.prefix_completion import stream_prefix_completion
 
         lines = ["data: not-valid-json{", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -129,13 +144,16 @@ class TestStreamPrefixCompletion:
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
     async def test_empty_choices_skipped(self, mock_publish):
-        """Chunks with empty choices list are skipped."""
+        """choices 列表为空的 chunk 会被跳过。"""
         from tasks.prefix_completion import stream_prefix_completion
 
         chunk = json.dumps({"choices": []})
         lines = [f"data: {chunk}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, _ = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -148,13 +166,16 @@ class TestPrefixCompletionErrorHandling:
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
     async def test_no_content_in_delta_skipped(self, mock_publish):
-        """Delta with empty content and no reasoning is skipped."""
+        """content 为空且无 reasoning 的 delta 会被跳过。"""
         from tasks.prefix_completion import stream_prefix_completion
 
         chunk = json.dumps({"choices": [{"delta": {}}]})
         lines = [f"data: {chunk}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )

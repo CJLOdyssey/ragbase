@@ -131,8 +131,8 @@ class TestBuildLlmRequestBody:
         assert body["max_tokens"] == 1024
 
     def test_default_max_tokens_within_common_provider_limit(self):
-        # 65536 exceeds SiliconFlow Qwen models' max_seq_len (32768) → 400.
-        # The default must fit mainstream providers (DeepSeek/Qwen/Groq/OpenRouter).
+        # 65536 超过 SiliconFlow Qwen 模型的 max_seq_len（32768）→ 400。
+        # 默认值必须适配主流服务商（DeepSeek/Qwen/Groq/OpenRouter）。
         from streaming.llm_stream import build_llm_request_body
 
         url, headers, body = build_llm_request_body(
@@ -275,7 +275,7 @@ class TestStreamLlmResponse:
 
     @pytest.mark.asyncio
     async def test_reasoning_content_sliced_think_tags_stripped(self):
-        """GLM-Z1 reasoning_content wraps <think> sliced across token chunks."""
+        """GLM-Z1 的 reasoning_content 将 <think> 包裹内容切片到多个 token 块中。"""
         from streaming.llm_stream import stream_llm_response
 
         sse_lines = [
@@ -297,7 +297,7 @@ class TestStreamLlmResponse:
 
     @pytest.mark.asyncio
     async def test_strips_think_wrappers_from_reasoning_content(self):
-        """SiliconFlow wraps GLM-Z1 reasoning_content in <think>; strip it."""
+        """SiliconFlow 用 <think> 包裹 GLM-Z1 的 reasoning_content；需将其去除。"""
         from streaming.llm_stream import stream_llm_response
 
         sse_lines = [
@@ -317,7 +317,7 @@ class TestStreamLlmResponse:
 
     @pytest.mark.asyncio
     async def test_splits_think_tags_from_content(self):
-        """GLM-Z1-style models emit <think> inline in content; split into thinking."""
+        """GLM-Z1 系列模型在 content 中内联输出 <think>；需拆分为 thinking。"""
         from streaming.llm_stream import stream_llm_response
 
         sse_lines = [
@@ -339,7 +339,7 @@ class TestStreamLlmResponse:
 
     @pytest.mark.asyncio
     async def test_think_without_reasoning_content_ordering(self):
-        """think-tag content is routed to the thinking stream, never to content."""
+        """think 标签内的内容路由到 thinking 流，绝不进入 content。"""
         from streaming.llm_stream import stream_llm_response
 
         sse_lines = [
@@ -470,8 +470,8 @@ class TestStreamLlmResponse:
 
     @pytest.mark.asyncio
     async def test_tagless_reasoning_streams_realtime_before_content(self):
-        """DeepSeek reasoning_content carries no <think>: after the bounded
-        tag wait it must stream real-time (thinking event before content)."""
+        """DeepSeek 的 reasoning_content 不含 <think>：有界标签等待结束后
+        必须实时流式输出（thinking 事件先于 content）。"""
         from streaming.llm_stream import stream_llm_response
 
         callback = AsyncMock()

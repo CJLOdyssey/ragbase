@@ -1,8 +1,8 @@
 /**
- * Assets-domain badges — thin adapters over shared/list primitives (DIP).
+ * Assets 领域徽标 —— 基于 shared/list 基础组件的薄适配器（DIP）。
  *
- * Domain mapping (status → color/label/testid) stays here; the visual
- * primitive lives in shared/list/badges so every list page shares one look.
+ * 领域映射（status → color/label/testid）保留在此处；
+ * 视觉基础组件位于 shared/list/badges，使所有列表页共享统一样式。
  */
 import {
   ActionButton as SharedActionButton,
@@ -56,7 +56,7 @@ export function ExtBadge({ ext }: { ext: string }) {
   );
 }
 
-/** Re-export under the same contract consumers already use. */
+/** 按使用者已在使用的相同契约重新导出。 */
 export function ActionButton(props: ActionButtonProps) {
   return <SharedActionButton {...props} />;
 }

@@ -22,6 +22,7 @@ export default function ApiManagementModal({ onClose }: Props) {
     keys,
     loading,
     error,
+    notice,
     modalError,
     saving,
     editingKey,
@@ -33,6 +34,7 @@ export default function ApiManagementModal({ onClose }: Props) {
     setEditingKey,
     setModalError,
     setError,
+    setNotice,
     setConfirmDeleteIds,
     showAddForm,
     handleUpdateKey,
@@ -90,6 +92,8 @@ export default function ApiManagementModal({ onClose }: Props) {
               keys={keys}
               loading={loading}
               error={error}
+              notice={notice}
+              onDismissNotice={() => setNotice(null)}
               testingId={testingId}
               onAdd={showAddForm}
               onEdit={setEditingKey}
@@ -128,7 +132,11 @@ export default function ApiManagementModal({ onClose }: Props) {
           }}
           saving={saving}
           error={modalError}
-          requireApiKey={!editingKey.id}
+          requireApiKey={
+            !editingKey.id ||
+            Boolean(editingKey.decryption_error) ||
+            editingKey.status === 'decrypt_failed'
+          }
           onCloseError={() => setModalError(null)}
           onSave={async (form) => {
             const label =

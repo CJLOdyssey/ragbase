@@ -1,8 +1,8 @@
-"""GET /api/assets surfaces the persisted index failure state (indexError).
+"""GET /api/assets 会暴露持久化的索引失败状态（indexError）。
 
-Index failures used to live only in Redis progress keys (10-min TTL), so a
-failed asset degraded to "unindexed" in the UI. The failure reason is now a
-persistent column and must round-trip through the list endpoint.
+索引失败过去只存在于 Redis 进度键中（10 分钟 TTL），因此失败的资产
+在 UI 中降级为"未索引"。现在失败原因是一列持久化字段，
+必须能通过列表端点完整往返。
 """
 
 import pytest
@@ -37,9 +37,29 @@ async def test_list_assets_returns_index_error(client: TestClient):
     )
     resp = client.get("/api/assets")
     assert resp.status_code == 200
-    items = {a["id"]: a for a in resp.json()}
+    items = {a["id"]: a for a in resp.json()["items"]}
     assert items["a-err"]["indexed"] is False
     assert items["a-err"]["indexError"] == "startxref not found"
+
+
+@pytest.mark.asyncio
+async def test_list_assets_returns_page_metadata_and_rejects_bad_bounds(client: TestClient):
+    await _add_asset("a-page-1", "one.pdf")
+    await _add_asset("a-page-2", "two.pdf")
+
+    resp = client.get("/api/assets?page=1&page_size=1")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert set(body) == {"items", "total", "page", "page_size"}
+    assert body["total"] == 2
+    assert body["page"] == 1
+    assert body["page_size"] == 1
+    assert len(body["items"]) == 1
+
+    for query in ("page=0", "page_size=0", "page_size=101"):
+        invalid = client.get(f"/api/assets?{query}")
+        assert invalid.status_code == 422
+        assert invalid.json()["detail"]["error"]["code"] == "GENERAL_004"
 
 
 @pytest.mark.asyncio
@@ -47,6 +67,6 @@ async def test_list_assets_without_failure_has_null_index_error(client: TestClie
     await _add_asset("a-ok", "ok.pdf", indexed=True)
     resp = client.get("/api/assets")
     assert resp.status_code == 200
-    items = {a["id"]: a for a in resp.json()}
+    items = {a["id"]: a for a in resp.json()["items"]}
     assert items["a-ok"]["indexed"] is True
     assert items["a-ok"]["indexError"] is None

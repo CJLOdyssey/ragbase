@@ -1,13 +1,13 @@
-"""Live-database RAG integration tests — real pgvector + pg_trgm.
+"""真实数据库 RAG 集成测试——使用真实 pgvector + pg_trgm。
 
-Unlike the mocked unit tests, these run the actual SQL against the real
-postgres container (ragbase-db, 5433, pgvector/pg16) to prove the retrieval
-pipeline works end-to-end on the production engine: hybrid legs, RRF fusion,
-min_score filtering, user isolation, and cleanup.
+与 mock 的单元测试不同，这些测试针对真实 postgres 容器
+（ragbase-db, 5433, pgvector/pg16）执行实际 SQL，以证明检索流水线
+在生产引擎上端到端可用：混合检索分支、RRF 融合、min_score 过滤、
+用户隔离和清理。
 
 Run: pytest tests/rag/test_rag_store_live.py -m integration
-Requires: ragbase-db container up (docker compose up -d postgres) and the
-backend reachable (conftest integration gate).
+Requires: ragbase-db 容器已启动（docker compose up -d postgres），且后端可达
+（conftest 集成测试门控）。
 """
 
 import json
@@ -37,7 +37,7 @@ async def engine():
 
 @pytest.fixture
 async def clean_test_rows(engine):
-    """Remove any rows this test user left behind (previous runs/aborts)."""
+    """清理该测试用户遗留的所有记录（此前运行/中止留下的）。"""
     async with engine.begin() as conn:
         await conn.execute(
             text("DELETE FROM vector_chunks WHERE user_id LIKE 'live-test-%'")
@@ -86,7 +86,7 @@ async def _insert_row(engine, chunk_id: str, emb: str, user_id: str, asset_id: s
 
 class TestLiveVectorStore:
     async def test_hybrid_search_returns_ranked_rows(self, engine, clean_test_rows):
-        # Two chunks with distinct embeddings; query vector closer to chunk A.
+        # 两个切片具有不同向量；查询向量更接近切片 A。
         await _insert_row(engine, "live-a", _emb(1.0), _TEST_USER, "asset-1")
         await _insert_row(engine, "live-b", _emb(-1.0), _TEST_USER, "asset-2")
 
@@ -156,7 +156,7 @@ class TestLiveVectorStore:
             assert "live-mine" in ids
 
     async def test_lexical_leg_pg_trgm_matches_keyword(self, engine, clean_test_rows):
-        # word_similarity needs ≥3 chars; "vector" is a trigram-carrier token.
+        # word_similarity 需要至少 3 个字符；"vector" 是可生成三元组的词。
         await _insert_row(engine, "live-lex", _emb(0.0), _TEST_USER)
 
         async with engine.connect() as conn:
@@ -197,7 +197,7 @@ class TestLiveVectorStore:
             assert "live-a2" in ids
 
     async def test_cross_user_lexical_leg_isolated(self, engine, clean_test_rows):
-        """OWASP LLM08 #2: user B's keyword query must not match A's chunks."""
+        """OWASP LLM08 #2：用户 B 的关键字查询不得匹配到用户 A 的 chunk。"""
         other = "live-other-" + uuid.uuid4().hex[:8]
         await _insert_row(engine, "live-secret", _emb(0.0), _TEST_USER, "asset-secret")
 
@@ -217,7 +217,7 @@ class TestLiveVectorStore:
         assert rows == []
 
     async def test_cross_user_hybrid_attack_zero_hits(self, engine, clean_test_rows):
-        """OWASP LLM08 #2: exact-match query by user B surfaces zero of A's chunks."""
+        """OWASP LLM08 #2：用户 B 的精确匹配查询不得返回任何用户 A 的 chunk。"""
         other = "live-other-" + uuid.uuid4().hex[:8]
         await _insert_row(engine, "live-secret", _emb(0.95), _TEST_USER, "asset-secret")
 

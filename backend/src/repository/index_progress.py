@@ -1,11 +1,11 @@
-"""Index progress tracking — Redis-backed progress store for asset indexing.
+"""索引进度跟踪——基于 Redis 的资源索引进度存储。
 
-Usage::
+用法::
 
     from repository.index_progress import set_index_progress, get_index_progress
 
     await set_index_progress(asset_id, "embedding", 60, "Embedding chunks...")
-    progress = await get_index_progress(asset_id)  # {stage, percentage, message}
+    progress = await get_index_progress(asset_id)  # 结构为 {stage, percentage, message}
 """
 
 import json
@@ -17,19 +17,19 @@ from core.infra.logging_config import get_logger
 logger = get_logger(__name__)
 
 PROGRESS_KEY_PREFIX = "index_progress:"
-PROGRESS_TTL_SECONDS = 600  # 10 minutes
+PROGRESS_TTL_SECONDS = 600  # 10 分钟
 
 
 async def set_index_progress(
     asset_id: str, stage: str, percentage: int, message: str
 ) -> None:
-    """Store indexing progress in Redis with a 10-minute TTL.
+    """将索引进度存入 Redis，TTL 为 10 分钟。
 
     Args:
-        asset_id: The asset being indexed.
-        stage: One of parsing, chunking, embedding, storing, done, failed.
-        percentage: 0-100 progress percentage.
-        message: Human-readable status message.
+        asset_id: 正在被索引的资源。
+        stage: parsing、chunking、embedding、storing、done、failed 之一。
+        percentage: 0-100 的进度百分比。
+        message: 人类可读的状态消息。
     """
     try:
         r = get_redis()
@@ -44,10 +44,10 @@ async def set_index_progress(
 
 
 async def get_index_progress(asset_id: str) -> dict[str, Any] | None:
-    """Retrieve indexing progress from Redis.
+    """从 Redis 读取索引进度。
 
     Returns:
-        Dict with stage, percentage, message — or None if no progress data.
+        包含 stage、percentage、message 的字典；无进度数据时返回 None。
     """
     try:
         r = get_redis()
@@ -60,3 +60,26 @@ async def get_index_progress(asset_id: str) -> dict[str, Any] | None:
     except Exception:
         logger.debug("get_index_progress failed for %s", asset_id, exc_info=True)
         return None
+
+
+async def get_index_progress_batch(
+    asset_ids: list[str],
+) -> dict[str, dict[str, Any]]:
+    """一次读取多个素材的进度，返回有数据的编号到进度映射。"""
+    if not asset_ids:
+        return {}
+    try:
+        r = get_redis()
+        keys = [f"{PROGRESS_KEY_PREFIX}{asset_id}" for asset_id in asset_ids]
+        values = await r.mget(keys)
+        result: dict[str, dict[str, Any]] = {}
+        for asset_id, raw in zip(asset_ids, values or [], strict=False):
+            if raw is None:
+                continue
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                result[asset_id] = data
+        return result
+    except Exception:
+        logger.debug("get_index_progress_batch failed", exc_info=True)
+        return {}

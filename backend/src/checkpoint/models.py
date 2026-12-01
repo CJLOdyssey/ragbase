@@ -1,4 +1,4 @@
-"""Checkpoint data models — ORM entity and in-memory dataclass."""
+"""Checkpoint 数据模型 —— ORM 实体与内存 dataclass。"""
 
 import json
 from dataclasses import dataclass, field
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 
 class CheckpointDB(Base):
-    """ORM model for persisting agent checkpoint state."""
+    """用于持久化 agent checkpoint 状态的 ORM 模型。"""
 
     __tablename__ = "agent_checkpoints"
 
@@ -37,7 +37,7 @@ class CheckpointDB(Base):
 
 @dataclass
 class AgentCheckpoint:
-    """In-memory representation of a saved agent state."""
+    """已保存 agent 状态的内存表示。"""
 
     session_id: str
     run_id: str | None
@@ -48,7 +48,7 @@ class AgentCheckpoint:
     react_steps: list[dict[str, object]] = field(default_factory=list)
 
     def to_json(self) -> str:
-        """Serialize the checkpoint to a JSON string."""
+        """将 checkpoint 序列化为 JSON 字符串。"""
         return json.dumps(
             {
                 "session_id": self.session_id,
@@ -64,6 +64,6 @@ class AgentCheckpoint:
 
     @classmethod
     def from_json(cls, data: str) -> "AgentCheckpoint":
-        """Deserialize a JSON string back into an AgentCheckpoint."""
+        """将 JSON 字符串反序列化回 AgentCheckpoint。"""
         obj = json.loads(data)
         return cls(**obj)

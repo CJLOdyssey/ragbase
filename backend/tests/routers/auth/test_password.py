@@ -1,4 +1,4 @@
-"""Password tests — split from test_routers_auth.py."""
+"""密码测试 — 从 test_routers_auth.py 拆分而来。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -6,12 +6,12 @@ import bcrypt
 
 
 class TestAuthPassword:
-    """Password-related tests merged from coverage_gaps and remaining_coverage."""
+    """由 coverage_gaps 和 remaining_coverage 合并而来的密码相关测试。"""
 
-    # ── change-password ─────────────────────────────────────────────────────
+    # ── 修改密码 ─────────────────────────────────────────────────────
 
     def test_change_password_success(self, client):
-        """Lines 130-148: full change_password flow."""
+        """第 130-148 行：change_password 完整流程。"""
         mock_user = MagicMock()
         mock_user.id = "u-change"
         mock_user.password_hash = bcrypt.hashpw(b"OldStr0ng@Pass", bcrypt.gensalt()).decode()
@@ -28,7 +28,7 @@ class TestAuthPassword:
             assert "密码已修改" in resp.json()["message"]
 
     def test_change_password_user_not_found(self, client):
-        """Line 128: user not found in change-password."""
+        """第 128 行：修改密码时用户不存在。"""
         with patch("routers.auth.password.get_user_by_id", new_callable=AsyncMock, return_value=None):
             resp = client.post("/api/auth/change-password", json={
                 "old_password": "Old@Pass123",
@@ -37,7 +37,7 @@ class TestAuthPassword:
             assert resp.status_code == 404
 
     def test_change_password_wrong_old_password(self, client):
-        """Line 131: wrong old password."""
+        """第 131 行：旧密码错误。"""
         mock_user = MagicMock()
         mock_user.id = "u-cp-wrong"
         mock_user.password_hash = bcrypt.hashpw(b"Old@Pass123", bcrypt.gensalt()).decode()
@@ -50,7 +50,7 @@ class TestAuthPassword:
             assert resp.status_code == 401
 
     def test_change_password_same_password(self, client):
-        """Line 134: new password same as old."""
+        """第 134 行：新密码与旧密码相同。"""
         pwd = "Same@Pass123"
         mock_user = MagicMock()
         mock_user.id = "u-cp-same"
@@ -64,7 +64,7 @@ class TestAuthPassword:
             assert resp.status_code == 400
 
     def test_change_password_weak_new_password(self, client):
-        """Line 138: weak new password in change-password."""
+        """第 138 行：修改密码时新密码强度不足。"""
         mock_user = MagicMock()
         mock_user.id = "u-cp-weak"
         mock_user.password_hash = bcrypt.hashpw(b"Old@Pass123", bcrypt.gensalt()).decode()
@@ -74,12 +74,13 @@ class TestAuthPassword:
                 "old_password": "Old@Pass123",
                 "new_password": "123",
             })
-            assert resp.status_code == 400
+            assert resp.status_code == 422
+            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
-    # ── forgot-password ─────────────────────────────────────────────────────
+    # ── 忘记密码 ─────────────────────────────────────────────────────
 
     def test_forgot_password_rate_limited(self, client):
-        """Line 57: rate limit on forgot-password."""
+        """第 57 行：忘记密码接口的限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.incr = AsyncMock(return_value=4)
@@ -90,10 +91,10 @@ class TestAuthPassword:
             })
             assert resp.status_code == 429
 
-    # ── reset-password ──────────────────────────────────────────────────────
+    # ── 重置密码 ──────────────────────────────────────────────────────
 
     def test_reset_password_attempts_exhausted(self, client):
-        """Lines 87-88: attempts > 3 in reset-password."""
+        """第 87-88 行：重置密码时尝试次数 > 3。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"123456")
         mock_redis.incr = AsyncMock(return_value=4)
@@ -107,7 +108,7 @@ class TestAuthPassword:
             assert resp.status_code == 400
 
     def test_reset_password_weak_new_password(self, client):
-        """Lines 95-96: weak new password in reset."""
+        """第 95-96 行：重置时新密码强度不足。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"123456")
         mock_redis.incr = AsyncMock(return_value=1)
@@ -117,10 +118,11 @@ class TestAuthPassword:
                 "email": "rp-weak@test.com", "code": "123456",
                 "new_password": "123"
             })
-            assert resp.status_code == 400
+            assert resp.status_code == 422
+            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
     def test_reset_password_user_not_found(self, client):
-        """Lines 99-100: user not found after code verified."""
+        """第 99-100 行：验证码校验通过后用户不存在。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"123456")
         mock_redis.incr = AsyncMock(return_value=1)

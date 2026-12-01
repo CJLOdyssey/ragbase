@@ -1,4 +1,4 @@
-"""Tests for backend/observability/ — EventStore, Event schema, handler."""
+"""backend/observability/ 测试——EventStore、Event schema、handler。"""
 
 import json
 import logging
@@ -200,6 +200,19 @@ class TestEventStore:
         finally:
             os.unlink(db_path)
 
+    def test_close_flushes_pending_events(self, tmp_path):
+        from observability.schema import Event
+        from observability.store import EventStore
+
+        store = EventStore(str(tmp_path / "events.db"))
+        store.write(Event(trace_id="close", level="INFO", message="m", logger="l", timestamp=time.time()))
+        store.close()
+        store.close()  # 重复关闭应幂等
+
+        assert store._closed is True
+        assert not store._writer.is_alive()
+        assert store.count() == 1
+
     def test_get_store_singleton(self):
         import observability.store as obs_store
 
@@ -332,7 +345,7 @@ class TestTrace:
     def test_span_auto_generates_trace_id(self, mock_get_store):
         from observability.trace import set_trace_id, span
 
-        # Clear the current trace_id so span must auto-generate one
+        # 清空当前 trace_id，使 span 必须自动生成
         set_trace_id("")
         mock_store = MagicMock()
         mock_get_store.return_value = mock_store
@@ -341,7 +354,7 @@ class TestTrace:
             pass
 
         written = mock_store.write.call_args[0][0]
-        # trace_id should be auto-generated (not empty)
+        # trace_id 应自动生成（不为空）
         assert written.trace_id != ""
 
     @patch("observability.trace.get_store")
@@ -356,5 +369,5 @@ class TestTrace:
             with span("inner-span"):
                 pass
 
-        # Two spans written (enter and exit of outer + enter and exit of inner = 2 calls)
+        # 写入两个 span（外层进入/退出 + 内层进入/退出 = 2 次调用）
         assert mock_store.write.call_count == 2

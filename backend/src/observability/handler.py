@@ -1,4 +1,4 @@
-"""Logging handler that persists log records as observability events."""
+"""将日志记录持久化为可观测性事件的日志处理器。"""
 
 import logging
 import time
@@ -10,7 +10,7 @@ from observability.trace import current_trace_id
 
 
 class ObservabilityHandler(logging.Handler):
-    """Logging handler that writes records to the event store."""
+    """将记录写入事件存储的日志处理器。"""
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
@@ -27,9 +27,9 @@ class ObservabilityHandler(logging.Handler):
             )
             get_store().write(evt)
         except Exception:
-            # A logging handler must never raise (it would recurse into the
-            # logging system and break the caller); observability is
-            # best-effort by contract.
+            # 日志处理器绝不能抛异常（否则会递归进入
+            # 日志系统并破坏调用方）；可观测性按约定
+            # 只做尽力而为。
             pass
 
     def _error_type(self, record: logging.LogRecord) -> str | None:

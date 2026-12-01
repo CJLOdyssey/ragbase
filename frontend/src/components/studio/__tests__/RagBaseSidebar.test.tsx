@@ -2,7 +2,15 @@ import { TestProviders } from '../../../test/setup';
 import type { Conversation } from '../../../types/studio';
 import RagBaseSidebar from '../RagBaseSidebar';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const auth = vi.hoisted(() => ({
+  user: null as { userId: string; email: string; username: string; roles: string[] } | null,
+}));
+
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({ user: auth.user }),
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -57,6 +65,31 @@ function renderSidebar(extra: Record<string, unknown> = {}) {
 }
 
 describe('RagBaseSidebar', () => {
+  beforeEach(() => {
+    auth.user = null;
+  });
+
+  it.each(['member'])('hides analytics navigation for %s', (role) => {
+    auth.user = { userId: role, email: `${role}@test.com`, username: role, roles: [role] };
+    renderSidebar();
+    expect(screen.queryByText('sidebar.group.analytics')).not.toBeInTheDocument();
+    expect(screen.queryByText('sidebar.nav.qualityReport')).not.toBeInTheDocument();
+    expect(screen.queryByText('sidebar.nav.retrievalLogs')).not.toBeInTheDocument();
+    expect(screen.queryByText('sidebar.group.admin')).not.toBeInTheDocument();
+  });
+
+  it.each(['auditor', 'admin'])('shows analytics navigation for %s', (role) => {
+    auth.user = { userId: role, email: `${role}@test.com`, username: role, roles: [role] };
+    renderSidebar();
+    fireEvent.click(screen.getByText('sidebar.group.analytics'));
+    expect(screen.getByText('sidebar.nav.qualityReport')).toBeInTheDocument();
+    expect(screen.getByText('sidebar.nav.retrievalLogs')).toBeInTheDocument();
+    if (role === 'admin') {
+      expect(screen.getByText('sidebar.group.admin')).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText('sidebar.group.admin')).not.toBeInTheDocument();
+    }
+  });
   it('renders brand, new chat button and conversation list', () => {
     renderSidebar();
     expect(screen.getByText('RagBase')).toBeInTheDocument();

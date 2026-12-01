@@ -1,6 +1,6 @@
-"""Supplementary tests for admin_users router — coverage gap fill.
+"""admin_users 路由的补充测试——填补覆盖率空白。
 
-Tests search, pagination, role update, last-admin protection, and status toggle.
+测试搜索、分页、角色更新、最后一个管理员保护以及状态切换。
 """
 
 import bcrypt
@@ -107,17 +107,17 @@ class TestUpdateUserRole:
             "/api/admin/users/role-target/role",
             json={"role": "nonexistent_role_xyz"},
         )
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
     async def test_demote_last_admin(self, client: TestClient):
-        """The last admin cannot be demoted (OWASP A01/A07)."""
-        # Ensure exactly 1 admin role assignment exists
+        """最后一个管理员不能被降级（OWASP A01/A07）。"""
+        # 确保恰好存在 1 条管理员角色分配
         factory = get_session_factory()
         async with factory() as session:
             admin_role = (
                 await session.execute(select(RoleDB).where(RoleDB.name == "admin"))
             ).scalar_one_or_none()
-            # Remove any extra admin role assignments
+            # 移除多余的管理员角色分配
             from sqlalchemy import delete as sa_delete
 
             if admin_role is not None:
@@ -134,12 +134,12 @@ class TestUpdateUserRole:
             json={"role": "member"},
         )
         assert resp.status_code == 400
-        assert "管理员" in resp.json()["detail"]
-        # Restore admin role
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
+        # 恢复管理员角色
         await _assign_role("admin-login", "admin")
 
     async def test_demote_admin_when_other_admins_exist(self, client: TestClient):
-        """Admin can be demoted if another admin exists."""
+        """若存在其他管理员，则该管理员可被降级。"""
         await _create_user("other-admin", "oa@test.com")
         await _assign_role("other-admin", "admin")
         resp = client.put(
@@ -148,7 +148,7 @@ class TestUpdateUserRole:
         )
         assert resp.status_code == 200
         assert resp.json()["role"] == "member"
-        # Restore admin role
+        # 恢复管理员角色
         await _assign_role("admin-login", "admin")
 
     async def test_promote_member_to_admin(self, client: TestClient):
@@ -172,8 +172,8 @@ class TestUpdateUserStatus:
         assert resp.json()["is_active"] is False
 
     async def test_deactivate_last_admin(self, client: TestClient):
-        """The last active admin cannot be deactivated."""
-        # Ensure exactly 1 active admin exists
+        """最后一个启用状态的管理员不能被停用。"""
+        # 确保恰好存在 1 个启用状态的管理员
         factory = get_session_factory()
         async with factory() as session:
             admin_role = (
@@ -181,7 +181,7 @@ class TestUpdateUserStatus:
             ).scalar_one_or_none()
             from sqlalchemy import delete as sa_delete
 
-            # Remove extra admin role assignments
+            # 删除多余的管理员角色分配
             if admin_role is not None:
                 await session.execute(
                     sa_delete(UserRoleDB).where(
@@ -189,7 +189,7 @@ class TestUpdateUserStatus:
                         UserRoleDB.user_id != "admin-login",
                     )
                 )
-            # Ensure admin-login is active
+            # 确保 admin-login 处于启用状态
             user = await session.get(UserDB, "admin-login")
             if user:
                 user.is_active = True
@@ -200,8 +200,8 @@ class TestUpdateUserStatus:
             json={"is_active": False},
         )
         assert resp.status_code == 400
-        assert "管理员" in resp.json()["detail"]
-        # Restore active status
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
+        # 恢复启用状态
         factory = get_session_factory()
         async with factory() as session:
             user = await session.get(UserDB, "admin-login")
@@ -219,7 +219,7 @@ class TestUpdateUserStatus:
             json={"is_active": False},
         )
         assert resp.status_code == 200
-        # Restore
+        # 恢复
         factory = get_session_factory()
         async with factory() as session:
             user = await session.get(UserDB, "admin-login")

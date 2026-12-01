@@ -7,11 +7,11 @@ import type { FileRejection } from '../../types/input';
 interface Props {
   onAdd: (files: File[]) => void;
   onReject?: (rejections: FileRejection[]) => void;
-  /** Number of files currently attached — shown as badge */
+  /** 当前附加的文件数 —— 以徽标显示 */
   fileCount?: number;
-  /** Show remove button next to the badge */
+  /** 在徽标旁显示移除按钮 */
   onRemove?: (id: string) => void;
-  /** IDs + names of attached files for the clear-all interaction */
+  /** 用于“全部清除”交互的附加文件的 ID + 名称 */
   attachedFiles?: { id: string; name: string }[];
 }
 
@@ -36,11 +36,11 @@ const ALLOWED_EXTENSIONS = ['.doc', '.docx', '.txt', '.md', '.csv'];
 const FALLBACK_MAX_SIZE = 10 * 1024 * 1024;
 
 /**
- * File attach button.
+ * 文件附加按钮。
  *
- * - Click → native file dialog
- * - Ctrl+V paste on the page → intercepted by useMessageComposer/InputToolbar
- * - Shows a count badge when files are attached
+ * - 点击 → 原生文件对话框
+ * - 页面上 Ctrl+V 粘贴 → 由 useMessageComposer/InputToolbar 拦截
+ * - 有附加文件时显示计数徽标
  */
 export default function FileAttach({ onAdd, onReject, fileCount = 0 }: Props) {
   const { t } = useTranslation();
@@ -109,12 +109,12 @@ export default function FileAttach({ onAdd, onReject, fileCount = 0 }: Props) {
     [handleFiles],
   );
 
-  // System-wide paste handler for files (complements textarea-level paste in InputToolbar)
+  // 全局文件粘贴处理器（补充 InputToolbar 中 textarea 级别的粘贴）
 useEffect(() => {
   const handler = (e: ClipboardEvent) => {
     if (!e.clipboardData?.files.length) return;
     const active = document.activeElement;
-    // Only intercept when focus is NOT on another file/text input
+    // 仅当焦点不在其他文件/文本输入框时拦截
     if (active instanceof HTMLInputElement && active.type === 'file') return;
     if (active?.closest('[data-input-wrapper]')) return; // handled by InputToolbar
     // 全局粘贴即上传：焦点不在输入框内时由本组件接管文件粘贴

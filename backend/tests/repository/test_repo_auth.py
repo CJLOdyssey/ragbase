@@ -1,4 +1,4 @@
-"""Unit tests for backend/repository/auth.py — direct repo function tests."""
+"""backend/repository/auth.py 的单元测试——直接测试 repo 函数。"""
 
 import pytest
 from core.seed import seed_default_roles_and_admin  # noqa: E402
@@ -6,7 +6,7 @@ from core.seed import seed_default_roles_and_admin  # noqa: E402
 
 @pytest.fixture(autouse=True)
 async def _seed_roles(db_engine):
-    """Seed default roles before each test (uses conftest db_engine)."""
+    """每个测试前播种默认角色（使用 conftest 的 db_engine）。"""
     await seed_default_roles_and_admin()
 
 
@@ -210,8 +210,8 @@ async def test_consume_refresh_token(db_engine):
 
 @pytest.mark.asyncio
 async def test_consume_refresh_token_preserves_ttl(db_engine):
-    """Rotation preserves the original TTL — remember_me 30-day sessions
-    must not silently downgrade to 7 days on the first refresh."""
+    """轮换保留原始 TTL——remember_me 的 30 天会话
+    不得在首次刷新时静默降级为 7 天。"""
     from repository.auth import consume_refresh_token, create_refresh_token, create_user
 
     user = await create_user("ttl@example.com", "hash")
@@ -262,7 +262,7 @@ async def test_consume_refresh_token_expired(db_engine):
 
 @pytest.mark.asyncio
 async def test_consume_refresh_token_replay_attack(db_engine):
-    """Replay of a revoked token triggers family revocation."""
+    """重放已撤销的 token 会触发令牌家族撤销。"""
     from repository.auth import consume_refresh_token, create_refresh_token, create_user
 
     user = await create_user("test@example.com", "hash")
@@ -277,7 +277,7 @@ async def test_consume_refresh_token_replay_attack(db_engine):
 
 @pytest.mark.asyncio
 async def test_consume_refresh_token_no_user(db_engine):
-    """Token belongs to a user that was deleted after token creation."""
+    """token 所属用户在 token 创建后被删除。"""
     from core.infra.database import UserDB, get_session_factory
     from repository.auth import consume_refresh_token, create_refresh_token, create_user
 
@@ -347,60 +347,3 @@ async def test_revoke_token_family(db_engine):
         consumed_user, new_token, _ = await consume_refresh_token(token)
         assert consumed_user is None
         assert new_token is None
-
-
-@pytest.mark.asyncio
-async def test_merge_guest_data(db_engine):
-    from repository.auth import create_user, merge_guest_data
-
-    real_user = await create_user("real@example.com", "hash")
-    await create_user("guest1@example.com", "hash", username="u_guest1")
-    await create_user("guest2@example.com", "hash", username="u_guest2")
-
-    from uuid import uuid4
-
-    from core.infra.database import SessionDB, get_session_factory
-
-    factory = get_session_factory()
-    async with factory() as session:
-        s1 = SessionDB(id=str(uuid4()), user_id="u_guest1")
-        s2 = SessionDB(id=str(uuid4()), user_id="u_guest2")
-        session.add_all([s1, s2])
-        await session.commit()
-
-    await merge_guest_data({"u_guest1", "u_guest2"}, real_user.id)
-
-    async with factory() as session:
-        from sqlalchemy import select
-        result = await session.execute(
-            select(SessionDB).where(SessionDB.user_id == real_user.id)
-        )
-        sessions = result.scalars().all()
-        assert len(sessions) >= 2
-
-
-@pytest.mark.asyncio
-async def test_merge_guest_data_with_anonymous(db_engine):
-    """merge_guest_data skips 'anonymous' for UserApiKey table."""
-    from uuid import uuid4
-
-    from core.infra.database import SessionDB, get_session_factory
-    from repository.auth import create_user, merge_guest_data
-
-    real_user = await create_user("real@example.com", "hash")
-
-    factory = get_session_factory()
-    async with factory() as session:
-        s1 = SessionDB(id=str(uuid4()), user_id="u_anon_guest")
-        session.add(s1)
-        await session.commit()
-
-    await merge_guest_data({"anonymous", "u_anon_guest"}, real_user.id)
-
-    async with factory() as session:
-        from sqlalchemy import select
-        result = await session.execute(
-            select(SessionDB).where(SessionDB.user_id == real_user.id)
-        )
-        sessions = result.scalars().all()
-        assert len(sessions) >= 1

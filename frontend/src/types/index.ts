@@ -61,7 +61,7 @@ export interface ChatMessage {
   thinkingDone?: boolean;
   round_number: number;
   created_at: string | null;
-  /** User-message edit history (older edits first; content is the active one) */
+  /** 用户消息编辑历史（较早的编辑在前；content 为当前生效的版本） */
   userVersions?: string[];
   /** 版本 → runId 映射（userVersions[i] 对应 versionRunIds[i] 的 run turn） */
   versionRunIds?: string[];
@@ -146,7 +146,7 @@ export interface SessionDetail extends SessionItem {
 
 export type AppStatus = 'idle' | 'loading' | 'running' | 'completed' | 'error';
 
-// Agent info is now dynamic from the API
+// 智能体信息现在来自 API 动态获取
 export function getAgentInfo(
   agents: AgentConfig[],
   role: string,

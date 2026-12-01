@@ -1,9 +1,17 @@
-"""Semantic chunking for RAG pipeline."""
+"""RAG pipeline 的语义分块。"""
 
 import hashlib
+import os
 import re
 from dataclasses import dataclass, field
 from typing import Any
+
+from core.infra.logging_config import get_logger
+
+logger = get_logger(__name__)
+
+# 单次索引允许的分块总数；超出部分不再建索引，避免超长文档拖垮索引链路
+_CHUNK_MAX_CHUNKS = max(1, int(os.environ.get("CHUNK_MAX_CHUNKS", "2000")))
 
 
 @dataclass
@@ -23,23 +31,36 @@ def semantic_chunk(
     run_id: str | None = None,
     chunk_size: int = 512,
     overlap: int = 64,
+    max_chunks: int | None = None,
 ) -> list[Chunk]:
-    """Split text into overlapping word windows, one Chunk per markdown section.
+    """将文本切分为重叠的词窗口，每个 markdown 章节生成一个 Chunk。
 
-    ``chunk_size`` counts *words* (not characters); adjacent windows overlap
-    by ``overlap`` words so sentence boundaries across a cut stay retrievable.
-    Heading blocks (``#``/``##``/``###``) become section boundaries — each
-    section is chunked independently and inherits the section's tags.
-    Chunk ids are content hashes, so re-chunking identical text is idempotent.
+    ``chunk_size`` 统计的是*词数*（而非字符数）；相邻窗口按
+    ``overlap`` 个词重叠，使跨越切分点的句子边界仍可检索。
+    标题块（``#``/``##``/``###``）作为章节边界 —— 每个章节
+    独立分块并继承该章节的标签。Chunk id 是内容哈希，因此
+    对相同文本重新分块是幂等的。
+
+    ``max_chunks`` 限制分块总数，超出部分不建索引并记录告警。
     """
     if not text or not text.strip():
         return []
 
+    limit = _CHUNK_MAX_CHUNKS if max_chunks is None else max(1, max_chunks)
+    sections = _split_sections(text)
     chunks: list[Chunk] = []
-    for section in _split_sections(text):
+    for index, section in enumerate(sections):
+        if len(chunks) >= limit:
+            logger.warning(
+                "chunking: 分块数达到上限 %d，丢弃剩余 %d 节（共 %d 节）",
+                limit,
+                len(sections) - index,
+                len(sections),
+            )
+            break
         tags = _extract_tags(section)
 
-        if len(section) <= chunk_size:
+        if len(section.split()) <= chunk_size:
             chunks.append(
                 Chunk(
                     id=_hash_id(section),
@@ -71,26 +92,39 @@ def hierarchical_chunk(
     run_id: str | None = None,
     child_size: int = 256,
     child_overlap: int = 32,
+    max_chunks: int | None = None,
 ) -> list[Chunk]:
-    """Hierarchical chunking: child retrieval granularity, parent context in metadata.
+    """层级分块：子块用于检索粒度，父块上下文存放在 metadata 中。
 
-    Each markdown section (heading split) is one parent; children are
-    overlapping word windows of child_size. The full parent text rides in
-    metadata["parent_text"] (with parent_id) so retrieval returns a child plus
-    enough surrounding context for the LLM — child for precision, parent for
-    completeness.
+    每个 markdown 章节（按标题切分）是一个父块；子块是
+    child_size 大小的重叠词窗口。完整父块文本随
+    metadata["parent_text"]（连同 parent_id）一起保存，
+    使检索返回子块的同时为 LLM 提供足够的上下文 ——
+    子块保证精度，父块保证完整性。
+
+    ``max_chunks`` 与语义分块共用同一上限与告警。
     """
     if not text or not text.strip():
         return []
 
+    limit = _CHUNK_MAX_CHUNKS if max_chunks is None else max(1, max_chunks)
+    sections = _split_sections(text)
     chunks: list[Chunk] = []
-    for section in _split_sections(text):
+    for index, section in enumerate(sections):
+        if len(chunks) >= limit:
+            logger.warning(
+                "chunking: 分块数达到上限 %d，丢弃剩余 %d 节（共 %d 节）",
+                limit,
+                len(sections) - index,
+                len(sections),
+            )
+            break
         tags = _extract_tags(section)
         words = section.split()
         if not words:
             continue
-        # Normalized parent: children are word windows of this exact string,
-        # so every child is a substring of its parent (deterministic matching).
+        # 归一化后的父块：子块都是该字符串上的词窗口，
+        # 因此每个子块都是父块的子串（匹配结果可复现）。
         parent_text = " ".join(words)
         parent_id = _hash_id(parent_text)
 
@@ -135,11 +169,10 @@ TAG_PATTERNS: tuple[str, ...] = (
 
 
 def _split_sections(text: str) -> list[str]:
-    """Split markdown into non-empty sections on heading boundaries.
+    """按标题边界将 Markdown 切分为非空分节。
 
-    Heading blocks (``#``/``##``/``###``) start a new section; the rest of
-    the text forms its own sections. Shared by semantic and hierarchical
-    chunking so both honour the same boundary rules.
+    ``#``/``##``/``###`` 标题块开启一个新分节；其余文本各自成节。
+    由语义分块与层次分块共用，确保二者遵守相同的边界规则。
     """
     return [
         s.strip()
@@ -149,13 +182,12 @@ def _split_sections(text: str) -> list[str]:
 
 
 def _word_windows(words: list[str], size: int, overlap: int) -> list[tuple[str, int]]:
-    """Sliding word windows over a section, each with its start offset.
+    """在一个分节上滑动词窗口，每个窗口附带其起始偏移量。
 
-    The tail window is emitted before the loop exits, so a window landing
-    exactly on ``len(words)`` never loops forever or drops the tail.
-    Degenerate sizes are clamped rather than trusted: ``size <= 0`` yields
-    no windows, and ``overlap >= size`` would pin ``start`` and hang — it is
-    capped at ``size - 1``.
+    尾部窗口在循环退出前产出，因此恰好落在 ``len(words)`` 上的窗口既不会
+    死循环，也不会丢失尾部。
+    退化尺寸会被钳制而非信任：``size <= 0`` 不产出任何窗口；``overlap >= size``
+    会卡住 ``start`` 导致挂起——将其上限设为 ``size - 1``。
     """
     if size <= 0:
         return []

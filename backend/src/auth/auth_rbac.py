@@ -1,7 +1,7 @@
-"""RBAC user types, dependencies, and public-route configuration.
+"""RBAC 用户类型、依赖注入与公开路由配置。
 
-Provides ``CurrentUser``, ``get_current_user``, ``require_role``, ``get_user_id``,
-and constants ``PUBLIC_PATHS`` / ``PUBLIC_PREFIXES``.
+提供 ``CurrentUser``、``get_current_user``、``require_role``、``get_user_id``，
+以及常量 ``PUBLIC_PATHS`` / ``PUBLIC_PREFIXES``。
 """
 
 from dataclasses import dataclass, field
@@ -15,12 +15,12 @@ from auth.auth_jwt import AUTH_SECRET, decode_jwt
 logger = get_logger(__name__)
 
 
-# ── RBAC Data Types ──────────────────────────────────────────────────────────
+# ── RBAC 数据类型 ────────────────────────────────────────────────────────────
 
 
 @dataclass
 class CurrentUser:
-    """Authenticated user context passed through FastAPI dependencies."""
+    """通过 FastAPI 依赖传递的已认证用户上下文。"""
 
     id: str = ""
     username: str = ""
@@ -28,18 +28,18 @@ class CurrentUser:
     roles: list[str] = field(default_factory=list)
 
 
-# ── RBAC Dependencies ────────────────────────────────────────────────────────
+# ── RBAC 依赖 ────────────────────────────────────────────────────────────────
 
 
 async def get_current_user(request: Request) -> CurrentUser:
-    """FastAPI dependency — resolves the current user from JWT.
+    """FastAPI 依赖 —— 从 JWT 解析当前用户。
 
-    Raises 401 when no valid JWT token is present.
+    当没有有效的 JWT token 时抛出 401。
     """
-    # Try middleware-decoded user_id first (set by AuthMiddleware)
+    # 优先使用中间件解析出的 user_id（由 AuthMiddleware 设置）
     user_id = getattr(request.state, "user_id", None)
     if not user_id:
-        # AuthMiddleware skips /api/auth/* routes, so decode the JWT here.
+        # AuthMiddleware 跳过 /api/auth/* 路由，因此在此处解码 JWT。
         token = request.cookies.get("access_token")
         if not token:
             auth_header = request.headers.get("Authorization", "")
@@ -84,9 +84,9 @@ async def get_current_user(request: Request) -> CurrentUser:
 
 
 def require_role(*names: str) -> Any:
-    """Require the current user to have at least one of the named roles.
+    """要求当前用户至少拥有指定角色中的一个。
 
-    Dependency factory — returns a 403 if none match.
+    依赖工厂 —— 若均不匹配则返回 403。
     """
 
     def _role_checker(current_user: CurrentUser = Depends(get_current_user)) -> CurrentUser:  # noqa: B008
@@ -95,13 +95,13 @@ def require_role(*names: str) -> Any:
                 "Auth role denied | user=%s | roles=%s | required=%s",
                 current_user.username, current_user.roles, list(names),
             )
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient role")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="权限不足")
         return current_user
 
     return _role_checker
 
 
-# Routes exempt from authentication
+# 免鉴权路由
 PUBLIC_PATHS = {
     "/api/health",
     "/api/metrics",
@@ -113,19 +113,19 @@ PUBLIC_PREFIXES = ("/ws/", "/api/auth/")
 
 
 def get_user_id(request: Any) -> str:
-    """Extract user identity from the authenticated request.
+    """从已认证请求中提取用户身份；无法证明身份时抛出 401。
 
-    Priority: auth middleware (request.state.user_id) → JWT cookie → 'anonymous'.
+    优先级：认证中间件（request.state.user_id）→ JWT cookie。
     """
-    user_id: str | None = getattr(request.state, "user_id", None)
-    if user_id:
+    # 失效标记优先于所有身份来源，禁止回退或复用已失效身份。
+    if getattr(request.state, "user_invalid_token", False):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="认证已失效，请重新登录")
+
+    user_id = getattr(request.state, "user_id", None)
+    if isinstance(user_id, str) and user_id:
         return user_id
 
-    # JWT 有效但 sub 指向已删除/合并的用户（AuthMiddleware 已标记）
-    if getattr(request.state, "user_invalid_token", False):
-        return "anonymous"
-
-    # Check httpOnly access_token cookie (set by login/register/verify/refresh endpoints)
+    # 检查 httpOnly access_token Cookie（由登录/注册/验证/刷新接口设置）
     token = request.cookies.get("access_token")
     if token:
         payload = decode_jwt(token, AUTH_SECRET)
@@ -135,4 +135,4 @@ def get_user_id(request: Any) -> str:
                 return uid
 
     logger.warning("Unauthenticated ownership access | path=%s", request.url.path)
-    return "anonymous"
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="未提供有效认证令牌")

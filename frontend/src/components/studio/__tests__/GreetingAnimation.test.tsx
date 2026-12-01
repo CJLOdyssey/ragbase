@@ -48,7 +48,7 @@ describe('GreetingAnimation', () => {
     }));
     const onComplete = vi.fn();
     render(<GreetingAnimation onComplete={onComplete} />);
-    // initial render shows empty text with a cursor
+    // 初次渲染显示空文本和光标
     expect(screen.getByRole('heading')).toBeInTheDocument();
 
     act(() => {

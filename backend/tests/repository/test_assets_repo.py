@@ -1,4 +1,4 @@
-"""Asset repository tests (unit, in-memory sqlite)."""
+"""资产 repository 测试（单元，内存 sqlite）。"""
 
 import pytest
 from repository.assets import (
@@ -8,6 +8,7 @@ from repository.assets import (
     get_asset_for_user,
     increment_asset_usage,
     list_assets_by_user,
+    list_assets_page_by_user,
     set_asset_index_result,
     update_asset_name,
 )
@@ -34,8 +35,26 @@ async def test_asset_crud_roundtrip() -> None:
 
 
 @pytest.mark.asyncio
+async def test_asset_page_returns_total_and_owner_scope() -> None:
+    first = await create_asset("u1", "a.pdf", "document", 1, "/tmp/a.pdf")
+    second = await create_asset("u1", "b.pdf", "document", 1, "/tmp/b.pdf")
+    await create_asset("u2", "foreign.pdf", "document", 1, "/tmp/foreign.pdf")
+
+    items, total = await list_assets_page_by_user(
+        "u1", sort_by="name", order="asc", page=1, page_size=1
+    )
+    assert total == 2
+    assert [item.id for item in items] == [first.id]
+    items, total = await list_assets_page_by_user(
+        "u1", sort_by="name", order="asc", page=2, page_size=1
+    )
+    assert total == 2
+    assert [item.id for item in items] == [second.id]
+
+
+@pytest.mark.asyncio
 async def test_set_asset_index_result_persists_error() -> None:
-    """Failure persists the reason; a later success clears it."""
+    """失败会持久化原因；后续成功会清除它。"""
     asset = await create_asset("u1", "broken.pdf", "document", 10, "/tmp/x.pdf")
     await set_asset_index_result(asset.id, False, "startxref not found")
     failed = await get_asset(asset.id)

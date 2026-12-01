@@ -1,4 +1,4 @@
-"""Tests for contextual retrieval (rag/rag_contextual.py)."""
+"""上下文检索测试（rag/rag_contextual.py）。"""
 
 import json
 from types import SimpleNamespace
@@ -13,7 +13,7 @@ from rag.rag_contextual import (
     parse_context_response,
 )
 
-# ── build_context_prefix_prompt ──────────────────────────────────────
+# ── 构建上下文前缀提示词 ──────────────────────────────────────
 
 
 class TestBuildContextPrefixPrompt:
@@ -33,7 +33,7 @@ class TestBuildContextPrefixPrompt:
     def test_long_chunk_truncated(self):
         chunk = "y" * 300
         prompt = build_context_prefix_prompt("doc", [chunk])
-        # [0] yyy...yyy... — 200 chars + "..."
+        # [0] yyy...yyy... —— 200 个字符 + "..."
         assert "..." in prompt
 
     def test_short_chunk_no_truncation(self):
@@ -51,7 +51,7 @@ class TestBuildContextPrefixPrompt:
         assert f"Max {_CONTEXT_MAX_WORDS} words" in prompt
 
 
-# ── parse_context_response ───────────────────────────────────────────
+# ── 解析上下文响应 ───────────────────────────────────────────
 
 
 class TestParseContextResponse:
@@ -117,11 +117,11 @@ class TestParseContextResponse:
     def test_json_not_list_falls_back(self):
         resp = '{"key": "value"}'
         result = parse_context_response(resp, 1)
-        # JSON parses but is not a list → falls to line fallback
+        # JSON 可解析但不是列表 → 退化为逐行回退
         assert len(result) == 1
 
 
-# ── generate_context_prefixes ────────────────────────────────────────
+# ── 生成上下文前缀 ────────────────────────────────────────
 
 
 class TestGenerateContextPrefixes:
@@ -147,7 +147,7 @@ class TestGenerateContextPrefixes:
         mock_read.__enter__ = lambda s: s
         mock_read.__exit__ = MagicMock(return_value=False)
 
-        with patch("urllib.request.urlopen", return_value=mock_read):
+        with patch("rag.rag_contextual.safe_request", return_value=mock_read):
             result = await generate_context_prefixes(
                 "doc", ["chunk text"], "test-key",
                 model="test-model", base_url="https://api.test.com/v1",
@@ -158,7 +158,7 @@ class TestGenerateContextPrefixes:
 
     @pytest.mark.asyncio
     async def test_llm_failure_graceful(self):
-        with patch("urllib.request.urlopen", side_effect=Exception("network error")):
+        with patch("rag.rag_contextual.safe_request", side_effect=Exception("network error")):
             result = await generate_context_prefixes(
                 "doc", ["c1", "c2"], "key",
             )
@@ -177,12 +177,11 @@ class TestGenerateContextPrefixes:
         mock_read.__enter__ = lambda s: s
         mock_read.__exit__ = MagicMock(return_value=False)
 
-        with patch("urllib.request.urlopen", return_value=mock_read) as mock_urlopen:
+        with patch("rag.rag_contextual.safe_request", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes("doc", ["c"], "key")
 
-        # Verify default URL was used
-        req = mock_urlopen.call_args[0][0]
-        assert req.full_url == "https://api.siliconflow.cn/v1/chat/completions"
+        # 验证使用了默认 URL
+        assert mock_urlopen.call_args.args[1] == "https://api.siliconflow.cn/v1/chat/completions"
 
     @pytest.mark.asyncio
     async def test_custom_base_url(self):
@@ -196,13 +195,12 @@ class TestGenerateContextPrefixes:
         mock_read.__enter__ = lambda s: s
         mock_read.__exit__ = MagicMock(return_value=False)
 
-        with patch("urllib.request.urlopen", return_value=mock_read) as mock_urlopen:
+        with patch("rag.rag_contextual.safe_request", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes(
                 "doc", ["c"], "key", base_url="https://custom.api/v1",
             )
 
-        req = mock_urlopen.call_args[0][0]
-        assert req.full_url == "https://custom.api/v1/chat/completions"
+        assert mock_urlopen.call_args.args[1] == "https://custom.api/v1/chat/completions"
 
     @pytest.mark.asyncio
     async def test_auth_header(self):
@@ -216,11 +214,10 @@ class TestGenerateContextPrefixes:
         mock_read.__enter__ = lambda s: s
         mock_read.__exit__ = MagicMock(return_value=False)
 
-        with patch("urllib.request.urlopen", return_value=mock_read) as mock_urlopen:
+        with patch("rag.rag_contextual.safe_request", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes("doc", ["c"], "my-secret-key")
 
-        req = mock_urlopen.call_args[0][0]
-        assert req.get_header("Authorization") == "Bearer my-secret-key"
+        assert mock_urlopen.call_args.kwargs["headers"]["Authorization"] == "Bearer my-secret-key"
 
     @pytest.mark.asyncio
     async def test_content_type_header(self):
@@ -234,14 +231,13 @@ class TestGenerateContextPrefixes:
         mock_read.__enter__ = lambda s: s
         mock_read.__exit__ = MagicMock(return_value=False)
 
-        with patch("urllib.request.urlopen", return_value=mock_read) as mock_urlopen:
+        with patch("rag.rag_contextual.safe_request", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes("doc", ["c"], "key")
 
-        req = mock_urlopen.call_args[0][0]
-        assert req.get_header("Content-type") == "application/json"
+        assert mock_urlopen.call_args.kwargs["headers"]["Content-Type"] == "application/json"
 
 
-# ── apply_context_prefixes ───────────────────────────────────────────
+# ── 应用上下文前缀 ───────────────────────────────────────────
 
 
 class TestApplyContextPrefixes:

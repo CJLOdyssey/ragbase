@@ -1,9 +1,9 @@
-"""Provider definitions — capabilities, base URLs, and model hints.
+"""提供商定义 —— 能力、base URL 和模型提示。
 
-Single source of truth served to the frontend via GET /api/providers
-(ProviderEditModal type selector, capability badges).
+通过 GET /api/providers 向前端提供单一事实来源
+（ProviderEditModal 类型选择器、能力徽章）。
 
-Adding a new provider or capability requires only updating the PROVIDERS dict.
+新增提供商或能力只需更新 PROVIDERS 字典。
 """
 
 from typing import Any, Literal
@@ -204,11 +204,11 @@ class ProviderTestRequest(BaseModel):
 
 @router.post("/api/providers/test")
 def test_provider(body: ProviderTestRequest) -> Any:
-    """Validate that a provider config is reachable."""
+    """校验提供商配置是否可达。"""
     return {"status": "ok", "provider": body.provider}
 
 
 @router.get("/api/providers")
 def list_providers() -> Any:
-    """Return all known providers with their capabilities and base URLs."""
+    """返回所有已知提供商及其能力和 base URL。"""
     return PROVIDERS

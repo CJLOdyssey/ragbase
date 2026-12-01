@@ -1,6 +1,6 @@
-"""Supplementary tests for assets router — coverage gap fill.
+"""assets 路由的补充测试——填补覆盖率空白。
 
-Covers pure helpers and routes not exercised by existing test files.
+覆盖现有测试文件未触及的纯辅助函数和路由。
 """
 
 from types import SimpleNamespace
@@ -39,7 +39,7 @@ def _fake_asset(**overrides) -> SimpleNamespace:
     return SimpleNamespace(**defaults)
 
 
-# ── Pure helpers ─────────────────────────────────────────────────────
+# ── 纯辅助函数 ─────────────────────────────────────────────────────
 
 
 class TestExtractFormat:
@@ -185,7 +185,7 @@ class TestCandidateImportUrls:
         assert len(candidates) == len(set(candidates))
 
 
-# ── Router routes ────────────────────────────────────────────────────
+# ── 路由端点 ────────────────────────────────────────────────────
 
 
 class TestGetAssetContent:
@@ -280,6 +280,36 @@ class TestGetAssetProgress:
         with patch("routers.assets.get_asset_for_user", return_value=None):
             resp = client.get("/api/assets/a1/progress")
         assert resp.status_code == 404
+
+
+class TestGetAssetProgressBatch:
+    async def test_returns_only_owned_progress(self, client):
+        with (
+            patch(
+                "routers.assets.list_owned_asset_ids",
+                new_callable=AsyncMock,
+                return_value=["a1", "a2"],
+            ),
+            patch(
+                "repository.index_progress.get_index_progress_batch",
+                new_callable=AsyncMock,
+                return_value={"a1": {"stage": "embedding", "percentage": 60}},
+            ),
+        ):
+            resp = client.get("/api/assets/progress/batch?ids=a1,a2,a3")
+
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "progress": {
+                "a1": {"stage": "embedding", "percentage": 60},
+                "a2": {"stage": None},
+            }
+        }
+
+    async def test_empty_ids_returns_empty_map(self, client):
+        resp = client.get("/api/assets/progress/batch")
+        assert resp.status_code == 200
+        assert resp.json() == {"progress": {}}
 
 
 class TestTouchAsset:

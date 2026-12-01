@@ -1,4 +1,4 @@
-"""Session CRUD publishes domain events to the user's cross-client channel."""
+"""Session CRUD 会向用户的跨客户端通道发布领域事件。"""
 
 from unittest.mock import AsyncMock
 

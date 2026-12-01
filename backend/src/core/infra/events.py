@@ -1,4 +1,4 @@
-"""Lightweight async event bus for application-level decoupling.
+"""轻量级异步事件总线，用于应用层面的解耦。
 
 Usage
 -----
@@ -25,25 +25,25 @@ EventHandler = Callable[..., Any]
 
 
 class EventBus:
-    """Simple pub/sub event bus for decoupling application modules."""
+    """简单的发布/订阅事件总线，用于解耦应用模块。"""
 
     def __init__(self) -> None:
-        """Initialize the event bus."""
+        """初始化事件总线。"""
         self._handlers: dict[str, list[EventHandler]] = defaultdict(list)
 
     def on(self, event: str, handler: EventHandler) -> EventHandler:
-        """Subscribe a handler to an event.  Can be used as a decorator."""
+        """为某个事件订阅处理函数。可用作装饰器。"""
         self._handlers[event].append(handler)
         return handler
 
     def off(self, event: str, handler: EventHandler) -> None:
-        """Unsubscribe a handler from an event."""
+        """取消某个事件上的处理函数订阅。"""
         self._handlers[event] = [h for h in self._handlers[event] if h is not handler]
         if not self._handlers[event]:
             del self._handlers[event]
 
     async def emit(self, event: str, **data: Any) -> None:
-        """Emit an event, calling all registered handlers with ``**data``."""
+        """发射事件，以 ``**data`` 调用所有已注册的处理函数。"""
         for handler in self._handlers.get(event, []):
             try:
                 # Call first, then await if needed — this also covers handlers
@@ -56,7 +56,7 @@ class EventBus:
                 logger.exception("Event handler %r failed for %s", name, event)
 
     def clear(self) -> None:
-        """Remove all handlers (useful in tests)."""
+        """移除所有处理函数（在测试中很有用）。"""
         self._handlers.clear()
 
 
@@ -64,7 +64,7 @@ bus = EventBus()
 
 
 class Events:
-    """Canonical event names used across the application."""
+    """应用中统一使用的规范事件名称。"""
 
     RUN_CREATED = "run:created"
     AGENT_CONFIG_CHANGED = "agent_config:changed"

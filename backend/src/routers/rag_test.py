@@ -1,10 +1,10 @@
-"""RAG retrieval test workbench — validate retrieval quality before/after ingest."""
+"""RAG 检索测试工作台 —— 验证数据入库前/后的检索质量。"""
 
 from typing import Any, Literal
 
-from auth import get_user_id
+from auth import get_user_id, require_role
 from core.infra.logging_config import get_logger
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from pydantic.alias_generators import to_camel
 from rag.rag_pipeline import retrieve_sources
@@ -45,36 +45,33 @@ class RetrievalTestOut(BaseModel):
 
 
 @router.post("/api/rag/test-retrieval", response_model=RetrievalTestOut)
-async def test_retrieval(req: RetrievalTestIn, request: Request) -> Any:
-    """Dry-run retrieval for a single query, returning hit chunks + scores.
+async def test_retrieval(
+    req: RetrievalTestIn,
+    request: Request,
+    _audit: Any = Depends(require_role("admin", "auditor")),
+) -> Any:
+    """对单个查询进行试运行检索，返回命中的分块 + 得分。
 
-    Reuses the production retrieve_sources pipeline so the workbench measures
-    real search quality. Supports optional query rewrite and knowledge-base
-    scoping.
+    复用生产环境的 retrieve_sources 流水线，使工作台测得的
+    是真实的搜索质量。支持可选的查询改写以及
+    知识库范围限定。
     """
     user_id = get_user_id(request)
     original = req.query.strip()
     if not original:
-        raise HTTPException(status_code=400, detail="query is required")
+        raise HTTPException(status_code=400, detail="缺少查询内容")
 
-    # Ensure embedding provider is configured for retrieval.
-    # NOTE: ensure_embedding_provider mutates the process-global _embedding_provider
-    # in rag_pipeline.py. This is intentional — the test workbench must exercise the
-    # same retrieval path as production chat, which depends on the global provider.
-    # Concurrent test-retrieval requests from different users will overwrite each
-    # other's provider; this is acceptable because the test workbench is a diagnostic
-    # tool, not a production query path.
-    from rag.rag_pipeline import ensure_embedding_provider
-    from repository.keys import get_embedding_config
+    # 每请求解析一次该用户自己的嵌入配置；只在本次请求内使用，不写进程级
+    # 全局。工作台与生产聊天走同一条检索链路，共享全局会让并发请求互相
+    # 覆盖彼此的 key/model。
+    from rag.rag_pipeline import resolve_embedding_provider
 
-    cfg = await get_embedding_config()
-    if cfg and cfg["api_key"]:
-        logger.debug("Setting embedding provider: model=%s", cfg.get("model"))
-        ensure_embedding_provider(
-            cfg["api_key"], model=cfg["model"], base_url=cfg["base_url"]
+    provider = await resolve_embedding_provider(user_id)
+    if provider is None:
+        logger.warning(
+            "No embedding config for user %s — retrieval will be lexical-only",
+            user_id,
         )
-    else:
-        logger.warning("No embedding config found — retrieval will be lexical-only")
 
     effective = original
     if req.rewrite:
@@ -92,6 +89,7 @@ async def test_retrieval(req: RetrievalTestIn, request: Request) -> Any:
         rerank=req.rerank,
         tags=[t.strip().lower() for t in req.tags or [] if t.strip()],
         retrieval_method=req.retrieval_method,
+        provider=provider,
     )
 
     logger.info(
@@ -103,6 +101,6 @@ async def test_retrieval(req: RetrievalTestIn, request: Request) -> Any:
         original_query=original,
         query=effective,
         hit_count=len(sources),
-        embedding_configured=cfg is not None and bool(cfg.get("api_key")),
+        embedding_configured=provider is not None,
         sources=[RetrievalSourceOut(**s) for s in sources],
     )

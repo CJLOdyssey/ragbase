@@ -10,7 +10,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -145,8 +144,8 @@ describe('AdminUsersPage', () => {
   });
 
   /**
-   * Opens the per-row "more actions" ActionSheet (renders inside antd Modal)
-   * and clicks a menu item by i18n key.
+   * 打开每行的“更多操作” ActionSheet（在 antd Modal 内渲染），
+   * 并通过 i18n key 点击菜单项。
    */
   const openRowMenuAndClick = async (itemText: string) => {
     const moreButton = screen.getByRole('button', {
@@ -154,7 +153,7 @@ describe('AdminUsersPage', () => {
     });
     fireEvent.click(moreButton);
     const menu = await waitFor(() => {
-      // ActionSheet renders buttons inside antd Modal body
+      // ActionSheet 在 antd Modal 内容区内渲染按钮
       const buttons = screen.getAllByRole('button');
       const item = buttons.find((b) => b.textContent?.trim() === itemText);
       expect(item).toBeDefined();
@@ -189,7 +188,7 @@ describe('AdminUsersPage', () => {
     });
     await openRowMenuAndClick('admin.users.role');
 
-    // Role edit opens the confirm dialog with the toggled target role.
+    // 角色编辑会带着切换后的目标角色打开确认弹窗。
     await waitFor(() => {
       expect(
         screen.getByText('admin.users.confirmRoleChange'),

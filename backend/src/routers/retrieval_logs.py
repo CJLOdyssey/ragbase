@@ -1,20 +1,27 @@
-"""Retrieval logs browse API — paginated retrieval activity logs."""
+"""检索日志浏览 API —— 分页展示检索活动日志。"""
 
 import json
 from datetime import datetime
 from typing import Any
 
-from auth import get_user_id
+from auth import get_user_id, require_role
 from core.infra.logging_config import get_logger
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from pydantic.alias_generators import to_camel
-from repository.retrieval_logs import get_retrieval_stats, list_retrieval_logs
+from repository.retrieval_logs import (
+    get_retrieval_stats,
+    list_retrieval_logs,
+    paginate_retrieval_logs,
+)
 
 from routers.window_range import validate_since_until
 
 logger = get_logger(__name__)
-router = APIRouter(tags=["retrieval_logs"])
+router = APIRouter(
+    tags=["retrieval_logs"],
+    dependencies=[Depends(require_role("admin", "auditor"))],
+)
 
 
 class RetrievalLogItem(BaseModel):
@@ -38,10 +45,12 @@ class RetrievalLogsResponse(BaseModel):
     total: int
     page: int
     page_size: int
+    # 下一页游标；None 表示已到末页
+    next_cursor: str | None = None
 
 
 def _parse_sources(sources_json: str | None) -> list[dict[str, Any]] | None:
-    """Parse sources JSON string into list of dicts."""
+    """将 sources JSON 字符串解析为字典列表。"""
     if not sources_json:
         return None
     try:
@@ -56,6 +65,7 @@ async def get_retrieval_logs(
     request: Request,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=200),
     min_hit_count: int | None = Query(None, ge=0),
     max_latency_ms: int | None = Query(None, ge=0),
     empty_only: bool = Query(False),
@@ -63,25 +73,45 @@ async def get_retrieval_logs(
     since: datetime | None = Query(None),
     until: datetime | None = Query(None),
 ) -> Any:
-    """List retrieval logs for the current user with pagination and filters.
+    """分页并带筛选条件地列出当前用户的检索日志。
 
-    Absolute ``since``/``until`` (ISO 8601) wins over the ``since_hours``
-    preset — powers the header RangePicker custom range.
+    首屏与翻页默认走游标（首屏返回 ``nextCursor``）；只有旧客户端
+    显式指定 ``page>1`` 且不带游标时，才回退到 offset 查询。
+    绝对的 ``since``/``until``（ISO 8601）优先于 ``since_hours``
+    预设 —— 用于支持顶部 RangePicker 的自定义时间范围。
     """
     user_id = get_user_id(request)
     since, until = validate_since_until(since, until)
 
-    items, total = await list_retrieval_logs(
-        user_id=user_id,
-        page=page,
-        page_size=page_size,
-        min_hit_count=min_hit_count,
-        max_latency_ms=max_latency_ms,
-        empty_only=empty_only,
-        since_hours=since_hours,
-        since=since,
-        until=until,
-    )
+    next_cursor: str | None = None
+    if cursor or page == 1:
+        try:
+            paged = await paginate_retrieval_logs(
+                user_id=user_id,
+                page_size=page_size,
+                cursor=cursor,
+                min_hit_count=min_hit_count,
+                max_latency_ms=max_latency_ms,
+                empty_only=empty_only,
+                since_hours=since_hours,
+                since=since,
+                until=until,
+            )
+        except ValueError:
+            raise HTTPException(status_code=400, detail="游标无效") from None
+        items, total, next_cursor = paged.items, paged.total, paged.next_cursor
+    else:
+        items, total = await list_retrieval_logs(
+            user_id=user_id,
+            page=page,
+            page_size=page_size,
+            min_hit_count=min_hit_count,
+            max_latency_ms=max_latency_ms,
+            empty_only=empty_only,
+            since_hours=since_hours,
+            since=since,
+            until=until,
+        )
 
     log_items = [
         RetrievalLogItem(
@@ -110,6 +140,7 @@ async def get_retrieval_logs(
         total=total,
         page=page,
         page_size=page_size,
+        next_cursor=next_cursor,
     )
 
 
@@ -159,12 +190,12 @@ async def get_retrieval_logs_stats(
     since: datetime | None = Query(None),
     until: datetime | None = Query(None),
 ) -> Any:
-    """Get aggregated retrieval statistics for chart visualization.
+    """获取用于图表可视化的聚合检索统计。
 
-    Scoping: ``empty_only``/``max_latency_ms`` apply only to the subset-scope
-    aggregates (volume trend, daily activity); composition metrics (latency
-    distribution, hit rate) always report the full time-window baseline so a
-    filter on their own dimension cannot collapse them into tautologies.
+    范围限定：``empty_only``/``max_latency_ms`` 仅作用于子集范围的
+    聚合指标（数量趋势、每日活跃度）；构成类指标（延迟分布、
+    命中率）始终报告完整时间窗的基线，以免针对自身维度的筛选
+    使其退化为恒真命题。
     """
     user_id = get_user_id(request)
     since, until = validate_since_until(since, until)

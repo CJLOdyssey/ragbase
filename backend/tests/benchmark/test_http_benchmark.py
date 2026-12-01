@@ -1,4 +1,4 @@
-"""Benchmark: HTTP endpoint latency and throughput."""
+"""基准测试：HTTP 端点延迟与吞吐量。"""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ BASE = os.environ.get("BENCH_BASE_URL", "http://localhost:8081")
 
 
 class TestHTTPBenchmark:
-    """Basic HTTP performance benchmarks for key endpoints."""
+    """关键端点的基础 HTTP 性能基准测试。"""
 
     # Number of concurrent requests
     CONCURRENCY = 20
@@ -31,7 +31,7 @@ class TestHTTPBenchmark:
         "/api/prompts",
     ])
     def test_endpoint_latency(self, endpoint: str):
-        """Measure p50/p95/p99 latency for a GET endpoint."""
+        """测量 GET 端点的 p50/p95/p99 延迟。"""
         url = f"{BASE}{endpoint}"
 
         async def _fire(sem: asyncio.Semaphore) -> float:
@@ -61,5 +61,5 @@ class TestHTTPBenchmark:
         print(f"    p50={p50*1000:.1f}ms p95={p95*1000:.1f}ms p99={p99*1000:.1f}ms")
         print(f"    avg={avg*1000:.1f}ms throughput={throughput:.0f} req/s")
 
-        # Sanity thresholds (loose — adjust based on CI environment)
+        # 合理性阈值（宽松——根据 CI 环境调整）
         assert p99 < 5.0, f"p99 latency {p99*1000:.0f}ms exceeds 5s threshold"

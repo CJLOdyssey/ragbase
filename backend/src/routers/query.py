@@ -1,11 +1,11 @@
-"""Query rewrite API — extensible query rewriting using Strategy Pattern."""
+"""查询改写 API —— 使用策略模式实现的可扩展查询改写。"""
 
-from typing import Any
+from typing import Any, Literal
 
 from auth import get_user_id
 from core.infra.logging_config import get_logger
 from fastapi import APIRouter, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from routers.query_strategies import QueryRewriteEngine, rewrite_query
@@ -15,15 +15,23 @@ router = APIRouter(tags=["query"])
 
 
 class HistoryMessage(BaseModel):
-    role: str
-    content: str
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=10000)
 
 
 class QueryRewriteIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    query: str
-    history: list[HistoryMessage] | None = None
+    query: str = Field(min_length=1, max_length=10000)
+    history: list[HistoryMessage] | None = Field(default=None, max_length=50)
     session_id: str | None = None
+
+    @field_validator("query")
+    @classmethod
+    def _strip_query(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("查询内容不能为空")
+        return stripped
 
 
 class QueryRewriteOut(BaseModel):
@@ -34,13 +42,13 @@ class QueryRewriteOut(BaseModel):
 
 @router.post("/api/query/rewrite", response_model=QueryRewriteOut)
 async def rewrite_query_endpoint(req: QueryRewriteIn, request: Request) -> Any:
-    """Rewrite a query using conversation history for context.
+    """利用对话历史作为上下文改写查询。
 
-    Uses the Strategy Pattern to apply multiple rewrite rules:
-    - PronounResolutionStrategy: Resolves pronouns with context from history
-    - ContextExpansionStrategy: Expands short queries with context keywords
+    使用策略模式应用多条改写规则：
+    - PronounResolutionStrategy：根据历史上下文解析代词
+    - ContextExpansionStrategy：用上下文关键词扩展短查询
 
-    New strategies can be added without modifying this endpoint (OCP).
+    新增策略无需修改本端点（OCP 开闭原则）。
     """
     user_id = get_user_id(request)
     original = req.query.strip()
@@ -61,7 +69,7 @@ async def rewrite_query_endpoint(req: QueryRewriteIn, request: Request) -> Any:
 
 @router.get("/api/query/strategies")
 async def list_strategies() -> dict[str, Any]:
-    """List available rewrite strategies for debugging/inspection."""
+    """列出可用的改写策略，便于调试/检查。"""
     engine = QueryRewriteEngine()
     return {
         "strategies": [

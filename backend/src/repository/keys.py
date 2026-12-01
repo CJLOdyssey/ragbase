@@ -1,6 +1,6 @@
-"""API keys repository — re-exports from keys_crud and keys_connectivity submodules.
+"""API keys 仓库——从 keys_crud 和 keys_connectivity 子模块再导出。
 
-Usage::
+用法::
 
     from repository.keys import create_api_key, get_api_keys, fetch_models_for_provider
 
@@ -22,6 +22,7 @@ from repository.keys_crud import (  # noqa: F401
     get_embedding_api_key,
     get_embedding_config,
     get_key_usage_stats,
+    get_llm_config,
     get_rerank_config,
     get_tool_api_key,
     log_key_usage,
@@ -40,6 +41,7 @@ __all__ = [
     "get_embedding_config",
     "get_rerank_config",
     "get_key_usage_stats",
+    "get_llm_config",
     "get_tool_api_key",
     "log_key_usage",
     "test_api_key_connection",

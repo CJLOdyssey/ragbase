@@ -1,10 +1,10 @@
-"""Shared text parsing helpers (no business logic)."""
+"""共用的文本解析辅助函数（不含业务逻辑）。"""
 
 import json
 
 
 def parse_json_list(raw: str | None) -> list[str] | None:
-    """Parse a JSON array string into a list; None on empty/invalid."""
+    """将 JSON 数组字符串解析为列表；空值或无效时返回 None。"""
     if not raw:
         return None
     try:

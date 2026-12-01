@@ -1,6 +1,6 @@
-"""Request body size limit middleware — rejects oversized requests with 413.
+"""请求体大小限制中间件 —— 以 413 拒绝过大的请求。
 
-Pure ASGI to avoid Starlette BaseHTTPMiddleware buffering the whole body.
+采用纯 ASGI 实现，以避免 Starlette BaseHTTPMiddleware 缓冲整个请求体。
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ _MAX_BODY = env_int("MAX_REQUEST_BODY_SIZE", 10_485_760)
 
 
 class RequestSizeLimitMiddleware:
-    """Pure ASGI middleware that rejects requests with oversized bodies.
+    """拒绝请求体过大的纯 ASGI 中间件。
 
-    Reads the Content-Length header before processing the body. Chunked
-    requests without Content-Length are not intercepted (documented limit).
+    在处理请求体前先读取 Content-Length 请求头。不带 Content-Length
+    的分块传输请求不会被拦截（已记录此限制）。
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -41,7 +41,7 @@ class RequestSizeLimitMiddleware:
         await self.app(scope, receive, send)
 
     async def _respond_413(self, send: Send) -> None:
-        body = b'{"detail":"Request entity too large"}'
+        body = '{"detail":"请求体过大"}'.encode()
         await send({
             "type": "http.response.start",
             "status": 413,

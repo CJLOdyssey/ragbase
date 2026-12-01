@@ -12,9 +12,8 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 });
 
 /**
- * Sanitize HTML before rendering. Security decision: only a whitelist of
- * text-formatting/layout tags and safe attributes survives — scripts,
- * iframes and inline event handlers are stripped by DOMPurify.
+ * 渲染前净化 HTML。安全决策：仅保留文本格式/布局标签和安全属性的白名单 ——
+ * script、iframe 和内联事件处理器会被 DOMPurify 剥离。
  */
 export function sanitizeHtml(dirty: string): string {
   return DOMPurify.sanitize(dirty, {

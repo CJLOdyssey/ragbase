@@ -1,10 +1,9 @@
-"""Shadow retrieval log (O4) — append-only variant-config comparison.
+"""影子检索日志（O4）——只追加的变体配置对比。
 
-Separate from retrieval_logs so shadow replays of the same query never
-pollute the online monitoring metrics (empty-recall rate, latency percentiles).
-Immutability by construction: create-only, no update/delete.
+与 retrieval_logs 分离，因此同一查询的影子回放绝不会污染在线监控指标
+（空召回率、延迟分位数）。构造上即不可变：只创建，无更新/删除。
 
-Usage::
+用法::
 
     from repository.shadow_retrieval import create_shadow_log
 
@@ -32,7 +31,7 @@ async def create_shadow_log(
     min_score: float | None = None,
     sources: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Append a shadow retrieval log entry for variant comparison."""
+    """追加一条影子检索日志用于变体对比。"""
     entry = ShadowRetrievalLogDB(
         user_id=user_id,
         session_id=session_id,

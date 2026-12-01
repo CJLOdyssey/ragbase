@@ -43,7 +43,7 @@ function matchSearch(
 
 function matchFormat(a: AssetItem, formats: string[]): boolean {
   if (formats.length === 0) return true;
-  // Use format field from backend if available, otherwise extract from filename
+  // 优先使用后端返回的 format 字段，否则从文件名推断
   const fmt = a.format || getExt(a.name);
   return formats.includes(fmt);
 }

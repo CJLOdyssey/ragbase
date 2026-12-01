@@ -1,4 +1,4 @@
-"""Database engine and session factory with slow-query detection."""
+"""数据库引擎和会话工厂，带慢查询检测。"""
 
 import asyncio
 import os
@@ -9,6 +9,7 @@ from typing import Any
 from core.base import Base
 from core.env import load_dotenv
 from core.infra.logging_config import get_logger
+from core.infra.metrics import db_pool_active, db_pool_overflow
 from sqlalchemy import (
     event,
     text,
@@ -19,15 +20,15 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import NullPool, Pool
 
 logger = get_logger(__name__)
 
-# Queries exceeding this threshold (seconds) are logged as warnings
+# 超过该阈值（秒）的查询记录为警告
 SLOW_QUERY_THRESHOLD = 0.5
 
-# Load .env as fallback — never overrides already-set env vars, so test
-# fixtures can't be silently clobbered by backend/.env.
+# 加载 .env 作为回退——绝不覆盖已设置的环境变量，避免测试
+# fixture 被 backend/.env 静默覆盖。
 load_dotenv()
 
 DATABASE_URL = os.environ.get(
@@ -40,10 +41,10 @@ _engine_loop: asyncio.AbstractEventLoop | None = None
 _async_session_factory: async_sessionmaker[AsyncSession] | None = None
 _factory_loop: asyncio.AbstractEventLoop | None = None
 
-# Only native async drivers bind connections to an event loop (asyncpg);
-# sqlite/psycopg2 (sync dialects) must NOT trigger per-loop engine rebuilds —
-# sqlite :memory: is a brand-new empty DB per connection, so recreating the
-# engine mid-test would drop all tables.
+# 只有原生异步驱动会把连接绑定到事件循环（asyncpg）；
+# sqlite/psycopg2（同步方言）不得触发按循环重建引擎——
+# sqlite :memory: 每个连接都是全新的空库，测试中重建引擎
+# 会丢掉所有表。
 _LOOP_BOUND_DRIVER = "asyncpg" in DATABASE_URL
 
 
@@ -65,19 +66,40 @@ def _attach_slow_query_listeners(engine: AsyncEngine) -> None:
         start = conn.info["_query_start"].pop()
         elapsed = time.time() - start
         if elapsed > SLOW_QUERY_THRESHOLD:
-            # Truncate long statements to avoid log flooding
+            # 截断长语句，避免日志刷屏
             stmt = statement[:300] if isinstance(statement, str) else str(statement)[:300]
             logger.warning(
                 "Slow query (%.2fs): %s",
                 elapsed, stmt,
             )
 
-def get_async_engine() -> AsyncEngine:
-    """Return an async engine bound to the CURRENT event loop.
+def _sample_pool_metrics(pool: Any) -> None:
+    """采样连接池水位，超出常驻连接数的部分记为溢出。"""
+    try:
+        checkedout = int(pool.checkedout())
+        size = getattr(pool, "size", None)
+        base = int(size()) if callable(size) else checkedout
+        db_pool_active.set(checkedout)
+        db_pool_overflow.set(max(0, checkedout - base))
+    except Exception:
+        logger.warning("连接池指标采样失败", exc_info=True)
 
-    Celery's threads pool runs each task under a fresh ``asyncio.run()`` loop;
-    an asyncpg engine created on an earlier loop fails with "attached to a
-    different loop" when reused. Recreate when the running loop changed.
+
+def _attach_pool_metrics(engine: AsyncEngine) -> None:
+    """在连接借出与归还时刷新 Gauge。"""
+    pool = engine.sync_engine.pool
+    if not isinstance(pool, Pool):
+        return
+    event.listen(pool, "checkout", lambda *args: _sample_pool_metrics(pool))
+    event.listen(pool, "checkin", lambda *args: _sample_pool_metrics(pool))
+
+
+def get_async_engine() -> AsyncEngine:
+    """返回绑定到当前事件循环的异步引擎。
+
+    Celery 的线程池会在全新的 ``asyncio.run()`` 循环中运行每个任务；
+    在更早的循环上创建的 asyncpg 引擎被复用时会报 "attached to a
+    different loop" 错误。当运行中的循环发生变化时重新创建引擎。
     """
     global _async_engine, _engine_loop
     loop = _current_loop()
@@ -97,12 +119,13 @@ def get_async_engine() -> AsyncEngine:
             kwargs["pool_recycle"] = 3600
         _async_engine = create_async_engine(DATABASE_URL, **kwargs)
         _attach_slow_query_listeners(_async_engine)
+        _attach_pool_metrics(_async_engine)
         _engine_loop = loop
     return _async_engine
 
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    """Return a session factory bound to the current event loop."""
+    """返回绑定到当前事件循环的会话工厂。"""
     global _async_session_factory, _factory_loop
     loop = _current_loop()
     if _async_session_factory is None or (_LOOP_BOUND_DRIVER and loop is not None and loop is not _factory_loop):
@@ -111,24 +134,24 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     return _async_session_factory
 
 async def init_db() -> None:
-    """Bootstrap database tables on first run.
+    """首次运行时初始化数据库表。
 
-    Uses create_all() which is idempotent — only creates tables that don't
-    already exist. For production deployments with existing data, use Alembic
-    migrations instead:
+    使用幂等的 create_all() —— 仅创建尚不存在的表。
+    对于已有数据的生产环境部署，
+    请改用 Alembic 迁移：
 
         alembic upgrade head
 
-    See alembic/versions/ for migration history.
+    迁移历史见 alembic/versions/。
     """
-    # Lazy-register checkpoint model to avoid circular import
+    # 延迟注册 checkpoint 模型，避免循环导入
     from checkpoint import CheckpointDB  # noqa: F401
 
     engine = get_async_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Ad-hoc bootstrap for legacy DBs created before `sessions.kind`
-        # existed (Alembic covers this column in new deployments).
+        # 为 `sessions.kind` 字段出现之前创建的旧库做临时补列处理
+        # （全新部署由 Alembic 负责该字段）。
         await conn.execute(
             text(
                 """
@@ -149,14 +172,14 @@ async def init_db() -> None:
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
-    """Async generator yielding a database session (FastAPI Depends)."""
+    """产出数据库会话的异步生成器（FastAPI Depends）。"""
     factory = get_session_factory()
     async with factory() as session:
         yield session
 
-# ── Backward-compatible re-exports ─────────────────────────────────────
-# All ORM models moved to backend.orm package.
-# These imports keep `from core.infra.database import XxxDB` working.
+# ── 向后兼容的再导出 ─────────────────────────────────────
+# 所有 ORM 模型已迁移到 backend.orm 包。
+# 这些导入保证 `from core.infra.database import XxxDB` 仍然可用。
 from orm import (  # noqa: F401
     AssetDB,
     AttachmentDB,

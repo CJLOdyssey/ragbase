@@ -1,4 +1,4 @@
-"""add content column to registered_skills
+"""向 registered_skills 添加 content 列
 
 Revision ID: 2b69c6f32e6a
 Revises: b590d3515bc9

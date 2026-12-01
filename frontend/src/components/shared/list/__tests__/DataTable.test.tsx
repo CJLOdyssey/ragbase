@@ -40,6 +40,16 @@ function renderTable(overrides: Record<string, unknown> = {}) {
 }
 
 describe('DataTable', { tags: ['unit'] }, () => {
+  it('enables a bounded viewport for large datasets', () => {
+    const many = Array.from({ length: 200 }, (_, i) => ({
+      id: `r${i}`,
+      name: `file-${i}.md`,
+      size: i,
+    }));
+    const { container } = renderTable({ rows: many });
+    expect(container.querySelector('.ant-table-virtual')).toBeTruthy();
+  });
+
   it('renders all headers and rows', () => {
     renderTable();
     expect(screen.getByText('文件名')).toBeInTheDocument();

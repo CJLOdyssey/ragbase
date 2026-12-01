@@ -1,4 +1,4 @@
-"""Tests for backend/observability/analyzer.py — analyze_error, analyze_trace, recent_errors_report."""
+"""backend/observability/analyzer.py 测试——analyze_error、analyze_trace、recent_errors_report。"""
 
 from unittest.mock import MagicMock, patch
 
@@ -43,7 +43,7 @@ class TestAnalyzeError:
 
 
 def _trace_store(events: list[dict]) -> MagicMock:
-    """Store mock returning the given events for by_trace()."""
+    """Store mock：by_trace() 返回给定的事件。"""
     mock_store = MagicMock()
     mock_store.by_trace.return_value = events
     return mock_store
@@ -131,7 +131,7 @@ class TestAnalyzeTrace:
         with patch("observability.analyzer.get_store", return_value=_trace_store(events)):
             result = analyze_trace("conn-refused")
             assert result["errors"] == 1
-            # "ConnectionRefusedError" is a substring of "DatabaseConnectionRefusedError"
+            # "ConnectionRefusedError" 是 "DatabaseConnectionRefusedError" 的子串
             assert result["suggestion"] is not None
 
 
@@ -146,7 +146,7 @@ class TestRecentErrorsReport:
     def test_skips_traces_with_zero_errors(self):
         mock_store = MagicMock()
         mock_store.error_trace_ids.return_value = [{"trace_id": "t1"}]
-        # Return events with no error_type (errors=0), so the report filter skips it
+        # 返回不带 error_type 的事件（errors=0），因此报表过滤会跳过它
         mock_store.by_trace.return_value = [
             {"error_type": "", "duration_ms": 0, "level": "INFO", "message": "ok", "error_stack": None, "logger": "test"},
         ]

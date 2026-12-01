@@ -1,4 +1,4 @@
-/* ── Theme transition (background, color, border) ── */
+/* ── 主题过渡（背景、颜色、边框） ── */
 .ragbase-app,
 .ragbase-sidebar,
 .ragbase-global-header,
@@ -21,16 +21,16 @@
   }
 }
 
-/* ── High contrast mode (accessibility) ──
-   Intentional !important: user contrast preference must override all author styles. */
+/* ── 高对比度模式（无障碍） ──
+   有意使用 !important：用户的对比度偏好必须覆盖所有作者样式。 */
 @media (prefers-contrast: more) {
   * {
     border-color: currentColor !important;
   }
 }
 
-/* ── Reduced transparency (accessibility) ──
-   Intentional !important: user transparency preference must override component styles. */
+/* ── 降低透明度（无障碍） ──
+   有意使用 !important：用户的透明度偏好必须覆盖组件样式。 */
 @media (prefers-reduced-transparency: reduce) {
   .ragbase-modal-overlay,
   .backdrop-blur-\[4px\] {

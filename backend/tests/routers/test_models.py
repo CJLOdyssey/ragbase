@@ -1,8 +1,8 @@
-"""Models API router tests — capability type inference.
+"""Models API 路由测试 — 能力类型推断。
 
-Each DB-backed test runs under its own X-User-ID so keys created by one test
-can never leak into another (the router-level in-memory SQLite engine is
-shared per xdist worker; _reset_db isolation must not be relied on).
+每个涉及数据库的测试都在各自的 X-User-ID 下运行，这样一个测试创建的 key
+绝不会泄漏到另一个测试（路由层的内存 SQLite 引擎按 xdist worker 共享；
+不能依赖 _reset_db 做隔离）。
 """
 
 
@@ -50,7 +50,7 @@ def _model_types_by_id(client, user):
 
 
 def test_models_uses_stored_type_over_heuristic(client):
-    # gpt-4o would heuristically infer "llm", but the stored map says embedding.
+    # gpt-4o 会启发式推断为 "llm"，但存储的映射是 embedding。
     _create_key(client, models=["gpt-4o"], model_types={"gpt-4o": "embedding"}, user="models-stored")
     assert _model_types_by_id(client, "models-stored")["gpt-4o"] == "embedding"
 
@@ -63,7 +63,7 @@ def test_models_heuristic_without_model_types(client):
 
 
 def test_models_ignores_stored_type_for_unknown_model(client):
-    # model_types entry whose model is not in the key's models list must not
-    # crash and must not affect listed models.
+    # model_types 中模型不在该密钥 models 列表里的条目不得
+    # 导致崩溃，也不得影响已列出的模型。
     _create_key(client, models=["gpt-4o"], model_types={"other-model": "rerank"}, user="models-ignores")
     assert _model_types_by_id(client, "models-ignores")["gpt-4o"] == "llm"

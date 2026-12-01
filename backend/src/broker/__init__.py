@@ -1,4 +1,4 @@
-"""Messaging infrastructure: Celery app + Redis pub/sub for streaming."""
+"""消息基础设施：Celery app + Redis pub/sub 用于流式传输。"""
 
 import asyncio
 import contextlib
@@ -15,7 +15,7 @@ from redis.asyncio import Redis as AsyncRedis  # noqa: F401  # re-exported for b
 logger = get_logger(__name__)
 
 # ---------------------------------------------------------------------------
-# Celery app
+# Celery 应用
 # ---------------------------------------------------------------------------
 
 BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6380/0")
@@ -42,18 +42,18 @@ celery_app.conf.update(
 
 celery_app.autodiscover_tasks(["tasks"])
 
-# Periodic reindex sweep: catch assets whose files changed after indexing.
+# 定期重建索引扫描：捕获索引建立后文件发生变化的素材。
 celery_app.conf.beat_schedule = {
     "reindex-sweep": {
         "task": "tasks.registry.reindex_sweep",
         "schedule": 300.0,
     },
-    # Hourly error-budget health-score snapshots (score trend source).
+    # 每小时记录错误预算健康度快照（评分趋势数据源）。
     "health-score-snapshot": {
         "task": "tasks.registry.health_snapshot",
         "schedule": 3600.0,
     },
-    # Hourly purge of vector chunks for assets without a KB binding.
+    # 每小时清理未绑定知识库的素材对应的向量分块。
     "purge-orphan-vectors": {
         "task": "tasks.registry.purge_orphan_vectors",
         "schedule": 3600.0,
@@ -61,22 +61,22 @@ celery_app.conf.beat_schedule = {
 }
 
 # ---------------------------------------------------------------------------
-# Redis pub/sub
+# Redis 发布/订阅
 # ---------------------------------------------------------------------------
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6380/0")
 
-# Per-event-loop connection pool — Celery prefork workers create a new event
-# loop via asyncio.run() in each child process, so a single global pool bound
-# to the parent's loop becomes invalid ("Event loop is closed").
+# 按事件循环隔离的连接池——Celery prefork worker 会在每个子进程中
+# 通过 asyncio.run() 创建新事件循环，因此绑定父进程循环的全局池
+# 会失效（"Event loop is closed"）。
 #
-# Keyed by the loop OBJECT (not id()): asyncio.run() creates a fresh loop per
-# task; after the task the loop is garbage-collected and its id() can be
-# REUSED by the next task's loop. Keying by id() then hits the stale pool
-# whose connections belong to a closed loop -> redis calls hang forever.
-# Keying by the loop object and dropping entries whose loop is gone fixes
-# both the stale-hit and the leak (socket_timeout on the pool is a last-resort
-# guard against a hung-but-connected Redis).
+# 以循环对象为键（而非 id()）：asyncio.run() 每次任务都创建新循环，
+# 任务结束后循环被回收，其 id() 可能被
+# 下一个任务的循环复用。按 id() 索引会命中旧池，
+# 其中的连接属于已关闭的循环 → Redis 调用永久挂起。
+# 以循环对象为键并丢弃已消失循环的条目，可同时解决
+# 旧池命中和泄漏问题（池上的 socket_timeout 是最后的
+# 兜底防护，防止 Redis 挂起但仍保持连接）。
 _pools: dict[asyncio.AbstractEventLoop, Any] = {}
 CHANNEL_PREFIX = "run:"
 
@@ -86,14 +86,14 @@ def _channel(run_id: str) -> str:
 
 
 def get_redis() -> Any:  # returns AsyncRedis
-    """Return an AsyncRedis pool for the current event loop.
+    """返回当前事件循环对应的 AsyncRedis 连接池。
 
-    Each asyncio event loop gets its own connection pool so that Celery's
-    prefork model (where every asyncio.run() call creates a fresh loop) works
-    correctly.
+    每个 asyncio 事件循环都有独立的连接池，这样 Celery 的
+    prefork 模型（每次 asyncio.run() 调用都会创建新循环）
+    才能正常工作。
 
-    When REDIS_SENTINEL_ENABLED is set, creates the connection via
-    Sentinel discovery; otherwise falls back to a direct REDIS_URL connection.
+    当设置了 REDIS_SENTINEL_ENABLED 时，通过 Sentinel 发现
+    创建连接；否则回退为直连 REDIS_URL。
     """
 
     loop = asyncio.get_running_loop()
@@ -114,7 +114,7 @@ def get_redis() -> Any:  # returns AsyncRedis
 
 
 async def close_redis() -> None:
-    """Close the Redis connection pool for the current event loop."""
+    """关闭当前事件循环的 Redis 连接池。"""
 
     loop = asyncio.get_running_loop()
     pool = _pools.pop(loop, None)
@@ -129,16 +129,16 @@ async def close_redis() -> None:
 
 
 async def publish_run_message(run_id: str, message: dict[str, Any]) -> None:
-    """Publish a message to a run's Redis pub/sub channel."""
+    """向某个 run 的 Redis pub/sub 频道发布消息。"""
     r = get_redis()
     await r.publish(_channel(run_id), json.dumps(message, ensure_ascii=False))
 
 
 async def subscribe_run(run_id: str) -> AsyncIterator[dict[str, Any]]:
-    """Subscribe to a run's pub/sub channel.
+    """订阅某个 run 的 pub/sub 频道。
 
-    Uses redis-py pubsub.listen() with socket_keepalive enabled on the
-    underlying connection to prevent TCP idle timeouts from firewalls/proxies.
+    使用 redis-py 的 pubsub.listen()，并在底层连接上启用
+    socket_keepalive，防止防火墙/代理导致 TCP 空闲超时。
     """
     r = get_redis()
     pubsub = r.pubsub()
@@ -173,9 +173,9 @@ def _user_channel(user_id: str) -> str:
 
 
 async def publish_user_event(user_id: str, event: dict[str, Any]) -> None:
-    """Publish a domain event to a user's cross-client event channel.
+    """向某用户的跨客户端事件频道发布领域事件。
 
-    Fail-open: a Redis outage must never break the primary request path.
+    Fail-open：Redis 故障绝不能中断主请求链路。
     """
     try:
         r = get_redis()
@@ -185,7 +185,7 @@ async def publish_user_event(user_id: str, event: dict[str, Any]) -> None:
 
 
 async def subscribe_user_events(user_id: str) -> AsyncIterator[dict[str, Any]]:
-    """Yield domain events published for *user_id*. Caller cancels to stop."""
+    """产出为 *user_id* 发布的领域事件。调用方取消即可停止。"""
     r = get_redis()
     pubsub = r.pubsub()
     try:
@@ -211,9 +211,9 @@ async def subscribe_user_events(user_id: str) -> AsyncIterator[dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# Pre‑subscription buffer — closes the timing gap between Celery task start
-# and WebSocket connect.  The POST handler subscribes before returning so
-# early messages (thinking_stream) are never lost.
+# 预订阅缓冲——弥合 Celery 任务启动与
+# WebSocket 连接之间的时间差。POST 处理器在返回前订阅，以便
+# 早期消息（thinking_stream）不会丢失。
 # ---------------------------------------------------------------------------
 
 _buffers: dict[str, list[dict[str, Any]]] = {}
@@ -221,11 +221,11 @@ _buffer_tasks: dict[str, asyncio.Task[Any]] = {}
 
 
 async def buffer_run_messages(run_id: str) -> None:
-    """Subscribe to *run_id* and accumulate messages into an in-memory buffer.
+    """订阅 *run_id* 并将消息累积到内存缓冲区。
 
-    The WebSocket handler later calls :func:`drain_buffer` to replay them.
-    Establishes the Redis subscription synchronously before returning so that
-    no messages (especially early ``thinking_stream`` chunks) are lost.
+    WebSocket 处理器随后调用 :func:`drain_buffer` 回放这些消息。
+    返回前同步建立 Redis 订阅，确保不会丢失任何消息
+    （尤其是早期的 ``thinking_stream`` 分片）。
     """
     buf: list[dict[str, Any]] = []
     _buffers[run_id] = buf
@@ -277,9 +277,9 @@ async def buffer_run_messages(run_id: str) -> None:
         except asyncio.CancelledError:
             pass
         finally:
-            # Always release the pubsub connection back to the pool —
-            # otherwise each run leaks one Redis connection until the
-            # pool (max_connections=20) is exhausted.
+            # 始终将 pubsub 连接归还连接池——
+            # 否则每次 run 泄漏一个 Redis 连接，直到
+            # 连接池（max_connections=20）被耗尽。
             with contextlib.suppress(Exception):
                 await pubsub.unsubscribe(f"run:{run_id}")
             with contextlib.suppress(Exception):
@@ -291,12 +291,12 @@ async def buffer_run_messages(run_id: str) -> None:
 
 
 def drain_buffer(run_id: str) -> list[dict[str, Any]]:
-    """Return and clear the pre‑subscription buffer for *run_id*."""
+    """返回并清空 *run_id* 的预订阅缓冲区。"""
     return _buffers.pop(run_id, [])
 
 
 async def stop_buffer(run_id: str) -> None:
-    """Cancel the background worker and discard the buffer."""
+    """取消后台 worker 并丢弃缓冲区。"""
     _buffers.pop(run_id, None)
     task = _buffer_tasks.pop(run_id, None)
     if task is not None:

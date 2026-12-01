@@ -22,7 +22,7 @@ def set_audit_context(
     user_agent: str = "",
     request_id: str = "",
 ) -> None:
-    """Set the audit identity for the current request (called by auth middleware)."""
+    """为当前请求设置审计身份（由认证中间件调用）。"""
     _audit_ctx.set(
         {
             "user_name": user_name,
@@ -39,7 +39,7 @@ async def log_audit(
     entity_name: str = "",
     detail: str = "",
 ) -> None:
-    """Append an audit entry; user/IP default from the request-scoped context."""
+    """追加一条审计记录；用户/IP 默认取自请求级上下文。"""
     ctx = _audit_ctx.get() or {}
     await create_audit_entry(
         action=action,

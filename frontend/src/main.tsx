@@ -5,6 +5,7 @@ import App from './App';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { installGlobalErrorHandlers } from './utils/errorHandler';
 import { getStorageManager } from './utils/storage';
+import Logger from './utils/logger';
 import './i18n/index';
 import './styles/tailwind-entry.css';
 import './styles/modals/index.css';
@@ -30,7 +31,9 @@ installGlobalErrorHandlers();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js');
+    navigator.serviceWorker
+      .register('/sw.js')
+      .catch((e) => Logger.warn('[sw] 注册失败', e));
   });
 }
 

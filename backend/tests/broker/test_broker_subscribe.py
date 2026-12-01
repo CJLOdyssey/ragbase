@@ -1,4 +1,4 @@
-"""Tests for subscribe_run, close_redis edge cases, and env overrides."""
+"""subscribe_run、close_redis 边界情况和环境变量覆盖的测试。"""
 
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -18,8 +18,8 @@ class TestSubscribeRun:
         msg1 = {"type": "message", "data": json.dumps({"type": "text", "content": "hi"})}
         msg2 = {"type": "message", "data": json.dumps({"type": "stream", "content": "ok"})}
 
-        # get_message() yields the stream, then "blocks" until the idle
-        # timeout fires — mirroring subscribe_run's wait_for(60s) guard.
+        # get_message() 产出流后“阻塞”直到空闲
+        # 超时触发——对应 subscribe_run 的 wait_for(60s) 守卫。
         mock_pubsub.get_message = AsyncMock(side_effect=[msg1, msg2, TimeoutError])
         mock_pubsub.unsubscribe = AsyncMock()
         mock_pubsub.close = AsyncMock()
@@ -58,8 +58,8 @@ class TestSubscribeRun:
         mock_redis = MagicMock()
         mock_pubsub = AsyncMock()
 
-        # subscribe confirmations are dropped by ignore_subscribe_messages;
-        # only the real message reaches the generator.
+        # 订阅确认由 ignore_subscribe_messages 丢弃；
+        # 只有真实消息到达生成器。
         msg = {"type": "message", "data": json.dumps({"type": "done"})}
 
         mock_pubsub.get_message = AsyncMock(side_effect=[msg, TimeoutError])
@@ -115,7 +115,7 @@ class TestSubscribeRun:
 
         results = [m async for m in subscribe_run("r7")]
         assert results == [{"type": "result", "content": "fin"}]
-        # stream closed on result — trailing message is never consumed
+        # 收到结果后流关闭——尾部消息不会被消费
         assert mock_pubsub.get_message.await_count == 1
         mock_pubsub.unsubscribe.assert_awaited_once_with("run:r7")
         mock_pubsub.close.assert_awaited_once()
@@ -223,13 +223,13 @@ class TestCloseRedisEdgeCases:
 
 
 class TestEnvVarOverrides:
-    """Env override tests must restore module state AFTER un-patching env.
+    """环境变量覆盖测试必须在撤销 env 补丁之后再恢复模块状态。
 
-    importlib.reload() re-reads os.environ at reload time. Reloading while
-    the override is still active permanently poisons the module constants
-    (REDIS_URL/BROKER_URL/RESULT_BACKEND) for every later test on the same
-    worker — a latent order-dependent flake. The autouse fixture below
-    reloads once with the restored environment after each test.
+    importlib.reload() 在重载时会重新读取 os.environ。若在覆盖仍生效时
+    重载，会永久污染模块常量
+    （REDIS_URL/BROKER_URL/RESULT_BACKEND），影响同一 worker 上
+    后续所有测试——这是一种潜在的顺序依赖抖动。下面的 autouse fixture
+    会在每个测试后用已恢复的环境再重载一次。
     """
 
     @pytest.fixture(autouse=True)

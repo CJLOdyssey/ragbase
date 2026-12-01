@@ -30,11 +30,11 @@ _MAX_TOKENS = 16384
 
 @dataclass(frozen=True)
 class ContinuationContext:
-    """The normalized input every tier hands to the model.
+    """每一层交给模型的标准化输入。
 
-    question — the original user message the draft answers.
-    draft    — the interrupted answer text (empty when only reasoning exists).
-    thinking — the interrupted reasoning chain (empty when no reasoning).
+    question — 草稿所回答的原始用户消息。
+    draft    — 被打断的回答文本（仅有推理时为空）。
+    thinking — 被打断的推理链（无推理时为空）。
     """
 
     question: str | None = None
@@ -50,7 +50,7 @@ class ContinuationContext:
         return bool(self.thinking and self.thinking.strip())
 
 
-# ── Standardized task instructions (behavior matrix) ────────────────────────
+# ── 标准化任务指令（行为矩阵）───────────────────────
 # draft 有 → 继续补全回答文本；draft 空 + thinking 有 → 续推思考后出正文。
 
 _CONTINUE_DRAFT_INSTRUCTION = (
@@ -67,11 +67,11 @@ _CONTINUE_THINKING_INSTRUCTION = (
 
 
 def _render_fallback_prompt(ctx: ContinuationContext) -> str:
-    """Render the standardized prompt for plain-continuation providers.
+    """为普通续写型提供商渲染标准化提示词。
 
-    Sections are omitted when their input is absent; the task instruction
-    follows the behavior matrix (draft present → continue text; otherwise
-    continue reasoning then emit the answer).
+    当某部分没有输入时即省略该部分；
+    任务指令遵循行为矩阵：存在 draft → 续写文本；
+    否则先续写推理，再输出答案。
     """
     parts: list[str] = []
     if ctx.question:
@@ -89,7 +89,7 @@ def _render_fallback_prompt(ctx: ContinuationContext) -> str:
     return "\n\n".join(parts)
 
 
-# ── Request types ────────────────────────────────────────────────────────────
+# ── 请求类型 ────────────────────────────────────────────────────────────
 
 
 @dataclass(frozen=True)
@@ -105,7 +105,7 @@ def build_completion_request(
     api_base: str | None,
     api_key: str,
 ) -> CompletionRequest:
-    """Build the continuation (url, headers, body) routed by provider capability."""
+    """根据提供商能力路由，构建续写请求 (url, headers, body)。"""
     base = (api_base or DEFAULT_API_BASE).rstrip("/")
     effective_model = model or ""
     headers = {
@@ -127,12 +127,12 @@ def _deepseek_prefix_request(
     ctx: ContinuationContext,
     headers: dict[str, str],
 ) -> CompletionRequest:
-    """DeepSeek official Chat Prefix Completion (Beta).
+    """DeepSeek 官方 Chat Prefix Completion（Beta）。
 
-    Official contract: last message must be ``assistant`` with ``prefix: True``
-    and its ``content`` set to the already-generated prefix; the user message
-    carries the original question. Reasoning chain is passed back via
-    ``reasoning_content`` for seamless continuation of thinking models.
+    官方约定：最后一条消息必须是 ``assistant``，带有 ``prefix: True``，
+    且其 ``content`` 为已生成的前缀；
+    用户消息携带原始问题。推理链通过 ``reasoning_content`` 回传，
+    以实现思考模型的无缝续写。
     """
     # rstrip would strip a *character set* (mangling bases ending in b/e/t/a);
     # removesuffix removes exactly the "/beta" marker.
@@ -166,11 +166,11 @@ def _kimi_partial_request(
     ctx: ContinuationContext,
     headers: dict[str, str],
 ) -> CompletionRequest:
-    """Kimi Partial Mode (Prefill): assistant prefill + preserved thinking.
+    """Kimi Partial Mode（预填充）：assistant 预填充 + 保留思考过程。
 
-    With a non-empty draft the model continues from the prefill; with an empty
-    draft (thinking-only interruption) the prefill is skipped and the half-built
-    reasoning chain drives the final answer.
+    draft 非空时，模型从预填充内容继续生成；draft 为空时
+    （仅推理被打断），跳过预填充，由构建到一半的推理链
+    驱动最终答案。
     """
     assistant: dict[str, Any] = {
         "role": "assistant",
@@ -205,14 +205,14 @@ def _plain_continuation_request(
     ctx: ContinuationContext,
     headers: dict[str, str],
 ) -> CompletionRequest:
-    """Universal fallback: standardized prompt, no native prefix mechanism.
+    """通用回退方案：标准化提示词，不依赖原生前缀机制。
 
-    - Draft interrupted mid-answer: continue the text, thinking disabled so
-      the continuation run does not emit a fresh reasoning chain that would
-      overwrite the message's thinking in the UI.
-    - Draft interrupted mid-reasoning: thinking stays ENABLED so the reasoning
-      chain keeps streaming from the break point (seamless in the UI) before
-      the answer text is produced.
+    - draft 在回答中途被打断：续写文本，并禁用思考，
+      以免续写的 run 产生新的推理链，
+      覆盖前端消息中已有的 thinking。
+    - draft 在推理中途被打断：保持思考 ENABLED，
+      使推理链从断点继续流式输出（前端无缝衔接），
+      随后再生成答案文本。
     """
     body: dict[str, Any] = {
         "model": model,

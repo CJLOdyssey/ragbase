@@ -1,4 +1,4 @@
-"""Unit tests for backend/checkpoint/ (factory, models, repository)."""
+"""backend/checkpoint/ 的单元测试（factory、models、repository）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -127,11 +127,11 @@ class TestAgentCheckpoint:
 
 @pytest.fixture
 def mock_async_session():
-    """AsyncSession double: sync add() + async commit/refresh/execute.
+    """AsyncSession 替身：同步 add() + 异步 commit/refresh/execute。
 
-    Using a plain MagicMock for add() matters: AsyncMock makes EVERY method
-    a coroutine, so the un-awaited ``session.add(obj)`` would leak a
-    "coroutine was never awaited" RuntimeWarning into the test output.
+    add() 必须使用普通 MagicMock：AsyncMock 会让每个方法都变成协程，
+    未被 await 的 ``session.add(obj)`` 就会在测试输出中泄漏
+    "coroutine was never awaited" RuntimeWarning。
     """
     session = MagicMock()
     session.commit = AsyncMock()

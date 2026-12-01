@@ -1,15 +1,15 @@
-"""Session and Memory API routes."""
+"""Session 和 Memory 的 API 路由。"""
 
 import json
 import time
-from typing import Any
+from typing import Any, Literal
 
 from auth import get_user_id
 from broker import publish_user_event
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
 from core.models import AttachmentResponse, SessionDetailResponse, SessionSummary
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from repository import (
     create_session,
@@ -38,7 +38,7 @@ router = APIRouter(tags=["sessions"])
 
 
 async def _publish_session_event(user_id: str, event_type: str, session_id: str) -> None:
-    """Notify the user's other clients that a session changed (fail-open)."""
+    """通知用户的其他客户端某个 session 已变更（失败时放行）。"""
     await publish_user_event(
         user_id,
         {"type": event_type, "session_id": session_id, "ts": int(time.time())},
@@ -61,9 +61,47 @@ class SessionKBRequest(BaseModel):
     knowledge_base_ids: list[str] = Field(default_factory=list)
 
 
+class SessionCreateOut(BaseModel):
+    id: str
+    title: str
+    created_at: str | None
+    updated_at: str | None
+
+
+class SessionUpdateOut(BaseModel):
+    id: str
+    title: str
+    status: Literal["updated"]
+
+
+class SessionPinOut(BaseModel):
+    id: str
+    is_pinned: bool
+    status: Literal["updated"]
+
+
+class SessionKnowledgeBasesOut(BaseModel):
+    id: str
+    knowledge_base_ids: list[str]
+    status: Literal["updated"]
+
+
+class SessionDeleteOut(BaseModel):
+    status: Literal["deleted"]
+
+
+class SessionMemoryOut(BaseModel):
+    id: str
+    agent_role: str
+    content_type: str
+    summary: str
+    details: str | None
+    created_at: str | None
+
+
 @router.get("/api/sessions", response_model=list[SessionSummary])
-async def list_sessions(request: Request, limit: int = 50) -> Any:
-    """List sessions for the current user."""
+async def list_sessions(request: Request, limit: int = Query(50, ge=1, le=100)) -> Any:
+    """列出当前用户的 session。"""
     try:
         user_id = get_user_id(request)
         sessions = await get_sessions(limit=min(limit, 100), user_id=user_id)
@@ -90,9 +128,9 @@ async def list_sessions(request: Request, limit: int = 50) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.post("/api/sessions", status_code=201)
+@router.post("/api/sessions", status_code=201, response_model=SessionCreateOut)
 async def add_session(request: Request, req: SessionCreateRequest) -> Any:
-    """Create a new chat session."""
+    """创建新的聊天 session。"""
     try:
         user_id = get_user_id(request)
         sess = await create_session(title=req.title, user_id=user_id)
@@ -110,7 +148,7 @@ async def add_session(request: Request, req: SessionCreateRequest) -> Any:
 
 @router.get("/api/sessions/{session_id}", response_model=SessionDetailResponse)
 async def get_session_detail(request: Request, session_id: str) -> Any:
-    """Get full session detail including runs and memories."""
+    """获取 session 的完整详情，包括 run 和 memory。"""
     try:
         user_id = get_user_id(request)
         sess = await get_session(session_id)
@@ -122,7 +160,7 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
         runs = await get_session_runs(session_id)
         memories = await get_session_memories(session_id)
 
-        # Attachments by run: 让前端在用户消息里展示文件（下载链接）。
+        # 按 run 归类附件：让前端在用户消息里展示文件（下载链接）。
         # 附件经 POST /runs 绑定 run_id（选中即传仅带 session_id）。
         attachments_by_run: dict[str, list[AttachmentResponse]] = {}
         try:
@@ -145,7 +183,7 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
         except Exception:
             logger.warning("Failed to load attachments for session %s", session_id)
 
-        # Load messages with thinking for all runs in batch
+        # 批量加载所有 run 的消息（含 thinking）
         all_messages = await get_session_messages(session_id)
         messages_by_run: dict[str, list[dict[str, Any]]] = {}
         for m in all_messages:
@@ -209,9 +247,9 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.put("/api/sessions/{session_id}")
+@router.put("/api/sessions/{session_id}", response_model=SessionUpdateOut)
 async def rename_session(request: Request, session_id: str, req: SessionUpdateRequest) -> Any:
-    """Rename a session's title."""
+    """重命名 session 的标题。"""
     try:
         user_id = get_user_id(request)
         sess = await get_session(session_id)
@@ -231,9 +269,9 @@ async def rename_session(request: Request, session_id: str, req: SessionUpdateRe
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.put("/api/sessions/{session_id}/pin")
+@router.put("/api/sessions/{session_id}/pin", response_model=SessionPinOut)
 async def pin_session(request: Request, session_id: str, req: SessionPinRequest) -> Any:
-    """Pin or unpin a session for sidebar pin-to-top."""
+    """置顶或取消置顶 session（侧边栏置顶功能）。"""
     try:
         user_id = get_user_id(request)
         sess = await get_session(session_id)
@@ -253,11 +291,11 @@ async def pin_session(request: Request, session_id: str, req: SessionPinRequest)
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.put("/api/sessions/{session_id}/knowledge-bases")
+@router.put("/api/sessions/{session_id}/knowledge-bases", response_model=SessionKnowledgeBasesOut)
 async def set_session_knowledge_bases(
     request: Request, session_id: str, req: SessionKBRequest
 ) -> Any:
-    """Set which knowledge bases are bound to this chat session for RAG retrieval."""
+    """设置该聊天 session 绑定哪些知识库用于 RAG 检索。"""
     try:
         user_id = get_user_id(request)
         sess = await get_session(session_id)
@@ -277,9 +315,9 @@ async def set_session_knowledge_bases(
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.delete("/api/sessions/{session_id}")
+@router.delete("/api/sessions/{session_id}", response_model=SessionDeleteOut)
 async def remove_session(request: Request, session_id: str) -> Any:
-    """Delete a session and its associated data."""
+    """删除 session 及其关联数据。"""
     try:
         user_id = get_user_id(request)
         sess = await get_session(session_id)
@@ -300,9 +338,9 @@ async def remove_session(request: Request, session_id: str) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.get("/api/sessions/{session_id}/memories")
+@router.get("/api/sessions/{session_id}/memories", response_model=list[SessionMemoryOut])
 async def list_session_memories(request: Request, session_id: str) -> Any:
-    """List all memory entries for a session."""
+    """列出某个 session 的所有 memory 条目。"""
     try:
         user_id = get_user_id(request)
         sess = await get_session(session_id)
@@ -329,9 +367,9 @@ async def list_session_memories(request: Request, session_id: str) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.delete("/api/memories/{memory_id}")
+@router.delete("/api/memories/{memory_id}", response_model=SessionDeleteOut)
 async def delete_session_memory(memory_id: str, request: Request) -> Any:
-    """Delete a single memory entry (owner-scoped via its session)."""
+    """删除单条 memory（通过其所属 session 限定所有者）。"""
     try:
         user_id = get_user_id(request)
         memory = await get_memory_entry(memory_id)
@@ -351,9 +389,25 @@ async def delete_session_memory(memory_id: str, request: Request) -> Any:
         raise error_response(ErrorCode.INTERNAL_ERROR) from e
 
 
-@router.get("/api/sessions/{session_id}/memories/export")
+@router.get(
+    "/api/sessions/{session_id}/memories/export",
+    response_model=list[SessionMemoryOut] | str,
+    responses={
+        200: {
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "type": "array",
+                        "items": {"$ref": "#/components/schemas/SessionMemoryOut"},
+                    },
+                },
+                "text/markdown": {"schema": {"type": "string"}},
+            },
+        },
+    },
+)
 async def export_session_memories(request: Request, session_id: str, format: str = "json") -> Any:
-    """Export session memories as JSON or Markdown."""
+    """将 session 的 memory 导出为 JSON 或 Markdown。"""
     try:
         user_id = get_user_id(request)
         if format not in ("json", "md"):

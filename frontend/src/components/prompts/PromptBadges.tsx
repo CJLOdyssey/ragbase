@@ -1,7 +1,7 @@
 /**
- * Prompts-domain badges — thin adapters over shared/list primitives (DIP).
- * Domain mapping (status → label/color) stays here; visuals come from the
- * shared baseline (assets-page capsule look).
+ * Prompts 领域徽标 —— 基于 shared/list 基础组件的薄适配器（DIP）。
+ * 领域映射（status → label/color）保留在此处；视觉来自
+ * 共享基线（assets 页面的 capsule 样式）。
  */
 import {
   MonoBadge as SharedMonoBadge,
@@ -22,7 +22,7 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <SharedStatusPill
       label={isEnabled ? t('prompts.statusEnabled') : t('prompts.statusDraft')}
-      // CSS var() composes fine inside color-mix at the primitive.
+      // CSS var() 在基础层的 color-mix 中可以正常组合。
       color={`var(${colorVar})`}
     />
   );

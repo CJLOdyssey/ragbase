@@ -1,19 +1,19 @@
-"""Add unique constraint on versions (resource_type, resource_id, version_num).
+"""为 versions 添加唯一约束 (resource_type, resource_id, version_num)。
 
 Revision ID: p9g3n027
 Revises: p9g3n026
 Create Date: 2026-08-26
 
-``create_version`` computes ``max(version_num) + 1`` without locks; on
-multi-instance deployments two writers could produce the same version_num
-for one resource (QA A4-05). The unique index makes the race fail loud at
-the database so the repository's savepoint retry can recompute, instead of
-silently persisting duplicate version numbers.
+``create_version`` 不加锁地计算 ``max(version_num) + 1``；在
+多实例部署中，两个写入方可能为同一资源生成相同的
+version_num（QA A4-05）。唯一索引让竞态在数据库层直接
+报错，从而让 repository 的 savepoint 重试重新计算，而不是
+静默持久化重复版本号。
 
-Fails loud if historical duplicates exist — those are a data-integrity bug
-that must be resolved manually, not papered over.
+若历史数据中存在重复项则直接报错 —— 这是必须人工解决的
+数据完整性问题，不能被掩盖。
 
-Idempotent like its predecessors: safe on fresh and legacy databases.
+与此前若干迁移一样幂等：在全新库和旧库上都安全。
 """
 
 from collections.abc import Sequence

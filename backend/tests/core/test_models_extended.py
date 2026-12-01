@@ -1,4 +1,4 @@
-"""Additional tests for backend/core/models.py — edge cases on missed lines."""
+"""backend/core/models.py 的补充测试——覆盖未命中行的边界情况。"""
 
 from datetime import UTC, datetime
 

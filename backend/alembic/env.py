@@ -1,12 +1,12 @@
-"""Alembic environment config — async-aware with sync fallback for SQLite.
+"""Alembic 环境配置——支持异步，并为 SQLite 提供同步回退。
 
-Dev (default): uses sync SQLite so ``alembic upgrade head`` works instantly.
-Prod (postgres): set ``DATABASE_URL`` to a **sync** postgres URL (psycopg2) to
-avoid async engine overhead:
+开发（默认）：使用同步 SQLite，这样 ``alembic upgrade head`` 可立即运行。
+生产（postgres）：将 ``DATABASE_URL`` 设置为 **同步** 的 postgres URL（psycopg2），
+以避免异步引擎开销：
 
     DATABASE_URL=postgresql+psycopg2://user:pass@host/db alembic upgrade head
 
-If you must use asyncpg, switch to ``run_async()`` (see commented block below).
+如果必须使用 asyncpg，请切换到 ``run_async()``（见下方注释代码块）。
 """
 
 import os
@@ -22,19 +22,19 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# ── Hook up our project's ORM metadata ──────────────────────────────────────
+# ── 接入项目 ORM 元数据 ──────────────────────────────────────
 target_metadata = ProjectBase.metadata
 
 # ── Resolve DB URL ───────────────────────────────────────────────────────────
-# If the user set DATABASE_URL, honour it.
-# Otherwise fall back to a sync-compatible SQLite URL (dev default).
+# 若用户设置了 DATABASE_URL，则优先使用。
+# 否则回退到兼容同步驱动的 SQLite URL（开发默认值）。
 raw_url = config.get_main_option("sqlalchemy.url", "")
 env_url = os.environ.get("DATABASE_URL", "")
 
-# If the ini template variable wasn't expanded, use env var or dev default
+# 若 ini 模板变量未展开，则使用环境变量或开发默认值
 resolved_url = env_url or "sqlite:///./dev.db" if "${" in raw_url else raw_url
 
-# Strip async driver prefix so sync engine can handle it
+# 去掉异步驱动前缀，便于同步引擎处理
 _sync_url = re.sub(
     r"\+asyncpg$",
     "+psycopg2",

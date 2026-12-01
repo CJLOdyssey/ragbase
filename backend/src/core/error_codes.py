@@ -1,14 +1,14 @@
-"""Structured error code system.
+"""结构化错误码体系。
 
-Format: ``{MODULE}_{3_DIGIT_NUMBER}`` (e.g. ``TEAM_001``, ``AGENT_002``).
+格式：``{MODULE}_{3_DIGIT_NUMBER}``（例如 ``TEAM_001``、``AGENT_002``）。
 
-Usage::
+用法::
 
     from core.error_codes import ErrorCode, error_response
 
-    # Raises an HTTPException with structured JSON body:
-    raise error_response(ErrorCode.TEAM_001, detail="'MyTeam' already exists")
-    raise error_response(ErrorCode.AGENT_NOT_FOUND, detail="Agent not found")
+    # 抛出带结构化 JSON 内容的 HTTPException：
+    raise error_response(ErrorCode.TEAM_001, detail="「MyTeam」已存在")
+    raise error_response(ErrorCode.AGENT_NOT_FOUND, detail="智能体不存在")
 """
 
 from enum import StrEnum
@@ -31,76 +31,76 @@ from starlette.status import (
 
 
 class ErrorCode(StrEnum):
-    """Structured error codes used across the application.
+    """全应用使用的结构化错误码。
 
-    Naming convention: ``{MODULE}_{MEANING}``.
-    ``_001`` = not-found, ``_002`` = duplicate/exists, ``_003`` = constraint,
-    ``_004`` = forbidden, ``_005`` = creation-failed, ``_006`` = generation-failed.
+    命名约定：``{MODULE}_{MEANING}``。
+    ``_001`` = 未找到，``_002`` = 重复/已存在，``_003`` = 约束冲突，
+    ``_004`` = 禁止，``_005`` = 创建失败，``_006`` = 生成失败。
     """
 
-    # ── Agent ────────────────────────────────────────────────────────
+    # ── 智能体 ──────────────────────────────────────────────────────────
     AGENT_NOT_FOUND = "AGENT_001"
     AGENT_DUPLICATE = "AGENT_002"
     AGENT_LAST_APPROVER = "AGENT_003"
     AGENT_LAST_ACTIVE = "AGENT_004"
     AGENT_CREATE_FAILED = "AGENT_005"
 
-    # ── Prompt ──────────────────────────────────────────────────────
+    # ── 提示词 ─────────────────────────────────────────────────────────
     PROMPT_NOT_FOUND = "PROMPT_001"
     PROMPT_DUPLICATE = "PROMPT_002"
 
-    # ── Tool ─────────────────────────────────────────────────────────
+    # ── 工具 ───────────────────────────────────────────────────────────
     TOOL_NOT_FOUND = "TOOL_001"
     TOOL_GENERATE_FAILED = "TOOL_002"
 
     # ── MCP ──────────────────────────────────────────────────────────
     MCP_NOT_FOUND = "MCP_001"
 
-    # ── Skill ────────────────────────────────────────────────────────
+    # ── 技能 ───────────────────────────────────────────────────────────
     SKILL_NOT_FOUND = "SKILL_001"
     SKILL_GENERATE_FAILED = "SKILL_002"
 
-    # ── Team ─────────────────────────────────────────────────────────
+    # ── 团队 ───────────────────────────────────────────────────────────
     TEAM_CONFLICT = "TEAM_001"
     TEAM_NOT_FOUND = "TEAM_002"
     TEAM_MEMBER_NOT_FOUND = "TEAM_003"
 
-    # ── Key ──────────────────────────────────────────────────────────
+    # ── 密钥 ───────────────────────────────────────────────────────────
     KEY_NOT_FOUND = "KEY_001"
     KEY_INVALID = "KEY_002"
 
-    # ── Asset ────────────────────────────────────────────────────────
+    # ── 资产 ───────────────────────────────────────────────────────────
     ASSET_NOT_FOUND = "ASSET_001"
 
-    # ── Compose ──────────────────────────────────────────────────────
+    # ── 编排 ───────────────────────────────────────────────────────────
     TEMPLATE_NOT_FOUND = "COMPOSE_001"
 
-    # ── Generation ───────────────────────────────────────────────────
+    # ── 生成 ───────────────────────────────────────────────────────────
     GENERATION_LIMIT = "GEN_001"
 
-    # ── Session ──────────────────────────────────────────────────────
+    # ── 会话 ───────────────────────────────────────────────────────────
     SESSION_NOT_FOUND = "SESSION_001"
     SESSION_FORBIDDEN = "SESSION_002"
 
-    # ── Attachment ──────────────────────────────────────────────────
+    # ── 附件 ──────────────────────────────────────────────────────────
     ATTACHMENT_NOT_FOUND = "ATTACHMENT_001"
     ATTACHMENT_TOO_LARGE = "ATTACHMENT_002"
     ATTACHMENT_TYPE_INVALID = "ATTACHMENT_003"
     ATTACHMENT_FILE_MISSING = "ATTACHMENT_004"
 
-    # ── Version ─────────────────────────────────────────────────────
+    # ── 版本 ──────────────────────────────────────────────────────────
     VERSION_NOT_FOUND = "VERSION_001"
 
-    # ── Command ─────────────────────────────────────────────────────
+    # ── 命令 ──────────────────────────────────────────────────────────
     COMMAND_NOT_FOUND = "COMMAND_001"
 
-    # ── Workflow ────────────────────────────────────────────────────
+    # ── 工作流 ─────────────────────────────────────────────────────────
     WORKFLOW_NOT_FOUND = "WORKFLOW_001"
 
-    # ── System Team ─────────────────────────────────────────────────
+    # ── 系统团队 ─────────────────────────────────────────────────
     SYSTEM_TEAM_NOT_FOUND = "SYSTEM_TEAM_001"
 
-    # ── Auth ─────────────────────────────────────────────────────────
+    # ── 认证 ───────────────────────────────────────────────────────────
     AUTH_UNAUTHORIZED = "AUTH_001"
     AUTH_INSUFFICIENT_ROLE = "AUTH_002"
     AUTH_TOKEN_EXPIRED = "AUTH_003"
@@ -110,27 +110,29 @@ class ErrorCode(StrEnum):
     AUTH_EMAIL_NOT_VERIFIED = "AUTH_007"
     AUTH_ACCOUNT_DISABLED = "AUTH_008"
 
-    # ── Rate Limiting ────────────────────────────────────────────────
+    # ── 限流 ────────────────────────────────────────────────
     RATE_LIMITED = "RATE_001"
 
-    # ── Email ────────────────────────────────────────────────────────
+    # ── 邮件 ───────────────────────────────────────────────────────────
     EMAIL_SEND_FAILED = "EMAIL_001"
 
-    # ── Memory ───────────────────────────────────────────────────────
+    # ── 记忆 ───────────────────────────────────────────────────────────
     MEMORY_NOT_FOUND = "MEMORY_001"
 
-    # ── Run ─────────────────────────────────────────────────────────
+    # ── 运行 ──────────────────────────────────────────────────────────
     RUN_NOT_FOUND = "RUN_001"
 
-    # ── Monitoring / review queue ───────────────────────────────────
+    # ── 监控 / 审核队列 ───────────────────────────────────
     REVIEW_NOT_FOUND = "REVIEW_001"
 
-    # ── RAG chunks ───────────────────────────────────────────────────
+    # ── RAG 分块 ───────────────────────────────────────────────────────
     CHUNK_NOT_FOUND = "CHUNK_001"
 
-    # ── General ──────────────────────────────────────────────────────
+    # ── 通用 ───────────────────────────────────────────────────────────
     INTERNAL_ERROR = "GENERAL_001"
     INVALID_REQUEST = "GENERAL_002"
+    NOT_FOUND = "GENERAL_003"
+    VALIDATION_ERROR = "GENERAL_004"
 
 
 _STATUS_MAP: dict[ErrorCode, int] = {
@@ -167,6 +169,7 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.REVIEW_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.MEMORY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.AUTH_USER_NOT_FOUND: HTTP_404_NOT_FOUND,
+    ErrorCode.NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.ASSET_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.TEMPLATE_NOT_FOUND: HTTP_404_NOT_FOUND,
     # 409
@@ -195,15 +198,70 @@ _STATUS_MAP: dict[ErrorCode, int] = {
 }
 
 
+_DEFAULT_MESSAGES: dict[ErrorCode, str] = {
+    ErrorCode.AGENT_NOT_FOUND: "智能体不存在",
+    ErrorCode.AGENT_DUPLICATE: "智能体名称已存在",
+    ErrorCode.AGENT_LAST_APPROVER: "智能体缺少审批人",
+    ErrorCode.AGENT_LAST_ACTIVE: "智能体缺少可用成员",
+    ErrorCode.AGENT_CREATE_FAILED: "智能体创建失败",
+    ErrorCode.PROMPT_NOT_FOUND: "提示词不存在",
+    ErrorCode.PROMPT_DUPLICATE: "提示词名称已存在",
+    ErrorCode.TOOL_NOT_FOUND: "工具不存在",
+    ErrorCode.TOOL_GENERATE_FAILED: "工具生成失败",
+    ErrorCode.MCP_NOT_FOUND: "MCP 服务不存在",
+    ErrorCode.SKILL_NOT_FOUND: "技能不存在",
+    ErrorCode.SKILL_GENERATE_FAILED: "技能生成失败",
+    ErrorCode.TEAM_CONFLICT: "同名团队已存在",
+    ErrorCode.TEAM_NOT_FOUND: "团队不存在",
+    ErrorCode.TEAM_MEMBER_NOT_FOUND: "团队成员不存在",
+    ErrorCode.KEY_NOT_FOUND: "密钥不存在或无权访问",
+    ErrorCode.KEY_INVALID: "密钥无效",
+    ErrorCode.ASSET_NOT_FOUND: "资源不存在",
+    ErrorCode.TEMPLATE_NOT_FOUND: "模板不存在",
+    ErrorCode.GENERATION_LIMIT: "生成次数已达上限",
+    ErrorCode.SESSION_NOT_FOUND: "会话不存在",
+    ErrorCode.SESSION_FORBIDDEN: "无权访问该会话",
+    ErrorCode.ATTACHMENT_NOT_FOUND: "附件不存在",
+    ErrorCode.ATTACHMENT_TOO_LARGE: "附件超出大小限制",
+    ErrorCode.ATTACHMENT_TYPE_INVALID: "不支持该附件类型",
+    ErrorCode.ATTACHMENT_FILE_MISSING: "附件文件缺失",
+    ErrorCode.VERSION_NOT_FOUND: "版本不存在",
+    ErrorCode.COMMAND_NOT_FOUND: "命令不存在",
+    ErrorCode.WORKFLOW_NOT_FOUND: "工作流不存在",
+    ErrorCode.SYSTEM_TEAM_NOT_FOUND: "系统团队不存在",
+    ErrorCode.AUTH_UNAUTHORIZED: "未登录或登录已失效",
+    ErrorCode.AUTH_INSUFFICIENT_ROLE: "权限不足",
+    ErrorCode.AUTH_TOKEN_EXPIRED: "登录已过期，请重新登录",
+    ErrorCode.AUTH_EMAIL_EXISTS: "该邮箱已被注册",
+    ErrorCode.AUTH_USER_NOT_FOUND: "用户不存在",
+    ErrorCode.AUTH_ACCOUNT_LOCKED: "账户已被临时锁定",
+    ErrorCode.AUTH_EMAIL_NOT_VERIFIED: "邮箱尚未验证",
+    ErrorCode.AUTH_ACCOUNT_DISABLED: "账户已被禁用",
+    ErrorCode.RATE_LIMITED: "请求过于频繁，请稍后再试",
+    ErrorCode.EMAIL_SEND_FAILED: "邮件发送失败，请稍后重试",
+    ErrorCode.MEMORY_NOT_FOUND: "记忆不存在",
+    ErrorCode.RUN_NOT_FOUND: "运行记录不存在",
+    ErrorCode.REVIEW_NOT_FOUND: "审核记录不存在",
+    ErrorCode.CHUNK_NOT_FOUND: "分块不存在",
+    ErrorCode.INTERNAL_ERROR: "服务器内部错误",
+    ErrorCode.INVALID_REQUEST: "请求参数不合法",
+    ErrorCode.NOT_FOUND: "资源不存在",
+    ErrorCode.VALIDATION_ERROR: "请求参数校验失败",
+}
+
+#: 兜底文案（错误码未登记中文消息时使用），保证任何情况都不返回英文。
+_FALLBACK_MESSAGE = "请求处理失败"
+
+
 def error_response(code: ErrorCode, detail: str | None = None) -> HTTPException:
-    """Return an ``HTTPException`` with structured JSON body.
+    """返回带结构化 JSON 响应体的 ``HTTPException``。
 
     Usage::
 
-        raise error_response(ErrorCode.TEAM_CONFLICT, detail="'MyTeam' already exists")
+        raise error_response(ErrorCode.TEAM_CONFLICT, detail="「MyTeam」已存在")
     """
     status = _STATUS_MAP.get(code, HTTP_500_INTERNAL_SERVER_ERROR)
-    message = detail or code.name.replace("_", " ").title()
+    message = detail or _DEFAULT_MESSAGES.get(code, _FALLBACK_MESSAGE)
     return HTTPException(
         status_code=status,
         detail={

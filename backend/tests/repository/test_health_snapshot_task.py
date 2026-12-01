@@ -1,8 +1,8 @@
-"""Health snapshot beat task — integration through the real repository layer.
+"""健康快照 beat 任务——通过真实 repository 层进行集成测试。
 
-Lives under tests/repository so the shared in-memory sqlite fixtures
-(autouse _setup_db) provide the schema; the task itself is a thin
-orchestration of repository + service functions.
+放在 tests/repository 下，以便共享的内存 sqlite fixtures
+（autouse _setup_db）提供 schema；任务本身只是 repository + service
+函数的薄层编排。
 """
 
 from datetime import UTC, datetime, timedelta

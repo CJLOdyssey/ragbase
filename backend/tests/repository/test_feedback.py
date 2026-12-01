@@ -1,4 +1,4 @@
-"""Tests for RAG quality feedback (repository/feedback.py + routes)."""
+"""RAG 质量反馈测试（repository/feedback.py + 路由）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 

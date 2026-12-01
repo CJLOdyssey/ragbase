@@ -1,8 +1,8 @@
-"""Feedback review queue — triage bad ratings into root-caused cases.
+"""反馈复核队列 —— 将差评分流为有根因的案例。
 
-One review row per feedback (unique feedback_id). Status flow:
-pending → resolved | dismissed. Root cause enum feeds the future
-golden-set eval pipeline.
+每条反馈对应一条复核记录（feedback_id 唯一）。状态流转：
+pending → resolved | dismissed。根因枚举将供未来的
+golden-set 评估 pipeline 使用。
 """
 
 import sqlalchemy as sa

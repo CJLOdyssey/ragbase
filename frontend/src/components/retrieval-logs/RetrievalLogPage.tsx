@@ -231,6 +231,55 @@ function resolveRangeLabel(
   );
 }
 
+function RetrievalLogResults({
+  isLoading,
+  isError,
+  items,
+  stats,
+  rangeLabel,
+  expandedId,
+  onToggle,
+}: {
+  isLoading: boolean;
+  isError: boolean;
+  items: Awaited<ReturnType<typeof listRetrievalLogs>>['items'];
+  stats: Awaited<ReturnType<typeof getRetrievalStats>> | undefined;
+  rangeLabel: string;
+  expandedId: string | null;
+  onToggle: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  if (isLoading) return <LoadingState centered />;
+  if (isError) {
+    // 查询失败（网络/500）与「无日志」区分：空态误导用户以为没问题。
+    return (
+      <EmptyState
+        icon={<FileSearch size={24} />}
+        title={t('retrievalLogs.loadFailed')}
+        description={t('retrievalLogs.loadFailedDesc')}
+        centered
+      />
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={<FileSearch size={24} />}
+        title={t('retrievalLogs.noLogs')}
+        description={t('retrievalLogs.noLogsDesc')}
+        centered
+      />
+    );
+  }
+  return (
+    <>
+      {stats && <RetrievalStatsCharts stats={stats} rangeLabel={rangeLabel} />}
+      <LatencyBar items={items} />
+      <RetrievalTable items={items} expandedId={expandedId} onToggle={onToggle} />
+    </>
+  );
+}
+
 export default function RetrievalLogPage() {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
@@ -242,23 +291,30 @@ export default function RetrievalLogPage() {
   const maxLatency = searchParams.get('max_latency') ?? '';
   const paramsKey = `${timeKey}|${emptyOnly}|${maxLatency}`;
 
-  const [page, setPage] = useState(1);
-  const [prevParamsKey, setPrevParamsKey] = useState(paramsKey);
+  const [pagination, setPagination] = useState(() => ({
+    paramsKey,
+    page: 1,
+    cursor: null as string | null,
+    // 已翻过的游标栈：上一页回到栈顶，不再用 offset 重算。
+    cursorStack: [null] as Array<string | null>,
+  }));
+  const { page, cursor } = pagination;
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const pageSize = 20;
 
-  if (prevParamsKey !== paramsKey) {
-    setPrevParamsKey(paramsKey);
-    if (page !== 1) setPage(1);
+  // 筛选变化时由 URL 派生并重置分页，避免在 render 中读写 ref。
+  if (pagination.paramsKey !== paramsKey) {
+    setPagination({ paramsKey, page: 1, cursor: null, cursorStack: [null] });
   }
 
   // placeholderData：换筛选时保留旧内容渲染，工具栏不卸载、输入焦点不丢。
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['retrieval-logs', page, emptyOnly, maxLatency, timeKey],
+    queryKey: ['retrieval-logs', page, cursor, emptyOnly, maxLatency, timeKey],
     queryFn: () =>
       listRetrievalLogs({
         page,
         page_size: pageSize,
+        cursor: cursor ?? undefined,
         empty_only: emptyOnly || undefined,
         max_latency_ms: maxLatency ? Number(maxLatency) : undefined,
         ...apiWindow,
@@ -278,8 +334,33 @@ export default function RetrievalLogPage() {
   });
 
   const total = data?.total ?? 0;
-  const totalPages = data ? Math.ceil(total / pageSize) : 0;
+  const nextCursor = data?.nextCursor ?? null;
+  // 有游标时至少还有一页；旧响应没有游标则按总数估算
+  const totalPages = data
+    ? Math.max(Math.ceil(total / pageSize), nextCursor ? page + 1 : page)
+    : 0;
   const items = data?.items ?? [];
+
+  // 下一页压栈，上一页弹栈：回退不重算 offset
+  const handlePageChange = (next: number) => {
+    setPagination((prev) => {
+      if (next > prev.page) {
+        return {
+          ...prev,
+          page: next,
+          cursor: nextCursor,
+          cursorStack: [...prev.cursorStack, nextCursor],
+        };
+      }
+      const cursorStack = prev.cursorStack.slice(0, -1);
+      return {
+        ...prev,
+        page: next,
+        cursorStack,
+        cursor: cursorStack[cursorStack.length - 1] ?? null,
+      };
+    });
+  };
   const rangeLabel = resolveRangeLabel(t, range, sinceHours);
 
   const toggleRow = (id: string) =>
@@ -298,44 +379,21 @@ export default function RetrievalLogPage() {
         {!isLoading && (
           <LogsToolbar emptyOnly={emptyOnly} maxLatency={maxLatency} />
         )}
-        {isLoading ? (
-          <LoadingState centered />
-        ) : isError ? (
-          // 查询失败（网络/500）与「无日志」区分：空态误导用户以为没问题。
-          <EmptyState
-            icon={<FileSearch size={24} />}
-            title={t('retrievalLogs.loadFailed')}
-            description={t('retrievalLogs.loadFailedDesc')}
-            centered
-          />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={<FileSearch size={24} />}
-            title={t('retrievalLogs.noLogs')}
-            description={t('retrievalLogs.noLogsDesc')}
-            centered
-          />
-        ) : (
-          <>
-            {stats && (
-              <RetrievalStatsCharts stats={stats} rangeLabel={rangeLabel} />
-            )}
-
-            <LatencyBar items={items} />
-
-            <RetrievalTable
-              items={items}
-              expandedId={expandedId}
-              onToggle={toggleRow}
-            />
-          </>
-        )}
+        <RetrievalLogResults
+          isLoading={isLoading}
+          isError={isError}
+          items={items}
+          stats={stats}
+          rangeLabel={rangeLabel}
+          expandedId={expandedId}
+          onToggle={toggleRow}
+        />
         {!isLoading && (
           <LogsPagination
             page={page}
             totalPages={totalPages}
             total={total}
-            onPageChange={setPage}
+            onPageChange={handlePageChange}
           />
         )}
       </div>

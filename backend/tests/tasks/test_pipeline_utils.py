@@ -1,4 +1,4 @@
-"""Tests for backend.tasks.pipeline_utils — all helper functions."""
+"""backend.tasks.pipeline_utils 测试 — 所有辅助函数。"""
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -6,7 +6,7 @@ import pytest
 
 
 def _run_coro(coro):
-    """Execute a coroutine synchronously (stands in for _run_async in tests)."""
+    """同步执行协程（测试中代替 _run_async）。"""
     loop = asyncio.new_event_loop()
     try:
         return loop.run_until_complete(coro)
@@ -22,11 +22,11 @@ class TestLogMemoryDiff:
 
     @pytest.fixture(autouse=True)
     def _reset_global_baseline(self):
-        """log_memory_diff caches a module-global _baseline_snapshot.
+        """log_memory_diff 会缓存模块级全局 _baseline_snapshot。
 
-        Restore it after each test so the mock baseline never leaks into
-        other tests (e.g. test_agent_pipeline) that call log_memory_diff
-        on the same worker under --dist=worksteal.
+        每个测试后都要恢复它，以免 mock 基线泄漏到
+        同一 worker 中调用 log_memory_diff 的其他测试
+        （例如 --dist=worksteal 下的 test_agent_pipeline）。
         """
         import tasks.pipeline_utils as pu
 
@@ -83,7 +83,7 @@ class TestLogMemoryDiff:
 
     @patch("tasks.pipeline_utils.tracemalloc")
     def test_log_memory_diff_no_positive_diff(self, mock_tracemalloc):
-        """All diff items have size_diff <= 0, so no growth logged."""
+        """所有 diff 项的 size_diff <= 0，因此不记录增长。"""
         import tasks.pipeline_utils as pu
         mock_tracemalloc.is_tracing.return_value = True
         baseline = MagicMock()
@@ -99,7 +99,7 @@ class TestLogMemoryDiff:
 
     @patch("tasks.pipeline_utils.tracemalloc")
     def test_log_memory_diff_proc_read_error(self, mock_tracemalloc):
-        """Lines 38-39: /proc read failure is silently ignored."""
+        """第 38-39 行：/proc 读取失败会被静默忽略。"""
         mock_tracemalloc.is_tracing.return_value = False
         with patch("tasks.pipeline_utils.os") as mock_os:
             mock_os.getpid.side_effect = OSError("no /proc")
@@ -129,7 +129,7 @@ class TestRunAsync:
 
 
 # =============================================================================
-# _parse_json_field
+# 解析 JSON 字段
 # =============================================================================
 
 class TestParseJsonField:
@@ -156,7 +156,7 @@ class TestParseJsonField:
 
 
 # =============================================================================
-# _build_session_context
+# 构建会话上下文
 # =============================================================================
 
 class TestBuildSessionContext:
@@ -177,7 +177,7 @@ class TestBuildSessionContext:
 
 
 # =============================================================================
-# _is_balance_error
+# 判断余额错误
 # =============================================================================
 
 class TestIsBalanceError:
@@ -201,7 +201,7 @@ class TestIsBalanceError:
 
 
 # =============================================================================
-# _report_run_error
+# 上报 run 错误
 # =============================================================================
 
 class TestReportRunError:
@@ -225,7 +225,7 @@ class TestReportRunError:
         patchers, mocks = self._start_mocks(is_balance=True)
         try:
             _report_run_error("run-1", Exception("insufficient balance"))
-            # balance_warning + status(error) + status(error-with-message)
+            # 余额告警 + error 状态 + 带消息的 error 状态
             payloads = [c[0][1] for c in mocks["publish_run_message"].await_args_list]
             assert any(p["type"] == "balance_warning" for p in payloads)
             assert any(p["type"] == "status" and p["status"] == "error" for p in payloads)
@@ -259,9 +259,9 @@ class TestReportRunError:
 class TestTryMockFallback:
 
     def _start_fallback_deps(self):
-        """Mock the persist/publish/memory side-effects and run every coroutine
-        handed to _run_async (contract: fallback must persist + publish + save
-        memories, not just return a dict)."""
+        """Mock persist/publish/memory 副作用，并运行交给 _run_async 的每个协程
+        （契约：回退路径必须执行 persist + publish + save memories，
+        而不仅仅是返回一个 dict）。"""
         deps = {
             "run_mock": AsyncMock(),
             "update_run_result": AsyncMock(),
@@ -347,18 +347,17 @@ class TestGetRagContext:
                 "model": "BAAI/bge-m3",
             }
         )
-        mock_ensure = MagicMock()
-        mock_retrieve = AsyncMock(return_value="rag result")
-        mock_sources = AsyncMock(
-            return_value=[{"asset_id": "a1", "asset_name": "手册", "text": "…", "similarity": 0.9}]
+        mock_retrieve = AsyncMock(
+            return_value=(
+                "rag result",
+                [{"asset_id": "a1", "asset_name": "手册", "text": "…", "similarity": 0.9}],
+            )
         )
         mock_log = AsyncMock()
         mock_session = MagicMock()
         mock_session.knowledge_base_ids = None
 
-        with patch("rag.rag_pipeline.ensure_embedding_provider", mock_ensure), \
-             patch("rag.rag_pipeline.retrieve_context_advanced", mock_retrieve), \
-             patch("rag.rag_pipeline.retrieve_sources", mock_sources), \
+        with patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
              patch("repository.keys.get_embedding_config", mock_cfg), \
              patch("repository.retrieval_logs.create_retrieval_log", mock_log), \
              patch("repository.session_repo.get_session", new_callable=AsyncMock, return_value=mock_session):
@@ -368,10 +367,12 @@ class TestGetRagContext:
         assert sources[0]["asset_id"] == "a1"
         # 检索活动落审计日志（OWASP LLM08 追加式记录）。
         mock_log.assert_awaited_once()
-        mock_ensure.assert_called_once_with(
-            "key-1", model="BAAI/bge-m3", base_url="https://api.siliconflow.cn/v1"
-        )
-        mock_sources.assert_awaited_once()
+        # 每请求解析一次 provider 并显式透传，不再写进程级全局。
+        provider = mock_retrieve.await_args.kwargs["provider"]
+        assert provider is not None
+        assert provider.model == "BAAI/bge-m3"
+        assert mock_cfg.await_args.kwargs["user_id"] == "anonymous"
+        # 无绑定知识库时只走记忆一路，单次检索同时产出 context 与 sources。
         mock_retrieve.assert_awaited_once()
 
     async def test_get_rag_context_no_key_returns_empty(self):
@@ -398,18 +399,17 @@ class TestGetRagContext:
                 "model": "BAAI/bge-m3",
             }
         )
-        mock_ensure = MagicMock()
-        mock_retrieve = AsyncMock(return_value="rag result")
-        mock_sources = AsyncMock(
-            return_value=[{"asset_id": "a1", "asset_name": "手册", "text": "…", "similarity": 0.9}]
+        mock_retrieve = AsyncMock(
+            return_value=(
+                "rag result",
+                [{"asset_id": "a1", "asset_name": "手册", "text": "…", "similarity": 0.9}],
+            )
         )
         mock_log = AsyncMock()
         mock_session = MagicMock()
         mock_session.knowledge_base_ids = None
 
-        with patch("rag.rag_pipeline.ensure_embedding_provider", mock_ensure), \
-             patch("rag.rag_pipeline.retrieve_context_advanced", mock_retrieve), \
-             patch("rag.rag_pipeline.retrieve_sources", mock_sources), \
+        with patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
              patch("repository.keys.get_embedding_config", mock_cfg), \
              patch("repository.retrieval_logs.create_retrieval_log", mock_log), \
              patch("repository.session_repo.get_session", new_callable=AsyncMock, return_value=mock_session):
@@ -423,7 +423,7 @@ class TestGetRagContext:
         assert kwargs["query"] == "query"
         assert kwargs["hit_count"] == 1
         assert kwargs["rerank"] is True
-        assert kwargs["top_k"] == 3
+        assert kwargs["top_k"] == 5
         assert kwargs["latency_ms"] >= 0
         assert kwargs["sources"][0]["asset_id"] == "a1"
 
@@ -432,15 +432,12 @@ class TestGetRagContext:
         mock_cfg = AsyncMock(
             return_value={"api_key": "key-1", "base_url": "https://api.siliconflow.cn/v1", "model": "BAAI/bge-m3"}
         )
-        mock_retrieve = AsyncMock(return_value="rag result")
-        mock_sources = AsyncMock(return_value=[])
+        mock_retrieve = AsyncMock(return_value=("rag result", []))
         mock_log = AsyncMock(side_effect=Exception("db down"))
         mock_session = MagicMock()
         mock_session.knowledge_base_ids = None
 
-        with patch("rag.rag_pipeline.ensure_embedding_provider", MagicMock()), \
-             patch("rag.rag_pipeline.retrieve_context_advanced", mock_retrieve), \
-             patch("rag.rag_pipeline.retrieve_sources", mock_sources), \
+        with patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
              patch("repository.keys.get_embedding_config", mock_cfg), \
              patch("repository.retrieval_logs.create_retrieval_log", mock_log), \
              patch("repository.session_repo.get_session", new_callable=AsyncMock, return_value=mock_session):
@@ -451,7 +448,7 @@ class TestGetRagContext:
 
 
 # =============================================================================
-# _save_output_memories
+# 保存输出记忆
 # =============================================================================
 
 class TestSaveOutputMemories:
@@ -481,7 +478,7 @@ class TestSaveOutputMemories:
 
 
 # =============================================================================
-# _run_shadow_retrieval (O4)
+# 影子检索
 # =============================================================================
 
 class TestShadowRetrieval:

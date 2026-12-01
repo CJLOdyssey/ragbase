@@ -26,8 +26,8 @@ function scrollVirtuosoToBottom(ref: React.RefObject<VirtuosoHandle | null>) {
 }
 
 /**
- * Auto-follow scroll: scrolls to bottom when messages change, pauses when user
- * scrolls up, resumes when user scrolls back to bottom.
+ * 自动跟随滚动：消息变化时滚动到底部，用户向上滚动时暂停，
+ * 用户滚回底部时恢复。
  */
 export function useAutoScroll(
   virtuosoRef: React.RefObject<VirtuosoHandle | null>,

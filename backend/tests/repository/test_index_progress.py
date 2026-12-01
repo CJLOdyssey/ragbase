@@ -1,4 +1,4 @@
-"""Index progress repository tests — Redis mocked via broker.get_redis."""
+"""索引进度 repository 测试——通过 broker.get_redis mock Redis。"""
 
 from unittest.mock import AsyncMock, patch
 
@@ -6,7 +6,11 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from repository.index_progress import get_index_progress, set_index_progress
+from repository.index_progress import (
+    get_index_progress,
+    get_index_progress_batch,
+    set_index_progress,
+)
 
 
 @pytest.fixture
@@ -23,16 +27,20 @@ def mock_redis():
     async def _fake_get(key: str) -> str | None:
         return store.get(key)
 
+    async def _fake_mget(keys: list[str]) -> list[str | None]:
+        return [store.get(key) for key in keys]
+
     redis = AsyncMock()
     redis.set.side_effect = _fake_set
     redis.get.side_effect = _fake_get
+    redis.mget.side_effect = _fake_mget
     with patch("repository.index_progress.get_redis", return_value=redis):
         yield store, writes
 
 
 class TestIndexProgress:
     async def test_set_and_get_progress(self, mock_redis):
-        """Should set and get index progress."""
+        """应能设置并读取索引进度。"""
         asset_id = "test_asset_123"
 
         await set_index_progress(
@@ -49,12 +57,12 @@ class TestIndexProgress:
         assert progress["message"] == "Processing chunks..."
 
     async def test_get_nonexistent_progress(self, mock_redis):
-        """Should return None for nonexistent asset."""
+        """资产不存在时应返回 None。"""
         progress = await get_index_progress("nonexistent_asset")
         assert progress is None
 
     async def test_update_progress(self, mock_redis):
-        """Should update progress for same asset."""
+        """应能更新同一资产的进度。"""
         asset_id = "test_asset_456"
 
         await set_index_progress(asset_id, "parsing", 10, "Starting...")
@@ -67,7 +75,7 @@ class TestIndexProgress:
         assert progress["percentage"] == 80
 
     async def test_progress_stages(self, mock_redis):
-        """Should handle all progress stages."""
+        """应能处理所有进度阶段。"""
         asset_id = "test_asset_stages"
         stages = ["parsing", "chunking", "embedding", "storing", "done"]
 
@@ -94,3 +102,26 @@ class TestIndexProgress:
         with patch("repository.index_progress.get_redis", side_effect=ConnectionError("down")):
             await set_index_progress("a1", "parsing", 10, "x")
             assert await get_index_progress("a1") is None
+
+    async def test_batch_reads_all_progress(self, mock_redis):
+        """批量读取一次返回多个素材进度，缺失项不出现在映射里。"""
+        store, _writes = mock_redis
+        await set_index_progress("a1", "chunking", 50, "处理中")
+        await set_index_progress("a2", "embedding", 80, "嵌入中")
+
+        result = await get_index_progress_batch(["a1", "a2", "a3"])
+
+        assert set(result) == {"a1", "a2"}
+        assert result["a1"]["stage"] == "chunking"
+        assert result["a2"]["percentage"] == 80
+        assert "index_progress:a1" in store
+
+    async def test_batch_empty_ids_skips_redis(self, mock_redis):
+        """空编号列表直接返回空映射，不访问 Redis。"""
+        from repository.index_progress import get_redis
+
+        redis = get_redis()
+        redis.mget.reset_mock()
+
+        assert await get_index_progress_batch([]) == {}
+        redis.mget.assert_not_called()

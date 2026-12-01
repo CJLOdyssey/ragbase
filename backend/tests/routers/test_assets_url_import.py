@@ -1,4 +1,4 @@
-"""Asset URL-import route tests — SSRF guard + happy path (unit, mocked HTTP)."""
+"""资产 URL 导入路由测试——SSRF 防护 + 正常路径（单元，mock HTTP）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -83,26 +83,13 @@ class TestImportUrl:
 
     @pytest.mark.asyncio
     async def test_rejects_redirect_to_internal(self):
-        """SSRF: a redirect to a private address must be rejected (OWASP)."""
+        """统一安全边界拒绝重定向到私有地址。"""
         with _patch_get_user_id():
             from fastapi import HTTPException
 
-            redirect_resp = MagicMock()
-            redirect_resp.status_code = 302
-            redirect_resp.headers = {
-                "location": "http://127.0.0.1/secret",
-                "content-type": "text/markdown",
-            }
-            redirect_resp.content = b"# redirected doc"
-            redirect_resp.raise_for_status = MagicMock()
-            client_mock = MagicMock()
-            client_mock.get = AsyncMock(return_value=redirect_resp)
-            client_cm = AsyncMock()
-            client_cm.__aenter__.return_value = client_mock
-            client_cm.__aexit__ = AsyncMock(return_value=False)
-
-            with patch("httpx.AsyncClient", return_value=client_cm), patch(
-                "routers.assets.create_asset", new_callable=AsyncMock
+            with patch(
+                "routers.assets.safe_async_request",
+                side_effect=ValueError("不允许连接内网或非公网地址"),
             ):
                 with pytest.raises(HTTPException):
                     await import_asset_from_url(
@@ -112,31 +99,19 @@ class TestImportUrl:
 
     @pytest.mark.asyncio
     async def test_redirect_loop_capped(self):
-        """Redirect chains longer than _MAX_REDIRECTS are rejected."""
+        """统一安全边界拒绝超过上限的重定向链。"""
         with _patch_get_user_id():
             from fastapi import HTTPException
 
-            redirect_resp = MagicMock()
-            redirect_resp.status_code = 302
-            redirect_resp.headers = {
-                "location": "http://1.1.1.1/again",
-                "content-type": "text/html",
-            }
-            redirect_resp.content = b""
-            redirect_resp.raise_for_status = MagicMock()
-            client_mock = MagicMock()
-            client_mock.get = AsyncMock(return_value=redirect_resp)
-            client_cm = AsyncMock()
-            client_cm.__aenter__.return_value = client_mock
-            client_cm.__aexit__ = AsyncMock(return_value=False)
-
-            with patch("httpx.AsyncClient", return_value=client_cm):
+            with patch(
+                "routers.assets.safe_async_request",
+                side_effect=ValueError("重定向次数过多"),
+            ):
                 with pytest.raises(HTTPException):
                     await import_asset_from_url(
                         type("UrlImportIn", (), {"url": "http://1.1.1.1/start", "name": None})(),
                         _FakeRequest(),
                     )
-            assert client_mock.get.await_count == 4
 
     @pytest.mark.asyncio
     async def test_imports_public_url(self):
@@ -148,12 +123,7 @@ class TestImportUrl:
             resp.status_code = 200
             resp.content = content
             resp.headers = {"content-type": "text/markdown"}
-            resp.raise_for_status = MagicMock()
-            client_mock = MagicMock()
-            client_mock.get = AsyncMock(return_value=resp)
-            client_cm = AsyncMock()
-            client_cm.__aenter__.return_value = client_mock
-            client_cm.__aexit__ = AsyncMock(return_value=False)
+            resp.url = "http://1.1.1.1/doc.md"
 
             asset = MagicMock()
             asset.id = "a1"
@@ -170,20 +140,20 @@ class TestImportUrl:
             asset.tags = []
 
             with patch(
-                "httpx.AsyncClient", return_value=client_cm
-            ) as mock_cls, patch(
+                "routers.assets.safe_async_request", new_callable=AsyncMock, return_value=resp
+            ) as mock_fetch, patch(
                 "routers.assets.create_asset", new_callable=AsyncMock, return_value=asset
             ) as mock_create:
                 result = await import_asset_from_url(
                     type("UrlImportIn", (), {"url": "http://1.1.1.1/doc.md", "name": None})(),
                     _FakeRequest(),
                 )
-            mock_cls.assert_called_once()
+            mock_fetch.assert_awaited_once()
             mock_create.assert_awaited_once()
             assert result.source == "url"
             assert result.source_ref == "http://1.1.1.1/doc.md"
 
-            # cleanup stray file if the mocked path wrote one
+            # 若 mock 路径写入了游离文件则清理
             import contextlib
 
             with contextlib.suppress(IndexError, OSError):

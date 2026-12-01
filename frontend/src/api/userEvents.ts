@@ -41,7 +41,7 @@ function open(): void {
         listeners.forEach((l) => l(data));
       }
     } catch {
-      // ignore malformed frames
+      // 忽略格式错误的帧
     }
   };
   ws.onclose = () => {
@@ -49,7 +49,7 @@ function open(): void {
     scheduleReconnect();
   };
   ws.onerror = () => {
-    // onclose drives reconnection
+    // onclose 触发重连
   };
 }
 
@@ -88,5 +88,5 @@ export function disconnectUserEvents(
   }
 }
 
-// Keep the module logger import referenced for consistent log discipline.
+// 保留模块 logger 引用，保持日志风格一致。
 void Logger;

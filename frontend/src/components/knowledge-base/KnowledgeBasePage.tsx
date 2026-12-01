@@ -45,7 +45,7 @@ export default function KnowledgeBasePage() {
   } = useQuery({
     queryKey: ['models'],
     queryFn: listModels,
-    // Only needed by the create/edit modal — skip the fetch entirely otherwise.
+    // 仅创建/编辑弹窗需要 —— 其他情况完全跳过请求。
     enabled: form !== null,
   });
 

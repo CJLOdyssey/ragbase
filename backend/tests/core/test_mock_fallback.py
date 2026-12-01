@@ -1,4 +1,4 @@
-"""Tests for backend/core/mock_fallback.py — run_mock function."""
+"""backend/core/mock_fallback.py 测试——run_mock 函数。"""
 
 from unittest.mock import AsyncMock, patch
 
@@ -9,8 +9,8 @@ class TestRunMock:
 
     @pytest.fixture(autouse=True)
     def _no_sleep(self):
-        """run_mock simulates response pacing with asyncio.sleep(0.5) ×5 per
-        call (2.5s/test). Tests don't need the pacing — neutralize it."""
+        """run_mock 每次调用通过 asyncio.sleep(0.5) ×5 模拟响应节奏
+        （每个测试 2.5 秒）。测试不需要这种节奏——将其消除。"""
         with patch("core.mock_fallback.asyncio.sleep", new_callable=AsyncMock):
             yield
 
@@ -26,13 +26,13 @@ class TestRunMock:
                 session_id="test-session",
             )
 
-        # Should have produced several messages
+        # 应产生多条消息
         assert mock_emitter.emit_message.call_count == 5
         calls = [call.args for call in mock_emitter.emit_message.call_args_list]
         assert calls[0][1] == "收到需求：Build a REST API"
         assert calls[1][1] == "正在分析需求..."
 
-        # Result should include the joined messages
+        # 结果应包含拼接后的消息
         assert result.approved is True
         assert result.status == "converged"
         assert "Build a REST API" in result.response

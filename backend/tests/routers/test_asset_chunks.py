@@ -1,6 +1,6 @@
-"""Asset chunks preview API tests (unit, in-memory sqlite).
+"""资产 chunk 预览 API 测试（单元，内存 sqlite）。
 
-Uses the shared routers/conftest.py fixtures.
+使用共享的 routers/conftest.py fixtures。
 """
 
 from types import SimpleNamespace
@@ -27,7 +27,7 @@ class TestAssetChunks:
         assert response.status_code == 404
 
     async def test_unindexed_asset_lists_manual_chunks(self, client):
-        """Manual/QA chunks exist regardless of auto-index state."""
+        """无论自动索引状态如何，手动/QA chunk 都存在。"""
         with (
             patch(
                 "routers.assets.get_asset_for_user",
@@ -81,7 +81,7 @@ class TestAssetChunks:
 
 class TestQaBatchImport:
     async def test_batch_qa_imports_and_embeds(self, client):
-        """Valid pairs embed once and store N manual chunks."""
+        """有效配对只做一次 embedding 并存储 N 个手动 chunk。"""
         with (
             patch("routers.assets.get_asset_for_user", return_value=_fake_asset()),
             patch(
@@ -125,7 +125,7 @@ class TestQaBatchImport:
 
 class TestAssetTags:
     async def test_tags_roundtrip(self, client):
-        """Sanitized tags replace the asset's set (owner-scoped)."""
+        """净化后的标签替换资产的标签集合（按所有者隔离）。"""
         from unittest.mock import AsyncMock
 
         asset = SimpleNamespace(

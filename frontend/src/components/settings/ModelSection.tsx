@@ -5,7 +5,7 @@ import { CATEGORY_ORDER } from '../../utils/providerCategories';
 interface Props {
   models: string[];
   modelTypes: Record<string, string>;
-  /** Inferred type fallbacks (from /api/models) for models without an explicit stored type. */
+  /** 对于没有显式存储类型的模型，从 /api/models 推断类型作为回退。 */
   typeDefaults?: Record<string, string>;
   fetching: boolean;
   apiKey: string;

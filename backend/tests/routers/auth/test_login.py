@@ -1,4 +1,4 @@
-"""Login tests — split from test_routers_auth.py."""
+"""登录测试 — 从 test_routers_auth.py 拆分而来。"""
 
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -7,10 +7,10 @@ import bcrypt
 
 
 class TestAuthLogin:
-    """Login tests merged from coverage_gaps and remaining_coverage."""
+    """由 coverage_gaps 和 remaining_coverage 合并而来的登录测试。"""
 
     def test_login_ip_rate_limited(self, client):
-        """Line 49: IP rate limit exceeded."""
+        """第 49 行：超出 IP 限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.incr = AsyncMock(return_value=11)
@@ -22,7 +22,7 @@ class TestAuthLogin:
             assert resp.status_code == 429
 
     def test_login_email_rate_limited(self, client):
-        """Line 51: email rate limit exceeded."""
+        """第 51 行：超出邮箱限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.expire = AsyncMock(return_value=True)
@@ -43,7 +43,7 @@ class TestAuthLogin:
             assert resp.status_code == 429
 
     def test_login_account_locked(self, client):
-        """Lines 57-64: account is locked."""
+        """第 57-64 行：账号被锁定。"""
         mock_user = MagicMock()
         mock_user.email = "locked@test.com"
         mock_user.password_hash = bcrypt.hashpw(b"pass", bcrypt.gensalt()).decode()
@@ -58,7 +58,7 @@ class TestAuthLogin:
             assert resp.status_code == 423
 
     def test_login_locked_account_expired(self, client):
-        """Lines 57-64: locked account with expired lock."""
+        """第 57-64 行：锁定已过期的被锁定账号。"""
         from routers.auth.schemas import AuthResponse, UserResponse
         mock_user = MagicMock()
         mock_user.email = "locked-exp@test.com"
@@ -78,7 +78,7 @@ class TestAuthLogin:
             assert resp.status_code == 200
 
     def test_login_unverified_email(self, client):
-        """Line 67: email not verified."""
+        """第 67 行：邮箱未验证。"""
         mock_user = MagicMock()
         mock_user.email = "unverified@test.com"
         mock_user.password_hash = bcrypt.hashpw(b"pass", bcrypt.gensalt()).decode()
@@ -92,7 +92,7 @@ class TestAuthLogin:
             assert resp.status_code == 403
 
     def test_login_disabled_account(self, client):
-        """Line 70: account disabled."""
+        """第 70 行：账号被禁用。"""
         mock_user = MagicMock()
         mock_user.email = "disabled@test.com"
         mock_user.password_hash = bcrypt.hashpw(b"pass", bcrypt.gensalt()).decode()
@@ -106,7 +106,7 @@ class TestAuthLogin:
             assert resp.status_code == 403
 
     def test_login_wrong_password_increments_failures(self, client):
-        """Line 73: wrong password increments failed logins."""
+        """第 73 行：密码错误会增加失败登录次数。"""
         mock_user = MagicMock()
         mock_user.email = "wrong@test.com"
         mock_user.password_hash = bcrypt.hashpw(b"correct", bcrypt.gensalt()).decode()

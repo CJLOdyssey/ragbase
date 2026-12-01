@@ -1,4 +1,4 @@
-"""Tests for balance insufficient warning detection."""
+"""余额不足警告检测测试。"""
 
 from unittest.mock import AsyncMock, patch
 

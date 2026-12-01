@@ -1,5 +1,6 @@
 import {
   deleteAsset,
+  getIndexProgressBatch,
   indexAsset,
   listAssets,
   renameAsset,
@@ -34,12 +35,33 @@ describe('listAssets', { tags: ['unit'] }, () => {
         indexed: false,
       },
     ];
-    mockApi.get.mockResolvedValue({ data: mockData });
+    mockApi.get.mockResolvedValue({ data: { items: mockData, total: 1, page: 1, page_size: 100 } });
 
     const result = await listAssets();
 
-    expect(mockApi.get).toHaveBeenCalledWith('/assets', { params: undefined });
+    expect(mockApi.get).toHaveBeenCalledWith('/assets', {
+      params: { page: 1, page_size: 100 },
+    });
     expect(result).toEqual(mockData);
+  });
+});
+
+describe('getIndexProgressBatch', { tags: ['unit'] }, () => {
+  it('calls the batch endpoint with comma-separated ids', async () => {
+    const progress = { a1: { stage: 'chunking', percentage: 50, message: '' } };
+    mockApi.get.mockResolvedValue({ data: { progress } });
+
+    const result = await getIndexProgressBatch(['a1', 'a2']);
+
+    expect(mockApi.get).toHaveBeenCalledWith('/assets/progress/batch', {
+      params: { ids: 'a1,a2' },
+    });
+    expect(result).toEqual(progress);
+  });
+
+  it('skips the request when no ids are given', async () => {
+    expect(await getIndexProgressBatch([])).toEqual({});
+    expect(mockApi.get).not.toHaveBeenCalled();
   });
 });
 
@@ -55,8 +77,8 @@ describe('uploadAsset', { tags: ['unit'] }, () => {
     expect(url).toBe('/assets');
     expect(form).toBeInstanceOf(FormData);
     expect((form as FormData).get('file')).toBe(file);
-    // Override the instance default application/json so axios picks the
-    // FormData branch and sets the multipart boundary itself.
+    // 覆盖实例默认的 application/json，使 axios 选择
+    // FormData 分支并自行设置 multipart 边界。
     expect(config.headers['Content-Type']).toBeUndefined();
     expect(result).toEqual(mockData);
   });

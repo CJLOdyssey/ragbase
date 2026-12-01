@@ -1,4 +1,4 @@
-"""Benchmark: WebSocket concurrent connections and message throughput."""
+"""基准测试：WebSocket 并发连接与消息吞吐量。"""
 
 from __future__ import annotations
 
@@ -39,29 +39,29 @@ WS_BASE = os.environ.get("BENCH_WS_URL", "ws://localhost:8081")
 
 
 class TestWebSocketConcurrency:
-    """Verify WebSocket handles multiple concurrent connections."""
+    """验证 WebSocket 能处理多个并发连接。"""
 
     CONCURRENT_CLIENTS = 10
 
     def test_concurrent_ws_connections(self, api: Api):
-        """Open N concurrent WS connections and verify they all receive status."""
+        """建立 N 个并发 WS 连接并验证它们都收到状态消息。"""
         _clear_limits()
-        # Create N runs
+        # 创建 N 个 run
         run_ids = []
         for i in range(self.CONCURRENT_CLIENTS):
             r = api.post("/api/sessions", json={"title": f"ws-bench-{i}"})
             assert r.status_code == 201, r.text
             sid = r.json()["id"]
             r = api.post("/api/runs", json={"requirement": f"test {i}", "session_id": sid})
-            if r.status_code != 200:
-                continue  # skip if run creation fails (no LLM key)
+            if r.status_code != 201:
+                continue  # 创建 run 失败时跳过（未配置 LLM 密钥）
             run_ids.append(r.json()["run_id"])
 
         if len(run_ids) < 2:
             pytest.skip("Need at least 2 runs for concurrency test")
 
         async def _connect_and_verify(run_id: str) -> float:
-            """Connect to WS, measure time to receive first message."""
+            """连接到 WS，测量收到第一条消息的时间。"""
             uri = f"{WS_BASE}/ws/runs/{run_id}"
             t0 = time.monotonic()
             async with websockets.connect(uri) as ws:
@@ -89,13 +89,13 @@ class TestWebSocketConcurrency:
         print(f"\nWS Concurrency ({len(times)} clients): p50={p50*1000:.1f}ms p99={p99*1000:.1f}ms")
 
     def test_ws_message_throughput(self, api: Api):
-        """Single WS connection - measure sustained message receive rate."""
+        """单个 WS 连接——测量持续消息接收速率。"""
         _clear_limits()
         r = api.post("/api/sessions", json={"title": "ws-throughput"})
         assert r.status_code == 201, r.text
         sid = r.json()["id"]
         r = api.post("/api/runs", json={"requirement": "throughput test", "session_id": sid})
-        if r.status_code != 200:
+        if r.status_code != 201:
             pytest.skip("Run creation failed (no LLM key)")
         run_id = r.json()["run_id"]
 

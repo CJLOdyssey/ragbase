@@ -1,9 +1,9 @@
-"""Flaky test detection, retry integration, and opt-in quarantine.
+"""不稳定测试（flaky test）检测、重试集成以及可选启用的隔离机制。
 
-This module provides:
-  - ``flaky_test``: decorator combining ``pytest.mark.flaky`` with pytest-rerunfailures.
-  - ``--run-flaky``: CLI flag to opt into running quarantined flaky tests.
-  - ``pytest_collection_modifyitems``: skips ``@pytest.mark.flaky`` tests by default.
+本模块提供：
+  - ``flaky_test``：结合 ``pytest.mark.flaky`` 与 pytest-rerunfailures 的装饰器。
+  - ``--run-flaky``：用于选择运行被隔离的不稳定测试的命令行标志。
+  - ``pytest_collection_modifyitems``：默认跳过 ``@pytest.mark.flaky`` 测试。
 
 Usage in test files:
   from tests.conftest_flaky import flaky_test
@@ -12,10 +12,10 @@ Usage in test files:
   def test_something():
       ...
 
-Quarantine policy (see ``tests/flaky/__init__.py``):
-  1. Mark flaky tests with ``@flaky_test`` and file a ticket.
-  2. CI runs them with ``--run-flaky`` to detect regressions without blocking builds.
-  3. Fix the root cause within one sprint; remove ``@flaky_test`` after verification.
+隔离策略（见 ``tests/flaky/__init__.py``）：
+  1. 用 ``@flaky_test`` 标记不稳定测试并提交工单。
+  2. CI 使用 ``--run-flaky`` 运行它们以发现回归问题，同时不阻塞构建。
+  3. 在一个冲刺周期内修复根因；验证后移除 ``@flaky_test``。
 """
 import asyncio
 import time
@@ -47,15 +47,15 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 def flaky_test(max_runs: int = 3, min_passes: int = 1, delay: float = 1):
-    """Decorator to mark a test as flaky with automatic retry.
+    """用于将测试标记为不稳定（flaky）并自动重试的装饰器。
 
-    Applies ``pytest.mark.flaky`` for CI-level retry (via pytest-rerunfailures)
-    and wraps the test function with in-process retry logic as a fallback.
+    应用 ``pytest.mark.flaky`` 以实现 CI 级别的重试（通过 pytest-rerunfailures），
+    同时用进程内重试逻辑包装测试函数作为回退方案。
 
     Args:
-        max_runs: Maximum total attempts.
-        min_passes: Number of consecutive passes required to consider the test stable.
-        delay: Seconds to wait between retries.
+        max_runs: 最大总尝试次数。
+        min_passes: 判定测试稳定所需的连续通过次数。
+        delay: 每次重试之间等待的秒数。
     """
 
     def decorator(func: F) -> F:

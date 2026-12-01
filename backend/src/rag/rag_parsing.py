@@ -1,8 +1,8 @@
-"""Document text extraction for asset indexing.
+"""用于资源索引的文档文本提取。
 
-Suffix-driven: PDF → pypdf; DOCX/XLSX/PPTX → zipfile + XML via defusedxml
-(XXE-hardened — uploaded files are untrusted input); HTML strips tags;
-CSV/TXT/MD read as UTF-8 text.
+按后缀驱动：PDF → pypdf；DOCX/XLSX/PPTX → zipfile + 经由 defusedxml 解析 XML
+（强化 XXE 防护——上传文件属于不可信输入）；HTML 剥离标签；
+CSV/TXT/MD 按 UTF-8 文本读取。
 """
 
 import re
@@ -24,7 +24,7 @@ _PPTX_NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
 
 
 def extract_text(path: str | Path) -> str:
-    """Extract readable text from an asset file by extension."""
+    """按扩展名从资源文件中提取可读文本。"""
     p = Path(path)
     suffix = p.suffix.lower()
     if suffix == ".pdf":
@@ -43,10 +43,10 @@ def extract_text(path: str | Path) -> str:
 
 
 def extract_metadata(path: str | Path) -> dict[str, str | None]:
-    """Extract document-level metadata (author, date, title) from an asset file.
+    """从资源文件中提取文档级元数据（作者、日期、标题）。
 
-    Returns a dict with keys: author, creation_date, title.  Values are
-    None when the property is unavailable or unsupported for the file type.
+    返回包含以下键的字典：author、creation_date、title。当该属性不可用或
+    文件类型不支持时，值为 None。
     """
     p = Path(path)
     suffix = p.suffix.lower()
@@ -65,7 +65,7 @@ def _extract_pdf(path: Path) -> str:
 
 
 def _extract_docx(path: Path) -> str:
-    """Concatenate paragraph text from word/document.xml (w:t nodes)."""
+    """拼接 word/document.xml 中的段落文本（w:t 节点）。"""
     try:
         with zipfile.ZipFile(path) as zf:
             xml = zf.read("word/document.xml")
@@ -84,10 +84,10 @@ def _extract_docx(path: Path) -> str:
 
 
 def _extract_xlsx(path: Path) -> str:
-    """Read cell text from all worksheets, preserving row order.
+    """读取所有工作表中的单元格文本，保留行顺序。
 
-    Shared strings resolve via xl/sharedStrings.xml; inline strings carry
-    their own text. Only text-bearing cells are emitted.
+    共享字符串通过 xl/sharedStrings.xml 解析；内联字符串自带文本。
+    仅产出包含文本的单元格。
     """
     try:
         with zipfile.ZipFile(path) as zf:
@@ -141,7 +141,7 @@ def _xlsx_sheet_rows(xml: bytes, shared: list[str]) -> list[str]:
 
 
 def _extract_pptx(path: Path) -> str:
-    """Extract text from PPTX slides (a:t nodes in ppt/slides/)."""
+    """从 PPTX 幻灯片中提取文本（ppt/slides/ 中的 a:t 节点）。"""
     try:
         with zipfile.ZipFile(path) as zf:
             slide_names = sorted(
@@ -160,7 +160,7 @@ def _extract_pptx(path: Path) -> str:
 
 
 def _extract_html(path: Path) -> str:
-    """Strip HTML tags to plain text for indexing."""
+    """剥离 HTML 标签为纯文本以便索引。"""
     raw = path.read_text(encoding="utf-8", errors="ignore")
     # 去 script/style 块
     raw = re.sub(r"(?is)<script.*?>.*?</script>", " ", raw)
@@ -171,7 +171,7 @@ def _extract_html(path: Path) -> str:
 
 
 def _extract_pdf_metadata(path: Path) -> dict[str, str | None]:
-    """Extract author, creation date, and title from PDF document info."""
+    """从 PDF 文档信息中提取作者、创建日期和标题。"""
     try:
         from pypdf import PdfReader
 
@@ -187,7 +187,7 @@ def _extract_pdf_metadata(path: Path) -> dict[str, str | None]:
 
 
 def _extract_docx_metadata(path: Path) -> dict[str, str | None]:
-    """Extract author and title from DOCX core properties."""
+    """从 DOCX 核心属性中提取作者和标题。"""
     try:
         with zipfile.ZipFile(path) as zf:
             if "docProps/core.xml" not in zf.namelist():

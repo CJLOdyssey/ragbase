@@ -63,6 +63,35 @@ class TestLogMailer:
         mailer = LogMailer()
         mailer.send("test@example.com", "No Code", "<p>No digits here</p>")
 
+    def test_structured_log_has_no_code(self):
+        """结构化日志只记脱敏概要，验证码不得进入日志流。"""
+        mailer = LogMailer()
+        with patch("services.email_service.logger.info") as mock_info:
+            mailer.send("test@example.com", "验证码 123456", "<p>Your code is 123456</p>")
+        mock_info.assert_called_once()
+        args = mock_info.call_args[0]
+        assert "123456" not in " ".join(str(a) for a in args)
+        assert "123456" not in str(mock_info.call_args)
+
+    def test_code_echo_goes_to_stderr_only(self):
+        """开发回显走 stderr，不污染 stdout 的日志流。"""
+        mailer = LogMailer()
+        with patch("services.email_service.logger.info"), patch("sys.stderr") as mock_err:
+            mailer.send("test@example.com", "验证码 123456", "<p>Your code is 123456</p>")
+        printed = " ".join(str(c) for c in mock_err.write.call_args_list)
+        assert "123456" in printed
+
+    def test_code_echo_can_be_disabled(self):
+        """开关关闭时控制台不回显验证码。"""
+        mailer = LogMailer()
+        with (
+            patch("services.email_service.EMAIL_DEV_SHOW_CODE", "0"),
+            patch("services.email_service.logger.info"),
+            patch("sys.stderr") as mock_err,
+        ):
+            mailer.send("test@example.com", "验证码 123456", "<p>Your code is 123456</p>")
+        mock_err.write.assert_not_called()
+
 
 class TestSmtpMailer:
 
@@ -134,11 +163,14 @@ class TestSendEmailTopLevel:
         # smtp 发送失败必须抛错（由路由转 503），不得静默降级为日志——
         # 否则用户收不到验证码却看到“已发送”。
         with patch("services.email_service.EMAIL_BACKEND", "smtp"), \
-             patch("services.email_service.SMTP_HOST", "smtp.test.com"):
-            with patch("services.email_service.SmtpMailer.send", new_callable=AsyncMock) as mock_smtp:
-                mock_smtp.side_effect = Exception("SMTP error")
-                with pytest.raises(EmailSendError):
-                    await send_email("to@test.com", "Subj", "<p>Body</p>")
+             patch("services.email_service.SMTP_HOST", "smtp.test.com"), \
+             patch("services.email_service.SmtpMailer.send", new_callable=AsyncMock) as mock_smtp, \
+             patch("services.email_service.logger.exception") as mock_log:
+            mock_smtp.side_effect = Exception("SMTP error")
+            with pytest.raises(EmailSendError):
+                await send_email("to@test.com", "Subj", "<p>Body</p>")
+        # 失败必须走 logger.exception（含堆栈），供集中日志采集与告警检索。
+        mock_log.assert_called_once_with("[SMTP] Failed to send email")
 
     @pytest.mark.asyncio
     async def test_send_email_resend_failure_raises(self):

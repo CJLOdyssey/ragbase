@@ -55,7 +55,7 @@ export function useSessionOps({
         });
       })
       .catch(() => {
-        // non-fatal
+        // 非致命
       });
   }, [setCachedSessions]);
 

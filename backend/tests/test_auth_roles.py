@@ -1,4 +1,4 @@
-"""Tests for require_role() — RBAC role-checking dependency factory."""
+"""针对 require_role() 的测试——RBAC 角色检查依赖工厂。"""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def _make_user(roles: list[str] | None = None) -> CurrentUser:
 
 
 class TestRequireRoleReturnsCallable:
-    """require_role(*names) returns a dependency callable, not a result."""
+    """require_role(*names) 返回的是依赖可调用对象，而不是结果。"""
 
     def test_returns_callable(self):
         dep = require_role("admin")
@@ -25,7 +25,7 @@ class TestRequireRoleReturnsCallable:
 
 
 class TestRBACMode:
-    """In RBAC mode, role checks are enforced."""
+    """在 RBAC 模式下，会执行角色检查。"""
 
     def test_matching_role_passes(self):
         checker = require_role("admin")
@@ -39,7 +39,7 @@ class TestRBACMode:
         with pytest.raises(HTTPException) as exc:
             checker(current_user=user)
         assert exc.value.status_code == 403
-        assert "Insufficient role" in exc.value.detail
+        assert "权限不足" in exc.value.detail
 
     def test_any_of_multiple_roles_passes(self):
         checker = require_role("admin", "manager", "editor")
@@ -61,14 +61,14 @@ class TestRBACMode:
         assert result is user
 
     def test_first_role_matches(self):
-        """OR semantics: first listed role matches."""
+        """OR 语义：列表中第一个角色匹配。"""
         checker = require_role("viewer", "admin")
         user = _make_user(["viewer"])
         result = checker(current_user=user)
         assert result is user
 
     def test_second_role_matches(self):
-        """OR semantics: second listed role matches."""
+        """OR 语义：列表中第二个角色匹配。"""
         checker = require_role("admin", "viewer")
         user = _make_user(["viewer"])
         result = checker(current_user=user)

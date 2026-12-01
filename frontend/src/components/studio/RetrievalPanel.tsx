@@ -19,7 +19,7 @@ function getSimilarityColor(similarity: number | undefined): string {
 
 function highlightFirst(text: string): string {
   if (!text) return '';
-  // Bold the first sentence or first ~40 chars as a "key term"
+  // 将首句或前约 40 个字符加粗为“关键词”
   const match = text.match(/^[^.!?\n]+[.!?]?/);
   const head = match ? match[0].trim() : text.slice(0, 40);
   if (!head) return text;

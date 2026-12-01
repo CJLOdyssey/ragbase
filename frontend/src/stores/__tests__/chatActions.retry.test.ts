@@ -1,5 +1,5 @@
-// NOTE: vi.mock is hoisted above ALL imports — factories must not reference
-// top-level bindings directly; async factories re-import the shared helpers.
+// 注意：vi.mock 会被提升到所有导入之前——工厂函数不得引用
+// 顶层绑定；异步工厂需重新导入共享助手。
 import { continueGeneration, retry } from '../chatActions';
 import { useChatStore } from '../chatStore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -264,8 +264,8 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
   });
 
   it('does not archive versions into pending state (dead field in branch model)', async () => {
-    // Branch model: continuation replaces the interrupted message; versions are
-    // not carried into pendingVersions (field is a leftover, never consumed).
+    // 分支模型：续写替换被中断的消息；版本
+    // 不写入 pendingVersions（该字段已废弃，不再使用）。
     const interrupted = makeMsg({
       id: 'int-2',
       role: 'agent',

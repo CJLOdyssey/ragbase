@@ -1,4 +1,4 @@
-"""LLM request building — message conversion + HTTP request body assembly."""
+"""LLM 请求构建 —— 消息转换 + HTTP 请求体组装。"""
 
 import json
 from typing import Any
@@ -11,7 +11,7 @@ logger = get_logger(__name__)
 
 
 def convert_messages_to_api(messages: list[BaseMessage]) -> list[dict[str, Any]]:
-    """Convert LangChain BaseMessage list to OpenAI API message dicts."""
+    """将 LangChain BaseMessage 列表转换为 OpenAI API 的消息字典。"""
     api_messages = []
     for msg in messages:
         if isinstance(msg, SystemMessage):
@@ -45,9 +45,9 @@ def build_llm_request_body(
     max_tokens: int = 16384,
     tool_definitions: list[dict[str, Any]] | None = None,
 ) -> tuple[str, dict[str, str], dict[str, Any]]:
-    """Build the HTTP request URL, headers, and JSON body for LLM chat completion.
+    """为 LLM 聊天补全构建 HTTP 请求 URL、请求头和 JSON 请求体。
 
-    Returns ``(url, headers, body)``.
+    返回 ``(url, headers, body)``。
     """
     url = f"{(base_url or 'https://api.deepseek.com').rstrip('/')}/chat/completions"
     # SSRF guard: custom base_url is user-influenced — must be public.
@@ -86,7 +86,7 @@ def build_llm_request_body(
 
 
 def build_tool_calls_list(tool_calls_map: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
-    """Consolidate streaming tool-call fragments into final list."""
+    """将流式传输中的工具调用片段合并为最终列表。"""
     final = []
     for idx in sorted(tool_calls_map):
         tc = tool_calls_map[idx]

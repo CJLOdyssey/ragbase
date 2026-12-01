@@ -1,4 +1,4 @@
-"""Unit tests for image generation (SiliconFlow-style /images/generations)."""
+"""图片生成单元测试（SiliconFlow 风格 /images/generations）。"""
 
 from __future__ import annotations
 
@@ -32,6 +32,29 @@ def _mock_client(
 
 def _patch_client(mock_client: AsyncMock):
     return patch("streaming.image_generation.httpx.AsyncClient", return_value=mock_client)
+
+
+@pytest.fixture(autouse=True)
+def _mock_url_validation():
+    with patch("streaming.image_generation.validate_public_url"):
+        yield
+
+
+@pytest.mark.asyncio
+async def test_generate_image_rejects_userinfo_before_http() -> None:
+    client = _mock_client()
+    with patch(
+        "streaming.image_generation.validate_public_url",
+        side_effect=ValueError("URL 不得包含用户信息"),
+    ), _patch_client(client):
+        with pytest.raises(ImageGenerationError, match="用户信息"):
+            await generate_image(
+                "sk-test",
+                "a cat",
+                model="Kwai-Kolors/Kolors",
+                base_url="https://user@example.com/v1",
+            )
+    client.post.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -100,7 +123,7 @@ async def test_generate_image_raises_on_timeout() -> None:
 
 @pytest.mark.asyncio
 async def test_generate_image_propagates_cancellation() -> None:
-    """Task cancel (asyncio.CancelledError) must propagate, not be wrapped."""
+    """任务取消（asyncio.CancelledError）必须向上传播，不得被包装。"""
     import asyncio
 
     client = _mock_client(exc=asyncio.CancelledError())

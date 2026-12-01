@@ -1,8 +1,8 @@
-"""Tests for the global exception handler (backend/core/app.py).
+"""全局异常处理器测试（backend/core/app.py）。
 
-Bootstrap mirrors backend/tests/routers/conftest.py: bounded env + in-memory
-sqlite singletons are established BEFORE core.app is imported, so the login
-wall can be satisfied with a real authenticated session.
+启动引导与 backend/tests/routers/conftest.py 一致：在导入 core.app 之前
+先建立受控环境变量 + 内存 sqlite 单例，这样登录拦截就能通过真实
+认证会话来满足。
 """
 
 import os
@@ -57,7 +57,12 @@ def client():
         from core.seed import seed_default_roles_and_admin
         await seed_default_roles_and_admin()
         import bcrypt
-        from core.infra.database import UserDB, get_session_factory
+        from core.infra.database import (
+            RoleDB,
+            UserDB,
+            UserRoleDB,
+            get_session_factory,
+        )
         from sqlalchemy import select
         factory = get_session_factory()
         async with factory() as session:
@@ -76,6 +81,23 @@ def client():
                     is_verified=True,
                 ))
                 await session.commit()
+
+        # monitoring 等端点要求 admin/auditor；登录身份也必须拥有对应角色。
+        async with factory() as session:
+            admin_role = (
+                await session.execute(select(RoleDB).where(RoleDB.name == "admin"))
+            ).scalar_one_or_none()
+            admin_login = await session.get(UserDB, "admin-login")
+            if admin_role is not None and admin_login is not None:
+                existing = await session.execute(
+                    select(UserRoleDB).where(
+                        UserRoleDB.user_id == admin_login.id,
+                        UserRoleDB.role_id == admin_role.id,
+                    )
+                )
+                if not existing.scalar_one_or_none():
+                    session.add(UserRoleDB(user_id=admin_login.id, role_id=admin_role.id))
+                    await session.commit()
 
     with (
         # patcher 自动还原：init_db 覆写不得泄漏给同 worker 后续测试
@@ -99,7 +121,7 @@ def client():
 class TestExceptionHandler:
     def test_health_returned(self, client):
         resp = client.get("/api/health")
-        assert resp.status_code in (200, 503)  # may be 503 if DB not available
+        assert resp.status_code in (200, 503)  # 数据库不可用时可能返回 503
 
     def test_version_endpoint(self, client):
         resp = client.get("/api/version")
@@ -108,9 +130,68 @@ class TestExceptionHandler:
 
     def test_unknown_route_returns_json(self, client):
         resp = client.get("/api/nonexistent")
-        # FastAPI returns 404 for unknown routes
-        # The exception handler catches unhandled exceptions only
+        # 未知路由由 FastAPI 返回 404
+        # 异常处理器只捕获未处理的异常
         assert resp.status_code == 404
+
+    def test_invalid_json_uses_unified_validation_error(self, client):
+        resp = client.post(
+            "/api/auth/login",
+            content="{",
+            headers={"Content-Type": "application/json"},
+        )
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+
+    def test_missing_field_uses_unified_validation_error(self, client):
+        resp = client.post("/api/auth/login", json={})
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+
+    def test_query_boundary_uses_unified_validation_error(self, client):
+        resp = client.get("/api/monitoring/top-queries?limit=0")
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+
+
+class TestUnifiedErrorHandler:
+    async def test_http_exception_string_detail_is_normalized(self):
+        from core.app import http_exception_handler
+        from fastapi import HTTPException
+        from starlette.requests import Request
+
+        request = Request({"type": "http", "method": "GET", "path": "/api/test", "query_string": b"", "headers": []})
+        response = await http_exception_handler(request, HTTPException(status_code=403, detail="权限不足"))
+        assert response.status_code == 403
+        assert bytes(response.body).decode() == '{"detail":{"error":{"code":"AUTH_002","message":"权限不足"}}}'
+
+    async def test_http_exception_preserves_structured_detail_and_headers(self):
+        from core.app import http_exception_handler
+        from fastapi import HTTPException
+        from starlette.requests import Request
+
+        request = Request({"type": "http", "method": "GET", "path": "/api/test", "query_string": b"", "headers": []})
+        detail = {"error": {"code": "CUSTOM_001", "message": "自定义"}}
+        response = await http_exception_handler(
+            request,
+            HTTPException(status_code=409, detail=detail, headers={"X-Test": "ok"}),
+        )
+        assert response.status_code == 409
+        assert response.headers["X-Test"] == "ok"
+        assert bytes(response.body).decode() == '{"detail":{"error":{"code":"CUSTOM_001","message":"自定义"}}}'
+
+    async def test_validation_error_is_normalized(self):
+        from core.app import request_validation_exception_handler
+        from fastapi.exceptions import RequestValidationError
+        from starlette.requests import Request
+
+        request = Request({"type": "http", "method": "GET", "path": "/api/test", "query_string": b"", "headers": []})
+        exc = RequestValidationError([{"type": "missing", "loc": ("body", "name"), "msg": "Field required", "input": {}}])
+        response = await request_validation_exception_handler(request, exc)
+        assert response.status_code == 422
+        body = bytes(response.body).decode()
+        assert '"code":"GENERAL_004"' in body
+        assert '"loc"' not in body
 
 
 class TestGlobalExceptionHandler:
@@ -139,5 +220,5 @@ class TestGlobalExceptionHandler:
             core_logger.propagate = False
         assert resp.status_code == 500
         body = json.loads(bytes(resp.body).decode("utf-8"))
-        assert body["detail"] == "服务器内部错误，请查看日志了解详情"
+        assert body == {"detail": {"error": {"code": "GENERAL_001", "message": "服务器内部错误，请查看日志了解详情"}}}
         assert "boom" in caplog.text

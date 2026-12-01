@@ -1,4 +1,4 @@
-"""Chat message sources column — structured RAG citations for message UI (auditability)."""
+"""聊天消息来源列 —— 为消息 UI 提供结构化 RAG 引用（可审计性）。"""
 
 import sqlalchemy as sa
 from alembic import op

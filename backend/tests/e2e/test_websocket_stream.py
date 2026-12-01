@@ -1,4 +1,4 @@
-"""E2E test: WebSocket streaming for run progress."""
+"""端到端测试：run 进度的 WebSocket 流式推送。"""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ WS_BASE = os.environ.get("E2E_WS_URL", "ws://localhost:8081")
 
 
 def _ws_uri(run_id: str) -> str:
-    """Build the run WS URI (cookie-only auth, no query token)."""
+    """构造 run 的 WS URI（仅 cookie 鉴权，无查询参数 token）。"""
     return f"{WS_BASE}/ws/runs/{run_id}"
 
 
 def _ws_headers() -> dict[str, str]:
-    """Build the WS handshake Cookie header from the cached auth cookies."""
+    """用缓存的鉴权 cookie 构造 WS 握手 Cookie 头。"""
     cookies = _obtain_cookies()
     if not cookies:
         return {}
@@ -31,7 +31,7 @@ def _ws_headers() -> dict[str, str]:
 
 
 async def _first_status(uri: str, headers: dict[str, str] | None = None) -> dict:
-    """Connect and return the first status message (or None if closed early)."""
+    """建立连接并返回第一条状态消息（若提前关闭则返回 None）。"""
     try:
         async with websockets.connect(uri, additional_headers=headers or {}) as ws:
             msg = await asyncio.wait_for(ws.recv(), timeout=5.0)
@@ -41,19 +41,19 @@ async def _first_status(uri: str, headers: dict[str, str] | None = None) -> dict
 
 
 class TestWebSocketStream:
-    """Verify WebSocket streaming endpoint for run progress."""
+    """验证 run 进度的 WebSocket 流式端点。"""
 
     async def test_websocket_connects_and_receives_status(self, api: Api):
-        """Connect to WS, create a run, verify connection status."""
+        """连接 WS，创建 run，验证连接状态。"""
         _clear_rate_limits()
 
-        # 1. Create a session
+        # 1. 创建会话
         r = api.post("/api/sessions", json={"title": "WS-Test"})
         assert r.status_code == 201, r.text
         session = r.json()
         sid = session["id"]
 
-        # 2. Create a run
+        # 2. 创建 run
         r = api.post(
             "/api/runs",
             json={
@@ -61,24 +61,24 @@ class TestWebSocketStream:
                 "session_id": sid,
             },
         )
-        # Run may succeed (LLM configured) or fail (no LLM) — either is valid
-        assert r.status_code in (200, 400, 422, 500), r.text
-        if r.status_code != 200:
-            return  # Cannot test WS without a valid run_id
+        # run 可能成功（已配置 LLM）或失败（未配置 LLM）—— 两者都有效
+        assert r.status_code in (201, 400, 422, 500), r.text
+        if r.status_code != 201:
+            return  # 没有有效的 run_id 时无法测试 WS
 
         run_id = r.json()["run_id"]
 
-        # 3. Connect to WebSocket
+        # 3. 连接 WebSocket
         async with websockets.connect(
             _ws_uri(run_id), additional_headers=_ws_headers()
         ) as ws:
-            # Should receive a status message first
+            # 应先收到状态消息
             msg = await asyncio.wait_for(ws.recv(), timeout=5.0)
             data = json.loads(msg)
             assert data["type"] == "status"
             assert data["status"] == "connected"
 
-            # May receive more messages (streaming) or connection may close
+            # 可能收到更多消息（流式）或连接关闭
             try:
                 while True:
                     msg = await asyncio.wait_for(ws.recv(), timeout=3.0)
@@ -88,7 +88,7 @@ class TestWebSocketStream:
                         "thinking_stream", "thinking_done", "stream",
                     ), f"Unexpected message type: {data['type']}"
                     if data["type"] == "result":
-                        break  # Run completed
+                        break  # run 已完成
             except (TimeoutError, websockets.ConnectionClosed):
                 pass
 
@@ -108,7 +108,7 @@ class TestWebSocketStream:
             return
         sid = r.json()["id"]
         r = api.post("/api/runs", json={"requirement": "test", "session_id": sid})
-        if r.status_code != 200:
+        if r.status_code != 201:
             return
         run_id = r.json()["run_id"]
 

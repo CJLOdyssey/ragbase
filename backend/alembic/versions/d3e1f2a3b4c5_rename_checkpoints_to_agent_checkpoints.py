@@ -1,7 +1,7 @@
-"""rename checkpoints to agent_checkpoints
+"""将 checkpoints 重命名为 agent_checkpoints
 
-Avoids table name conflict with LangGraph PostgresSaver which also
-creates a table named ``checkpoints``.
+避免与 LangGraph PostgresSaver 的表名冲突，后者也会创建一张
+名为 ``checkpoints`` 的表。
 
 Revision ID: d3e1f2a3b4c5
 Revises: c848912454db
@@ -31,11 +31,11 @@ def downgrade() -> None:
     conn = op.get_bind()
     inspector = __import__("sqlalchemy").inspect(conn)
     tables = inspector.get_table_names()
-    # Restore the pre-rename layout: exactly one ``checkpoints`` table.
-    # 8347788032e5.downgrade restores BOTH runtime artifacts (LangGraph's
-    # ``checkpoints`` and the legacy ``agent_checkpoints``); the rename-back
-    # can only keep one — drop the leftover duplicate rather than collide
-    # (both are runtime-owned; neither is created by the migration chain).
+    # 恢复重命名前的布局：恰好一个 ``checkpoints`` 表。
+    # 8347788032e5.downgrade 会恢复两个运行时产物（LangGraph 的
+    # ``checkpoints`` 和旧的 ``agent_checkpoints``）；反向重命名
+    # 只能保留其中一个——删除多余的重复项以避免冲突
+    # （两者都由运行时管理，均非迁移链创建）。
     if "agent_checkpoints" not in tables:
         return
     if "checkpoints" in tables:

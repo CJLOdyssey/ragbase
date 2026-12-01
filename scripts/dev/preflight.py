@@ -1,13 +1,13 @@
-"""Preflight check — validates environment before the app starts.
+"""预检 — 在应用启动前验证环境。
 
-Runs before the backend in CI and local dev. Catches:
-- Missing env vars
-- Database connectivity + migration state
-- Redis connectivity
-- Disk space
-- Port availability
+在 CI 和本地开发中于后端之前运行。检查项：
+- 缺失的环境变量
+- 数据库连通性 + 迁移状态
+- Redis 连通性
+- 磁盘空间
+- 端口可用性
 
-Exits non-zero on any failure so CI stops early with a clear message.
+任一检查失败即以非零状态退出，使 CI 尽早停止并给出明确信息。
 """
 
 import os

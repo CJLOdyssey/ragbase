@@ -1,4 +1,4 @@
-"""Unit tests for database seeding (backend/core/seed.py)."""
+"""数据库种子数据测试（backend/core/seed.py）。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -39,7 +39,7 @@ class TestResolveAdminPassword:
 
 
 def _make_mock_role_result(existing_names: list[str]) -> MagicMock:
-    """Return a mock that returns a role row only for names in existing_names."""
+    """返回一个 mock，仅对 existing_names 中的名称返回角色行。"""
     result = MagicMock()
     row = MagicMock()
     if len(existing_names) > 0:
@@ -51,11 +51,11 @@ def _make_mock_role_result(existing_names: list[str]) -> MagicMock:
 class TestSeedDefaultRolesAndAdmin:
     @pytest.mark.asyncio
     async def test_creates_roles_and_admin_when_empty(self):
-        """When no roles/users exist, both are created."""
+        """当角色/用户均不存在时，两者都会被创建。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
-        # Every select returns no existing rows
+        # 所有 select 均返回空结果
         mock_session.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
 
         with (
@@ -66,17 +66,17 @@ class TestSeedDefaultRolesAndAdmin:
         ):
             await seed_default_roles_and_admin()
 
-        # Should have added admin role, member role, and admin user
+        # 应新增 admin 角色、member 角色和管理员用户
         assert mock_session.add.call_count >= 3
         assert mock_session.commit.call_count >= 2
 
     @pytest.mark.asyncio
     async def test_idempotent_when_roles_and_admin_exist(self):
-        """When roles and admin user already exist, nothing new is added."""
+        """当角色和管理员用户已存在时，不再新增任何内容。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
-        # Simulate existing admin role, member role, and admin user
+        # 模拟 admin 角色、member 角色与管理员用户均已存在
         existing_role = MagicMock()
         existing_role.name = "admin"
         mock_session.execute.return_value = MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role))
@@ -87,13 +87,13 @@ class TestSeedDefaultRolesAndAdmin:
         ):
             await seed_default_roles_and_admin()
 
-        # No new adds (roles exist, user exists)
+        # 不产生新增（角色与用户均已存在）
         mock_session.add.assert_not_called()
         assert mock_session.commit.call_count >= 1
 
     @pytest.mark.asyncio
     async def test_creates_admin_user_when_roles_exist_but_user_missing(self):
-        """Roles exist but admin user does not — user gets created."""
+        """角色存在但管理员用户不存在——用户会被创建。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
@@ -101,14 +101,15 @@ class TestSeedDefaultRolesAndAdmin:
         existing_role.name = "admin"
         existing_role.id = 42
 
-        # First two execute calls: admin role exists, member role exists
-        # Third call: admin user doesn't exist
-        # Fourth call: fetch admin role for FK assignment
+        # 前两次 execute 调用：admin 角色存在、member 角色存在
+        # 第三次调用：管理员用户不存在
+        # 第四次调用：查询 admin 角色用于外键绑定
         mock_session.execute.side_effect = [
-            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),  # admin role
-            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),  # member role
-            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # admin user (missing)
-            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),  # admin role for FK
+            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),  # admin 角色
+            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),  # member 角色
+            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),  # auditor 角色
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # 管理员用户（不存在）
+            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),  # 用于外键的 admin 角色
         ]
 
         with (
@@ -119,22 +120,23 @@ class TestSeedDefaultRolesAndAdmin:
         ):
             await seed_default_roles_and_admin()
 
-        # Admin user added + UserRoleDB link added
+        # 新增了管理员用户与 UserRoleDB 关联
         add_calls = mock_session.add.call_args_list
-        assert len(add_calls) >= 2  # user + user_role
+        assert len(add_calls) >= 2  # 用户 + 用户角色
 
     @pytest.mark.asyncio
     async def test_uses_seed_admin_password_env_when_set(self, monkeypatch):
-        """Admin password comes from SEED_ADMIN_PASSWORD env, not the hardcoded default."""
+        """管理员密码来自 SEED_ADMIN_PASSWORD 环境变量，而非硬编码默认值。"""
         monkeypatch.setenv("SEED_ADMIN_PASSWORD", "S3cureProdPass!")
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
-        # admin role exists, member role exists, admin user missing, admin role for FK
+        # admin 角色存在、member 角色存在、管理员用户缺失、查询 admin 角色用于外键
         existing_role = MagicMock()
         existing_role.name = "admin"
         existing_role.id = 42
         mock_session.execute.side_effect = [
+            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),
             MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),
             MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),
             MagicMock(scalar_one_or_none=MagicMock(return_value=None)),
@@ -154,7 +156,7 @@ class TestSeedDefaultRolesAndAdmin:
 
     @pytest.mark.asyncio
     async def test_defaults_to_admin123_when_env_unset(self, monkeypatch):
-        """Without SEED_ADMIN_PASSWORD, the dev default admin123 is used."""
+        """未设置 SEED_ADMIN_PASSWORD 时，使用开发默认值 admin123。"""
         monkeypatch.delenv("SEED_ADMIN_PASSWORD", raising=False)
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
@@ -163,6 +165,7 @@ class TestSeedDefaultRolesAndAdmin:
         existing_role.name = "admin"
         existing_role.id = 42
         mock_session.execute.side_effect = [
+            MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),
             MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),
             MagicMock(scalar_one_or_none=MagicMock(return_value=existing_role)),
             MagicMock(scalar_one_or_none=MagicMock(return_value=None)),
@@ -181,17 +184,18 @@ class TestSeedDefaultRolesAndAdmin:
 
     @pytest.mark.asyncio
     async def test_no_role_fk_when_admin_role_not_found(self):
-        """Admin role doesn't exist after creation — user is added without FK link."""
+        """创建后管理员角色不存在——用户会在没有外键关联的情况下被添加。"""
         mock_session = AsyncMock()
         mock_factory = MagicMock(return_value=MagicMock(__aenter__=AsyncMock(return_value=mock_session), __aexit__=AsyncMock()))
 
-        # admin role doesn't exist → created, member role doesn't exist → created
-        # admin user doesn't exist → created, admin role lookup returns None
+        # admin 角色不存在 → 已创建；member 角色不存在 → 已创建
+        # 管理员用户不存在 → 已创建；查询 admin 角色返回 None
         mock_session.execute.side_effect = [
-            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # admin role
-            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # member role
-            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # admin user
-            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # admin role for FK (not found)
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # admin 角色
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # member 角色
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # auditor 角色
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # 管理员用户
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),  # 用于外键的 admin 角色（未查到）
         ]
 
         with (
@@ -202,9 +206,9 @@ class TestSeedDefaultRolesAndAdmin:
         ):
             await seed_default_roles_and_admin()
 
-        # Roles + user added, but no UserRoleDB link (admin_role_db is None)
+        # 已新增角色和用户，但没有 UserRoleDB 关联（admin_role_db 为 None）
         add_calls = mock_session.add.call_args_list
-        assert len(add_calls) == 3  # admin role + member role + user
+        assert len(add_calls) == 4  # admin 角色 + member 角色 + auditor 角色 + 用户
         from orm.auth import UserRoleDB
 
         for call in add_calls:

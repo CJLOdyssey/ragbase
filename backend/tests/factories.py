@@ -40,6 +40,6 @@ class PromptFactory:
         return data
 
 
-# Singleton instances for convenience
+# 为方便起见提供的单例实例
 session_factory = SessionFactory()
 prompt_factory = PromptFactory()

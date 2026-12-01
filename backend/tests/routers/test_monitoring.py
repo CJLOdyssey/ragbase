@@ -1,8 +1,8 @@
-"""Quality monitoring API route tests (in-memory sqlite + TestClient).
+"""质量监控 API 路由测试（内存 SQLite + TestClient）。
 
-Uses the shared routers/conftest.py fixtures: autouse _reset_db (clean schema
-per test) and client (TestClient + redis mock + real login). The client logs
-in as the seeded admin, so all requests resolve to that user id.
+使用共享的 routers/conftest.py 夹具：autouse _reset_db（每个测试重建干净的表结构）
+和 client（TestClient + redis mock + 真实登录）。client 以预置管理员身份登录，
+因此所有请求都会解析到该 user id。
 """
 
 import pytest
@@ -164,8 +164,8 @@ class TestMonitoringRoutes:
         assert burn["current"] == pytest.approx(0.95 / 0.15, abs=0.1)
 
     def test_summary_scoped_to_current_user(self, client):
-        # Baseline-relative: rows from a previous test may share the owner id
-        # (per-worker shared SQLite engine), so never assert an absolute 0.
+        # 基于基线：上一测试的行可能共享 owner id
+        # （每个 worker 共享 SQLite 引擎），因此不要断言绝对为 0。
         baseline = client.get("/api/monitoring/summary").json()["retrieval"]["total"]
         client.portal.call(_seed_row, "other", 999, 0)
         resp = client.get("/api/monitoring/summary")
@@ -228,7 +228,7 @@ class TestMonitoringRoutes:
         assert data["window_hours"] == 0
         assert sum(p["retrievals"] for p in data["points"]) >= 1
 
-    # ---- root-causes -------------------------------------------------
+    # ---- 根因 ----
 
     def test_root_causes_empty_window(self, client):
         resp = client.get("/api/monitoring/root-causes")
@@ -278,7 +278,7 @@ class TestMonitoringRoutes:
         assert resp.status_code == 200
         assert resp.json()["window_hours"] == 0
 
-    # ---- top-queries --------------------------------------------------
+    # ---- 高频查询 ----
 
     def test_top_queries_empty_kind_ranks_by_frequency(self, client):
         for _ in range(3):
@@ -321,7 +321,7 @@ class TestMonitoringRoutes:
         ).json()
         assert all(i["query"] != "foreign gap" for i in data["items"])
 
-    # ---- custom since/until range ------------------------------------
+    # ---- 自定义 since/until 范围 ----
 
     def test_custom_range_filters_rows_on_summary(self, client):
         now = datetime.now(UTC)
@@ -364,7 +364,7 @@ class TestMonitoringRoutes:
 
     def test_custom_range_validation_rejects_bad_ranges(self, client):
         now = datetime.now(UTC)
-        # since >= until
+        # since 不得晚于 until
         resp = client.get(
             "/api/monitoring/summary",
             params={
@@ -491,7 +491,7 @@ class TestLatencyDistributionRoutes:
         assert data["total"] == 1
         assert data["items"][0]["latency_ms"] == 100
 
-    # ---- health-score history -----------------------------------------
+    # ---- 健康分历史 ----
 
     def test_health_history_empty_and_scoped(self, client):
         resp = client.get("/api/monitoring/health-score/history")

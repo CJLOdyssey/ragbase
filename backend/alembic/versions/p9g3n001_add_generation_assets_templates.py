@@ -1,4 +1,4 @@
-"""Add generation columns, assets and compose_templates tables.
+"""添加 generation 相关列以及 assets、compose_templates 表。
 
 Revision ID: p9g3n001
 Revises: c0nt3nt01drop

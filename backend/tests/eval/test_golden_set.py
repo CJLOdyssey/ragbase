@@ -1,7 +1,7 @@
-"""Golden set integrity checks — no LLM, no DB.
+"""Golden set 完整性检查——不调用 LLM，不访问数据库。
 
-Guards the eval baseline against drift: every expected_snippet must be a
-verbatim substring of the declared corpus, so recall@k stays deterministic.
+防止评测基线漂移：每个 expected_snippet 都必须是所声明语料的
+逐字子串，从而保证 recall@k 具有确定性。
 """
 
 import json
@@ -34,7 +34,7 @@ class TestGoldenSet:
             assert case["category"] in ("lexical", "semantic")
 
     def test_snippets_exist_in_corpus(self):
-        """Snippets must match the corpus verbatim — keeps recall deterministic."""
+        """片段必须与语料逐字匹配——保证 recall 具有确定性。"""
         corpus = CORPUS.read_text(encoding="utf-8")
         for case in _load_golden()["cases"]:
             for snippet in case["expected_snippets"]:
@@ -51,14 +51,14 @@ class TestGoldenSet:
         assert cats == {"lexical", "semantic"}
 
     def test_reference_answers_present(self):
-        """RAGAS context_recall needs reference answers; guard the subset."""
+        """RAGAS context_recall 需要参考答案；对该子集做校验。"""
         cases = _load_golden()["cases"]
         with_ref = [c for c in cases if c.get("expected_answer")]
         assert len(with_ref) >= _load_golden()["meta"]["reference_cases"]
         assert all(c["expected_answer"].strip() for c in with_ref)
 
     def test_negative_minimum_coverage(self):
-        """Precision gate needs enough negative cases to be meaningful."""
+        """精确率门槛需要足够多的负例才有意义。"""
         cases = _load_golden()["cases"]
         with_neg = [c for c in cases if c.get("negative_snippets")]
         assert len(with_neg) >= _load_golden()["meta"]["negative_minimum"]
@@ -68,7 +68,7 @@ class TestGoldenSet:
         )
 
     def test_negative_snippets_in_corpus(self):
-        """Negatives must be corpus verbatim — otherwise they gate nothing."""
+        """负例必须是语料逐字内容——否则门槛形同虚设。"""
         corpus = CORPUS.read_text(encoding="utf-8")
         for case in _load_golden()["cases"]:
             for snippet in case.get("negative_snippets") or []:
@@ -78,7 +78,7 @@ class TestGoldenSet:
                 )
 
     def test_negative_not_overlapping_positive(self):
-        """A snippet cannot be both expected and forbidden for the same query."""
+        """同一查询的片段不能既是期望命中又是禁止命中。"""
         for case in _load_golden()["cases"]:
             pos = set(case["expected_snippets"])
             for snippet in case.get("negative_snippets") or []:
@@ -88,11 +88,11 @@ class TestGoldenSet:
                 )
 
     def test_corpus_copy_in_sync_with_docs_spec(self):
-        """Committed eval corpus must track docs/SPEC.md (source of truth).
+        """已提交的评测语料必须与 docs/SPEC.md（真实来源）保持一致。
 
-        CI skips when docs/SPEC.md is absent (docs/ is gitignored and not in
-        the checkout); locally the copy must match byte-for-byte so the golden
-        set cannot drift from the spec.
+        CI 在 docs/SPEC.md 不存在时跳过（docs/ 被 gitignore 且不在
+        检出内容中）；本地副本必须逐字节匹配，确保 golden set
+        不会偏离规范。
         """
         source = REPO_ROOT / "docs" / "SPEC.md"
         if not source.exists():

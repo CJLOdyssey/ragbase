@@ -1,6 +1,6 @@
-"""Session aggregation domain logic — edit-chain folding & requirement prepend.
+"""session 聚合领域逻辑 —— 编辑链折叠与需求前置。
 
-Extracted from routers/sessions.py so HTTP layer stays thin.
+从 routers/sessions.py 中提取出来，使 HTTP 层保持轻量。
 """
 
 from typing import Any
@@ -9,9 +9,9 @@ from .text_utils import parse_json_list
 
 
 def with_requirement_message(run: Any, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Prepend the run requirement as a synthetic user message when the run has
-    no persisted user message. chat_messages only stores assistant/agent turns;
-    the user prompt lives on the run's ``requirement`` field."""
+    """当 run 没有持久化的用户消息时，将 run 的需求作为一条合成用户消息
+    前置插入。chat_messages 只存储 assistant/agent 的轮次；
+    用户提示词保存在 run 的 ``requirement`` 字段中。"""
     if any(m.get("role") == "user" for m in messages):
         return messages
     req = (run.requirement or "").strip()

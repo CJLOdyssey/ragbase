@@ -1,4 +1,4 @@
-"""Verify database migration chain reaches exactly one head."""
+"""验证数据库迁移链恰好到达一个 head。"""
 
 import os
 import subprocess

@@ -1,4 +1,4 @@
-"""Tests for the per-user token budget enforcement (OWASP LLM10)."""
+"""每用户 token 预算强制限制测试（OWASP LLM10）。"""
 
 from unittest.mock import AsyncMock, patch
 

@@ -1,8 +1,8 @@
-"""Tests for RBAC auth module (backend/src/auth/auth_rbac.py).
+"""RBAC 鉴权模块测试（backend/src/auth/auth_rbac.py）。
 
-Aligned with the cookie-token architecture: identity resolves through
-AuthMiddleware's request.state, then the httpOnly JWT cookie — there is no
-AUTH_ENABLED / AUTH_MODE switch anymore.
+与 cookie-token 架构保持一致：身份先经 AuthMiddleware 的
+request.state 解析，再取自 httpOnly JWT cookie——不再有
+AUTH_ENABLED / AUTH_MODE 开关。
 """
 
 from unittest.mock import MagicMock
@@ -61,8 +61,7 @@ class TestPublicConfig:
 @pytest.mark.requirement("REQ-AUTH-009")
 class TestGetUserId:
     def test_from_state(self):
-        request = MagicMock()
-        request.state.user_id = "user-abc"
+        request = _request(state=type("S", (), {"user_id": "user-abc"})())
         assert get_user_id(request) == "user-abc"
 
     def test_from_valid_cookie_jwt(self, monkeypatch):
@@ -74,16 +73,41 @@ class TestGetUserId:
         request = _request(cookie_token="tok")
         assert get_user_id(request) == "u-from-cookie"
 
-    def test_anonymous_when_no_identity(self):
-        request = _request()
-        assert get_user_id(request) == "anonymous"
+    @pytest.mark.parametrize(
+        "payload",
+        [None, {}, {"sub": None}, {"sub": ""}, {"sub": 123}, {"sub": []}],
+        ids=["invalid-jwt", "missing-sub", "null-sub", "empty-sub", "numeric-sub", "list-sub"],
+    )
+    def test_missing_or_invalid_cookie_identity_raises_401(self, monkeypatch, payload):
+        import auth.auth_rbac as ar
 
-    def test_stale_token_user_falls_back_anonymous(self):
-        """JWT sub 指向已删除/合并用户（AuthMiddleware 标记 user_invalid_token）
-        → 不信任该身份，回退 anonymous，而非返回不存在的 user_id。"""
-        state = type("S", (), {"user_id": None, "user_invalid_token": True})()
-        request = _request(state=state)
-        assert get_user_id(request) == "anonymous"
+        monkeypatch.setattr(ar, "decode_jwt", lambda token, secret: payload)
+        with pytest.raises(HTTPException) as exc_info:
+            get_user_id(_request(cookie_token="tok"))
+        assert exc_info.value.status_code == 401
+
+    def test_missing_identity_raises_401(self):
+        with pytest.raises(HTTPException) as exc_info:
+            get_user_id(_request())
+        assert exc_info.value.status_code == 401
+
+    @pytest.mark.parametrize("user_id", [None, "", 123], ids=["none", "empty", "non-string"])
+    def test_invalid_state_identity_raises_401(self, user_id):
+        request = _request(state=type("S", (), {"user_id": user_id})())
+        with pytest.raises(HTTPException) as exc_info:
+            get_user_id(request)
+        assert exc_info.value.status_code == 401
+
+    def test_invalid_marker_overrides_other_identity_sources(self, monkeypatch):
+        """失效用户标记优先于 state/cookie，不得回退匿名或继续使用旧身份。"""
+        import auth.auth_rbac as ar
+
+        monkeypatch.setattr(ar, "decode_jwt", lambda token, secret: {"sub": "stale-user"})
+        state = type("S", (), {"user_id": "stale-user", "user_invalid_token": True})()
+        request = _request(state=state, cookie_token="stale-token")
+        with pytest.raises(HTTPException) as exc_info:
+            get_user_id(request)
+        assert exc_info.value.status_code == 401
 
 
 @pytest.mark.requirement("REQ-AUTH-009")

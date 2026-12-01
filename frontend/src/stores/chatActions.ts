@@ -6,7 +6,6 @@ import { connectRun, disconnectRun } from '../api/websocket';
 import i18n from '../i18n';
 import type { AttachmentInfo, ChatMessage } from '../types';
 import Logger from '../utils/logger';
-import { getCachedRetrieval } from '../utils/ragCache';
 import {
   resolveKeyAndModel,
   rewriteQueryWithContext,
@@ -80,20 +79,12 @@ export async function submitRequirement(
     currentRole: null,
   });
 
-  // Query rewrite: build history from last 4 messages
+  // 查询改写：使用最近 4 条消息构建历史
   const effectiveRequirement = await rewriteQueryWithContext(
     requirement,
     useChatStore.getState().messages,
     effectiveSessionId,
   );
-
-  // Check cache for this query
-  const cached = await getCachedRetrieval(effectiveRequirement);
-  if (cached) {
-    Logger.info('[chat] cache hit for query: %s', effectiveRequirement);
-    // Cache hit - in future, could use cached results directly
-    // For now, just log and continue with normal flow
-  }
 
   try {
     Logger.info('[chat] submitRequirement — session_id=%s', effectiveSessionId);
@@ -115,8 +106,8 @@ export async function submitRequirement(
       status: 'running',
       wsStatus: 'connecting',
     });
-    // Bind the freshly-added user message to its run so edit-regenerate can
-    // resolve the parent_run_id from "run-{run_id}-requirement" on a later edit.
+    // 将新添加的用户消息绑定到其 run，使编辑后重新生成时
+    // 后续编辑可从 "run-{run_id}-requirement" 解析 parent_run_id。
     useChatStore.setState(
       bindUserMessageToRun(run_id, skipAddUserMessage ?? false, useChatStore.getState().editTargetId),
     );
@@ -188,13 +179,13 @@ export async function regenerateMessage(msgIndex: number) {
 }
 
 /**
- * Edit a user message and regenerate the following answer.
+ * 编辑用户消息并重新生成后续回答。
  *
- * Semantics (edit → model rethinks, old answers kept as versions):
- *  - The user message keeps its edit history in `userVersions` (content becomes the new edit).
- *  - The first agent answer after the edited message becomes the merge target: the streamed
- *    new answer is appended to that message's `versions` instead of inserting a new message,
- *    so older answers are never deleted and can be browsed with the pagination arrows.
+ * 语义（编辑 → 模型重新思考，旧回答保留为版本）：
+ *  - 用户消息在 `userVersions` 中保留其编辑历史（content 成为新的编辑内容）。
+ *  - 编辑后消息之后的首个智能体回答成为合并目标：流式返回的
+ *    新回答会追加到该消息的 `versions`，而非插入新消息，
+ *    因此旧回答永不删除，可通过翻页箭头浏览。
  */
 export async function editAndRegenerate(userMsgId: string, newContent: string) {
   const s = useChatStore.getState();
@@ -205,20 +196,20 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
   if (!trimmed || old.content === trimmed) return;
   if (s.currentRunId) disconnectRun(s.currentRunId);
 
-  // The edited user message carries its run's parent_run_id (set at load time).
-  // Editing branches a sibling: the new run's parent is the edited turn's parent,
-  // so the result sits alongside (not as a continuation of) the edited turn.
-  // null = edited a root turn → new run is a fresh root (parent explicitly null).
+  // 被编辑的用户消息带有其 run 的 parent_run_id（加载时设置）。
+  // 编辑会生成兄弟分支：新 run 的父节点是被编辑轮次的父节点，
+  // 因此结果与编辑后的轮次并列，而不是其续写。
+  // null 表示编辑了根轮次 → 新 run 是新的根节点（parent 显式为 null）。
   const parentRunId = old.parentRunId ?? null;
 
-  // The run this edit replaces (for version navigation back to it). Prefer the
-  // synthetic id "run-{runId}-requirement", fall back to the stored runId.
+  // 当前编辑替换的 run（用于版本回退导航）。优先使用
+  // 合成 id "run-{runId}-requirement"，否则回退到存储的 runId。
   const editedRunId =
     old.id && old.id.startsWith('run-') && old.id.endsWith('-requirement')
       ? old.id.slice(4, -'-requirement'.length)
       : (old.runId ?? null);
 
-  // First non-user message after the edit is the merge target.
+  // 编辑后的第一条非用户消息是合并目标。
   const nextAgentIdx = s.messages.findIndex(
     (m, i) => i > idx && m.role !== 'user',
   );

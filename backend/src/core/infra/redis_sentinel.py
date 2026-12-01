@@ -1,7 +1,7 @@
-"""Redis Sentinel high-availability integration.
+"""Redis Sentinel 高可用集成。
 
-When REDIS_SENTINEL_ENABLED=1, uses redis-py Sentinel client to discover
-the current master.  Otherwise falls back to a direct REDIS_URL connection.
+当 REDIS_SENTINEL_ENABLED=1 时，使用 redis-py Sentinel 客户端
+发现当前主节点。否则回退到直接通过 REDIS_URL 连接。
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ _sentinel: Sentinel | None = None
 
 
 def _get_sentinel() -> Sentinel:
-    """Return (lazily creating) the global Sentinel client."""
+    """返回全局 Sentinel 客户端（惰性创建）。"""
     global _sentinel
     if _sentinel is None:
         hosts = [
@@ -46,10 +46,10 @@ def _get_sentinel() -> Sentinel:
 
 
 def create_redis() -> Any:
-    """Create an AsyncRedis connection.
+    """创建 AsyncRedis 连接。
 
-    Uses Sentinel discovery when REDIS_SENTINEL_ENABLED is set; otherwise
-    falls back to a direct connection via REDIS_URL.
+    设置了 REDIS_SENTINEL_ENABLED 时使用 Sentinel 发现；
+    否则回退到通过 REDIS_URL 直接连接。
     """
     if SENTINEL_ENABLED:
         sentinel = _get_sentinel()
@@ -68,7 +68,7 @@ def create_redis() -> Any:
             kwargs["password"] = REDIS_PASSWORD
         return sentinel.master_for(SERVICE_NAME, **kwargs)
 
-    # Direct connection — read REDIS_URL from env to avoid circular imports
+    # 直接连接——从环境变量读取 REDIS_URL，避免循环导入
     url = os.environ.get("REDIS_URL", "redis://localhost:6380/0")
     max_connections = env_int("REDIS_POOL_SIZE", 100)
     return AsyncRedis.from_url(

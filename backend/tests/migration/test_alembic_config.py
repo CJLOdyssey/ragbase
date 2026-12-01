@@ -1,4 +1,4 @@
-"""Verify Alembic migration configuration."""
+"""验证 Alembic 迁移配置。"""
 from pathlib import Path
 
 # Repo root regardless of pytest's working directory: backend/tests/migration -> root

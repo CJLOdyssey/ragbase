@@ -1,4 +1,4 @@
-"""Session repository — CRUD for conversation sessions."""
+"""会话仓库——对话会话的 CRUD。"""
 
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -14,15 +14,15 @@ async def create_session(
     title: str = "新对话", user_id: str = "default",
     kind: str = "normal",
 ) -> SessionDB:
-    """Create a new conversation session and return the persisted row.
+    """创建新的对话会话并返回持久化后的行。
 
     Args:
-        title: Display title for the session.
-        user_id: Owner user ID.
-        kind: Session kind — normal, agent, or team.
+        title: 会话的显示标题。
+        user_id: 所有者用户 ID。
+        kind: 会话类型——normal、agent 或 team。
 
     Returns:
-        The newly created SessionDB instance.
+        新创建的 SessionDB 实例。
 
     """
     factory = get_session_factory()
@@ -42,7 +42,7 @@ async def create_session(
 
 
 async def get_session(session_id: str) -> SessionDB | None:
-    """Fetch a single session by its primary key ID, or None if missing."""
+    """按主键 ID 获取单个会话；缺失时返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         return await session.get(SessionDB, session_id)
@@ -51,14 +51,14 @@ async def get_session(session_id: str) -> SessionDB | None:
 async def get_sessions(
     limit: int = 50, user_id: str | None = None
 ) -> list[SessionDB]:
-    """Return recent sessions, optionally filtered by user.
+    """返回最近的会话，可按用户过滤。
 
     Args:
-        limit: Maximum number of sessions to return.
-        user_id: If set, only return sessions owned by this user.
+        limit: 返回会话的最大数量。
+        user_id: 若设置，则仅返回该用户拥有的会话。
 
     Returns:
-        A list of SessionDB rows sorted by last-updated descending.
+        按最后更新降序排列的 SessionDB 行列表。
 
     """
     factory = get_session_factory()
@@ -75,11 +75,10 @@ async def get_sessions(
 
 
 async def _update_session(session_id: str, **fields: object) -> SessionDB | None:
-    """Apply *fields* to a session row; returns the refreshed row, or None.
+    """将 *fields* 应用到会话行；返回刷新后的行，或 None。
 
-    Touches ``updated_at`` explicitly so the row surfaces at the top of
-    recent-session lists even when the new value equals the old one —
-    ``onupdate`` alone would skip the UPDATE when no attribute changed.
+    显式更新 ``updated_at``，使该行即使新值与旧值相同也会出现在最近会话列表
+    顶部——仅靠 ``onupdate`` 在没有属性变化时会跳过 UPDATE。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -95,22 +94,22 @@ async def _update_session(session_id: str, **fields: object) -> SessionDB | None
 
 
 async def update_session_pin(session_id: str, is_pinned: bool) -> SessionDB | None:
-    """Pin/unpin a session. Returns the refreshed row, or None if not found."""
+    """置顶/取消置顶会话。返回刷新后的行；未找到返回 None。"""
     return await _update_session(session_id, is_pinned=is_pinned)
 
 
 async def update_session_title(session_id: str, title: str) -> SessionDB | None:
-    """Update a session's title and return the refreshed row."""
+    """更新会话标题并返回刷新后的行。"""
     return await _update_session(session_id, title=title)
 
 
 async def update_session_kbs(session_id: str, kb_ids: list[str]) -> SessionDB | None:
-    """Set the knowledge base IDs bound to a chat session."""
+    """设置绑定到聊天会话的知识库 ID。"""
     return await _update_session(session_id, knowledge_base_ids=kb_ids)
 
 
 async def delete_session(session_id: str) -> bool:
-    """Delete a session by ID. Returns False if not found."""
+    """按 ID 删除会话。未找到返回 False。"""
     factory = get_session_factory()
     async with factory() as session:
         obj = await session.get(SessionDB, session_id)
@@ -122,10 +121,10 @@ async def delete_session(session_id: str) -> bool:
 
 
 async def delete_vector_chunks_by_session(session_id: str) -> None:
-    """Remove vector chunks orphaned by a session deletion (best-effort).
+    """清理因会话删除而孤立的向量分块（尽力而为）。
 
-    Fail-open: a cleanup failure (e.g. vector_chunks absent in some
-    environments) must never break the session deletion itself.
+    失败即放行：清理失败（例如某些环境中不存在 vector_chunks）绝不能
+    破坏会话删除本身。
     """
     factory = get_session_factory()
     async with factory() as session:

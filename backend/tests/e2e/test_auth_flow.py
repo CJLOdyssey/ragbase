@@ -15,10 +15,10 @@ from tests.conftest import (
 
 
 class TestAuthFlow:
-    """E2E tests for the full authentication lifecycle."""
+    """完整认证生命周期的端到端测试。"""
 
     def test_auth_config(self, api: Api):
-        """GET /api/auth/config returns mode and enabled flag."""
+        """GET /api/auth/config 返回 mode 和 enabled 标志。"""
         r = api.get("/api/auth/config")
         assert r.status_code == 200
         body = r.json()
@@ -27,7 +27,7 @@ class TestAuthFlow:
         assert body["mode"] in ("legacy", "rbac")
 
     def test_login_wrong_password(self, api: Api):
-        """POST /api/auth/login with wrong password returns 401."""
+        """POST /api/auth/login 密码错误时返回 401。"""
         r = api.post(
             "/api/auth/login",
             json={"email": TEST_EMAIL, "password": "WrongPassword!1"},
@@ -39,7 +39,7 @@ class TestAuthFlow:
         assert r.status_code in (401, 429)
 
     def test_login_nonexistent_user(self, api: Api):
-        """POST /api/auth/login with non-existent email returns error."""
+        """POST /api/auth/login 邮箱不存在时返回错误。"""
         unique = uuid.uuid4().hex[:8]
         r = api.post(
             "/api/auth/login",
@@ -51,7 +51,7 @@ class TestAuthFlow:
         assert r.status_code in (401, 403, 429)
 
     def test_get_profile(self, api: Api):
-        """GET /api/auth/me returns user profile when authenticated."""
+        """GET /api/auth/me 在已认证时返回用户资料。"""
         r = api.get("/api/auth/me")
         if r.status_code == 200:
             body = r.json()
@@ -64,7 +64,7 @@ class TestAuthFlow:
             assert r.status_code in (401, 404)
 
     def test_change_password_wrong_old(self, api: Api):
-        """POST /api/auth/change-password with wrong old password fails."""
+        """POST /api/auth/change-password 旧密码错误时失败。"""
         r = api.post(
             "/api/auth/change-password",
             json={"old_password": "WrongOld!1", "new_password": "NewPass!1"},
@@ -76,7 +76,7 @@ class TestAuthFlow:
         assert r.status_code in (400, 401, 403, 404)
 
     def test_change_password_same_as_old(self, api: Api):
-        """POST /api/auth/change-password with same new password fails."""
+        """POST /api/auth/change-password 新密码与旧密码相同时失败。"""
         r = api.post(
             "/api/auth/change-password",
             json={"old_password": TEST_PASSWORD, "new_password": TEST_PASSWORD},
@@ -87,7 +87,7 @@ class TestAuthFlow:
         assert r.status_code in (400, 403, 404)
 
     def test_forgot_password(self, api: Api):
-        """POST /api/auth/forgot-password returns message."""
+        """POST /api/auth/forgot-password 返回提示消息。"""
         r = api.post(
             "/api/auth/forgot-password",
             json={"email": TEST_EMAIL},
@@ -99,12 +99,12 @@ class TestAuthFlow:
             assert r.status_code in (400, 404)
 
     def test_register_missing_fields(self, api: Api):
-        """POST /api/auth/register with missing fields returns 422."""
+        """POST /api/auth/register 缺少字段时返回 422。"""
         r = api.post("/api/auth/register", json={})
         assert r.status_code == 422
 
     def test_register_invalid_email(self, api: Api):
-        """POST /api/auth/register with invalid email returns 422."""
+        """POST /api/auth/register 邮箱无效时返回 422。"""
         r = api.post(
             "/api/auth/register",
             json={"email": "not-an-email", "code": "000000", "password": "x"},
@@ -112,7 +112,7 @@ class TestAuthFlow:
         assert r.status_code == 422
 
     def test_login_invalid_email_format(self, api: Api):
-        """POST /api/auth/login with invalid email returns 422."""
+        """POST /api/auth/login 邮箱无效时返回 422。"""
         r = api.post(
             "/api/auth/login",
             json={"email": "not-an-email", "password": "x"},
@@ -120,7 +120,7 @@ class TestAuthFlow:
         assert r.status_code == 422
 
     def test_send_register_code_invalid_email(self, api: Api):
-        """POST /api/auth/send-register-code with invalid email returns 422."""
+        """POST /api/auth/send-register-code 邮箱无效时返回 422。"""
         r = api.post(
             "/api/auth/send-register-code",
             json={"email": "bad-format"},
@@ -128,7 +128,7 @@ class TestAuthFlow:
         assert r.status_code == 422
 
     def test_register_wrong_code(self, api: Api):
-        """POST /api/auth/register with wrong verification code fails."""
+        """POST /api/auth/register 验证码错误时失败。"""
         unique = uuid.uuid4().hex[:8]
         email = f"e2e_{unique}@test.com"
         _clear_rate_limits()
@@ -148,7 +148,7 @@ class TestAuthFlow:
         assert r.status_code in (400, 401)
 
     def test_logout_without_token(self, api: Api):
-        """POST /api/auth/logout without valid refresh token fails."""
+        """POST /api/auth/logout 缺少有效 refresh token 时失败。"""
         r = api.post(
             "/api/auth/logout",
             json={"refresh_token": "invalid-token"},
@@ -158,7 +158,7 @@ class TestAuthFlow:
         assert r.status_code in (400, 401, 403)
 
     def test_refresh_with_invalid_token(self, api: Api):
-        """POST /api/auth/refresh with invalid token fails."""
+        """POST /api/auth/refresh token 无效时失败。"""
         r = api.post(
             "/api/auth/refresh",
             json={"refresh_token": "garbage-token-value"},
@@ -169,7 +169,7 @@ class TestAuthFlow:
         assert r.status_code in (400, 401)
 
     def test_resend_verification(self, api: Api):
-        """POST /api/auth/resend-verification returns message (idempotent)."""
+        """POST /api/auth/resend-verification 返回提示消息（幂等）。"""
         unique = uuid.uuid4().hex[:8]
         r = api.post(
             "/api/auth/resend-verification",
@@ -180,6 +180,6 @@ class TestAuthFlow:
         assert "message" in body
 
     def test_send_register_code_missing_email(self, api: Api):
-        """POST /api/auth/send-register-code with missing email returns 422."""
+        """POST /api/auth/send-register-code 缺少邮箱时返回 422。"""
         r = api.post("/api/auth/send-register-code", json={})
         assert r.status_code == 422

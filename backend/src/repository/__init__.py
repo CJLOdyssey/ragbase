@@ -1,5 +1,5 @@
-"""Repository layer — async data-access functions and CRUD helpers.
-Explicit imports from each submodule — no star-imports."""
+"""仓库层——异步数据访问函数与 CRUD 辅助函数。
+从每个子模块显式导入——不使用星号导入。"""
 
 # ruff: noqa: I001 — isort wants alphabetical, we group by module
 
@@ -35,7 +35,6 @@ from repository.auth import (
     get_user_roles,
     increment_failed_logins,
     mark_user_verified,
-    merge_guest_data,
     reset_failed_logins,
     revoke_all_user_tokens,
     revoke_token_family,
@@ -184,7 +183,6 @@ __all__ = [
     "list_versions",
     "log_key_usage",
     "mark_user_verified",
-    "merge_guest_data",
     "reset_failed_logins",
     "revoke_all_user_tokens",
     "revoke_token_family",

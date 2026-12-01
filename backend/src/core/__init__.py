@@ -1,14 +1,14 @@
-"""Core — shared infrastructure, config, models, and error handling.
+"""Core —— 共享基础设施、配置、模型和错误处理。
 
-Curated re-exports of the most commonly used public symbols for convenience.
-Consumers may import from here or directly from the defining module
-(e.g. ``from core import get_logger`` or ``from core.infra.logging_config import get_logger``).
+为方便使用，精选再导出最常用的公共符号。调用方可以从这里导入，
+也可以直接从定义模块导入
+（例如 ``from core import get_logger`` 或 ``from core.infra.logging_config import get_logger``）。
 
-``log_audit`` and ``seed_default_roles_and_admin`` are resolved lazily
-(PEP 562): their defining modules sit above this package in the layering
-(audit → repository, seed → orm), so importing them eagerly would make
-``import orm`` re-enter a half-initialized ``core`` and fail with an
-ImportError.
+``log_audit`` 和 ``seed_default_roles_and_admin`` 采用惰性解析
+（PEP 562）：它们的定义模块在分层上位于本包之上
+（audit → repository，seed → orm），若急切导入会使
+``import orm`` 重入尚未初始化完成的 ``core``，从而抛出
+ImportError。
 """
 
 from typing import Any

@@ -1,7 +1,7 @@
-"""Debug API router for observability events, traces, errors, and health checks.
+"""可观测性事件、trace、错误和健康检查的调试 API 路由器。
 
-Admin-only: logged payloads include request bodies (except keys/auth paths)
-and full stack traces — never readable by regular members.
+仅限管理员：记录的 payload 包含请求体（密钥/认证路径除外）和
+完整堆栈跟踪 —— 普通成员绝不可读取。
 """
 
 from typing import Any
@@ -34,7 +34,7 @@ def list_events(
     seconds: int = Query(300),
     limit: int = Query(50),
 ) -> Any:
-    """List observability events with optional filters."""
+    """列出可观测性事件，支持可选过滤条件。"""
     store = get_store()
     if trace_id:
         data = store.by_trace(trace_id, limit)
@@ -51,25 +51,25 @@ def list_events(
 
 @router.get("/trace/{trace_id}")
 def trace_detail(trace_id: str) -> Any:
-    """Analyze a single trace by ID."""
+    """按 ID 分析单条 trace。"""
     return analyze_trace(trace_id)
 
 
 @router.get("/errors")
 def errors(seconds: int = Query(300)) -> Any:
-    """List recent error reports."""
+    """列出近期的错误报告。"""
     return {"reports": recent_errors_report(seconds)}
 
 
 @router.get("/stats")
 def stats(seconds: int = Query(300)) -> Any:
-    """Return event counts grouped by level."""
+    """返回按级别分组的事件计数。"""
     return get_store().stats(seconds)
 
 
 @router.get("/health")
 def observability_health() -> Any:
-    """Health check including self-check and startup guard status."""
+    """健康检查，包含自检和启动守卫状态。"""
     store = get_store()
     try:
         count = store.count()
@@ -92,11 +92,11 @@ def observability_health() -> Any:
         logger.exception("Observability self-health query failed")
         return JSONResponse(
             status_code=500,
-            content={"status": "error", "detail": "observability store unavailable", "write_errors": -1},
+            content={"status": "error", "detail": "可观测性存储不可用", "write_errors": -1},
         )
 
 
 @router.get("/circuit-breakers")
 def circuit_breakers() -> Any:
-    """Return current state of all circuit breakers."""
+    """返回所有断路器的当前状态。"""
     return {"circuit_breakers": [llm_circuit.status()]}

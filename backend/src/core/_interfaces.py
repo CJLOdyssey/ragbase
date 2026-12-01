@@ -1,8 +1,8 @@
-"""Abstract Protocol interfaces for decoupling the agent graph engine.
+"""用于解耦 agent graph 引擎的抽象 Protocol 接口。
 
-These protocols define the contracts that ``graph.py`` (SingleAgentGraph)
-depends on, allowing tests and alternative implementations to substitute
-concrete classes from ``llm_stream.py``.
+这些协议定义了 ``graph.py``（SingleAgentGraph）依赖的契约，
+使测试和替代实现可以用 ``llm_stream.py`` 中的具体类
+来替换。
 """
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from typing import Any, Protocol, runtime_checkable
 
 @runtime_checkable
 class StreamResponseHandler(Protocol):
-    """Contract for the LLM streaming response parser.
+    """LLM 流式响应解析器的契约。
 
-    Structural subtype of ``stream_llm_response``.
+    ``stream_llm_response`` 的结构化子类型。
     """
 
     async def __call__(

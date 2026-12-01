@@ -1,10 +1,10 @@
-"""API key resolution — model/config lookups across user and anonymous keys.
+"""API key 解析——在用户密钥与匿名密钥间查询模型/配置。
 
-Usage::
+用法::
 
     from repository.keys_resolve import get_api_key_for_model, get_embedding_config
 
-    cfg = await get_api_key_for_model("deepseek-v4-flash", user_id)  # decrypted for use
+    cfg = await get_api_key_for_model("deepseek-v4-flash", user_id)  # 已解密，可直接使用
     emb = await get_embedding_config(preferred_model="bge-m3")
 """
 
@@ -12,16 +12,18 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.infra.database import UserApiKey, get_session_factory
-from core.infra.key_vault import decrypt_api_key
+from core.infra.key_vault import decrypt_api_key, try_decrypt_api_key
 from core.infra.logging_config import get_logger
 from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from repository.keys_policy import shared_demo_enabled
 
 logger = get_logger(__name__)
 
 
 def _split_models(raw: str | None) -> list[str]:
-    """Split the comma-joined models column into a non-empty list."""
+    """将以逗号连接的 models 列拆分为非空列表。"""
     return [m.strip() for m in raw.split(",") if m.strip()] if raw else []
 
 
@@ -33,7 +35,7 @@ async def _resolve_key_row(session: AsyncSession, user_id: str) -> UserApiKey | 
     )
     result = await session.execute(stmt)
     row = result.scalar_one_or_none()
-    if row:
+    if row and try_decrypt_api_key(row.encrypted_key) is not None:
         return row
 
     stmt = (
@@ -43,10 +45,11 @@ async def _resolve_key_row(session: AsyncSession, user_id: str) -> UserApiKey | 
             UserApiKey.is_active.is_(True),
         )
         .order_by(UserApiKey.created_at)
-        .limit(1)
     )
-    result = await session.execute(stmt)
-    return result.scalar_one_or_none()
+    for candidate in (await session.execute(stmt)).scalars().all():
+        if try_decrypt_api_key(candidate.encrypted_key) is not None:
+            return candidate
+    return None
 
 
 async def _match_model_in_session(
@@ -67,11 +70,11 @@ async def _match_model_in_session(
 
 
 async def get_api_key_for_model(model: str, user_id: str) -> dict[str, Any] | None:
-    """Fetch an active key whose comma-separated models list contains ``model``.
+    """获取逗号分隔的 models 列表中包含 ``model`` 的有效密钥。
 
-    Prefers the user's own keys, falling back to ``anonymous`` keys. Model
-    matching is exact per entry — substring matches are rejected so that a
-    ``deepseek-v4-flash`` key never serves a ``deepseek-v4-flash-x`` request.
+    优先使用用户自己的密钥，回退到 ``anonymous`` 密钥。模型按条目精确匹配——
+    拒绝子串匹配，确保 ``deepseek-v4-flash`` 的密钥永远不会服务
+    ``deepseek-v4-flash-x`` 请求。
     """
     if not model:
         return None
@@ -98,32 +101,23 @@ async def get_api_key_for_model(model: str, user_id: str) -> dict[str, Any] | No
 
 
 async def get_default_api_key(user_id: str) -> dict[str, Any] | None:
-    """Fetch the user's default API key, with anonymous and system-wide fallbacks.
-
-    Falls back chain: user default → anonymous → any active default in system.
-    """
+    """获取用户的默认 API key；显式开启共享演示时才回退到 anonymous。"""
     factory = get_session_factory()
     async with factory() as session:
         row = await _resolve_key_row(session, user_id)
-        if row is None and user_id != "anonymous":
+        if row is None and user_id != "anonymous" and shared_demo_enabled():
             row = await _resolve_key_row(session, "anonymous")
 
-        # Guest fallback: if the guest has no key and anonymous has none,
-        # look for any active default key in the system.
-        # This covers the case where a merge moved all guest keys to a real user.
-        if row is None and user_id.startswith("u_"):
-            stmt = (
-                select(UserApiKey)
-                .where(
-                    UserApiKey.is_active.is_(True),
-                    UserApiKey.is_default.is_(True),
-                )
-                .limit(1)
-            )
-            result = await session.execute(stmt)
-            row = result.scalar_one_or_none()
-
         if not row:
+            return None
+
+        api_key = try_decrypt_api_key(row.encrypted_key)
+        if api_key is None:
+            logger.warning(
+                "Skipping undecryptable default API key | key=%s | user=%s",
+                row.id,
+                row.user_id,
+            )
             return None
 
         row.last_used_at = datetime.now(UTC)
@@ -132,17 +126,17 @@ async def get_default_api_key(user_id: str) -> dict[str, Any] | None:
         return {
             "id": row.id,
             "provider": row.provider,
-            "api_key": decrypt_api_key(row.encrypted_key),
+            "api_key": api_key,
             "base_url": row.base_url,
             "models": _split_models(row.models),
         }
 
 
 def _pick_embedding_model(models: str) -> str | None:
-    """Pick an embedding-capable model from a key's comma-joined models list.
+    """从密钥以逗号连接的 models 列表中挑选一个支持嵌入的模型。
 
-    bge-m3 is preferred (deterministic 1024-dim output) over other
-    embedding-named models, regardless of list order.
+    无论列表顺序如何，优先选择 bge-m3（输出确定性的 1024 维向量），
+    而非其他名称含 embedding 的模型。
     """
     candidates = _split_models(models)
     for m in candidates:
@@ -156,9 +150,9 @@ def _pick_embedding_model(models: str) -> str | None:
 
 
 def _pick_rerank_model(models: str) -> str | None:
-    """Pick a reranker model from a key's comma-joined models list.
+    """从密钥以逗号连接的 models 列表中挑选一个重排模型。
 
-    bge-reranker-v2-m3 is preferred over other rerank-named models.
+    优先选择 bge-reranker-v2-m3，而非其他名称含 rerank 的模型。
     """
     candidates = _split_models(models)
     for m in candidates:
@@ -170,24 +164,75 @@ def _pick_rerank_model(models: str) -> str | None:
     return None
 
 
-async def get_rerank_config() -> dict[str, str] | None:
-    """Resolve the reranker endpoint: {api_key, base_url, model}.
+def _pick_llm_model(models: str) -> str | None:
+    """从密钥声明的模型中挑一个用于对话补全的 LLM 模型。"""
+    for model in _split_models(models):
+        lowered = model.lower()
+        if any(marker in lowered for marker in ("embedding", "rerank", "bge-")):
+            continue
+        return model
+    return None
 
-    Prefers an active key whose models list names a reranker; None when no
-    key declares one (rerank then stays disabled).
+
+async def _active_key_rows(user_id: str, capability: str) -> list[UserApiKey]:
+    """取某用户具备指定能力的有效密钥，最早创建的在前。
+
+    用户维度必须参与过滤：不带 ``user_id`` 的解析会跨用户取用密钥，
+    是不带用户过滤时跨用户取用密钥的根因之一。
     """
     factory = get_session_factory()
     async with factory() as session:
         stmt = (
             select(UserApiKey)
-            .where(UserApiKey.is_active.is_(True))
+            .where(
+                UserApiKey.user_id == user_id,
+                UserApiKey.is_active.is_(True),
+                _capabilities_contains(session, capability),
+            )
             .order_by(UserApiKey.created_at)
         )
         rows = (await session.execute(stmt)).scalars().all()
+    return list(rows)
 
-    for row in rows:
+
+async def _usable_key_rows(user_id: str, capability: str) -> list[UserApiKey]:
+    """按用户解析密钥行；仅在显式开启共享演示时回落到 ``anonymous``。
+
+    空 ``user_id`` 一律 fail-closed（返回空列表），绝不落到全局池——
+    「不知道请求者是谁」时宁可不解析，也不能借别人的密钥。
+    """
+    if not user_id or not user_id.strip():
+        logger.warning(
+            "Refusing to resolve %s key without user_id — failing closed",
+            capability,
+        )
+        return []
+    rows = await _active_key_rows(user_id, capability)
+    if not rows and user_id != "anonymous" and shared_demo_enabled():
+        rows = await _active_key_rows("anonymous", capability)
+        if rows:
+            logger.info(
+                "Shared demo %s key fallback | user=%s", capability, user_id
+            )
+    return rows
+
+
+async def get_rerank_config(user_id: str) -> dict[str, str] | None:
+    """解析重排端点：{api_key, base_url, model}。
+
+    只使用 ``user_id`` 自己的有效密钥；显式开启共享演示且本人没有可用
+    重排密钥时回落到 ``anonymous``。没有任何密钥声明重排模型时返回
+    None（重排保持禁用）。
+    """
+    for row in await _usable_key_rows(user_id, "rerank"):
         model = _pick_rerank_model(row.models)
         if model and row.base_url:
+            logger.info(
+                "rerank config resolved | user=%s | model=%s | key=%s",
+                user_id,
+                model,
+                row.id,
+            )
             return {
                 "api_key": decrypt_api_key(row.encrypted_key),
                 "base_url": row.base_url,
@@ -196,84 +241,128 @@ async def get_rerank_config() -> dict[str, str] | None:
     return None
 
 
+async def get_llm_config(user_id: str) -> dict[str, str] | None:
+    """解析该用户的 LLM 对话端点：{api_key, base_url, model}。
+
+    只使用 llm 能力的密钥；显式开启共享演示且本人没有可用 llm 密钥时
+    回落到 anonymous。没有任何可用密钥时返回 None，由调用方决定降级。
+    """
+    for row in await _usable_key_rows(user_id, "llm"):
+        model = _pick_llm_model(row.models)
+        api_key = try_decrypt_api_key(row.encrypted_key)
+        if api_key is None:
+            logger.warning(
+                "Skipping undecryptable llm key | key=%s | user=%s",
+                row.id,
+                row.user_id,
+            )
+            continue
+        if not model:
+            continue
+        logger.info(
+            "llm config resolved | user=%s | model=%s | key=%s",
+            user_id,
+            model,
+            row.id,
+        )
+        return {"api_key": api_key, "base_url": row.base_url or "", "model": model}
+    return None
+
+
 async def get_embedding_config(
+    user_id: str,
     preferred_model: str | None = None,
 ) -> dict[str, str | None] | None:
-    """Resolve the embedding endpoint: {api_key, base_url, model}.
+    """解析嵌入端点：{api_key, base_url, model}。
 
-    With ``preferred_model`` (a KB's bound embedding model), an active
-    embedding-capability key declaring exactly that model wins — keeping
-    query/document vectors in the KB's own space. Falls back to the global
-    heuristic: an active embedding-capability key whose models list names an
-    embedding model (e.g. bge-m3 / *-embedding-*); else the oldest
-    embedding-capability key with the legacy DashScope endpoint.
+    只使用 ``user_id`` 自己的有效嵌入密钥；显式开启共享演示且本人没有可用
+    嵌入密钥时回落到 ``anonymous``。当提供 ``preferred_model``（KB 绑定的
+    嵌入模型）时，精确声明该模型的有效密钥胜出——使查询/文档向量保持在
+    KB 自身的空间中。否则在该用户的密钥里按启发式挑选：models 列表中含嵌入
+    模型名称（如 bge-m3 / *-embedding-*）的密钥；再否则为该用户最早创建的
+    嵌入能力密钥。
     """
-    async def _embedding_key_rows() -> list[UserApiKey]:
-        """Active embedding-capability keys, oldest first."""
-        factory = get_session_factory()
-        async with factory() as session:
-            stmt = (
-                select(UserApiKey)
-                .where(
-                    UserApiKey.is_active.is_(True),
-                    _capabilities_contains(session, "embedding"),
-                )
-                .order_by(UserApiKey.created_at)
-            )
-            rows = (await session.execute(stmt)).scalars().all()
-        return list(rows)
+    rows = await _usable_key_rows(user_id, "embedding")
 
     if preferred_model:
-        for row in await _embedding_key_rows():
+        for row in rows:
             declared = _split_models(row.models)
             if preferred_model in declared:
+                # 密文解不开（密钥轮换后的历史密文）时跳过这把 key，
+                # 不能让一个坏 key 阻断整次检索。
+                api_key = try_decrypt_api_key(row.encrypted_key)
+                if api_key is None:
+                    logger.warning(
+                        "Skipping undecryptable embedding key | key=%s | user=%s",
+                        row.id,
+                        row.user_id,
+                    )
+                    continue
+                logger.info(
+                    "embedding config resolved | user=%s | model=%s | key=%s",
+                    user_id,
+                    preferred_model,
+                    row.id,
+                )
                 return {
-                    "api_key": decrypt_api_key(row.encrypted_key),
+                    "api_key": api_key,
                     "base_url": row.base_url,
                     "model": preferred_model,
                 }
         logger.warning(
-            "Preferred embedding model %r not declared on any active "
-            "embedding-capability key — falling back to global resolution",
+            "Preferred embedding model %r not declared on user %s's "
+            "embedding-capability keys — falling back to heuristic pick",
             preferred_model,
+            user_id,
         )
 
-    rows = await _embedding_key_rows()
     if not rows:
         return None
     for row in rows:
         model = _pick_embedding_model(row.models)
         if model:
+            logger.info(
+                "embedding config resolved | user=%s | model=%s | key=%s",
+                user_id,
+                model,
+                row.id,
+            )
             return {
                 "api_key": decrypt_api_key(row.encrypted_key),
                 "base_url": row.base_url,
                 "model": model,
             }
     row = rows[0]
-    # Imported lazily: keys_crud sits at the tail of rag -> core -> repository
-    # import chain; a top-level import would cycle back into rag_embedding.
+    # 延迟导入：keys_crud 位于 rag -> core -> repository 导入链的末端，
+    # 放在顶层会反过来再次进入 rag_embedding，形成循环导入。
     from rag.rag_embedding import EMBEDDING_MODEL
 
+    logger.info(
+        "embedding config resolved | user=%s | model=%s | key=%s",
+        user_id,
+        EMBEDDING_MODEL,
+        row.id,
+    )
     return {
         "api_key": decrypt_api_key(row.encrypted_key),
-        # Keep the key's own endpoint: a key without declared embedding models
-        # may still point at an OpenAI-compatible provider (e.g. SiliconFlow).
-        # Only a key with no base_url at all falls back to the legacy DashScope
-        # native protocol. Model comes from EMBEDDING_MODEL (env-tunable), never
-        # hardcoded.
+        # 沿用密钥自身的接入点：即便没有声明嵌入模型，
+        # 该密钥也可能指向兼容 OpenAI 的服务（如 SiliconFlow）。
+        # 只有完全没有 base_url 的密钥才回退到旧的 DashScope
+        # 原生协议。模型取自 EMBEDDING_MODEL（可通过环境变量调整），
+        # 绝不写死。
         "base_url": row.base_url,
         "model": EMBEDDING_MODEL,
     }
 
 
-async def get_embedding_api_key() -> str | None:
-    """Get the decrypted API key for embedding (backward-compat shim)."""
-    cfg = await get_embedding_config()
+async def get_embedding_api_key(user_id: str) -> str | None:
+    """获取某用户用于嵌入的解密后 API key（向后兼容垫片）。"""
+    cfg = await get_embedding_config(user_id)
     return cfg["api_key"] if cfg else None
 
 
 async def get_tool_api_key(provider: str) -> str | None:
-    """Get the decrypted API key for a tool provider (e.g. 'tavily')."""
+    """获取某工具提供方（如 'tavily'）的解密后 API key。"""
     factory = get_session_factory()
     async with factory() as session:
         stmt = (
@@ -293,12 +382,12 @@ async def get_tool_api_key(provider: str) -> str | None:
 
 
 def _capabilities_contains(session: AsyncSession, capability: str) -> ColumnElement[bool]:
-    """Array-contains predicate: JSONB ``@>`` on postgres, ``json_each`` on sqlite.
+    """数组包含判断：postgres 上用 JSONB ``@>``，sqlite 上用 ``json_each``。
 
-    ``UserApiKey.capabilities`` is JSONB on postgres (``contains`` compiles to
-    the ``@>`` operator) but plain JSON on sqlite (``with_variant``), where the
-    ``@>`` operator does not exist — emulate "array contains value" with the
-    json1 ``json_each`` table function so filtering is SQL-side on both engines.
+    ``UserApiKey.capabilities`` 在 postgres 上是 JSONB（``contains`` 编译为
+    ``@>`` 运算符），但在 sqlite 上是普通 JSON（``with_variant``），后者不存在
+    ``@>`` 运算符——用 json1 的 ``json_each`` 表函数模拟“数组包含值”，
+    使两种引擎都在 SQL 层完成过滤。
     """
     if session.get_bind().dialect.name == "postgresql":
         return UserApiKey.capabilities.contains([capability])

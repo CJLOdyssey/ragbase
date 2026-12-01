@@ -1,16 +1,23 @@
 import App from '../App';
 import { SettingsProvider } from '../contexts/SettingsContext';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({ shouldThrow: false }));
 
 vi.mock('../components/studio/RagBaseWorkstation', () => ({
-  default: () => <div data-testid="workstation">Workstation</div>,
+  default: () => {
+    if (state.shouldThrow) throw new Error('boom');
+    return <div data-testid="workstation">Workstation</div>;
+  },
 }));
+
+afterEach(() => {
+  state.shouldThrow = false;
+});
 
 describe('App', { tags: ['unit'] }, () => {
   it('renders the workspace at root', async () => {
-    // App 自带 BrowserRouter/QueryClient/Toast/Auth，外部仅需 SettingsProvider
-    // （与 main.tsx 一致）；TestProviders 的 MemoryRouter 会造成 Router 嵌套。
     render(
       <SettingsProvider>
         <App />
@@ -23,5 +30,17 @@ describe('App', { tags: ['unit'] }, () => {
       },
       { timeout: 5000 },
     );
+  });
+
+  it('shows the localized fallback when a route throws', async () => {
+    state.shouldThrow = true;
+    render(
+      <SettingsProvider>
+        <App />
+      </SettingsProvider>,
+    );
+    await vi.waitFor(() => {
+      expect(screen.getByRole('alert')).toBeTruthy();
+    });
   });
 });

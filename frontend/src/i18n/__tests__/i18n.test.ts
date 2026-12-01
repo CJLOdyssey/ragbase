@@ -9,11 +9,16 @@ function flattenKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   });
 }
 
+// 构建期收集全部语言包，避免运行时按绝对路径解析（Windows 中文目录会失败）。
+const localeModules = import.meta.glob('../../locales/*/*.json', {
+  eager: true,
+}) as Record<string, { default: Record<string, unknown> }>;
+
 async function loadLocale(lang: string): Promise<Record<string, unknown>> {
-  const ns = ['common', 'api'];
+  const prefix = `../../locales/${lang}/`;
   const result: Record<string, unknown> = {};
-  for (const n of ns) {
-    const mod = await import(`@/i18n/locales/${lang}/${n}.json`);
+  for (const [path, mod] of Object.entries(localeModules)) {
+    if (!path.startsWith(prefix)) continue;
     Object.assign(result, mod.default);
   }
   return result;

@@ -170,7 +170,7 @@ describe('LoginModal', { tags: ['unit'] }, () => {
   describe('无障碍访问', () => {
     const a11yOptions = {
       rules: {
-        // TODO(DEBT): .modal-close and password-toggle buttons lack aria-label — tracked in JIRA A11Y-105
+        // TODO(DEBT)：.modal-close 和 password-toggle 按钮缺少 aria-label —— 已在 JIRA A11Y-105 跟踪
         'button-name': { enabled: false },
       },
     };

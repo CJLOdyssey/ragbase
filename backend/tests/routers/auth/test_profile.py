@@ -1,10 +1,10 @@
-"""Profile tests — split from test_routers_auth.py."""
+"""Profile 测试 — 从 test_routers_auth.py 拆分而来。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
 
 class TestAuthProfile:
-    """Profile-related tests from coverage_boost."""
+    """来自 coverage_boost 的 Profile 相关测试。"""
 
     def test_auth_config(self, client):
         resp = client.get("/api/auth/config")
@@ -39,20 +39,6 @@ class TestAuthProfile:
             resp = client.get("/api/auth/me")
             assert resp.status_code == 200
 
-    def test_merge_guest_data(self, client):
-        with patch("routers.auth.profile._merge_guest_data", new_callable=AsyncMock):
-            resp = client.post("/api/auth/merge", json={"guest_id": "guest-123"})
-            assert resp.status_code == 200
-            assert resp.json()["status"] == "merged"
-
-    def test_merge_guest_data_with_x_user_id(self, client):
-        with patch("routers.auth.profile._merge_guest_data", new_callable=AsyncMock) as mock_merge:
-            resp = client.post("/api/auth/merge", json={"guest_id": "guest-456"})
-            assert resp.status_code == 200
-            mock_merge.assert_called_once()
-            call_args = mock_merge.call_args
-            ids = call_args[0][0]
-            assert "guest-456" in ids
-            # cookie 身份 admin-login 不应出现在待合并集合里
-            assert "admin-login" not in ids
-            assert "anonymous" in ids
+    def test_merge_guest_data_removed(self, client):
+        resp = client.post("/api/auth/merge", json={"guest_id": "guest-123"})
+        assert resp.status_code == 404

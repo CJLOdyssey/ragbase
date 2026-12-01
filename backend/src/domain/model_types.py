@@ -1,7 +1,7 @@
-"""Model type inference — heuristic classification of model ids by name.
+"""模型类型推断 —— 按名称对模型 id 做启发式分类。
 
-Pure functions with no repository/router dependencies, shared by the models
-route and key-connectivity classification.
+不依赖 repository/router 的纯函数，由 models 路由和
+密钥连通性分类共用。
 """
 
 EMBEDDING_PREFIXES = ("text-embedding", "embedding", "bge-", "m3e-", "jina-embeddings")
@@ -9,7 +9,7 @@ RERANK_PREFIXES = ("rerank", "bge-reranker")
 
 
 def infer_model_type(model: str, provider: str) -> str:
-    """Classify a model id into embedding/rerank/speech2text/tts/moderation/tool/llm."""
+    """将模型 id 归类为 embedding/rerank/speech2text/tts/moderation/tool/llm。"""
     m = model.lower()
     # Match on the basename (after org/namespace prefix like "BAAI/"), since
     # real model ids carry a prefix (e.g. "BAAI/bge-m3") that would otherwise

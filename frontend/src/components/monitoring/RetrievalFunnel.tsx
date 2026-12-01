@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MonitoringSummary } from '../../types/monitoring';
 import EmptyState from '../shared/EmptyState';
-import EChart, { type EChartsOption } from '../shared/EChart';
+import EChart, { type EChartsOption } from '../shared/EChartLazy';
 import { retrievalFunnelOption, type FunnelStage } from './chartOptions';
 
 interface Props {

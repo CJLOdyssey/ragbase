@@ -1,8 +1,8 @@
-"""Auth re-export hub.
+"""Auth 再导出中心。
 
-Aggregates the public API from JWT primitives, RBAC dependencies, and
-middleware so ``from auth import X`` keeps working. ``__all__`` defines the
-single source of truth for what the auth package exposes.
+聚合来自 JWT 原语、RBAC 依赖和中间件的公共 API，使
+``from auth import X`` 继续可用。``__all__`` 定义了
+auth 包对外暴露内容的唯一依据。
 """
 
 from auth.auth_jwt import AUTH_SECRET, create_token, decode_jwt

@@ -1,4 +1,4 @@
-"""Tests for keys_connectivity.py — connection testing and model parsing."""
+"""keys_connectivity.py 测试——连接测试与模型解析。"""
 
 import json
 import unittest.mock
@@ -58,12 +58,12 @@ class TestTestConnectionSync:
             "base_url": "",
         })
         assert result["success"] is False
-        assert "No base URL" in result["message"]
+        assert "未配置服务地址" in result["message"]
 
     def test_base_url_v1_suffix(self):
-        with unittest.mock.patch("urllib.request.urlopen") as mock_open:
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 200
+            mock_resp.status_code = 200
             mock_resp.read.return_value = json.dumps({"data": [{"id": "m1"}]}).encode()
             mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
             mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
@@ -76,13 +76,13 @@ class TestTestConnectionSync:
             })
             assert result["success"] is True
             assert "m1" in result["models"]
-            call_url = mock_open.call_args[0][0].full_url
+            call_url = mock_open.call_args.args[1]
             assert "/v1/models" in call_url
 
     def test_base_url_v1_trailing_slash(self):
-        with unittest.mock.patch("urllib.request.urlopen") as mock_open:
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 200
+            mock_resp.status_code = 200
             mock_resp.read.return_value = json.dumps({"data": []}).encode()
             mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
             mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
@@ -96,9 +96,9 @@ class TestTestConnectionSync:
             assert result["success"] is True
 
     def test_base_url_no_v1_suffix(self):
-        with unittest.mock.patch("urllib.request.urlopen") as mock_open:
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 200
+            mock_resp.status_code = 200
             mock_resp.read.return_value = json.dumps({"data": []}).encode()
             mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
             mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
@@ -110,13 +110,13 @@ class TestTestConnectionSync:
                 "base_url": "https://api.openai.com",
             })
             assert result["success"] is True
-            call_url = mock_open.call_args[0][0].full_url
+            call_url = mock_open.call_args.args[1]
             assert call_url.endswith("/v1/models")
 
     def test_known_provider_no_base_url(self):
-        with unittest.mock.patch("urllib.request.urlopen") as mock_open:
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 200
+            mock_resp.status_code = 200
             mock_resp.read.return_value = json.dumps({"data": [{"id": "gpt-4"}]}).encode()
             mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
             mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
@@ -128,13 +128,13 @@ class TestTestConnectionSync:
                 "base_url": "",
             })
             assert result["success"] is True
-            call_url = mock_open.call_args[0][0].full_url
+            call_url = mock_open.call_args.args[1]
             assert "api.openai.com" in call_url
 
     def test_http_non_200(self):
-        with unittest.mock.patch("urllib.request.urlopen") as mock_open:
+        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
-            mock_resp.status = 401
+            mock_resp.status_code = 401
             mock_resp.__enter__ = unittest.mock.MagicMock(return_value=mock_resp)
             mock_resp.__exit__ = unittest.mock.MagicMock(return_value=False)
             mock_open.return_value = mock_resp
@@ -148,7 +148,7 @@ class TestTestConnectionSync:
             assert "401" in result["message"]
 
     def test_connection_exception(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=ConnectionError("refused")):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=ConnectionError("refused")):
             result = _test_connection_sync({
                 "api_key": "sk-test",
                 "provider": "openai",
@@ -163,7 +163,8 @@ class TestApiKeyConnectionAsync:
         from repository.keys_connectivity import test_api_key_connection
         result = await test_api_key_connection("nonexistent", "user1")
         assert result["success"] is False
-        assert "not found" in result["message"].lower()
+        assert result["reason"] == "unavailable"
+        assert "不可用" in result["message"]
 
     async def test_key_found_but_connection_mocked(self, db_engine):
         from repository.keys_connectivity import test_api_key_connection
@@ -181,7 +182,7 @@ class TestApiKeyConnectionAsync:
 
 def _canned_response(model_ids):
     resp = unittest.mock.MagicMock()
-    resp.status = 200
+    resp.status_code = 200
     resp.read.return_value = json.dumps({
         "data": [{"id": mid} for mid in model_ids]
     }).encode()
@@ -191,8 +192,7 @@ def _canned_response(model_ids):
 
 
 def _urlopen_side_effect(buckets, fallback=()):
-    def side_effect(req, *args, **kwargs):
-        url = req.full_url
+    def side_effect(method, url, *args, **kwargs):
         for key, model_ids in buckets.items():
             if f"sub_type={key}" in url or f"type={key}" in url:
                 return _canned_response(model_ids)
@@ -202,14 +202,14 @@ def _urlopen_side_effect(buckets, fallback=()):
 
 class TestClassifyModels:
     def test_chat_maps_to_llm(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect({
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect({
             "chat": ["Qwen/Qwen2.5-7B-Instruct"],
         })):
             success, models, types, message = _classify_models(
                 "https://api.siliconflow.cn/v1/models", "sk-test", "siliconflow"
             )
         assert success is True
-        assert message == "Connection successful"
+        assert message == "连接成功"
         assert "Qwen/Qwen2.5-7B-Instruct" in models
         assert types["Qwen/Qwen2.5-7B-Instruct"] == "llm"
 
@@ -223,7 +223,7 @@ class TestClassifyModels:
             "text-to-video": ["sf/ttv-1"],
             "speech-to-text": ["sf/stt-1"],
         }
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect(buckets)):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect(buckets)):
             success, models, types, _ = _classify_models(
                 "https://api.siliconflow.cn/v1/models", "sk-test", "custom"
             )
@@ -240,7 +240,7 @@ class TestClassifyModels:
         }
 
     def test_audio_heuristic_tts_asr_split(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect({
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect({
             "audio": [
                 "FunAudioLLM/CosyVoice2-0.5B",
                 "FunAudioLLM/SenseVoiceSmall",
@@ -257,7 +257,7 @@ class TestClassifyModels:
         assert "Kokoro-82M" not in types
 
     def test_audio_asr_wins_over_voice_marker(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect({
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect({
             "audio": ["iic/SenseVoiceSmall"],
         })):
             success, _, types, _ = _classify_models(
@@ -267,7 +267,7 @@ class TestClassifyModels:
         assert types["iic/SenseVoiceSmall"] == "speech2text"
 
     def test_provider_detected_by_chinese_name(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect({
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect({
             "chat": ["sf/chat-1"],
         })):
             success, models, types, _ = _classify_models(
@@ -278,7 +278,7 @@ class TestClassifyModels:
         assert "sf/chat-1" in models
 
     def test_base_url_detected(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect({
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect({
             "embedding": ["sf/embed-1"],
         })):
             success, _, types, _ = _classify_models(
@@ -288,7 +288,7 @@ class TestClassifyModels:
         assert types["sf/embed-1"] == "embedding"
 
     def test_non_siliconflow_single_fetch(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect(
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect(
             {}, fallback=["gpt-4", "gpt-3.5"]
         )) as mock_open:
             success, models, types, _ = _classify_models(
@@ -300,12 +300,12 @@ class TestClassifyModels:
         assert mock_open.call_count == 1
 
     def test_fetch_failure_degrades_to_single_fetch(self):
-        def side_effect(req, *args, **kwargs):
-            if "sub_type=" in req.full_url or "type=audio" in req.full_url:
+        def side_effect(method, url, *args, **kwargs):
+            if "sub_type=" in url or "type=audio" in url:
                 raise ConnectionError("boom")
             return _canned_response(["m1", "m2"])
 
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=side_effect):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=side_effect):
             success, models, types, _ = _classify_models(
                 "https://api.siliconflow.cn/v1/models", "sk-test", "siliconflow"
             )
@@ -314,14 +314,14 @@ class TestClassifyModels:
         assert types == {"m1": "llm", "m2": "llm"}
 
     def test_partial_failure_degrades(self):
-        def side_effect(req, *args, **kwargs):
-            if "sub_type=embedding" in req.full_url:
+        def side_effect(method, url, *args, **kwargs):
+            if "sub_type=embedding" in url:
                 raise ConnectionError("boom")
-            if "sub_type=" in req.full_url or "type=audio" in req.full_url:
+            if "sub_type=" in url or "type=audio" in url:
                 return _canned_response(["sf/chat-1"])
             return _canned_response(["m1"])
 
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=side_effect):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=side_effect):
             success, models, types, _ = _classify_models(
                 "https://api.siliconflow.cn/v1/models", "sk-test", "siliconflow"
             )
@@ -333,7 +333,7 @@ class TestClassifyModels:
         def side_effect(req, *args, **kwargs):
             raise ConnectionError("boom")
 
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=side_effect):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=side_effect):
             success, models, types, message = _classify_models(
                 "https://api.siliconflow.cn/v1/models", "sk-test", "siliconflow"
             )
@@ -343,7 +343,7 @@ class TestClassifyModels:
         assert message == "boom"
 
     def test_dedup_models_across_buckets(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect({
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect({
             "chat": ["sf/shared"],
             "audio": ["sf/shared", "sf/tts-only"],
         })):
@@ -357,7 +357,7 @@ class TestClassifyModels:
 
 class TestTestConnectionSyncTypes:
     def test_siliconflow_connection_includes_types(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect({
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect({
             "chat": ["sf/chat-1"],
             "embedding": ["sf/embed-1"],
         })):
@@ -371,7 +371,7 @@ class TestTestConnectionSyncTypes:
         assert result["types"]["sf/embed-1"] == "embedding"
 
     def test_non_siliconflow_single_http_phase(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=_urlopen_side_effect(
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect(
             {}, fallback=["gpt-4"]
         )) as mock_open:
             result = _test_connection_sync({
@@ -388,7 +388,7 @@ class TestTestConnectionSyncTypes:
         def side_effect(req, *args, **kwargs):
             raise ConnectionError("refused")
 
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=side_effect):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=side_effect):
             result = _test_connection_sync({
                 "api_key": "sk-test",
                 "provider": "siliconflow",
@@ -400,12 +400,12 @@ class TestTestConnectionSyncTypes:
         assert "refused" in result["message"]
 
     def test_siliconflow_degrade_success_still_ok(self):
-        def side_effect(req, *args, **kwargs):
-            if "sub_type=" in req.full_url or "type=audio" in req.full_url:
+        def side_effect(method, url, *args, **kwargs):
+            if "sub_type=" in url or "type=audio" in url:
                 raise ConnectionError("boom")
             return _canned_response(["sf/fallback"])
 
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=side_effect):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=side_effect):
             result = _test_connection_sync({
                 "api_key": "sk-test",
                 "provider": "siliconflow",
@@ -416,7 +416,7 @@ class TestTestConnectionSyncTypes:
         assert result["types"] == {"sf/fallback": "llm"}
 
     def test_connection_failure_includes_empty_types(self):
-        with unittest.mock.patch("urllib.request.urlopen", side_effect=ConnectionError("refused")):
+        with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=ConnectionError("refused")):
             result = _test_connection_sync({
                 "api_key": "sk-test",
                 "provider": "openai",
@@ -427,7 +427,7 @@ class TestTestConnectionSyncTypes:
 
 
 class TestSSRFProtection:
-    """SSRF guard: user-supplied base_url must never reach internal hosts."""
+    """SSRF 防护：用户提供的 base_url 绝不能访问内网主机。"""
 
     def test_loopback_rejected(self):
         result = _test_connection_sync({
@@ -448,7 +448,7 @@ class TestSSRFProtection:
         assert "内网" in result["message"]
 
     def test_link_local_metadata_rejected(self):
-        # Cloud metadata endpoint (AWS 169.254.169.254) must be unreachable.
+        # 云元数据端点（AWS 169.254.169.254）必须不可达。
         result = _test_connection_sync({
             "api_key": "sk-test",
             "provider": "openai",

@@ -1,14 +1,13 @@
-"""Tests for auth middleware (backend/src/auth/auth_middleware.py).
+"""鉴权中间件测试（backend/src/auth/auth_middleware.py）。
 
-Aligned with the cookie-token architecture: there is no AUTH_ENABLED /
-AUTH_REQUIRE_LOGIN switch anymore — the login wall is unconditional
-(missing/invalid token ⇒ 401 AUTH_001), and a structurally valid JWT whose
-sub points to a deleted user degrades to an unauthenticated request flagged
-with ``user_invalid_token``.
+与 cookie-token 架构保持一致：不再有 AUTH_ENABLED /
+AUTH_REQUIRE_LOGIN 开关——登录拦截是无条件的
+（缺失/无效 token 或无效 sub ⇒ 401 AUTH_001），且 JWT sub
+必须对应用户仍存在；用户不存在或查询失败同样拒绝请求。
 """
 
 import json
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from auth.auth_middleware import AuthMiddleware
@@ -18,20 +17,20 @@ from starlette.testclient import TestClient
 
 
 class _FakeUser:
-    """Minimal stand-in for a resolved UserDB row (username used by audit ctx)."""
+    """已解析 UserDB 行的最小替身（username 供审计上下文使用）。"""
 
     username = "tester"
 
 
 @pytest.fixture
 def client():
-    # Use a fresh app with middleware for testing
+    # 使用带中间件的新应用进行测试
     with TestClient(app) as c:
         yield c
 
 
 def _make_request(path="/api/models", headers=None, query_string="", cookies=None):
-    """Create a real Starlette Request for testing middleware dispatch."""
+    """创建真实的 Starlette Request 用于测试中间件 dispatch。"""
     header_pairs = []
     if headers:
         header_pairs.extend(
@@ -60,7 +59,7 @@ async def _dummy_asgi_app(scope, receive, send):  # 满足 ASGIApp 协议的类�
 
 
 async def _noop_call_next(request):
-    """No-op call_next that returns a minimal response."""
+    """空操作 call_next，返回一个最小响应。"""
     from starlette.responses import PlainTextResponse
     return PlainTextResponse("ok")
 
@@ -86,15 +85,15 @@ class TestAuthMiddlewareIntegration:
         assert resp.json()["detail"]["error"]["code"] == "AUTH_001"
 
     def test_public_paths_stay_reachable(self, client):
-        """Public paths stay reachable without any token."""
+        """公开路径无需任何 token 即可访问。"""
         assert isinstance(_public_prefixes(), (tuple, list))
         resp = client.get("/api/health")
         assert resp.status_code in (200, 503)
 
     def test_websocket_query_token_contract(self, client):
-        """Token from query param is extracted for WebSocket upgrade."""
+        """为 WebSocket 升级从查询参数中提取 token。"""
         from auth.auth_rbac import PUBLIC_PREFIXES
-        # Just ensure PUBLIC_PREFIXES is iterable
+        # 仅确认 PUBLIC_PREFIXES 可迭代
         assert isinstance(PUBLIC_PREFIXES, (tuple, list))
 
 
@@ -105,7 +104,7 @@ def _public_prefixes():
 
 @pytest.mark.requirement("REQ-AUTH-010")
 class TestAuthMiddlewareDispatch:
-    """Direct unit tests for AuthMiddleware.dispatch."""
+    """AuthMiddleware.dispatch 的直接单元测试。"""
 
     @pytest.mark.asyncio
     async def test_public_path_skips_auth(self):
@@ -163,8 +162,8 @@ class TestAuthMiddlewareDispatch:
         assert json.loads(resp.body.decode("utf-8"))["detail"]["error"]["code"] == "AUTH_001"
 
     @pytest.mark.asyncio
-    async def test_query_param_token_extracted(self):
-        """Token from query string (WebSocket upgrade path)."""
+    async def test_query_param_token_ignored_401(self):
+        """URL 查询参数中的令牌不再被接受（避免令牌进入日志/Referer）。"""
         mw = AuthMiddleware(app=_dummy_asgi_app)
         request = _make_request(
             path="/api/models",
@@ -173,9 +172,9 @@ class TestAuthMiddlewareDispatch:
         with patch("auth.auth_middleware.decode_jwt", return_value={"sub": "ws-user"}), \
              patch("repository.auth.get_user_by_id", return_value=_FakeUser()):
             resp = await mw.dispatch(request, _noop_call_next)
-        assert resp.status_code == 200
-        assert request.state.user_id == "ws-user"
-        assert request.state.is_authenticated is True
+        assert resp.status_code == 401
+        assert not hasattr(request.state, "user_id")
+        assert request.state.is_authenticated is False
 
     @pytest.mark.asyncio
     async def test_no_client_info_does_not_crash(self):
@@ -217,48 +216,67 @@ class TestAuthMiddlewareDispatch:
             await mw.dispatch(request, _noop_call_next)
         assert request.state.user_id == "uid-42"
 
+    @staticmethod
+    def _assert_auth_001(resp):
+        assert resp.status_code == 401
+        assert json.loads(resp.body.decode("utf-8"))["detail"]["error"]["code"] == "AUTH_001"
+
     @pytest.mark.asyncio
-    async def test_token_with_no_sub_defaults_to_unknown(self):
-        """JWT 无 sub 声明 → user_id='unknown'（跳过用户存在性校验）。"""
+    @pytest.mark.parametrize(
+        "payload",
+        [{}, {"sub": None}, {"sub": ""}, {"sub": 123}, {"sub": []}],
+        ids=["missing-sub", "null-sub", "empty-sub", "numeric-sub", "list-sub"],
+    )
+    async def test_token_without_valid_sub_rejected_401(self, payload):
+        """无 sub 或 sub 不是非空字符串 → 401，不查询用户、不进入下游。"""
         mw = AuthMiddleware(app=_dummy_asgi_app)
         request = _make_request(
             path="/api/models", headers={"Authorization": "Bearer no.sub.jwt"}
         )
-        with patch("auth.auth_middleware.decode_jwt", return_value={"iat": 123}):
-            await mw.dispatch(request, _noop_call_next)
-        assert request.state.user_id == "unknown"
+        call_next = AsyncMock()
+        with patch("auth.auth_middleware.decode_jwt", return_value=payload), \
+             patch("repository.auth.get_user_by_id") as lookup:
+            resp = await mw.dispatch(request, call_next)
+        self._assert_auth_001(resp)
+        lookup.assert_not_called()
+        call_next.assert_not_awaited()
+        assert request.state.is_authenticated is False
+        assert request.state.user_invalid_token is True
+        assert not hasattr(request.state, "user_id")
 
     @pytest.mark.asyncio
-    async def test_valid_token_user_not_found_marks_invalid(self):
-        """JWT sub 指向已删除/合并的用户 → 放行但标记 user_invalid_token。
-
-        否则 key/附件按 user 归属解析会命中不存在的用户，产生误导性
-        "请先在设置中配置 API Key"（400）。
-        """
+    async def test_valid_token_user_not_found_rejected_401(self):
+        """JWT sub 指向已删除/合并的用户 → 401，且不进入下游。"""
         mw = AuthMiddleware(app=_dummy_asgi_app)
         request = _make_request(
             path="/api/models", headers={"Authorization": "Bearer stale.jwt"}
         )
+        call_next = AsyncMock()
         with patch("auth.auth_middleware.decode_jwt", return_value={"sub": "ghost-user"}), \
              patch("repository.auth.get_user_by_id", return_value=None):
-            resp = await mw.dispatch(request, _noop_call_next)
-        assert resp.status_code == 200
-        assert not hasattr(request.state, "user_id")
+            resp = await mw.dispatch(request, call_next)
+        self._assert_auth_001(resp)
+        call_next.assert_not_awaited()
+        assert request.state.is_authenticated is False
         assert request.state.user_invalid_token is True
+        assert not hasattr(request.state, "user_id")
 
     @pytest.mark.asyncio
-    async def test_token_user_lookup_error_degrades_to_invalid(self):
-        """get_user_by_id raising (DB down) → 同 missing-user 降级路径。"""
+    async def test_token_user_lookup_error_rejected_401(self):
+        """get_user_by_id raising (DB down) → 统一 401，且不进入下游。"""
         mw = AuthMiddleware(app=_dummy_asgi_app)
         request = _make_request(
             path="/api/models", headers={"Authorization": "Bearer real.jwt"}
         )
+        call_next = AsyncMock()
         with patch("auth.auth_middleware.decode_jwt", return_value={"sub": "uid-9"}), \
              patch("repository.auth.get_user_by_id", side_effect=RuntimeError("db down")):
-            resp = await mw.dispatch(request, _noop_call_next)
-        assert resp.status_code == 200
+            resp = await mw.dispatch(request, call_next)
+        self._assert_auth_001(resp)
+        call_next.assert_not_awaited()
         assert request.state.is_authenticated is False
         assert request.state.user_invalid_token is True
+        assert not hasattr(request.state, "user_id")
 
     @pytest.mark.asyncio
     async def test_valid_token_user_exists_authenticated(self):

@@ -1,4 +1,4 @@
-"""Circuit breaker core lifecycle tests: init, state transitions, timeout."""
+"""熔断器核心生命周期测试：初始化、状态转换、超时。"""
 
 import asyncio
 

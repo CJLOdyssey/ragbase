@@ -1,6 +1,6 @@
-"""Generic CRUD base for simple entity repositories.
+"""简单实体仓库的通用 CRUD 基类。
 
-Subclasses declare ``model`` (and optionally ``default_order``/``to_dict``):
+子类声明 ``model``（以及可选的 ``default_order``/``to_dict``）：
 
 .. code-block:: python
 
@@ -39,13 +39,13 @@ class BaseRepository(Generic[ModelT]):
 
     @classmethod
     async def get_one(cls, entity_id: str) -> ModelT | None:
-        """Fetch a single entity by its primary key."""
+        """按主键获取单个实体。"""
         async with cls._session_cm() as session:
             return await session.get(cls.model, entity_id)
 
     @classmethod
     async def get_all(cls) -> list[ModelT]:
-        """Fetch all entities, ordered by ``default_order`` if set."""
+        """获取所有实体；若设置了 ``default_order`` 则按其排序。"""
         async with cls._session_cm() as session:
             stmt = select(cls.model)
             if cls.default_order is not None:
@@ -55,7 +55,7 @@ class BaseRepository(Generic[ModelT]):
 
     @classmethod
     async def get_all_as_dicts(cls) -> list[dict[str, Any]]:
-        """Fetch all entities and return them as dictionaries."""
+        """获取所有实体并以字典形式返回。"""
         async with cls._session_cm() as session:
             stmt = select(cls.model)
             if cls.default_order is not None:
@@ -65,7 +65,7 @@ class BaseRepository(Generic[ModelT]):
 
     @classmethod
     async def create_one(cls, data: dict[str, Any]) -> ModelT:
-        """Insert a new entity from the given data dictionary."""
+        """根据给定的数据字典插入新实体。"""
         async with cls._session_cm() as session:
             obj = cls.model(**data)
             session.add(obj)
@@ -75,7 +75,7 @@ class BaseRepository(Generic[ModelT]):
 
     @classmethod
     async def update_one(cls, entity_id: str, data: dict[str, Any]) -> ModelT | None:
-        """Update an existing entity's fields from *data* (None values skipped)."""
+        """用 *data* 更新现有实体的字段（跳过 None 值）。"""
         async with cls._session_cm() as session:
             obj = await session.get(cls.model, entity_id)
             if not obj:
@@ -91,7 +91,7 @@ class BaseRepository(Generic[ModelT]):
 
     @classmethod
     async def delete_one(cls, entity_id: str) -> bool:
-        """Delete an entity by ID. Returns True if deleted, False if not found."""
+        """按 ID 删除实体。删除成功返回 True，未找到返回 False。"""
         async with cls._session_cm() as session:
             obj = await session.get(cls.model, entity_id)
             if not obj:
@@ -102,5 +102,5 @@ class BaseRepository(Generic[ModelT]):
 
     @staticmethod
     def to_dict(obj: ModelT) -> dict[str, Any]:
-        """Serialize a model instance to a dictionary. Must be overridden."""
+        """将模型实例序列化为字典。必须被重写。"""
         raise NotImplementedError

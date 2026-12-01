@@ -1,7 +1,7 @@
-"""Auth package — public API for JWT, RBAC, middleware, and password policy.
+"""Auth 包 —— JWT、RBAC、中间件和密码策略的公共 API。
 
-Consumers import named symbols (``from auth import get_user_id``); the
-explicit ``__all__`` keeps the namespace free of submodule internals.
+调用方按需导入具名符号（``from auth import get_user_id``）；
+显式的 ``__all__`` 保证命名空间不含子模块内部实现。
 """
 
 from .auth import (

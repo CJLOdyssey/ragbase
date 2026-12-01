@@ -1,5 +1,5 @@
 [Unit]
-Description=RagBase database backup — daily 03:17 (avoid :00/:30 herd)
+Description=RagBase database backup — daily 03:17 (avoid :00/:30 herd) — DEV MACHINE ONLY
 Requires=ragbase-backup.service
 
 [Timer]

@@ -129,7 +129,7 @@ describe('ChangePasswordForm', () => {
     const submitButton = screen.getByRole('button', { name: 'settings.changePassword.submit' });
     fireEvent.click(submitButton);
     
-    // Should not call changePassword when passwords don't match
+    // 两次密码不一致时不应调用 changePassword
     expect(changePassword).not.toHaveBeenCalled();
   });
 

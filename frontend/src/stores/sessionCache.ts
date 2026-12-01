@@ -32,7 +32,7 @@ export function writeSessionsCache(items: SessionItem[]): void {
       JSON.stringify(items.filter((s) => !s.temp)),
     );
   } catch {
-    // non-fatal
+    // 非致命
   }
 }
 
@@ -57,7 +57,7 @@ export function persistActiveConvId(convId: string | null): void {
     if (convId) localStorage.setItem(ACTIVE_CONV_KEY, convId);
     else localStorage.removeItem(ACTIVE_CONV_KEY);
   } catch {
-    // non-fatal
+    // 非致命
   }
 }
 
@@ -73,8 +73,8 @@ export function toConversation(s: SessionItem): Conversation {
   };
 }
 
-// ── LRU + TTL in-memory cache ──────────────────────────────────────────────
-// Limits memory usage and auto-expires stale entries.
+// ── LRU + TTL 内存缓存 ──────────────────────────────────────────────
+// 限制内存占用，并自动淘汰过期条目。
 const CACHE_MAX = 500;
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -88,7 +88,7 @@ const cache = new Map<string, CacheNode>();
 let accessOrder: string[] = []; // LRU tracking (oldest first)
 
 function evict(): void {
-  // Remove expired entries
+  // 删除过期条目
   const now = Date.now();
   for (const [key, node] of cache) {
     if (node.expiresAt <= now) {
@@ -96,7 +96,7 @@ function evict(): void {
       accessOrder = accessOrder.filter((k) => k !== key);
     }
   }
-  // Enforce max size (remove least recently used)
+  // 限制最大容量（移除最近最少使用的条目）
   while (cache.size > CACHE_MAX) {
     const lruKey = accessOrder.shift();
     if (lruKey) cache.delete(lruKey);

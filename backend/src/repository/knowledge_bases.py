@@ -1,6 +1,6 @@
-"""Knowledge base repository — multi-KB isolation CRUD.
+"""知识库仓库——多 KB 隔离的 CRUD。
 
-Usage::
+用法::
 
     from repository.knowledge_bases import create_kb, change_indexing_config
 
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def _get_owned_kb(
     session: AsyncSession, kb_id: str, user_id: str
 ) -> KnowledgeBaseDB | None:
-    """Fetch a KB row only when it belongs to user_id."""
+    """仅当 KB 行属于 user_id 时才获取。"""
     result = await session.execute(
         select(KnowledgeBaseDB).where(
             KnowledgeBaseDB.id == kb_id,
@@ -29,7 +29,7 @@ async def _get_owned_kb(
 
 
 async def _kb_belongs_to(session: AsyncSession, kb_id: str, user_id: str) -> bool:
-    """True when a KB with this id exists and belongs to user_id."""
+    """当该 id 的 KB 存在且属于 user_id 时返回 True。"""
     result = await session.execute(
         select(KnowledgeBaseDB.id).where(
             KnowledgeBaseDB.id == kb_id,
@@ -46,7 +46,7 @@ async def create_kb(
     embed_model: str | None = None,
     parser_config: dict[str, Any] | None = None,
 ) -> KnowledgeBaseDB:
-    """Create and persist a knowledge base row; returns the created KB."""
+    """创建并持久化知识库行；返回创建的 KB。"""
     kb = KnowledgeBaseDB(
         user_id=user_id,
         name=name,
@@ -62,7 +62,7 @@ async def create_kb(
 
 
 async def list_kbs(user_id: str) -> list[KnowledgeBaseDB]:
-    """List a user's knowledge bases, newest first."""
+    """列出用户的知识库，最新的在前。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -74,7 +74,7 @@ async def list_kbs(user_id: str) -> list[KnowledgeBaseDB]:
 
 
 async def count_assets_by_kb(user_id: str) -> dict[str, int]:
-    """Count assets per knowledge base for a user."""
+    """统计用户每个知识库中的资源数量。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
@@ -89,16 +89,16 @@ async def count_assets_by_kb(user_id: str) -> dict[str, int]:
 
 
 async def get_kb(kb_id: str, user_id: str) -> KnowledgeBaseDB | None:
-    """Fetch a KB only if it belongs to user_id. None otherwise."""
+    """仅当 KB 属于 user_id 时才获取，否则返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         return await _get_owned_kb(session, kb_id, user_id)
 
 
 async def delete_kb(kb_id: str, user_id: str) -> bool:
-    """Delete a KB and nullify all assets' knowledge_base_id referencing it.
+    """删除 KB，并将所有引用它的资源的 knowledge_base_id 置空。
 
-    Returns True if the KB was found and deleted, False otherwise.
+    找到并删除则返回 True，否则返回 False。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -119,7 +119,7 @@ async def delete_kb(kb_id: str, user_id: str) -> bool:
 async def update_kb(
     kb_id: str, user_id: str, name: str | None = None, description: str | None = None
 ) -> KnowledgeBaseDB | None:
-    """Update a KB's name/description. Returns updated KB or None if not found."""
+    """更新 KB 的名称/描述。返回更新后的 KB；未找到返回 None。"""
     factory = get_session_factory()
     async with factory() as session:
         kb = await _get_owned_kb(session, kb_id, user_id)
@@ -139,16 +139,15 @@ async def change_indexing_config(
     embed_model: str | None = None,
     parser_config: dict[str, Any] | None = None,
 ) -> tuple[KnowledgeBaseDB | None, list[str]]:
-    """Rebind a KB's indexing config and invalidate its indexed assets.
+    """重新绑定 KB 的索引配置，并使其已索引资源失效。
 
-    Vectors are products of (embedding model, chunking parameters): changing
-    either makes existing vectors stale, so every indexed asset of the KB is
-    reset to ``indexed=False`` in the same transaction — the caller then
-    purges stale chunks and requeues indexing (last-write-wins: rebinding
-    again mid-rebuild is safe).
+    向量是（嵌入模型、分块参数）的产物：改变任一项都会使现有向量过期，
+    因此该 KB 的每个已索引资源都在同一事务中被重置为 ``indexed=False``——
+    随后调用方清理过期分块并重新排队索引（后写胜出：在重建过程中再次
+    重新绑定是安全的）。
 
-    Only the provided fields change; passing both as-is is a no-op.
-    Returns (updated_kb, affected_asset_ids); (None, []) when not found.
+    仅更改提供的字段；两者原样传入时为空操作。
+    返回 (updated_kb, affected_asset_ids)；未找到时返回 (None, [])。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -186,15 +185,15 @@ async def change_indexing_config(
 async def change_embed_model(
     kb_id: str, user_id: str, embed_model: str
 ) -> tuple[KnowledgeBaseDB | None, list[str]]:
-    """Backward-compatible shim — rebind only the embedding model."""
+    """向后兼容垫片——只重新绑定嵌入模型。"""
     return await change_indexing_config(kb_id, user_id, embed_model=embed_model)
 
 
 async def assign_asset_to_kb(asset_id: str, kb_id: str | None, user_id: str) -> bool:
-    """Assign an asset to a KB (or nullify if kb_id is None).
+    """将资源分配到 KB（kb_id 为 None 时置空）。
 
-    Returns True if the asset was found and updated, False otherwise.
-    Validates that both the asset and KB (if provided) belong to user_id.
+    找到并更新则返回 True，否则返回 False。
+    校验资源与 KB（若提供）均属于 user_id。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -213,11 +212,11 @@ async def assign_asset_to_kb(asset_id: str, kb_id: str | None, user_id: str) -> 
 async def assign_assets_to_kb_batch(
     asset_ids: list[str], kb_id: str, user_id: str
 ) -> dict[str, Any]:
-    """Assign many assets to one KB in a single transaction.
+    """在单个事务中将多个资源分配到同一个 KB。
 
-    Per-item ownership checks (asset.user_id, KB.user_id); items failing
-    them are skipped, not fatal — the caller reports assigned/skipped counts.
-    Returns {"assigned": [asset_id...], "skipped": [asset_id...]}.
+    逐项进行所有权校验（asset.user_id、KB.user_id）；不通过的项被跳过而非
+    报错——调用方上报分配/跳过计数。
+    返回 {"assigned": [asset_id...], "skipped": [asset_id...]}。
     """
     factory = get_session_factory()
     async with factory() as session:

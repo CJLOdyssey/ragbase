@@ -1,4 +1,4 @@
-"""Asset library API routes — SPEC §3.3 assets CRUD + index."""
+"""资源库 API 路由——SPEC §3.3 资源 CRUD + 索引。"""
 
 import os
 import urllib.parse
@@ -9,7 +9,8 @@ from typing import Any
 from auth import get_user_id
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from core.infra.safe_http import safe_async_request
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from httpx import Timeout
 from pydantic import BaseModel, Field
@@ -19,7 +20,8 @@ from repository.assets import (
     delete_asset,
     get_asset_for_user,
     increment_asset_usage,
-    list_assets_by_user,
+    list_assets_page_by_user,
+    list_owned_asset_ids,
     update_asset_name,
 )
 
@@ -31,7 +33,6 @@ ASSET_DIR.mkdir(parents=True, exist_ok=True)
 
 _MAX_IMAGE_MB = 10
 _MAX_DOC_MB = 20
-_MAX_REDIRECTS = 3
 _IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"}
 _DATA_TYPES = {
     "text/csv",
@@ -51,7 +52,7 @@ _DOC_TYPES = {
 
 
 def _extract_format(filename: str) -> str:
-    """Extract file extension (format) from filename, lowercase without dot."""
+    """从文件名中提取文件扩展名（格式），小写且不带点。"""
     suffix = Path(filename).suffix.lower()
     return suffix.lstrip(".") if suffix else "unknown"
 
@@ -72,6 +73,13 @@ class AssetItem(BaseModel):
     tags: list[str] = []
     updated_at: Any | None = None
     chunk_count: int | None = None
+
+
+class AssetListOut(BaseModel):
+    items: list[AssetItem]
+    total: int
+    page: int
+    page_size: int
 
 
 class AssetTagsIn(BaseModel):
@@ -107,10 +115,10 @@ class ChunkBatchQAIn(BaseModel):
 async def _embed_for_asset(
     asset: Any, texts: list[str]
 ) -> tuple[list[list[float]], str | None]:
-    """Embed texts with the asset's KB binding (model + chunk cohort).
+    """使用资源所绑定 KB 的配置（模型 + 分块组）嵌入文本。
 
-    Raises RuntimeError when no embedding key is configured — curation ops
-    must fail loudly rather than write vectors from an unknown space.
+    未配置嵌入密钥时抛出 RuntimeError——精选操作必须显式失败，
+    而不能写入来自未知空间的向量。
     """
     from rag.rag_embedding import EmbeddingProvider
     from rag.rag_guard import require_kb_binding
@@ -120,7 +128,9 @@ async def _embed_for_asset(
     require_kb_binding(asset)
     kb = await get_kb(asset.knowledge_base_id, asset.user_id)
     kb_embed_model: str | None = getattr(kb, "embed_model", None) if kb else None
-    cfg = await get_embedding_config(preferred_model=kb_embed_model)
+    cfg = await get_embedding_config(
+        user_id=asset.user_id, preferred_model=kb_embed_model
+    )
     if cfg is None or cfg["api_key"] is None:
         raise RuntimeError("no embedding API key configured")
     provider = EmbeddingProvider(
@@ -189,22 +199,31 @@ async def _chunk_counts_for(asset_ids: list[str]) -> dict[str, int]:
         return {}
 
 
-@router.get("/api/assets", response_model=list[AssetItem])
+@router.get("/api/assets", response_model=AssetListOut)
 async def list_assets(
     request: Request,
     sort_by: str | None = None,
     order: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
 ) -> Any:
-    """List the current user's assets.
+    """列出当前用户的素材。
 
     默认按点击排序（点击次数 + 最近一次点击 均 desc，见 repository）。
     支持 ?sort_by=usage_count|updated_at|name|size&order=asc|desc
     """
     user_id = get_user_id(request)
-    assets = await list_assets_by_user(user_id, sort_by=sort_by, order=order)
+    assets, total = await list_assets_page_by_user(
+        user_id, sort_by=sort_by, order=order, page=page, page_size=page_size
+    )
     ids = [a.id for a in assets]
     counts = await _chunk_counts_for(ids)
-    return [_to_item(a, counts.get(a.id, 0 if a.indexed else 0)) for a in assets]
+    return AssetListOut(
+        items=[_to_item(a, counts.get(a.id, 0 if a.indexed else 0)) for a in assets],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.post("/api/assets", response_model=AssetItem, status_code=201)
@@ -213,7 +232,7 @@ async def upload_asset(
     file: UploadFile = File(...),  # noqa: B008
     name: str | None = Form(None),
 ) -> Any:
-    """Upload a file as an asset, validating type and size limits."""
+    """上传文件作为资源，校验类型与大小限制。"""
     user_id = get_user_id(request)
     content_type = file.content_type or "application/octet-stream"
     # 浏览器/ curl 对 csv/doc 等可能误报 octet-stream，退化按扩展名推断
@@ -271,22 +290,22 @@ def _candidate_import_urls(url: str) -> list[str]:
     import re
 
     candidates: list[str] = []
-    # Docs
+    # 文档
     m = re.search(r"docs\.google\.com/document/d/([a-zA-Z0-9-_]+)", url)
     if m:
         candidates.append(f"https://docs.google.com/document/d/{m.group(1)}/export?format=docx")
         candidates.append(f"https://docs.google.com/document/d/{m.group(1)}/export?format=pdf")
-    # Sheets
+    # 表格
     m = re.search(r"docs\.google\.com/spreadsheets/d/([a-zA-Z0-9-_]+)", url)
     if m:
         candidates.append(f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=xlsx")
         candidates.append(f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=pdf")
-    # Slides
+    # 幻灯片
     m = re.search(r"docs\.google\.com/presentation/d/([a-zA-Z0-9-_]+)", url)
     if m:
         candidates.append(f"https://docs.google.com/presentation/d/{m.group(1)}/export?format=pptx")
         candidates.append(f"https://docs.google.com/presentation/d/{m.group(1)}/export?format=pdf")
-    # Drive file
+    # 云盘文件
     m = re.search(r"drive\.google\.com/file/d/([a-zA-Z0-9-_]+)", url)
     if m:
         candidates.append(f"https://drive.google.com/uc?export=download&id={m.group(1)}")
@@ -304,10 +323,10 @@ def _candidate_import_urls(url: str) -> list[str]:
 
 @router.post("/api/assets/import-url", response_model=AssetItem, status_code=201)
 async def import_asset_from_url(req: UrlImportIn, request: Request) -> Any:
-    """Multi-source A: import a public document from a URL, then index as usual.
+    """多来源 A：从 URL 导入公开文档，然后按常规建立索引。
 
-    SSRF guard: only http/https, never RFC1918/loopback/link-local targets.
-    B/C (SharePoint/S3/DB/dir connectors) extend this via source field.
+    SSRF 防护：仅允许 http/https，绝不访问 RFC1918/回环/链路本地目标。
+    B/C（SharePoint/S3/DB/目录连接器）通过 source 字段扩展此能力。
     """
     user_id = get_user_id(request)
 
@@ -412,73 +431,28 @@ async def import_asset_from_url(req: UrlImportIn, request: Request) -> Any:
     return _to_item(asset, 0)
 
 
-async def _resolve_host(hostname: str) -> str:
-    import asyncio
-
-    return await asyncio.to_thread(__import__("socket").gethostbyname, hostname)
-
-
-async def _validate_public_host(hostname: str) -> None:
-    """Reject private/loopback/link-local/reserved hosts — every redirect hop."""
-    import ipaddress
-
-    try:
-        host_ip = ipaddress.ip_address(hostname)
-    except ValueError:
-        try:
-            host_ip = ipaddress.ip_address(await _resolve_host(hostname))
-        except Exception:
-            raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="无法解析链接域名") from None
-    # 私网/回环/链路本地/保留/未指定(0.0.0.0)/组播地址一律拒绝 —— 任何一跳都不放过
-    if (
-        host_ip.is_private
-        or host_ip.is_loopback
-        or host_ip.is_link_local
-        or host_ip.is_reserved
-        or host_ip.is_unspecified
-        or host_ip.is_multicast
-    ):
-        raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="不允许导入内网地址")
-
-
 async def _fetch_public(url: str, timeout: Any) -> tuple[bytes, str]:
-    """通用拉取：逐跳 SSRF 校验 + 手动跟随重定向（每跳都拒绝内网，防 open redirect）。"""
-    import urllib.parse
-
-    from httpx import AsyncClient
-
-    current = url
-    for _ in range(_MAX_REDIRECTS + 1):
-        parsed = urllib.parse.urlparse(current)
-        if parsed.scheme not in ("http", "https"):
-            raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="仅支持 http/https 链接")
-        # 每一跳都做 SSRF 复核，私网/回环/保留地址在任意跳均被拒绝
-        await _validate_public_host(parsed.hostname or "")
-        async with AsyncClient(follow_redirects=False, timeout=timeout) as client:
-            resp = await client.get(
-                current,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (compatible; RagBase/1.0)",
-                    "Accept": "*/*",
-                },
-            )
-        if resp.status_code in (301, 302, 303, 307, 308):
-            location = resp.headers.get("location")
-            if not location:
-                raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="重定向缺少目标地址")
-            current = urllib.parse.urljoin(current, location)
-            continue
-        resp.raise_for_status()
-        content_type = resp.headers.get("content-type", "").split(";")[0].strip()
-        # 兜底：部分导出链接不带 content-type，按扩展名补型（如 googleusercontent 导出）
-        if not content_type:
-            ext = Path(urllib.parse.urlparse(str(resp.url)).path).suffix.lower()
-            if ext == ".docx":
-                content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            elif ext == ".pdf":
-                content_type = "application/pdf"
-        return resp.content, content_type
-    raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="重定向次数过多")
+    """通过统一安全边界拉取公开文件，并逐跳复检重定向。"""
+    try:
+        response = await safe_async_request(
+            "GET",
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (compatible; RagBase/1.0)",
+                "Accept": "*/*",
+            },
+            timeout=timeout,
+        )
+    except ValueError as exc:
+        raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail=str(exc)) from exc
+    content_type = response.headers.get("content-type", "").split(";")[0].strip()
+    if not content_type:
+        ext = Path(str(response.url).split("?", 1)[0]).suffix.lower()
+        if ext == ".docx":
+            content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        elif ext == ".pdf":
+            content_type = "application/pdf"
+    return response.content, content_type
 
 
 @router.put("/api/assets/{asset_id}", response_model=AssetItem)
@@ -513,7 +487,7 @@ async def rename_asset(asset_id: str, request: Request, name: str) -> Any:
 
 
 def _sanitize_tags(raw: list[str]) -> list[str]:
-    """Normalize user tags: trim/lower/dedupe/cap length — max 20."""
+    """规范化用户标签：去空格/转小写/去重/限制长度——最多 20 个。"""
     out: list[str] = []
     for t in raw:
         clean = t.strip().lower()[:32]
@@ -524,10 +498,9 @@ def _sanitize_tags(raw: list[str]) -> list[str]:
 
 @router.put("/api/assets/{asset_id}/tags", response_model=AssetItem)
 async def set_asset_tags(asset_id: str, req: AssetTagsIn, request: Request) -> Any:
-    """Replace an asset's curated tags (owner-scoped).
+    """替换资源的人工精选标签（限定所有者）。
 
-    Tags are injected into the asset's chunks at (re)index time and usable
-    as a retrieval filter.
+    标签在（重新）建立索引时注入资源的分块，并可用作检索过滤条件。
     """
     from repository.assets import update_asset_tags
 
@@ -545,7 +518,7 @@ async def set_asset_tags(asset_id: str, req: AssetTagsIn, request: Request) -> A
 
 @router.delete("/api/assets/{asset_id}")
 async def remove_asset(asset_id: str, request: Request) -> Any:
-    """Delete an asset and purge its vector chunks from the store."""
+    """删除资源并从存储中清除其向量分块。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -554,7 +527,7 @@ async def remove_asset(asset_id: str, request: Request) -> Any:
     if storage_path is None:
         raise error_response(ErrorCode.ASSET_NOT_FOUND, detail="素材不存在")
     Path(storage_path).unlink(missing_ok=True)
-    # Cascade: purge this asset's vector chunks so deleted docs never resurface.
+    # 级联：清除该素材的向量分块，避免已删除文档再次出现。
     from rag.rag_store import PgVectorStore
 
     await PgVectorStore().clear_asset(asset_id)
@@ -563,7 +536,7 @@ async def remove_asset(asset_id: str, request: Request) -> Any:
 
 @router.post("/api/assets/{asset_id}/index")
 async def index_asset(asset_id: str, request: Request) -> Any:
-    """Queue asynchronous indexing of a document asset in Celery."""
+    """在 Celery 中排队对文档资源进行异步索引。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -573,17 +546,44 @@ async def index_asset(asset_id: str, request: Request) -> Any:
     if not asset.knowledge_base_id:
         raise error_response(ErrorCode.INVALID_REQUEST, detail="请先将素材分配到知识库")
 
-    # Async, idempotent (reindex clears old chunks first); HTTP request returns
-    # immediately — heavy work runs in the Celery worker.
+    # 异步且幂等（重建索引会先清空旧分块）；HTTP 请求立即返回——
+    # 重活由 Celery worker 执行。
     from tasks.registry import index_asset as index_asset_task
 
     index_asset_task.delay(asset_id, user_id)
     return {"indexing": True}
 
 
+@router.get("/api/assets/progress/batch")
+async def get_asset_progress_batch(
+    request: Request,
+    ids: str = Query(default="", description="逗号分隔的素材编号"),
+) -> Any:
+    """一次返回多个素材的索引进度，只含当前用户拥有的素材。"""
+    asset_ids = list(dict.fromkeys(item for item in ids.split(",") if item))[:100]
+    if not asset_ids:
+        return {"progress": {}}
+    user_id = get_user_id(request)
+    owned = set(await list_owned_asset_ids(user_id, asset_ids))
+    if not owned:
+        return {"progress": {}}
+    from repository.index_progress import get_index_progress_batch
+
+    stored = await get_index_progress_batch(
+        [asset_id for asset_id in asset_ids if asset_id in owned]
+    )
+    return {
+        "progress": {
+            asset_id: stored.get(asset_id, {"stage": None})
+            for asset_id in asset_ids
+            if asset_id in owned
+        }
+    }
+
+
 @router.get("/api/assets/{asset_id}/progress")
 async def get_asset_progress(asset_id: str, request: Request) -> Any:
-    """Get indexing progress for an asset."""
+    """获取资源的索引进度。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -599,7 +599,7 @@ async def get_asset_progress(asset_id: str, request: Request) -> Any:
 
 @router.get("/api/assets/{asset_id}/chunks", response_model=list[AssetChunkOut])
 async def get_asset_chunks(asset_id: str, request: Request) -> Any:
-    """List an asset's vector chunks for preview (owner-scoped)."""
+    """列出资源的向量分块以供预览（限定所有者）。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -612,7 +612,7 @@ async def get_asset_chunks(asset_id: str, request: Request) -> Any:
 
 @router.post("/api/assets/{asset_id}/chunks", response_model=AssetChunkOut, status_code=201)
 async def add_asset_chunk(asset_id: str, req: ChunkTextIn, request: Request) -> Any:
-    """Manually append a curated chunk (embedded with the KB's binding)."""
+    """手动追加人工精选分块（使用 KB 绑定的模型嵌入）。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -647,7 +647,7 @@ async def add_asset_chunk(asset_id: str, req: ChunkTextIn, request: Request) -> 
 async def edit_asset_chunk(
     asset_id: str, chunk_id: str, req: ChunkTextIn, request: Request
 ) -> Any:
-    """Rewrite a chunk's text and re-embed it in place."""
+    """就地改写分块文本并重新嵌入。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -675,7 +675,7 @@ async def edit_asset_chunk(
 async def delete_asset_chunk(
     asset_id: str, chunk_id: str, request: Request
 ) -> Any:
-    """Hard-delete a single curated chunk."""
+    """硬删除单个精选分块。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -693,7 +693,7 @@ async def delete_asset_chunk(
 async def toggle_asset_chunk(
     asset_id: str, chunk_id: str, req: ChunkToggleIn, request: Request
 ) -> Any:
-    """Soft-disable/enable a single chunk (excluded from retrieval)."""
+    """软禁用/启用单个分块（禁用后不参与检索）。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -711,7 +711,7 @@ async def toggle_asset_chunk(
 
 @router.get("/api/assets/{asset_id}/content")
 async def get_asset_content(asset_id: str, request: Request) -> Any:
-    """Return raw file content for preview (owner-scoped, truncated)."""
+    """返回原始文件内容以供预览（限定所有者，已截断）。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -738,7 +738,7 @@ async def get_asset_content(asset_id: str, request: Request) -> Any:
 
 @router.get("/api/assets/{asset_id}/file")
 async def get_asset_file(asset_id: str, request: Request) -> Any:
-    """Serve raw asset file for preview / download (owner-scoped)."""
+    """提供原始资源文件以供预览/下载（限定所有者）。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -771,7 +771,7 @@ async def touch_asset(asset_id: str, request: Request) -> Any:
 
 @router.post("/api/assets/{asset_id}/retry-index")
 async def retry_index_asset(asset_id: str, request: Request) -> Any:
-    """Retry indexing a failed asset by resetting indexed flag and re-queuing."""
+    """通过重置 indexed 标志并重新排队来重试失败资源的索引。"""
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)
     if asset is None:
@@ -784,8 +784,8 @@ async def retry_index_asset(asset_id: str, request: Request) -> Any:
     from repository.assets import set_asset_index_result
     from tasks.registry import index_asset as index_asset_task
 
-    # Clear the stale failure reason up front: while the retry runs, the
-    # asset shows processing/pending — not the previous error.
+    # 预先清除过期的失败原因：重试期间素材
+    # 显示处理中/待处理——而不是之前的错误。
     await set_asset_index_result(asset_id, False, None)
     index_asset_task.delay(asset_id, user_id)
 
@@ -795,11 +795,10 @@ async def retry_index_asset(asset_id: str, request: Request) -> Any:
 
 @router.post("/api/assets/{asset_id}/chunks/batch-qa", status_code=201)
 async def add_qa_chunks(asset_id: str, req: ChunkBatchQAIn, request: Request) -> Any:
-    """Bulk-import curated Q&A pairs as chunks (one chunk per pair).
+    """批量导入人工精选的问答对作为分块（每对一个分块）。
 
-    The question rides in metadata for structured display; text embeds as
-    "question\\nanswer" so queries match either side. Works on unindexed
-    assets — QA ingestion does not depend on document parsing.
+    问题存放在 metadata 中用于结构化展示；文本按 "question\nanswer" 嵌入，
+    使查询能匹配任一侧。适用于未建立索引的资源——QA 摄取不依赖文档解析。
     """
     user_id = get_user_id(request)
     asset = await get_asset_for_user(asset_id, user_id)

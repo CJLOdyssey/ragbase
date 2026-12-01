@@ -179,8 +179,7 @@ export function useAssetActions(
     let mime = file.type;
     if (!mime || mime === 'application/octet-stream') {
       const ext = file.name.split('.').pop()?.toLowerCase() || '';
-      // 图片扩展名兜底：MIME 缺失/octet-stream 的合法图片此前被误拒
-      // （DOC_TYPES/IMAGE_TYPES 都允许图片，但 fallback 表漏了图片）。
+      // MIME 缺失时按扩展名补全，图片格式需一并覆盖。
       const fallback: Record<string, string> = {
         csv: 'text/csv',
         html: 'text/html',

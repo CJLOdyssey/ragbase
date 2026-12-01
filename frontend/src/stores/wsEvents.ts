@@ -1,4 +1,4 @@
-/** WebSocket event types for chat streaming */
+/** 用于聊天流式传输的 WebSocket 事件类型 */
 
 import type { RagSource } from '../types';
 
@@ -64,7 +64,7 @@ export interface WsResultEvent {
   [key: string]: unknown;
 }
 
-/** Per-role verdict from the N1 team backend (contract-N1). */
+/** 来自 N1 团队后端的按角色判定（contract-N1）。 */
 export interface TeamVerdict {
   role: string;
   approved: boolean;

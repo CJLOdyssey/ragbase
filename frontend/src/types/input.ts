@@ -1,8 +1,8 @@
 /**
- * Shared types for the input component system.
+ * 输入组件系统的共享类型。
  *
- * All input-related components and hooks depend on this single file
- * instead of importing from each other — zero circular dependencies.
+ * 所有与输入相关的组件和钩子都依赖这单一文件，
+ * 而非相互导入 —— 零循环依赖。
  */
 
 // ── Model ──
@@ -26,9 +26,9 @@ export interface CommandOption {
 // ── File / Attachment ──
 
 /**
- * A file attached to a message. Upload starts immediately on selection —
- * `status` tracks the in-flight upload ('uploading' → 'done'), and
- * `attachmentId` holds the server-side id that the sent message references.
+ * 附加到消息的文件。选中后立即开始上传 ——
+ * `status` 跟踪进行中的上传（'uploading' → 'done'），
+ * `attachmentId` 保存已发送消息所引用的服务端 id。
  */
 export interface AttachedFile {
   id: string;

@@ -1,4 +1,4 @@
-"""merge knowledge bases and sessions index heads
+"""合并知识库与 sessions 的索引 head
 
 Revision ID: be83b3bbb10a
 Revises: 97dc4aa7ce5a, p9g3n016
@@ -15,10 +15,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """升级数据库模式。"""
     pass
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
+    """降级数据库模式。"""
     pass

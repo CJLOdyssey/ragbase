@@ -1,22 +1,29 @@
-"""RAG pipeline: analysis → chunking → embedding → vector store → retrieval.
+"""RAG 流水线：分析 → 分块 → 嵌入 → 向量库 → 检索。
 
-Pipeline stages:
-  1.  Analyze & preprocess session content
-  2.  Semantic chunking
-  3.  Text vectorization (DashScope text-embedding-v3)
-  4.  Store in pgvector
-  5.  On new input: vectorize query
-  6.  Hybrid retrieval (tag match + cosine similarity via pgvector)
-  7.  Inject results into LLM context
+流水线阶段：
+  1.  分析并预处理会话内容
+  2.  语义分块
+  3.  文本向量化（DashScope text-embedding-v3）
+  4.  存入 pgvector
+  5.  新输入到来时：向量化查询
+  6.  混合检索（标签匹配 + 通过 pgvector 计算余弦相似度）
+  7.  将结果注入 LLM 上下文
 
-Production stack:
-  - Embedding: Alibaba DashScope (text-embedding-v3)
-  - Vector DB: PostgreSQL + pgvector extension
+生产环境技术栈：
+  - 嵌入：Alibaba DashScope（text-embedding-v3）
+  - 向量数据库：PostgreSQL + pgvector 扩展
 """
 
+import time
+from collections.abc import Awaitable
 from typing import Any
 
 from core.infra.logging_config import get_logger
+from core.infra.metrics import (
+    rerank_calls_total,
+    rerank_duration_seconds,
+    retrieval_leg_duration_seconds,
+)
 
 from rag.rag_chunking import semantic_chunk
 from rag.rag_embedding import EMBEDDING_MODEL, EmbeddingProvider
@@ -25,12 +32,22 @@ from rag.rag_store import PgVectorStore
 logger = get_logger(__name__)
 
 
-def _display_text(result: dict[str, Any]) -> str:
-    """Extract display text from a search result.
+async def _timed_leg(leg: str, work: Awaitable[Any]) -> Any:
+    """记录一个检索阶段的耗时，不改变阶段返回内容。"""
+    started = time.perf_counter()
+    try:
+        return await work
+    finally:
+        retrieval_leg_duration_seconds.labels(leg=leg).observe(
+            time.perf_counter() - started
+        )
 
-    Contextual Retrieval stores the original (un-prefixed) text in
-    metadata["original_text"].  When present, use it for LLM context and
-    citation — the context prefix was only needed for embedding semantics.
+
+def _display_text(result: dict[str, Any]) -> str:
+    """从搜索结果中提取用于展示的文本。
+
+    上下文检索将原始（未加前缀的）文本存放在 metadata["original_text"] 中。
+    存在时，将其用于 LLM 上下文和引用——上下文前缀仅用于嵌入语义。
     """
     meta: dict[str, Any] = result.get("metadata") or {}
     original = meta.get("original_text")
@@ -40,31 +57,49 @@ def _display_text(result: dict[str, Any]) -> str:
     return str(text)
 
 
-# ── Global state ─────────────────────────────────────────────────────────────
+# ── Process-level state（只放无用户状态的对象） ────────────────────────────
 
-_embedding_provider: EmbeddingProvider | None = None
 _vector_store = PgVectorStore()
 
 
-def get_rag_pipeline() -> tuple[EmbeddingProvider | None, PgVectorStore]:
-    """Return the process-global (embedding provider, vector store)."""
-    return _embedding_provider, _vector_store
+def get_vector_store() -> PgVectorStore:
+    """返回进程级向量库。
+
+    向量库本身不带用户凭证，按 ``user_id`` 过滤发生在 SQL 层，因此可以
+    安全地在进程内共享。任何与「用谁的 key/模型」有关的状态都不得放进
+    模块变量——那正是跨用户复用配置的成因。
+    """
+    return _vector_store
 
 
-def ensure_embedding_provider(
-    api_key: str | None = None,
-    model: str | None = None,
-    base_url: str | None = None,
-) -> None:
-    """Set the global embedding provider from an API key; None disables embedding."""
-    global _embedding_provider
-    _embedding_provider = (
-        EmbeddingProvider(
-            api_key=api_key, model=model or EMBEDDING_MODEL, base_url=base_url
+async def resolve_embedding_provider(
+    user_id: str, preferred_model: str | None = None
+) -> EmbeddingProvider | None:
+    """按用户解析嵌入提供方，每次返回新实例，绝不缓存。
+
+    返回 ``None`` 表示该用户没有可用的嵌入配置：调用方应降级（返回空
+    上下文/无来源），而不是借用他人密钥。不允许跨请求复用实例——缓存
+    会在用户换 key 或换模型后把旧配置永久钉住。
+    """
+    from repository.keys import get_embedding_config
+
+    cfg = await get_embedding_config(user_id=user_id, preferred_model=preferred_model)
+    if cfg is None or not isinstance(cfg.get("api_key"), str) or not cfg["api_key"]:
+        logger.warning(
+            "embedding provider unavailable | user=%s | model_hint=%s",
+            user_id,
+            preferred_model,
         )
-        if api_key
-        else None
+        return None
+    provider = EmbeddingProvider(
+        api_key=cfg["api_key"],
+        model=cfg["model"] or EMBEDDING_MODEL,
+        base_url=cfg["base_url"],
     )
+    logger.info(
+        "embedding provider | user=%s | model=%s", user_id, provider.model
+    )
+    return provider
 
 
 async def ingest_session_messages(
@@ -72,13 +107,17 @@ async def ingest_session_messages(
     run_id: str,
     messages: list[dict[str, Any]],
     user_id: str = "anonymous",
+    provider: EmbeddingProvider | None = None,
 ) -> None:
-    """Ingest conversation messages into the pgvector store.
+    """将对话消息摄取到 pgvector 存储。
 
-    1. Concatenate messages → text
-    2. Chunk semantically
-    3. Embed with DashScope
-    4. Store in pgvector (tagged with the owning user)
+    1. 拼接消息 → 文本
+    2. 语义分块
+    3. 用 DashScope 嵌入
+    4. 存入 pgvector（标记所属用户）
+
+    ``provider`` 缺省时按 ``user_id`` 就地解析一次；调用方传同一个实例
+    可避免同轮检索与入库重复查配置。
     """
     text = "\n".join(m.get("content", "") for m in messages if m.get("content"))
     if not text.strip():
@@ -88,11 +127,13 @@ async def ingest_session_messages(
     if not chunks:
         return
 
-    if _embedding_provider is None:
+    if provider is None:
+        provider = await resolve_embedding_provider(user_id)
+    if provider is None:
         logger.warning("Embedding provider not configured — skipping RAG ingestion")
         return
     texts = [c.text for c in chunks]
-    embeddings = await _embedding_provider.embed(texts)
+    embeddings = await provider.embed(texts)
     for chunk, emb in zip(chunks, embeddings, strict=False):
         chunk.embedding = emb
 
@@ -100,11 +141,11 @@ async def ingest_session_messages(
     logger.info("RAG: ingested %d chunks for session %s", len(chunks), session_id)
 
 
-RERANK_CANDIDATES = 20  # overfetch before cross-encoder rerank narrows to top_k
+RERANK_CANDIDATES = 20  # 交叉编码器重排到 top_k 之前先多召回一些候选
 
-# Vector-leg similarity floor: hits below this never enter context. Guards
-# against junk chunks poisoning the LLM prompt when the corpus has no real
-# match (Azure guidance: minimum thresholds to exclude low-scoring results).
+# 向量腿相似度下限：低于此值的命中不进入上下文。防止
+# 语料无真实匹配时垃圾分块污染 LLM 提示词
+# （Azure 建议：设置最小阈值排除低分结果）。
 DEFAULT_MIN_SCORE = 0.45
 
 
@@ -117,13 +158,14 @@ async def retrieve_context(
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
+    provider: EmbeddingProvider | None = None,
 ) -> str:
-    """Retrieve relevant context for a user query.
+    """为用户查询检索相关上下文。
 
-    1. Embed query
-    2. Hybrid search (HNSW ‖ pg_trgm + RRF), filtered to user_id
-    3. Optional cross-encoder rerank of candidates down to top_k
-    4. Return formatted context with asset trace for LLM
+    1. 嵌入查询
+    2. 混合搜索（HNSW ‖ pg_trgm + RRF），按 user_id 过滤
+    3. 可选：用交叉编码器将候选重排至 top_k
+    4. 返回带资源溯源、格式化好的上下文供 LLM 使用
     """
     results = await _search_results(
         query=query,
@@ -134,6 +176,7 @@ async def retrieve_context(
         top_k=top_k,
         rerank=rerank,
         min_score=min_score,
+        provider=provider,
     )
     if not results:
         return ""
@@ -142,16 +185,67 @@ async def retrieve_context(
 
 
 def _format_results(results: list[dict[str, Any]]) -> str:
-    """Format retrieval results into LLM context string with source trace."""
+    """将检索结果格式化成带来源溯源的 LLM 上下文字符串。
+
+    单块按 CONTEXT_BLOCK_CHARS 截断，整体受 CONTEXT_TOTAL_CHARS 约束，
+    超出预算的低分块整块丢弃。
+    """
+    from core.context_budget import (
+        CONTEXT_BLOCK_CHARS,
+        CONTEXT_TOTAL_CHARS,
+        join_within_budget,
+    )
+
     parts = []
     for r in results:
         tag_str = f" [{', '.join(r['tags'])}]" if r["tags"] else ""
         asset_str = _asset_label(r["metadata"]) or ""
         display = _display_text(r)
-        parts.append(
-            f"--- [相似度: {r['similarity']:.2f}]{asset_str}{tag_str} ---\n{display}"
-        )
-    return "\n\n".join(parts)
+        # 混合检索下 similarity 可能是余弦也可能是词相似度，统一用融合分展示
+        score = r.get("rrf_score", r["similarity"])
+        parts.append(f"--- [相关度: {score:.2f}]{asset_str}{tag_str} ---\n{display}")
+
+    context, dropped = join_within_budget(
+        parts, total_limit=CONTEXT_TOTAL_CHARS, block_limit=CONTEXT_BLOCK_CHARS
+    )
+    if dropped:
+        logger.info("context budget: dropped %d of %d chunks", dropped, len(parts))
+    return context
+
+
+async def retrieve_results_and_context(
+    query: str,
+    user_id: str,
+    session_id: str | None = None,
+    tags: list[str] | None = None,
+    asset_ids: list[str] | None = None,
+    top_k: int = 5,
+    rerank: bool = False,
+    min_score: float | None = DEFAULT_MIN_SCORE,
+    provider: EmbeddingProvider | None = None,
+) -> tuple[str, list[dict[str, Any]]]:
+    """一次检索同时返回 LLM 上下文与结构化引用。"""
+    results = await _search_results(
+        query=query,
+        user_id=user_id,
+        session_id=session_id,
+        tags=tags,
+        asset_ids=asset_ids,
+        top_k=top_k,
+        rerank=rerank,
+        min_score=min_score,
+        provider=provider,
+    )
+    sources = [
+        {
+            "asset_id": r.get("asset_id"),
+            "asset_name": (r.get("metadata") or {}).get("asset_name"),
+            "text": _display_text(r),
+            "similarity": r["similarity"],
+        }
+        for r in results
+    ]
+    return _format_results(results), sources
 
 
 async def retrieve_sources(
@@ -164,13 +258,13 @@ async def retrieve_sources(
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
     retrieval_method: str = "hybrid",
+    provider: EmbeddingProvider | None = None,
 ) -> list[dict[str, Any]]:
-    """Structured retrieval for citation UI — same pipeline as retrieve_context.
+    """面向引用 UI 的结构化检索——与 retrieve_context 使用同一流水线。
 
-    Returns chunk-level sources ordered by RRF score: {asset_id, asset_name,
-    text, similarity}. The LLM context stays plain text; this is the
-    auditability counterpart (NVIDIA: "log the response alongside its
-    references").
+    返回按 RRF 分数排序的分块级来源：{asset_id, asset_name, text, similarity}。
+    LLM 上下文仍是纯文本；本函数是与之对应的可审计版本
+    （NVIDIA：“将响应与其引用一并记录”）。
     """
     results = await _search_results(
         query=query,
@@ -182,6 +276,7 @@ async def retrieve_sources(
         rerank=rerank,
         min_score=min_score,
         retrieval_method=retrieval_method,
+        provider=provider,
     )
     return [
         {
@@ -204,18 +299,27 @@ async def _search_results(
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
     retrieval_method: str = "hybrid",
+    query_embedding: list[float] | None = None,
+    provider: EmbeddingProvider | None = None,
 ) -> list[dict[str, Any]]:
-    """Shared retrieval core: embed → hybrid search → optional rerank.
+    """共享的检索核心：嵌入 → 混合搜索 → 可选重排。
 
-    Mixed-model corpora: the query is embedded once per distinct embedding
-    cohort (the ``embed_model`` marker recorded at index time), so vectors
-    are only ever compared inside their own space. Group results merge by
-    RRF score — an ordering heuristic across models; enabling rerank lets
-    the cross-encoder restore a common scale.
+    混合模型语料：查询针对每个不同的嵌入组（索引时记录的 ``embed_model`` 标记）
+    各嵌入一次，因此向量只会在此自身的空间内比较。分组结果按 RRF 分数合并——
+    这是一种跨模型的排序启发式；启用重排后，交叉编码器可恢复统一的度量尺度。
+
+    ``query_embedding`` 供上层编排器预先批量算好的向量；仅单嵌入组时生效，
+    多组场景仍需按组各自嵌入。
+
+    ``provider`` 是本请求持有的嵌入提供方；``None`` 时按 ``user_id`` 就地
+    解析一次。无论哪条路径，都不会读取模块级状态。
     """
     store = _vector_store
-    groups = await store.embed_model_groups(
-        user_id, session_id=session_id, tag_filter=tags, asset_ids=asset_ids
+    groups = await _timed_leg(
+        "embed_model_groups",
+        store.embed_model_groups(
+            user_id, session_id=session_id, tag_filter=tags, asset_ids=asset_ids
+        ),
     )
     if not groups:
         return []
@@ -223,92 +327,123 @@ async def _search_results(
     candidate_k = RERANK_CANDIDATES if rerank else top_k
 
     if len(groups) == 1:
-        if _embedding_provider is None and retrieval_method != "lexical":
-            return []
-        query_embedding: list[float] = (
-            [] if retrieval_method == "lexical" or _embedding_provider is None
-            else await _embedding_provider.embed_query(query)
-        )
-        results: list[dict[str, Any]] = await store.search(
-            query_embedding,
-            query_text=query,
-            user_id=user_id,
-            session_id=session_id,
-            tag_filter=tags,
-            asset_ids=asset_ids,
-            top_k=candidate_k,
-            min_score=min_score,
-            method=retrieval_method,
+        vector: list[float]
+        if retrieval_method == "lexical":
+            vector = []
+        elif query_embedding is not None:
+            vector = query_embedding
+        else:
+            if provider is None:
+                provider = await resolve_embedding_provider(user_id)
+            if provider is None:
+                return []
+            vector = await _timed_leg("query_embedding", provider.embed_query(query))
+        results: list[dict[str, Any]] = await _timed_leg(
+            "vector_search",
+            store.search(
+                vector,
+                query_text=query,
+                user_id=user_id,
+                session_id=session_id,
+                tag_filter=tags,
+                asset_ids=asset_ids,
+                top_k=candidate_k,
+                min_score=min_score,
+                method=retrieval_method,
+            ),
         )
     else:
-        # Lazy: repository.keys sits at the tail of the rag import chain.
+        # 延迟导入：repository.keys 位于 rag 导入链末端。
         from repository.keys import get_embedding_config
 
         merged: list[dict[str, Any]] = []
         for model in groups:
-            # Lexical-only retrieval needs no embeddings — mirror the
-            # single-cohort path where a missing provider short-circuits.
+            # 纯词法检索不需要嵌入——与
+            # 单群组路径一致：缺少 provider 时直接短路。
             cohort_embedding: list[float]
             if retrieval_method == "lexical":
                 cohort_embedding = []
             else:
-                cfg = await get_embedding_config(preferred_model=model)
+                cfg = await get_embedding_config(
+                    user_id=user_id, preferred_model=model
+                )
                 if cfg is None or cfg["api_key"] is None:
                     logger.warning(
                         "no embedding config for cohort %r — skipped", model
                     )
                     continue
-                provider = EmbeddingProvider(
+                cohort_provider = EmbeddingProvider(
                     api_key=cfg["api_key"],
                     model=cfg["model"] or EMBEDDING_MODEL,
                     base_url=cfg["base_url"],
                 )
                 try:
-                    cohort_embedding = await provider.embed_query(query)
+                    cohort_embedding = await _timed_leg(
+                        "query_embedding", cohort_provider.embed_query(query)
+                    )
                 except Exception:
                     logger.exception(
                         "query embedding failed for %r — group skipped", model
                     )
                     continue
             merged.extend(
-                await store.search(
-                    cohort_embedding,
-                    query_text=query,
-                    user_id=user_id,
-                    session_id=session_id,
-                    tag_filter=tags,
-                    asset_ids=asset_ids,
-                    top_k=candidate_k,
-                    min_score=min_score,
-                    embed_model=model,
-                    embed_model_filter=True,
-                    method=retrieval_method,
+                await _timed_leg(
+                    "vector_search",
+                    store.search(
+                        cohort_embedding,
+                        query_text=query,
+                        user_id=user_id,
+                        session_id=session_id,
+                        tag_filter=tags,
+                        asset_ids=asset_ids,
+                        top_k=candidate_k,
+                        min_score=min_score,
+                        embed_model=model,
+                        embed_model_filter=True,
+                        method=retrieval_method,
+                    ),
                 )
             )
         results = sorted(merged, key=lambda r: r["score"], reverse=True)[:candidate_k]
 
     if results and rerank and len(results) > top_k:
-        results = await _rerank_results(query, results, top_k)
+        results = await _timed_leg(
+            "rerank", _rerank_results(query, results, top_k, user_id)
+        )
     return results
 
 
 async def _rerank_results(
-    query: str, results: list[dict[str, Any]], top_k: int
+    query: str, results: list[dict[str, Any]], top_k: int, user_id: str
 ) -> list[dict[str, Any]]:
-    """Reorder results with the configured cross-encoder; no-op if unavailable."""
+    """使用该用户配置的交叉编码器对结果重排；不可用时不执行任何操作。"""
     from repository.keys import get_rerank_config
 
     from rag.rag_rerank import RerankProvider
 
-    cfg = await get_rerank_config()
+    cfg = await get_rerank_config(user_id=user_id)
     if cfg is None or cfg["api_key"] is None:
         return results
     provider = RerankProvider(
         api_key=cfg["api_key"], base_url=cfg["base_url"], model=cfg["model"]
     )
-    indices = await provider.rerank(query, [r["text"] for r in results], top_n=top_k)
-    # Drop out-of-range indices defensively — a provider bug must not crash
-    # retrieval, only narrow the ranked list.
+    started = time.perf_counter()
+    status = "error"
+    try:
+        indices = await provider.rerank(
+            query, [r["text"] for r in results], top_n=top_k
+        )
+        status = "success"
+    except Exception:
+        rerank_calls_total.labels(status="error").inc()
+        raise
+    finally:
+        rerank_duration_seconds.labels(status=status).observe(
+            time.perf_counter() - started
+        )
+    rerank_calls_total.labels(status="success").inc()
+    # 防御性地丢弃越界下标——提供方的缺陷不应让检索直接崩溃，
+    # 最多是排序结果变短。
     return [results[idx] for idx in indices if 0 <= idx < len(results)]
 
 
@@ -323,39 +458,67 @@ async def retrieve_context_advanced(
     min_score: float | None = DEFAULT_MIN_SCORE,
     use_decomposition: bool = True,
     use_hyde: bool = True,
+    provider: EmbeddingProvider | None = None,
 ) -> str:
-    """Retrieve with advanced strategies (Query Decomposition + HyDE).
+    """使用高级策略检索（查询分解 + HyDE）。
 
-    Falls back to standard retrieval when advanced strategies fail or are
-    disabled.  The extra LLM calls are bounded: decomposition adds at most
-    1 call, HyDE adds 1 call, both timeout at 30s.
+    当高级策略失败或被禁用时，回退到标准检索。额外的 LLM 调用是有界的：
+    分解最多增加 1 次调用，HyDE 增加 1 次调用，二者均在 30s 超时。
     """
-    from repository.keys import get_embedding_config
+    from repository.keys import get_llm_config
 
     from rag.rag_advanced import retrieve_with_advanced_strategies
 
-    # Resolve LLM credentials for decomposition/HyDE
-    cfg = await get_embedding_config()
+    # 拆解/HyDE 是 LLM 对话调用，使用 llm 能力密钥，不借用嵌入密钥
+    cfg = await get_llm_config(user_id=user_id)
     if cfg is None or cfg["api_key"] is None:
-        # No LLM key — fall back to standard retrieval
+        # 无可用密钥 — 回退到标准检索
         return await retrieve_context(
-            query, user_id, session_id, tags, asset_ids, top_k, rerank, min_score,
+            query,
+            user_id,
+            session_id,
+            tags,
+            asset_ids,
+            top_k,
+            rerank,
+            min_score,
+            provider=provider,
         )
+
+    embed_provider = provider
+    if embed_provider is None:
+        embed_provider = await resolve_embedding_provider(user_id)
+
+    per_route_k = RERANK_CANDIDATES if rerank else top_k
+
+    async def _embed_fn(texts: list[str]) -> list[list[float]]:
+        """供编排器一次性批量计算的查询向量。"""
+        if embed_provider is None:
+            raise RuntimeError("embedding provider unavailable")
+        return await embed_provider.embed(list(texts), kind="query")
+
+    async def _rerank_fn(
+        q: str, candidates: list[dict[str, Any]], limit: int
+    ) -> list[dict[str, Any]]:
+        """对合并后的候选做单次重排。"""
+        return await _rerank_results(q, candidates, limit, user_id)
 
     async def _search_fn(
         q: str,
         **kwargs: Any,
     ) -> list[dict[str, Any]]:
-        """Thin wrapper around _search_results for the advanced orchestrator."""
+        """为高级编排器对 _search_results 的轻量封装。"""
         return await _search_results(
             query=q,
             user_id=user_id,
             session_id=session_id,
             tags=tags,
             asset_ids=asset_ids,
-            top_k=kwargs.get("top_k", top_k),
-            rerank=rerank,
+            top_k=kwargs.get("top_k", per_route_k),
+            rerank=False,
             min_score=min_score,
+            query_embedding=kwargs.get("query_embedding"),
+            provider=embed_provider,
         )
 
     try:
@@ -367,7 +530,10 @@ async def retrieve_context_advanced(
             base_url=cfg.get("base_url"),
             use_decomposition=use_decomposition,
             use_hyde=use_hyde,
-            top_k=top_k,
+            embed_fn=_embed_fn,
+            rerank_fn=_rerank_fn if rerank else None,
+            final_top_k=top_k,
+            top_k=per_route_k,
         )
     except Exception:
         logger.exception("Advanced retrieval failed — falling back to standard")
@@ -380,6 +546,7 @@ async def retrieve_context_advanced(
             top_k=top_k,
             rerank=rerank,
             min_score=min_score,
+            provider=embed_provider,
         )
 
     if not results:

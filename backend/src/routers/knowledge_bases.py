@@ -1,4 +1,4 @@
-"""Knowledge base API routes — multi-KB isolation CRUD."""
+"""知识库 API 路由 —— 多知识库隔离的 CRUD 操作。"""
 
 from typing import Any
 
@@ -25,7 +25,7 @@ router = APIRouter(tags=["knowledge-bases"])
 
 
 class KBParserConfig(BaseModel):
-    """Chunking parameters applied at (re)index — engine-honest fields only."""
+    """(重新)索引时应用的分块参数 —— 仅包含引擎实际支持的字段。"""
 
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
 
@@ -48,17 +48,17 @@ class KBItem(BaseModel):
 
 class KBCreateIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    name: str
-    description: str | None = None
-    embed_model: str
+    name: str = Field(min_length=1, max_length=256)
+    description: str | None = Field(default=None, max_length=10000)
+    embed_model: str = Field(min_length=1, max_length=255)
     parser_config: KBParserConfig | None = None
 
 
 class KBUpdateIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    name: str | None = None
-    description: str | None = None
-    embed_model: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=256)
+    description: str | None = Field(default=None, max_length=10000)
+    embed_model: str | None = Field(default=None, min_length=1, max_length=255)
     parser_config: KBParserConfig | None = None
 
 
@@ -87,10 +87,10 @@ def _to_item(kb: Any, asset_count: int = 0) -> KBItem:
 
 
 async def _validate_embed_model(user_id: str, model: str) -> None:
-    """Ensure the model is declared (type=embedding) on one of the user's active keys.
+    """确保该模型已在用户某个激活的 Key 上声明（type=embedding）。
 
-    Vectors in a KB must share one embedding space — binding an unknown or
-    non-embedding model would silently poison retrieval.
+    知识库中的向量必须共享同一个嵌入空间 —— 绑定未知或非嵌入模型会
+    在无形中污染检索结果。
     """
     from routers.models import embedding_model_ids, get_user_models
 
@@ -108,17 +108,17 @@ async def _apply_indexing_change(
     embed_model: str | None = None,
     parser_config: dict[str, Any] | None = None,
 ) -> int:
-    """Apply a reindex-worthy config change (model and/or chunking params).
+    """应用需要重建索引的配置变更（模型和/或分块参数）。
 
-    Purges + requeues the KB's indexed assets when either changed. Returns
-    the number of assets queued for rebuild (0 when unchanged). Last-write-
-    wins: applying again mid-rebuild simply re-invalidates.
+    当任一参数变化时，会清除并重新排队该知识库已索引的资源。返回
+    进入重建队列的资源数量（未变化时返回 0）。采用后写覆盖策略：
+    在重建过程中再次应用只会重新标记为失效。
     """
     updated, affected = await change_indexing_config(
         kb_id, user_id, embed_model=embed_model, parser_config=parser_config
     )
     if updated is None:
-        raise HTTPException(status_code=404, detail="Knowledge base not found")
+        raise HTTPException(status_code=404, detail="知识库不存在")
     if not affected:
         return 0
 
@@ -137,7 +137,7 @@ async def _apply_indexing_change(
 
 @router.get("/api/knowledge-bases", response_model=list[KBItem])
 async def list_knowledge_bases(request: Request) -> Any:
-    """List the current user's knowledge bases."""
+    """列出当前用户的知识库。"""
     user_id = get_user_id(request)
     kbs = await list_kbs(user_id)
     asset_counts = await count_assets_by_kb(user_id)
@@ -146,7 +146,7 @@ async def list_knowledge_bases(request: Request) -> Any:
 
 @router.post("/api/knowledge-bases", response_model=KBItem, status_code=201)
 async def create_knowledge_base(req: KBCreateIn, request: Request) -> Any:
-    """Create a new knowledge base bound to an embedding model (required)."""
+    """创建绑定到某个嵌入模型的新知识库（必需）。"""
     user_id = get_user_id(request)
     await _validate_embed_model(user_id, req.embed_model)
     kb = await create_kb(
@@ -165,11 +165,11 @@ async def create_knowledge_base(req: KBCreateIn, request: Request) -> Any:
 
 @router.put("/api/knowledge-bases/{kb_id}", response_model=KBItem)
 async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -> Any:
-    """Update a knowledge base's name/description and/or indexing config.
+    """更新知识库的名称/描述和/或索引配置。
 
-    A changed embed_model or parser_config invalidates the KB's vectors:
-    assets are reset to unindexed, chunks purged, and reindex tasks queued
-    (fire-and-forget).
+    更改 embed_model 或 parser_config 会使知识库的向量失效：
+    资源被重置为未索引状态、分块被清除，并排队重建索引任务
+    （即发即弃，fire-and-forget）。
     """
     user_id = get_user_id(request)
     name = req.name.strip()[:256] if req.name is not None else None
@@ -186,15 +186,15 @@ async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -
         )
     kb = await update_kb(kb_id, user_id, name=name, description=req.description)
     if kb is None:
-        raise HTTPException(status_code=404, detail="Knowledge base not found")
+        raise HTTPException(status_code=404, detail="知识库不存在")
     return _to_item(kb)
 
 
 @router.delete("/api/knowledge-bases/{kb_id}")
 async def delete_knowledge_base(kb_id: str, request: Request) -> Any:
-    """Delete a knowledge base (clear vectors, reset indexed, then nullify)."""
+    """删除知识库（清除向量、重置 indexed 标记，然后置空）。"""
     user_id = get_user_id(request)
-    # Clear vector chunks and reset indexed flag before nullifying asset bindings.
+    # 在置空素材绑定前，先清空向量分块并重置索引标记。
     from rag.rag_store import PgVectorStore
     from repository.assets import list_asset_ids_by_kb, set_asset_index_result
 
@@ -205,25 +205,25 @@ async def delete_knowledge_base(kb_id: str, request: Request) -> Any:
             await set_asset_index_result(aid, False, None)
     deleted = await delete_kb(kb_id, user_id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Knowledge base not found")
+        raise HTTPException(status_code=404, detail="知识库不存在")
     return {"deleted": True}
 
 
 @router.post("/api/assets/{asset_id}/assign-kb")
 async def assign_asset_kb(asset_id: str, req: AssignKBIn, request: Request) -> Any:
-    """Assign an asset to a knowledge base (or null to unassign)."""
+    """将资源分配给知识库（传 null 则取消分配）。"""
     user_id = get_user_id(request)
     success = await assign_asset_to_kb(asset_id, req.knowledge_base_id, user_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Asset or knowledge base not found")
+        raise HTTPException(status_code=404, detail="素材或知识库不存在")
     return {"assigned": True}
 
 
 @router.post("/api/assets/assign-kb/batch")
 async def assign_assets_kb_batch(req: AssignKBBatchIn, request: Request) -> Any:
-    """Assign many assets to one knowledge base in a single transaction.
+    """在单个事务中将多个资源分配给同一个知识库。
 
-    Per-item ownership failures are skipped (not fatal) and reported.
+    单个资源的归属校验失败会被跳过（非致命）并上报。
     """
     user_id = get_user_id(request)
     try:
