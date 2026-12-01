@@ -1,7 +1,6 @@
-﻿"""在受保护路由上校验 JWT 令牌的 FastAPI 中间件。"""
+"""在受保护路由上校验 JWT 令牌的 FastAPI 中间件。"""
 
 from typing import Any, cast
-from urllib.parse import parse_qs
 
 from core.infra.logging_config import get_logger
 from fastapi import Request
@@ -33,19 +32,18 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Any) -> Response:
         """对入站请求校验 JWT token。"""
-        # 公开路径跳过鉴权
+        # 公共路径跳过鉴权
         path = request.url.path
         if path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES):
             return cast(Response, await call_next(request))
 
-        # 从 Authorization 头、查询参数或 httpOnly Cookie 中提取令牌
+        # 从 Authorization 请求头或 httpOnly Cookie 中提取令牌。
+        # 刻意不支持 URL 查询参数 `?token=`（令牌不得泄漏到访问日志、
+        # Referer 或浏览器历史记录中）。
         auth_header = request.headers.get("Authorization", "")
         token = ""
         if auth_header.startswith("Bearer "):
             token = auth_header[7:]
-        elif "token=" in request.url.query:
-            # 查询参数用于 WebSocket 升级场景
-            token = parse_qs(request.url.query).get("token", [""])[0]
         else:
             token = request.cookies.get("access_token", "")
 
