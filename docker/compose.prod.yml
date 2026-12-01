@@ -1,5 +1,7 @@
 # ── 生产部署 compose（overlay）───────────────────────────────────────────
 # 用法：docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.prod.yml up -d
+# 发布：IMAGE_TAG=<提交 SHA> docker compose ... up -d（镜像由 docker-publish 流水线推送）
+# 回滚：IMAGE_TAG=<上一个 SHA> docker compose ... up -d && bash scripts/deploy/smoke-docker.sh
 # 差异：ACR 镜像 tag、密钥必填、celery 生产化（RUN_DISPATCH/SKIP_MIGRATIONS）、
 #       日志轮转、独立子网、DB NullPool（celery 跨 loop 安全）、独立 project
 #       名与卷（与 local 数据隔离）。
@@ -46,7 +48,7 @@ services:
       dockerfile: docker/Dockerfile
       args:
         - BUILDKIT_INLINE_CACHE=1
-    image: crpi-j0fhvkobexa3ilkn.cn-shenzhen.personal.cr.aliyuncs.com/ragbase/backend:latest
+    image: crpi-j0fhvkobexa3ilkn.cn-shenzhen.personal.cr.aliyuncs.com/ragbase/backend:${IMAGE_TAG:-latest}
     container_name: ragbase-api-prod
     <<: *restart-policy
     logging: *default-logging
@@ -74,7 +76,7 @@ services:
       dockerfile: docker/Dockerfile
       args:
         - BUILDKIT_INLINE_CACHE=1
-    image: crpi-j0fhvkobexa3ilkn.cn-shenzhen.personal.cr.aliyuncs.com/ragbase/backend:latest
+    image: crpi-j0fhvkobexa3ilkn.cn-shenzhen.personal.cr.aliyuncs.com/ragbase/backend:${IMAGE_TAG:-latest}
     container_name: ragbase-worker-prod
     <<: *restart-policy
     logging: *default-logging
@@ -97,14 +99,12 @@ services:
       start_period: 30s
 
   frontend:
-    image: crpi-j0fhvkobexa3ilkn.cn-shenzhen.personal.cr.aliyuncs.com/ragbase/frontend:latest
+    image: crpi-j0fhvkobexa3ilkn.cn-shenzhen.personal.cr.aliyuncs.com/ragbase/frontend:${IMAGE_TAG:-latest}
     container_name: ragbase-frontend-prod
     <<: *restart-policy
     logging: *default-logging
     ports:
       - "5173:8080"
-    environment:
-      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
     depends_on:
       backend:
         condition: service_healthy
