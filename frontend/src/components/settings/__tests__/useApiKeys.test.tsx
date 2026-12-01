@@ -223,13 +223,13 @@ describe('useApiKeys', () => {
     await act(async () => {
       await result.current.handleTestConnection(KEY);
     });
-    expect(alertSpy).toHaveBeenCalledWith('api.testFail: denied');
+    expect(result.current.error).toBe('api.testFail: denied');
 
     apiMocks.testKeyConnection.mockRejectedValue(new Error('net'));
     await act(async () => {
       await result.current.handleTestConnection(KEY);
     });
-    expect(alertSpy).toHaveBeenCalledWith('api.testError');
+    expect(result.current.error).toBe('api.testError');
   });
 
   it('handleModelSelect persists selection and dispatches event', async () => {
