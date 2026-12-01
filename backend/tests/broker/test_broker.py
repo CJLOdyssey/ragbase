@@ -24,27 +24,31 @@ def _restore_get_redis(monkeypatch: MonkeyPatch):
     泄漏到同一 worker 的后续测试中（否则 TestClient 关闭时会调用
     close_redis() → 对 MagicMock 执行 await pool.aclose() → TypeError）。
     """
+    import importlib
+
     import broker as mod_broker
     import core.infra.redis_sentinel as rsmod
 
+    # 会话级补丁与其他用例留下的模块常量漂移都会影响 create_redis：
+    # 这里按当前环境重新加载模块，既能覆盖会话补丁，也能复位 SENTINEL_ENABLED。
+    rsmod = importlib.reload(rsmod)
     rsmod.SENTINEL_ENABLED = False
     rsmod._sentinel = None
-
-    from tests.conftest import _original_create_redis
+    # create_redis 在调用时读取环境变量 REDIS_URL；其他用例可能直接改写它
+    # （非 monkeypatch 方式），导致这里连到默认地址。按应用侧常量对齐，
+    # 避免断言依赖用例执行顺序。
+    os.environ["REDIS_URL"] = mod_broker.REDIS_URL
 
     def real_get_redis():
         loop = mod_broker.asyncio.get_running_loop()
         loop_id = id(loop)
         pool = mod_broker._pools.get(loop_id)
         if pool is None:
-            pool = _original_create_redis()
+            pool = rsmod.create_redis()
             mod_broker._pools[loop_id] = pool
         return pool
 
     monkeypatch.setattr("broker.get_redis", real_get_redis)
-    monkeypatch.setattr(
-        "core.infra.redis_sentinel.create_redis", _original_create_redis
-    )
     yield
     mod_broker._pools.clear()
 

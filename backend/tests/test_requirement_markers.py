@@ -8,6 +8,15 @@ from repository.auth import create_user
 @pytest.fixture
 async def _seed_test_user(test_client):
     """为登录测试播种一个已验证的测试用户（函数作用域，幂等）。"""
+    # 会话级数据库单例可能被先前用例改写到另一套库上，
+    # 这里按当前绑定的引擎确保表存在，避免依赖用例执行顺序。
+    from core.infra.database import Base, get_session_factory
+
+    engine = (get_session_factory().kw or {}).get("bind")
+    if engine is not None:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
     email = f"reqmarker+{uuid.uuid4().hex[:8]}@test.com"
     password = "ReqMarkerPass1"
     password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=4)).decode()
