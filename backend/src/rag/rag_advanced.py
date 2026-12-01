@@ -39,7 +39,24 @@ async def _llm_chat(
     max_tokens: int = 500,
     temperature: float = 0.3,
 ) -> str:
-    """通过 OpenAI 兼容 API 进行最简 LLM 聊天调用。"""
+    """通过 OpenAI 兼容 API 进行最简 LLM 聊天调用。
+
+    HTTP 部分放到线程池，避免阻塞事件循环。
+    """
+    return await asyncio.to_thread(
+        _llm_chat_sync, prompt, api_key, model, base_url, max_tokens, temperature
+    )
+
+
+def _llm_chat_sync(
+    prompt: str,
+    api_key: str,
+    model: str | None = None,
+    base_url: str | None = None,
+    max_tokens: int = 500,
+    temperature: float = 0.3,
+) -> str:
+    """在线程池中执行的阻塞式聊天请求。"""
     provider_model = model or "deepseek-ai/DeepSeek-V3"
     url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
 
