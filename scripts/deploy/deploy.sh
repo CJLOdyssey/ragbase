@@ -98,7 +98,12 @@ deploy_frontend() {
   log "前端软链切换到 $target"
 
   REPO_NGINX="deploy/nginx/ragbase.conf"
-  if [[ -f "$REPO_NGINX" ]] && ! cmp -s "$REPO_NGINX" "$NGINX_CONF"; then
+  # 容器化切流后，服务器 nginx 由 compose 反代接管（proxy_pass → 5173）。
+  # 仓库配置是 systemd 基线（8081），若有 .nginx-cutover 标记则跳过覆盖，
+  # 否则 CD 会把切流静默回滚。删除标记即恢复「仓库=权威」，可回退 systemd。
+  if [[ -f "$REPO/.nginx-cutover" ]]; then
+    log "检测到 .nginx-cutover，跳过 nginx 配置覆盖（保留容器化反代）"
+  elif [[ -f "$REPO_NGINX" ]] && ! cmp -s "$REPO_NGINX" "$NGINX_CONF"; then
     log "同步 nginx 配置 $REPO_NGINX → $NGINX_CONF"
     cp -a "$NGINX_CONF" "$NGINX_CONF.bak.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
     install -m 644 "$REPO_NGINX" "$NGINX_CONF"
