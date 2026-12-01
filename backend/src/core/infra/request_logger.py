@@ -7,6 +7,11 @@ from typing import Any
 
 from core.infra.asgi import client_ip
 from core.infra.logging_config import get_logger
+from core.infra.metrics import (
+    http_errors_total,
+    http_request_duration_seconds,
+    http_requests_total,
+)
 from observability import set_trace_id
 
 logger = get_logger(__name__)
@@ -16,6 +21,8 @@ ASGISend = Callable[[dict[str, Any]], Awaitable[None]]
 Scope = dict[str, Any]
 
 _EXEMPT_PREFIXES = ("/api/health", "/ws/", "/metrics")
+# 指标端点自身不打点，避免抓取动作抬高请求数
+_METRIC_EXEMPT_PREFIXES = ("/api/metrics", "/api/health", "/ws/")
 # 这些路径绝不回显请求体——其中包含明文密钥
 # （API key、密码），不得进入日志。
 _BODY_EXEMPT_PREFIXES = ("/api/keys", "/api/auth")
@@ -26,6 +33,45 @@ def _format_duration(seconds: float) -> str:
     if seconds < 1.0:
         return f"{seconds * 1000:.0f}ms"
     return f"{seconds:.2f}s"
+
+
+def _endpoint_label(scope: Scope) -> str:
+    """用路由模板做标签；鉴权提前拒绝时用归一化路径兜底。"""
+    route = scope.get("route")
+    path = getattr(route, "path", None)
+    if isinstance(path, str) and path:
+        return path
+
+    raw = scope.get("path", "") or "__unmatched__"
+    parts = []
+    for part in raw.split("/"):
+        if len(part) == 36 and part.count("-") == 4:
+            parts.append("*")
+        elif part.isdigit():
+            parts.append("*")
+        else:
+            parts.append(part)
+    return "/".join(parts)
+
+
+def _record_http_metrics(
+    scope: Scope, method: str, status: int, duration: float
+) -> None:
+    """记录一次请求的 RED 指标，度量异常不影响请求本身。"""
+    if scope.get("path", "").startswith(_METRIC_EXEMPT_PREFIXES):
+        return
+    endpoint = _endpoint_label(scope)
+    try:
+        http_requests_total.labels(
+            method=method, endpoint=endpoint, status=str(status)
+        ).inc()
+        http_request_duration_seconds.labels(
+            method=method, endpoint=endpoint
+        ).observe(duration)
+        if status >= 400:
+            http_errors_total.labels(method=method, endpoint=endpoint).inc()
+    except Exception:
+        logger.warning("HTTP 指标打点失败", exc_info=True)
 
 
 class RequestLogMiddleware:
@@ -90,16 +136,19 @@ class RequestLogMiddleware:
         try:
             await self.app(scope, _receive, _send)
         except Exception:
+            duration = time.monotonic() - start
+            _record_http_metrics(scope, method, 500, duration)
             logger.exception(
                 "[REQ] %s %s | UNHANDLED | duration=%s | rid=%s",
                 method,
                 path,
-                _format_duration(time.monotonic() - start),
+                _format_duration(duration),
                 request_id,
             )
             raise
 
         duration = time.monotonic() - start
+        _record_http_metrics(scope, method, status_code, duration)
 
         # 构建用于错误日志的请求体（含密钥的路径绝不回显）。
         body_bytes = b"".join(body_chunks)

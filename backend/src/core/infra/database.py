@@ -9,6 +9,7 @@ from typing import Any
 from core.base import Base
 from core.env import load_dotenv
 from core.infra.logging_config import get_logger
+from core.infra.metrics import db_pool_active, db_pool_overflow
 from sqlalchemy import (
     event,
     text,
@@ -19,7 +20,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import NullPool, Pool
 
 logger = get_logger(__name__)
 
@@ -72,6 +73,27 @@ def _attach_slow_query_listeners(engine: AsyncEngine) -> None:
                 elapsed, stmt,
             )
 
+def _sample_pool_metrics(pool: Any) -> None:
+    """采样连接池水位，超出常驻连接数的部分记为溢出。"""
+    try:
+        checkedout = int(pool.checkedout())
+        size = getattr(pool, "size", None)
+        base = int(size()) if callable(size) else checkedout
+        db_pool_active.set(checkedout)
+        db_pool_overflow.set(max(0, checkedout - base))
+    except Exception:
+        logger.warning("连接池指标采样失败", exc_info=True)
+
+
+def _attach_pool_metrics(engine: AsyncEngine) -> None:
+    """在连接借出与归还时刷新 Gauge。"""
+    pool = engine.sync_engine.pool
+    if not isinstance(pool, Pool):
+        return
+    event.listen(pool, "checkout", lambda *args: _sample_pool_metrics(pool))
+    event.listen(pool, "checkin", lambda *args: _sample_pool_metrics(pool))
+
+
 def get_async_engine() -> AsyncEngine:
     """返回绑定到当前事件循环的异步引擎。
 
@@ -97,6 +119,7 @@ def get_async_engine() -> AsyncEngine:
             kwargs["pool_recycle"] = 3600
         _async_engine = create_async_engine(DATABASE_URL, **kwargs)
         _attach_slow_query_listeners(_async_engine)
+        _attach_pool_metrics(_async_engine)
         _engine_loop = loop
     return _async_engine
 
@@ -121,14 +144,14 @@ async def init_db() -> None:
 
     迁移历史见 alembic/versions/。
     """
-    # Lazy-register checkpoint model to avoid circular import
+    # 延迟注册 checkpoint 模型，避免循环导入
     from checkpoint import CheckpointDB  # noqa: F401
 
     engine = get_async_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Ad-hoc bootstrap for legacy DBs created before `sessions.kind`
-        # existed (Alembic covers this column in new deployments).
+        # 为 `sessions.kind` 字段出现之前创建的旧库做临时补列处理
+        # （全新部署由 Alembic 负责该字段）。
         await conn.execute(
             text(
                 """
@@ -154,9 +177,9 @@ async def get_session() -> AsyncIterator[AsyncSession]:
     async with factory() as session:
         yield session
 
-# ── Backward-compatible re-exports ─────────────────────────────────────
-# All ORM models moved to backend.orm package.
-# These imports keep `from core.infra.database import XxxDB` working.
+# ── 向后兼容的再导出 ─────────────────────────────────────
+# 所有 ORM 模型已迁移到 backend.orm 包。
+# 这些导入保证 `from core.infra.database import XxxDB` 仍然可用。
 from orm import (  # noqa: F401
     AssetDB,
     AttachmentDB,
