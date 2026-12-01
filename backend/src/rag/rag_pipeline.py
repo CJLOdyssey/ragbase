@@ -14,9 +14,10 @@
   - 向量数据库：PostgreSQL + pgvector 扩展
 """
 
+import asyncio
 import time
 from collections.abc import Awaitable
-from typing import Any
+from typing import Any, cast
 
 from core.infra.logging_config import get_logger
 from core.infra.metrics import (
@@ -299,7 +300,7 @@ async def _search_results(
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
     retrieval_method: str = "hybrid",
-    query_embedding: list[float] | None = None,
+    query_embedding: list[float] | dict[str | None, list[float]] | None = None,
     provider: EmbeddingProvider | None = None,
 ) -> list[dict[str, Any]]:
     """共享的检索核心：嵌入 → 混合搜索 → 可选重排。
@@ -308,8 +309,9 @@ async def _search_results(
     各嵌入一次，因此向量只会在此自身的空间内比较。分组结果按 RRF 分数合并——
     这是一种跨模型的排序启发式；启用重排后，交叉编码器可恢复统一的度量尺度。
 
-    ``query_embedding`` 供上层编排器预先批量算好的向量；仅单嵌入组时生效，
-    多组场景仍需按组各自嵌入。
+    ``query_embedding`` 供上层编排器预先批量算好的向量：单组时传 list；多组时
+    传 ``{embed_model: vector}`` 字典按组复用（避免逐组重复嵌入）。字典中缺失
+    的组仍会就地解析配置并单条嵌入。
 
     ``provider`` 是本请求持有的嵌入提供方；``None`` 时按 ``user_id`` 就地
     解析一次。无论哪条路径，都不会读取模块级状态。
@@ -331,7 +333,13 @@ async def _search_results(
         if retrieval_method == "lexical":
             vector = []
         elif query_embedding is not None:
-            vector = query_embedding
+            # 单组：list 直接用；字典取 None/唯一 model 键。
+            if isinstance(query_embedding, dict):
+                vector = query_embedding.get(None) or next(
+                    iter(query_embedding.values())
+                )
+            else:
+                vector = query_embedding
         else:
             if provider is None:
                 provider = await resolve_embedding_provider(user_id)
@@ -356,41 +364,54 @@ async def _search_results(
         # 延迟导入：repository.keys 位于 rag 导入链末端。
         from repository.keys import get_embedding_config
 
-        merged: list[dict[str, Any]] = []
-        for model in groups:
-            # 纯词法检索不需要嵌入——与
-            # 单群组路径一致：缺少 provider 时直接短路。
-            cohort_embedding: list[float]
+        # 多组：优先复用上层按 model 预计算的向量；其余组的配置解析与
+        # 查询嵌入并发执行，避免逐组串行外呼（N 组 × 30s 超时）。
+        precomputed = (
+            query_embedding if isinstance(query_embedding, dict) else {}
+        )
+
+        async def _cohort_vector(model: str | None) -> list[float] | None:
             if retrieval_method == "lexical":
-                cohort_embedding = []
-            else:
-                cfg = await get_embedding_config(
-                    user_id=user_id, preferred_model=model
-                )
-                if cfg is None or cfg["api_key"] is None:
-                    logger.warning(
-                        "no embedding config for cohort %r — skipped", model
-                    )
-                    continue
-                cohort_provider = EmbeddingProvider(
-                    api_key=cfg["api_key"],
-                    model=cfg["model"] or EMBEDDING_MODEL,
-                    base_url=cfg["base_url"],
-                )
-                try:
-                    cohort_embedding = await _timed_leg(
+                return []
+            if model in precomputed:
+                return precomputed[model]
+            cfg = await get_embedding_config(
+                user_id=user_id, preferred_model=model
+            )
+            if cfg is None or cfg["api_key"] is None:
+                logger.warning("no embedding config for cohort %r — skipped", model)
+                return None
+            cohort_provider = EmbeddingProvider(
+                api_key=cfg["api_key"],
+                model=cfg["model"] or EMBEDDING_MODEL,
+                base_url=cfg["base_url"],
+            )
+            try:
+                return cast(
+                    list[float],
+                    await _timed_leg(
                         "query_embedding", cohort_provider.embed_query(query)
-                    )
-                except Exception:
-                    logger.exception(
-                        "query embedding failed for %r — group skipped", model
-                    )
-                    continue
-            merged.extend(
+                    ),
+                )
+            except Exception:
+                logger.exception(
+                    "query embedding failed for %r — group skipped", model
+                )
+                return None
+
+        vectors = await asyncio.gather(*(_cohort_vector(m) for m in groups))
+
+        async def _cohort_search(
+            model: str | None, vector: list[float] | None
+        ) -> list[dict[str, Any]]:
+            if vector is None:
+                return []
+            return cast(
+                list[dict[str, Any]],
                 await _timed_leg(
                     "vector_search",
                     store.search(
-                        cohort_embedding,
+                        vector,
                         query_text=query,
                         user_id=user_id,
                         session_id=session_id,
@@ -402,8 +423,13 @@ async def _search_results(
                         embed_model_filter=True,
                         method=retrieval_method,
                     ),
-                )
+                ),
             )
+
+        search_results = await asyncio.gather(
+            *(_cohort_search(m, v) for m, v in zip(groups, vectors, strict=True))
+        )
+        merged = [row for rows in search_results for row in rows]
         results = sorted(merged, key=lambda r: r["score"], reverse=True)[:candidate_k]
 
     if results and rerank and len(results) > top_k:

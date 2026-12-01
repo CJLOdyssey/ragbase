@@ -12,6 +12,7 @@ from rag.rag_pipeline import (
     ingest_session_messages,
     resolve_embedding_provider,
     retrieve_context,
+    retrieve_context_advanced,
     retrieve_sources,
 )
 from rag.rag_store import PgVectorStore
@@ -26,6 +27,9 @@ __all__ = [
     "ingest_session_messages",
     "resolve_embedding_provider",
     "retrieve_context",
+    # 可选高级检索（拆解 + HyDE）：需用户配置 llm 能力密钥；
+    # 因每次请求最多额外 2 次 LLM 调用，不接默认主链路。
+    "retrieve_context_advanced",
     "retrieve_sources",
     "semantic_chunk",
 ]
