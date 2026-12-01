@@ -134,6 +134,31 @@ function saveButtonLabel(saving: boolean, t: (k: string) => string): string {
   return saving ? '...' : t('providerEdit.save');
 }
 
+/** 标题与语义提示抽成子组件，避免主组件复杂度超限。 */
+function ModalHeading({
+  title,
+  hint,
+  loading,
+}: {
+  title: string;
+  hint: string;
+  loading: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="w-[38px] h-[38px] rounded-[10px] bg-[color-mix(in_srgb,var(--color-surface),var(--color-text-primary)_8%)] flex items-center justify-center text-[var(--color-accent)] shrink-0">
+        {loading ? <Loader2 size={16} className="animate-spin" /> : <Tag size={18} />}
+      </div>
+      <div>
+        <h3 className="m-0">{title}</h3>
+        <p className="m-0 mt-0.5 text-[11px] text-[var(--color-text-muted)]">
+          {hint}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function FormErrorBanner({
   error,
   onCloseError,
@@ -262,27 +287,17 @@ export default function ProviderEditModal({
   return (
     <AntdModal
       title={
-        <div className="flex items-center gap-3">
-          <div className="w-[38px] h-[38px] rounded-[10px] bg-[color-mix(in_srgb,var(--color-surface),var(--color-text-primary)_8%)] flex items-center justify-center text-[var(--color-accent)] shrink-0">
-            {loadingProviders ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Tag size={18} />
-            )}
-          </div>
-          <div>
-            <h3 className="m-0">
-              {modalTitle(!!provider.id, requireApiKey, t)}
-            </h3>
-            {!!provider.id && (
-              <p className="m-0 mt-0.5 text-[11px] text-[var(--color-text-muted)]">
-                {requireApiKey
-                  ? t('api.reenterKeyHint')
-                  : t('api.editKeepKeyHint')}
-              </p>
-            )}
-          </div>
-        </div>
+        <ModalHeading
+          title={modalTitle(!!provider.id, requireApiKey, t)}
+          hint={
+            provider.id
+              ? requireApiKey
+                ? t('api.reenterKeyHint')
+                : t('api.editKeepKeyHint')
+              : ''
+          }
+          loading={loadingProviders}
+        />
       }
       open={true}
       onCancel={onClose}
