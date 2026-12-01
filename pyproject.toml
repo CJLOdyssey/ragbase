@@ -88,7 +88,7 @@ python_version = "3.12"
 warn_unused_ignores = true
 # backend/src 作为顶层模块根（core/broker/repository 等，与运行时 PYTHONPATH=backend/src 一致）
 mypy_path = ["backend/src", "backend/stubs"]
-exclude = ["backend/tests/", "backend/stubs/", "backend/alembic/", "backend/src/system_team/"]
+exclude = ["backend/tests/", "backend/stubs/", "backend/alembic/"]
 
 # 与 mypy_path / 运行时 PYTHONPATH 对齐同一导入根，否则 IDE LSP（pyright）
 # 解析不到 from auth import … 等顶层导入，报 unknown import symbol 误报。
@@ -127,12 +127,6 @@ filterwarnings = [
 source = ["backend/src"]
 omit = [
     "backend/tests/*",
-    "backend/thinking_tree/*",
-    "backend/system_team/*",
-    "backend/main.py",
-    "backend/checkpoint/*",
-    "backend/rag/rag_store.py",
-    "backend/graph/agent_graph.py",
 ]
 
 [tool.bandit]
