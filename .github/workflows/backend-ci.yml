@@ -37,7 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # diff-cover 需要拿到目标分支历史才能计算改动行覆盖。
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -50,7 +53,13 @@ jobs:
         run: uv run mypy backend/src --strict --explicit-package-bases
       # fail_under=89 enforced by [tool.coverage.report] in pyproject.toml
       - name: Test with coverage
-        run: uv run pytest --cov=backend --cov-report=term-missing -m "not integration and not benchmark"
+        run: uv run pytest --cov=backend --cov-report=term-missing --cov-report=xml -m "not integration and not benchmark"
+      - name: Diff coverage (changed lines, PR only)
+        if: github.event_name == 'pull_request'
+        run: |
+          uv run diff-cover coverage.xml \
+            --compare-branch=origin/${{ github.base_ref }} \
+            --fail-under=80
 
   # Retrieval quality gate (Q2/Q4): golden-set recall/MRR + negative precision.
   # Needs GitHub secrets EMBEDDING_API_KEY / RERANK_API_KEY (SiliconFlow,
@@ -100,7 +109,7 @@ jobs:
             --golden backend/tests/eval/golden_qa.json --rerank \
             --recall-fail-below 0.97 --mrr-fail-below 0.9 --negative-fail-below 0.65
 
-  # Dependency vulnerability audit + Python SAST (uv audit covers the lockfile;
+  # Dependency vulnerability audit + Python SAST (pip-audit audits the synced env;
   # bandit scans backend/ for Python security issues).
   backend-security:
     runs-on: ubuntu-latest
@@ -113,8 +122,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Install dependencies
         run: uv sync --group dev --group test
-      - name: Dependency audit (uv audit)
-        run: uv audit
+      - name: Dependency audit (pip-audit)
+        run: uv run pip-audit
       - name: SAST (bandit)
         run: uv run bandit -c pyproject.toml -r backend/ -ll
 
