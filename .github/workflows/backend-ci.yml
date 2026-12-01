@@ -61,6 +61,69 @@ jobs:
             --compare-branch=origin/${{ github.base_ref }} \
             --fail-under=80
 
+  # 集成契约与迁移用例：主测试 job 按标记排除，必须由带真实 postgres + redis 的 job 执行。
+  backend-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ragbase
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5433/ragbase
+      REDIS_URL: redis://localhost:6380/0
+      CELERY_BROKER_URL: redis://localhost:6380/0
+      CELERY_RESULT_BACKEND: redis://localhost:6380/0
+      # 占位密钥仅用于 CI，长度满足 vault/JWT 的 32 字符下限，不得用于任何真实环境。
+      AUTH_SECRET: ci-integration-auth-secret-0123456789abcdef
+      KEY_VAULT_SECRET: ci-integration-vault-secret-0123456789abcdef
+      RAGBASE_ENV: development
+      E2E_BASE_URL: http://127.0.0.1:8081
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - name: Install dependencies
+        run: uv sync --group dev --group test
+      - name: Migrate schema to head
+        env:
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5433/ragbase
+        run: PYTHONPATH=backend/src uv run python -m alembic -c alembic.ini upgrade head
+      - name: Start backend
+        run: |
+          PYTHONPATH=backend/src uv run uvicorn core.app:app --host 127.0.0.1 --port 8081 &
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8081/api/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::backend failed to become healthy"
+          exit 1
+      - name: Integration contract + migration tests
+        run: |
+          uv run pytest backend/tests/contract backend/tests/migration \
+            -m "integration and not benchmark" -q
+
   # Retrieval quality gate (Q2/Q4): golden-set recall/MRR + negative precision.
   # Needs GitHub secrets EMBEDDING_API_KEY / RERANK_API_KEY (SiliconFlow,
   # BAAI/bge-m3 + bge-reranker-v2-m3) — set them in repo settings. Secrets
