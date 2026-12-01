@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './components/auth/AuthContext';
 import LoginModal from './components/auth/LoginModal';
-import RagBaseWorkstation from './components/studio/RagBaseWorkstation';
 import { useSettings } from './contexts/SettingsContext';
 import { palette } from './theme/palette';
 import { useResolvedIsDark } from './theme/useResolvedTheme';
@@ -87,7 +86,7 @@ function AppInit() {
   return null;
 }
 
-function AuthGate({ children }: { children: React.ReactNode }) {
+function AuthGate({ children }: { children: ReactNode }) {
   const { loginModalOpen, closeLoginModal } = useAuth();
 
   return (
@@ -119,9 +118,6 @@ function subscribeToAccent(onStoreChange: () => void) {
 function ThemedApp() {
   const { settings } = useSettings();
   const { t } = useTranslation();
-  // 令牌取自静态调色板（见 theme/palette.ts）——不能渲染期 getCssVar 读 DOM：
-  // .dark class 在 effect 中翻转，渲染期读到的是上一次主题的值（竞态，
-  // 曾导致弹窗配色不随主题切换）。accent 不随主题变，读 DOM 无竞态。
   const isDark = useResolvedIsDark(settings.theme);
   const colors = palette[isDark ? 'dark' : 'light'];
   // CSS 变量是外部样式状态；订阅 DOM 变化，避免 effect 同步回写 state。
