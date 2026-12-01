@@ -60,6 +60,9 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: true
+          # 生产服务器为 x86_64；显式声明 amd64，避免未来 runner 默认值变化
+          # 导致意外产出不匹配架构的镜像（如需 ARM 另起 workflow，勿在此加多架构）。
+          platforms: linux/amd64
           # ACR 个人版不接受 BuildKit 默认的 provenance OCI artifact manifest
           provenance: false
           tags: |
@@ -87,6 +90,8 @@ jobs:
           context: frontend
           file: frontend/Dockerfile
           push: true
+          # 与 backend 一致：生产服务器为 x86_64，显式锁定 amd64
+          platforms: linux/amd64
           # ACR 个人版不接受 BuildKit 默认的 provenance OCI artifact manifest
           provenance: false
           build-args: |
