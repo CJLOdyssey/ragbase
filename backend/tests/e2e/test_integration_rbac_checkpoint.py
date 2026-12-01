@@ -1,9 +1,7 @@
 """集成测试：RBAC 所有权与持久化 checkpoint 的交互。"""
 
 import asyncio
-import os
 
-import pytest
 from checkpoint import create_checkpointer
 from checkpoint.factory import close_checkpointer
 
@@ -32,10 +30,6 @@ class TestOwnedAgentRuns:
         result = apply_owner_filter(stmt, SessionDB, owner_id=None)
         assert result is stmt
 
-    @pytest.mark.skipif(
-        os.environ.get("AUTH_MODE") != "rbac",
-        reason="RBAC integration test requires AUTH_MODE=rbac",
-    )
     def test_get_current_user_dependency_importable(self):
         from auth import CurrentUser, get_current_user
 

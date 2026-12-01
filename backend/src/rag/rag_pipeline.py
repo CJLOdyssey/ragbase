@@ -465,12 +465,12 @@ async def retrieve_context_advanced(
     当高级策略失败或被禁用时，回退到标准检索。额外的 LLM 调用是有界的：
     分解最多增加 1 次调用，HyDE 增加 1 次调用，二者均在 30s 超时。
     """
-    from repository.keys import get_embedding_config
+    from repository.keys import get_llm_config
 
     from rag.rag_advanced import retrieve_with_advanced_strategies
 
-    # 拆解/HyDE 沿用该用户的嵌入密钥（沿用既有行为）
-    cfg = await get_embedding_config(user_id=user_id)
+    # 拆解/HyDE 是 LLM 对话调用，使用 llm 能力密钥，不借用嵌入密钥
+    cfg = await get_llm_config(user_id=user_id)
     if cfg is None or cfg["api_key"] is None:
         # 无可用密钥 — 回退到标准检索
         return await retrieve_context(

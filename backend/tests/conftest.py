@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 _TEST_REDIS_URL = os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0")
 
 os.environ.update({
-    "AUTH_MODE": "legacy",
     # auth 流程（register/login）无条件签发 token（_create_auth_response），
     # 空 AUTH_SECRET 会让 PyJWT>=2.12 抛 InvalidKeyError。测试统一给足长密钥。
     "AUTH_SECRET": "test-secret-0123456789abcdef0123456789",

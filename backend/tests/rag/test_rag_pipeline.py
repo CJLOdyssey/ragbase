@@ -527,3 +527,27 @@ class TestRagPipeline:
             )
             mock_add.assert_not_called()
             provider.embed.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_advanced_retrieval_resolves_llm_key_not_embedding_key(self):
+        """拆解/HyDE 的密钥来自 llm 能力解析，不能借用 embedding 密钥。"""
+        with (
+            patch(
+                "repository.keys.get_llm_config",
+                new=AsyncMock(return_value=None),
+            ) as llm_cfg,
+            patch(
+                "repository.keys.get_embedding_config",
+                new=AsyncMock(return_value=None),
+            ) as embed_cfg,
+            patch(
+                "rag.rag_pipeline.retrieve_context",
+                new=AsyncMock(return_value="fallback-context"),
+            ) as standard,
+        ):
+            out = await rag_pipeline.retrieve_context_advanced("query", user_id="u1")
+
+        llm_cfg.assert_awaited_once_with(user_id="u1")
+        embed_cfg.assert_not_awaited()
+        standard.assert_awaited_once()
+        assert out == "fallback-context"

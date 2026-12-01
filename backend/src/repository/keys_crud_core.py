@@ -8,7 +8,6 @@
     keys = await get_api_keys(user_id)  # key_masked only, never plaintext
 """
 
-import os
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
@@ -18,6 +17,8 @@ from core.infra.key_vault import decrypt_api_key, encrypt_api_key, mask_api_key,
 from core.infra.logging_config import get_logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from repository.keys_policy import shared_demo_enabled
 
 logger = get_logger(__name__)
 
@@ -30,14 +31,6 @@ def _parse_models(raw: str | None) -> list[str]:
 def _can_access(row: UserApiKey, user_id: str) -> bool:
     """仅当调用方拥有该密钥时返回 True。"""
     return row.user_id == user_id
-
-
-def _shared_demo_enabled() -> bool:
-    return os.environ.get("ENABLE_SHARED_DEMO_KEYS", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-    )
 
 
 def mask_api_key_status(ciphertext: str) -> tuple[str, bool]:
@@ -116,7 +109,7 @@ async def get_api_keys(user_id: str) -> list[dict[str, Any]]:
         rows: list[UserApiKey] = list(result.scalars().all())
 
         # 最终回退：显式开启共享演示时读取 anonymous 用户的预配置密钥。
-        if not rows and user_id != "anonymous" and _shared_demo_enabled():
+        if not rows and user_id != "anonymous" and shared_demo_enabled():
             stmt = (
                 select(UserApiKey)
                 .where(UserApiKey.user_id == "anonymous")
@@ -183,7 +176,7 @@ async def get_api_key_for_use(key_id: str, user_id: str) -> dict[str, Any] | Non
         result = await session.execute(stmt)
         row = result.scalar_one_or_none()
 
-        if row is None and user_id != "anonymous" and _shared_demo_enabled():
+        if row is None and user_id != "anonymous" and shared_demo_enabled():
             stmt = select(UserApiKey).where(
                 UserApiKey.id == key_id,
                 UserApiKey.user_id == "anonymous",
