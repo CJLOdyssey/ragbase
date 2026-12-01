@@ -106,6 +106,16 @@ function getCssVar(name: string): string {
   );
 }
 
+function subscribeToAccent(onStoreChange: () => void) {
+  // 主题类名或内联样式变化时重新读取 CSS 变量。
+  const observer = new MutationObserver(onStoreChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class', 'style'],
+  });
+  return () => observer.disconnect();
+}
+
 function ThemedApp() {
   const { settings } = useSettings();
   const { t } = useTranslation();
@@ -114,7 +124,12 @@ function ThemedApp() {
   // 曾导致弹窗配色不随主题切换）。accent 不随主题变，读 DOM 无竞态。
   const isDark = useResolvedIsDark(settings.theme);
   const colors = palette[isDark ? 'dark' : 'light'];
-  const accentColor = getCssVar(CSS_VARS.accent) || '#6366f1';
+  // CSS 变量是外部样式状态；订阅 DOM 变化，避免 effect 同步回写 state。
+  const accentColor = useSyncExternalStore(
+    subscribeToAccent,
+    () => getCssVar(CSS_VARS.accent) || '#6366f1',
+    () => '#6366f1',
+  );
 
   // cssinjs 运行时支持 { name, dependencies } 对象（useStyleRegister 读取
 // layer.name 包 @layer），但当前安装版本 .d.ts 声明滞后为 boolean——
