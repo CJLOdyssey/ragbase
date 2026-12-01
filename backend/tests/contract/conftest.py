@@ -14,7 +14,57 @@ BASE_URL = os.environ.get("E2E_BASE_URL", "http://localhost:8081")
 CONTRACT_EMAIL = "admin@example.com"
 CONTRACT_PASSWORD = "admin123"
 
+#: 契约用例写入的占位密钥编号（仅为满足"已配置密钥"的前置检查，不发起真实外呼）。
+CONTRACT_KEY_ID = "contract-placeholder-key"
+
 _COOKIE_CACHE: httpx.Cookies | None = None
+
+
+@pytest.fixture
+async def contract_user_key():
+    """在库中为契约账号准备一把占位密钥，用例结束后删除。
+
+    契约环境没有真实密钥，创建 run 会因为"未配置 API Key"返回 400；
+    这里直接写入一条本地加密的占位记录，让创建流程能走到 201 契约。
+    """
+    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.key_vault import encrypt_api_key
+    from orm.auth import UserDB
+    from sqlalchemy import delete, select
+
+    factory = get_session_factory()
+    async with factory() as session:
+        user = (
+            await session.execute(
+                select(UserDB).where(UserDB.email == CONTRACT_EMAIL)
+            )
+        ).scalar_one_or_none()
+        if user is None:
+            pytest.skip("契约账号不存在，无法准备占位密钥")
+        await session.execute(
+            delete(UserApiKey).where(UserApiKey.id == CONTRACT_KEY_ID)
+        )
+        session.add(
+            UserApiKey(
+                id=CONTRACT_KEY_ID,
+                user_id=user.id,
+                provider="openai",
+                capabilities=["llm"],
+                label="契约占位密钥",
+                encrypted_key=encrypt_api_key("sk-contract-placeholder"),
+                models="",
+                is_active=True,
+            )
+        )
+        await session.commit()
+
+    yield CONTRACT_KEY_ID
+
+    async with factory() as session:
+        await session.execute(
+            delete(UserApiKey).where(UserApiKey.id == CONTRACT_KEY_ID)
+        )
+        await session.commit()
 
 
 @pytest.fixture
