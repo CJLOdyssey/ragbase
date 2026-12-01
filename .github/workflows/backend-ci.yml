@@ -1,7 +1,6 @@
-# Backend CI — lint / typecheck / test with coverage (SPEC 4.2).
-# GitHub Flow: push to develop/main triggers; feature branches run CI via
-# pull_request. paths whitelist keeps docs-only
-# and frontend-only changes from burning runner time.
+# 后端 CI —— 代码检查 / 类型检查 / 带覆盖率测试（SPEC 4.2）。
+# GitHub Flow：推送到 develop/main 触发；功能分支通过 pull_request 触发。
+# paths 白名单用于避免仅文档或仅前端的改动占用 runner 时间。
 name: Backend CI
 
 on:
@@ -28,7 +27,7 @@ concurrency:
   group: backend-ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Least-privilege token (OpenSSF Scorecard Token-Permissions / GitHub hardening).
+# 最小权限令牌（OpenSSF Scorecard Token-Permissions / GitHub 安全加固建议）。
 permissions:
   contents: read
 
@@ -51,7 +50,7 @@ jobs:
         run: uv run ruff check backend/
       - name: Typecheck
         run: uv run mypy backend/src --strict --explicit-package-bases
-      # fail_under=89 enforced by [tool.coverage.report] in pyproject.toml
+      # fail_under=89 由 pyproject.toml 的 [tool.coverage.report] 强制生效
       # --reruns 0：CI 不允许重跑洗白 flaky，失败必须如实暴露（本地仍默认重跑 2 次）。
       - name: Test with coverage
         run: |
@@ -133,7 +132,7 @@ jobs:
           uv run pytest backend/tests/contract backend/tests/migration \
             -m "integration and not benchmark" --reruns 0 -q
 
-  # Retrieval quality gate (Q2/Q4): golden-set recall/MRR + negative precision.
+  # 检索质量门禁（Q2/Q4）：黄金集 recall/MRR + 负样本精确率。
   # 阈值唯一来源：0.97 / 0.90 / 0.65。缺少 secret 时显式失败，不再静默跳过。
   eval-gate:
     runs-on: ubuntu-latest
@@ -211,7 +210,7 @@ jobs:
       - name: SAST (bandit)
         run: uv run bandit -c pyproject.toml -r backend/ -ll
 
-  # Secret scanning — any code change may introduce credentials.
+  # 密钥扫描 —— 任何代码改动都可能引入凭证。
   secrets-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -224,7 +223,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Container config scan — Dockerfiles are build-inputs for deployments.
+  # 容器配置扫描 —— Dockerfile 是部署时的构建输入。
   container-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10

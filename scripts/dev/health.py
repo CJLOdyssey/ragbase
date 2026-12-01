@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """服务健康监控 — 不健康时以非零状态退出。
 
-Usage:
+用法：
     python scripts/dev/health.py [--port 8081] [--check-orphans]
 """
 import argparse

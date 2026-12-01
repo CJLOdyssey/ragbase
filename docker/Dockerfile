@@ -1,11 +1,11 @@
-# Build args for pip mirror (default: Tsinghua mirror for China users)
-# Override for overseas: --build-arg PIP_INDEX_URL=https://pypi.org/simple --build-arg PIP_TRUSTED_HOST=pypi.org
+# pip 镜像源的构建参数（默认：面向国内用户使用清华镜像）
+# 海外环境可覆盖：--build-arg PIP_INDEX_URL=https://pypi.org/simple --build-arg PIP_TRUSTED_HOST=pypi.org
 ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ARG PIP_TRUSTED_HOST=pypi.tuna.tsinghua.edu.cn
 
-# ── Stage 1: builder ──
-# ARG declared before FROM is only visible to FROM — redeclare inside the stage
-# so the pip RUN can resolve the variables (otherwise they expand to empty).
+# ── 阶段 1：构建（builder）──
+# 在 FROM 之前声明的 ARG 仅对 FROM 可见 —— 必须在阶段内重新声明，
+# 否则 pip RUN 中的变量会展开为空。
 FROM python:3.12-slim AS builder
 ARG PIP_INDEX_URL
 ARG PIP_TRUSTED_HOST
@@ -17,12 +17,12 @@ RUN pip install --no-cache-dir uv \
     --index-url ${PIP_INDEX_URL} \
     --trusted-host ${PIP_TRUSTED_HOST}
 
-# ── Stage 2: runtime ──
+# ── 阶段 2：运行时（runtime）──
 FROM python:3.12-slim
 ARG PIP_INDEX_URL
 ARG PIP_TRUSTED_HOST
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-# pg_isready for entrypoint DB wait
+# pg_isready 用于入口脚本等待数据库就绪
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client psmisc \
     && rm -rf /var/lib/apt/lists/* \
@@ -34,12 +34,12 @@ COPY alembic.ini .
 COPY backend/alembic/ alembic/
 COPY scripts/ scripts/
 
-# PYTHONPATH so imports from backend/src/ work
+# 设置 PYTHONPATH，使 backend/src/ 下的导入可用
 ENV PYTHONPATH=/app/backend/src
 RUN mkdir -p /app/uploads /app/data && chown -R appuser:appgroup /app
 USER appuser
 
-# Health monitoring script for Docker healthcheck
+# 供 Docker 健康检查使用的监控脚本
 COPY scripts/dev/health.py scripts/health.py
 
 EXPOSE 8080

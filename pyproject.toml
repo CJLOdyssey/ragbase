@@ -25,8 +25,8 @@ dependencies = [
     "pdfplumber",
     "pgvector>=0.4.2,<1",
     "prometheus-client>=0.25.0,<1",
-    # psycopg 3 (not psycopg2) is what langgraph-checkpoint-postgres probes for;
-    # without it the postgres checkpointer extra is installed but unimportable.
+    # langgraph-checkpoint-postgres 探测的是 psycopg 3（而非 psycopg2）；
+    # 缺少它时 postgres checkpointer extra 虽被安装却无法导入。
     "psycopg[binary]>=3.2,<4",
     "psycopg2-binary>=2.9.12,<3",
     "pydantic>=2.13.4,<3",
@@ -40,10 +40,10 @@ dependencies = [
     "websockets>=15.0.1,<16",
 ]
 
-# PEP 735 dependency groups — `uv sync --group dev --group test` (uv 0.6+).
-# NOTE: CI (astral-sh/setup-uv@v6) installs a current uv that only reads this
-# table — the legacy [project.optional-dependencies] `dev` group made every CI
-# run fail with "Group dev is not defined".
+# PEP 735 依赖组 —— 使用 `uv sync --group dev --group test`（uv 0.6+）。
+# 注意：CI（astral-sh/setup-uv@v6）安装的新版 uv 只读取此表；
+# 旧式的 [project.optional-dependencies] `dev` 组会让每次 CI
+# 报错 "Group dev is not defined"。
 [dependency-groups]
 dev = [
     "bandit>=1.7.0",
@@ -132,10 +132,10 @@ omit = [
 [tool.bandit]
 exclude_dirs = ["backend/tests", ".venv", ".opencode"]
 skips = [
-    "B101",  # assert — tests/ is already excluded; remaining asserts are intentional defensive checks
-    "B102",  # exec — sandboxed tool code validator runs with empty __builtins__ (no arbitrary code execution)
-    "B104",  # 0.0.0.0 — required for Docker container networking; not exposed to public internet
-    "B608",  # SQL injection — false positive: all SQL uses parameterized text() with params= bound variables
+    "B101",  # assert —— tests/ 已排除；其余 assert 均为有意的防御性检查
+    "B102",  # exec —— 沙箱化工具代码校验器运行在空 __builtins__ 下（无法执行任意代码）
+    "B104",  # 0.0.0.0 —— Docker 容器网络所需；未暴露到公网
+    "B608",  # SQL 注入 —— 误报：所有 SQL 均使用带绑定参数的 text()
 ]
 
 [tool.bandit.asserts]
