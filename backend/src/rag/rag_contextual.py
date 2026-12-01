@@ -33,6 +33,10 @@ _CONTEXT_MAX_WORDS = int(os.environ.get("CONTEXTUAL_MAX_WORDS", "80"))
 _CONTEXT_LLM_TIMEOUT = int(os.environ.get("CONTEXTUAL_LLM_TIMEOUT", "30"))
 # 每批多少个分块；过多会超出模型窗口，过少会放大调用次数
 _CONTEXT_BATCH_SIZE = max(1, int(os.environ.get("CONTEXTUAL_BATCH_SIZE", "20")))
+# 同时在外呼的批次数上限；默认保守值，避免触发 provider 限流
+_CONTEXT_MAX_PARALLEL_BATCHES = max(
+    1, int(os.environ.get("CONTEXTUAL_MAX_PARALLEL_BATCHES", "4"))
+)
 
 
 def build_context_prefix_prompt(
@@ -134,37 +138,52 @@ async def generate_context_prefixes(
         logger.warning("Contextual retrieval skipped: no API key")
         return [""] * len(chunk_texts)
 
-    # 分块数多时一次塞进提示词会超出模型窗口，按批请求
-    prefixes: list[str] = []
+    # 分块数多时一次塞进提示词会超出模型窗口，按批请求；
+    # 批次并发以信号量限流，兼顾索引速度与 provider 配额。
     failures = 0
-    for start in range(0, len(chunk_texts), _CONTEXT_BATCH_SIZE):
-        batch = chunk_texts[start : start + _CONTEXT_BATCH_SIZE]
+    semaphore = asyncio.Semaphore(_CONTEXT_MAX_PARALLEL_BATCHES)
+
+    async def _prefixes_for_batch(batch_no: int, batch: list[str]) -> list[str]:
+        nonlocal failures
         prompt = build_context_prefix_prompt(document_text, batch)
         started = time.perf_counter()
-        try:
-            # 阻塞的 HTTP 调用放到线程池，避免占住事件循环
-            batch_prefixes = await asyncio.to_thread(
-                _request_prefixes, prompt, api_key, model, base_url, len(batch)
-            )
-        except Exception:
-            failures += 1
-            logger.exception(
-                "Contextual retrieval: batch %d failed (%d chunks) — prefixes left empty",
-                start // _CONTEXT_BATCH_SIZE + 1,
-                len(batch),
-            )
-            batch_prefixes = [""] * len(batch)
-        finally:
-            retrieval_leg_duration_seconds.labels(leg="contextual_prefix").observe(
-                time.perf_counter() - started
-            )
-        prefixes.extend(batch_prefixes[: len(batch)])
+        async with semaphore:
+            try:
+                # 阻塞的 HTTP 调用放到线程池，避免占住事件循环
+                return await asyncio.to_thread(
+                    _request_prefixes, prompt, api_key, model, base_url, len(batch)
+                )
+            except Exception:
+                failures += 1
+                logger.exception(
+                    "Contextual retrieval: batch %d failed (%d chunks) — prefixes left empty",
+                    batch_no,
+                    len(batch),
+                )
+                return [""] * len(batch)
+            finally:
+                retrieval_leg_duration_seconds.labels(leg="contextual_prefix").observe(
+                    time.perf_counter() - started
+                )
+
+    batches = [
+        chunk_texts[start : start + _CONTEXT_BATCH_SIZE]
+        for start in range(0, len(chunk_texts), _CONTEXT_BATCH_SIZE)
+    ]
+    results = await asyncio.gather(
+        *(_prefixes_for_batch(i + 1, batch) for i, batch in enumerate(batches))
+    )
+    prefixes = [
+        prefix
+        for batch, batch_prefixes in zip(batches, results, strict=True)
+        for prefix in batch_prefixes[: len(batch)]
+    ]
 
     if failures:
         logger.warning(
             "Contextual retrieval: %d of %d batches failed, prefix coverage may drop",
             failures,
-            (len(chunk_texts) + _CONTEXT_BATCH_SIZE - 1) // _CONTEXT_BATCH_SIZE,
+            len(batches),
         )
     return prefixes
 

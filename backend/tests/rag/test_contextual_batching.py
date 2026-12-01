@@ -4,6 +4,8 @@
 日志只有一行 exception，前缀覆盖率悄悄掉到 0 也没人知道。
 """
 
+import threading
+import time
 from unittest.mock import patch
 
 import pytest
@@ -26,9 +28,48 @@ async def test_prefixes_requested_in_batches():
             document_text="文档", chunk_texts=texts, api_key="k", model="m"
         )
 
-    assert calls == [20, 20, 5]
+    # 批次现在有界并发，完成顺序不保证；只核对每批的块数集合
+    assert sorted(calls) == [5, 20, 20]
     assert len(prefixes) == 45
     assert all(prefixes)
+
+
+@pytest.mark.asyncio
+async def test_batches_run_with_bounded_concurrency_and_keep_order():
+    """批次并发但受信号量上限约束，输出顺序仍与输入分块一致。"""
+    lock = threading.Lock()
+    active = 0
+    peak = 0
+
+    def fake_prompt(document_text, chunks):  # noqa: ANN001
+        return f"batch:{chunks[0]}"
+
+    def slow_request(prompt, api_key, model, base_url, expected):  # noqa: ANN001
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05)
+        with lock:
+            active -= 1
+        return [prompt] * expected
+
+    texts = [f"第{i}块" for i in range(60)]
+    with (
+        patch.object(contextual, "_CONTEXT_BATCH_SIZE", 20),
+        patch.object(contextual, "_CONTEXT_MAX_PARALLEL_BATCHES", 2),
+        patch.object(contextual, "build_context_prefix_prompt", side_effect=fake_prompt),
+        patch.object(contextual, "_request_prefixes", side_effect=slow_request),
+    ):
+        prefixes = await contextual.generate_context_prefixes(
+            document_text="文档", chunk_texts=texts, api_key="k", model="m"
+        )
+
+    assert peak == 2
+    assert len(prefixes) == 60
+    assert prefixes[0] == "batch:第0块"
+    assert prefixes[20] == "batch:第20块"
+    assert prefixes[40] == "batch:第40块"
 
 
 @pytest.mark.asyncio
