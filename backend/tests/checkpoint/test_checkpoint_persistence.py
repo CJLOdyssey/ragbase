@@ -16,14 +16,14 @@ from uuid import uuid4
 
 import pytest
 
-# Ensure backend is importable
+# 确保 backend 可被导入
 _sys_insert = str(Path(__file__).resolve().parent.parent.parent)
 if _sys_insert not in sys.path:
     sys.path.insert(0, _sys_insert)
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Helpers
+# 辅助函数
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -50,7 +50,7 @@ def _make_metadata(source: str = "loop", step: int = 0) -> dict:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Local fixtures — scoped to this test module only
+# 局部夹具——仅作用于本测试模块
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -69,7 +69,7 @@ def checkpoint_db_path(tmp_path):
     os.environ["CHECKPOINTER_BACKEND"] = "sqlite"
     os.environ["CHECKPOINTER_DSN"] = db_path
     yield db_path
-    # Cleanup
+    # 清理
     for key, value in saved.items():
         if value is None:
             os.environ.pop(key, None)
@@ -87,7 +87,7 @@ async def checkpointer_sqlite(checkpoint_db_path):
     cp = await create_checkpointer_async()
     yield cp
 
-    # Cleanup: close connection
+    # 清理：关闭连接
     try:
         conn = getattr(cp, "conn", None)
         if conn is not None:
@@ -113,7 +113,7 @@ async def checkpointer_sqlite_fresh(checkpoint_db_path):
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 1: Cross-process persistence with SQLite
+# 用例 1：SQLite 下的跨进程持久化
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -128,10 +128,10 @@ async def test_sqlite_persistence_cross_process(checkpointer_sqlite, checkpointe
     checkpoint = _make_checkpoint(msg="hello", agent_state="initial")
     metadata = _make_metadata(source="input", step=0)
 
-    # Process A: write
+    # 进程 A：写入
     await checkpointer_sqlite.aput(config, checkpoint, metadata, {})
 
-    # Process B (fresh instance, same DB file): read back
+    # 进程 B（新实例、同一数据库文件）：读回
     result = await checkpointer_sqlite_fresh.aget(config)
     assert result is not None, "Checkpoint should survive across checkpointer instances"
     assert result["channel_values"]["msg"] == "hello"
@@ -139,7 +139,7 @@ async def test_sqlite_persistence_cross_process(checkpointer_sqlite, checkpointe
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 2: Recovery after simulated restart via subprocess
+# 用例 2：通过子进程模拟重启后的恢复
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -186,7 +186,7 @@ async def test_recovery_after_restart(tmp_path):
     """)
 
     script_path = tmp_path / "_writer.py"
-    script_path.write_text(writer_script)
+    script_path.write_text(writer_script, encoding="utf-8")
 
     result = subprocess.run(
         [sys.executable, str(script_path)],
@@ -213,7 +213,7 @@ async def test_recovery_after_restart(tmp_path):
     assert recovered["channel_values"]["recovered"] is True
     assert recovered["channel_values"]["step_count"] == 5
 
-    # Cleanup
+    # 清理
     try:
         conn = getattr(recovery_cp, "conn", None)
         if conn is not None:
@@ -225,7 +225,7 @@ async def test_recovery_after_restart(tmp_path):
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 3: PostgreSQL backend — optional import check
+# 用例 3：PostgreSQL 后端——可选导入检查
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -244,7 +244,7 @@ def test_postgres_backend_optional():
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Test 4: Error rollback — checkpoint survives mid-step failure
+# 用例 4：错误回滚——步骤中途失败后检查点仍保留
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -258,7 +258,7 @@ async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_
     thread_id = "rollback-t1"
     config = _make_config(thread_id)
 
-    # Write step 3 state — the "before error" snapshot
+    # 写入第 3 步状态——即「出错前」的快照
     before_error = _make_checkpoint(
         messages=["assistant: calling tool"],
         step=3,
