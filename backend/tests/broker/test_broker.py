@@ -1,6 +1,7 @@
 """backend/broker.py 的单元测试（Redis URL 解析、pub/sub、缓冲区）。"""
 
 import json
+import os
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -59,12 +60,12 @@ class TestBrokerRedis:
     def test_broker_url_default(self):
         from broker import BROKER_URL
 
-        assert BROKER_URL == os.environ["CELERY_BROKER_URL"]
+        assert os.environ["CELERY_BROKER_URL"] == BROKER_URL
 
     def test_result_backend_default(self):
         from broker import RESULT_BACKEND
 
-        assert RESULT_BACKEND == os.environ["CELERY_RESULT_BACKEND"]
+        assert os.environ["CELERY_RESULT_BACKEND"] == RESULT_BACKEND
 
     def test_channel_prefix(self):
         from broker import CHANNEL_PREFIX

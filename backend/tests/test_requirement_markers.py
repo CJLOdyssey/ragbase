@@ -15,6 +15,17 @@ async def _seed_test_user(test_client):
     return email, password
 
 
+@pytest.fixture
+async def authenticated_client(test_client, _seed_test_user):
+    """通过正式登录接口取得 cookie，再访问受保护的会话/运行端点。"""
+    email, password = _seed_test_user
+    response = await test_client.post(
+        "/api/auth/login", json={"email": email, "password": password}
+    )
+    assert response.status_code == 200, response.text
+    return test_client
+
+
 class TestAuthRequirements:
 
     @pytest.mark.requirement("REQ-AUTH-001")
@@ -69,27 +80,28 @@ class TestAuthRequirements:
 class TestSessionRequirements:
 
     @pytest.mark.requirement("REQ-SES-001")
-    async def test_create_session(self, test_client):
-        response = await test_client.post("/api/sessions", json={"title": "Test Session"})
+    async def test_create_session(self, authenticated_client):
+        response = await authenticated_client.post("/api/sessions", json={"title": "Test Session"})
         assert response.status_code in [200, 201]
 
     @pytest.mark.requirement("REQ-SES-002")
-    async def test_list_sessions(self, test_client):
-        response = await test_client.get("/api/sessions")
+    async def test_list_sessions(self, authenticated_client):
+        response = await authenticated_client.get("/api/sessions")
         assert response.status_code == 200
 
 
 class TestSessionForRun:
     @pytest.mark.requirement("REQ-RUN-001")
-    async def test_create_run(self, test_client):
-        session = await test_client.post("/api/sessions", json={"title": "Run Test Session"})
+    async def test_create_run(self, authenticated_client):
+        session = await authenticated_client.post("/api/sessions", json={"title": "Run Test Session"})
         assert session.status_code in [200, 201]
         session_id = session.json().get("id") or session.json().get("session_id")
 
-        response = await test_client.post(
+        response = await authenticated_client.post(
             "/api/runs",
             json={"requirement": "test requirement", "session_id": session_id}
         )
+        # 401 不在允许列表：认证失败不能被视为运行端点测试成功。
         assert response.status_code in [200, 201, 400, 404, 422]
 
     @pytest.mark.requirement("REQ-RUN-002")
