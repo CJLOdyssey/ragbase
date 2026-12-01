@@ -6,10 +6,9 @@ SiliconFlow（BAAI/bge-reranker-v2-m3）已实测验证：POST {base}/rerank，
 
 import asyncio
 import json
-import urllib.request
 from typing import Any
 
-from domain.ssrf import validate_public_url
+from core.infra.safe_http import safe_request
 
 RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
 
@@ -37,14 +36,18 @@ class RerankProvider:
             {"model": self.model, "query": query, "documents": documents, "top_n": top_n}
         ).encode("utf-8")
         url = f"{self.base_url}/rerank"
-        # SSRF 防护：base_url 受用户影响——必须是公网地址。
-        validate_public_url(url)
-        req = urllib.request.Request(url, data=body, method="POST")
-        req.add_header("Authorization", f"Bearer {self.api_key}")
-        req.add_header("Content-Type", "application/json")
-
-        with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310
-            result = json.loads(resp.read().decode("utf-8"))
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        response = safe_request(
+            "POST",
+            url,
+            headers=headers,
+            content=body,
+            timeout=30,
+        )
+        result = json.loads(response.read().decode("utf-8"))
 
         ranked: list[dict[str, Any]] = result.get("results") or []
         if not ranked:

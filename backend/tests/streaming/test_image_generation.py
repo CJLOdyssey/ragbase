@@ -34,6 +34,29 @@ def _patch_client(mock_client: AsyncMock):
     return patch("streaming.image_generation.httpx.AsyncClient", return_value=mock_client)
 
 
+@pytest.fixture(autouse=True)
+def _mock_url_validation():
+    with patch("streaming.image_generation.validate_public_url"):
+        yield
+
+
+@pytest.mark.asyncio
+async def test_generate_image_rejects_userinfo_before_http() -> None:
+    client = _mock_client()
+    with patch(
+        "streaming.image_generation.validate_public_url",
+        side_effect=ValueError("URL 不得包含用户信息"),
+    ), _patch_client(client):
+        with pytest.raises(ImageGenerationError, match="用户信息"):
+            await generate_image(
+                "sk-test",
+                "a cat",
+                model="Kwai-Kolors/Kolors",
+                base_url="https://user@example.com/v1",
+            )
+    client.post.assert_not_awaited()
+
+
 @pytest.mark.asyncio
 async def test_generate_image_returns_url() -> None:
     client = _mock_client(json_payload={"images": [{"url": "https://img.example/a.png"}]})

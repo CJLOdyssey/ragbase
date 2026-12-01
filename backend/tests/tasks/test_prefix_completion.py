@@ -47,7 +47,10 @@ class TestStreamPrefixCompletion:
         chunk2 = json.dumps({"choices": [{"delta": {"content": " world"}}]})
         lines = [f"data: {chunk1}", f"data: {chunk2}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -70,7 +73,10 @@ class TestStreamPrefixCompletion:
         chunk2 = json.dumps({"choices": [{"delta": {"content": "answer"}}]})
         lines = [f"data: {chunk1}", f"data: {chunk2}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -89,7 +95,10 @@ class TestStreamPrefixCompletion:
         """非 200 状态码抛出 HTTPStatusError。"""
         from tasks.prefix_completion import stream_prefix_completion
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream([], status=500)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream([], status=500)),
+        ):
             with pytest.raises(httpx.HTTPStatusError):
                 await stream_prefix_completion(
                     "http://test.com/chat", {}, {"model": "test"}, "run-1"
@@ -103,7 +112,10 @@ class TestStreamPrefixCompletion:
 
         lines = ["", "event: ping", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -119,7 +131,10 @@ class TestStreamPrefixCompletion:
 
         lines = ["data: not-valid-json{", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -135,7 +150,10 @@ class TestStreamPrefixCompletion:
         chunk = json.dumps({"choices": []})
         lines = [f"data: {chunk}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, _ = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )
@@ -154,7 +172,10 @@ class TestPrefixCompletionErrorHandling:
         chunk = json.dumps({"choices": [{"delta": {}}]})
         lines = [f"data: {chunk}", "data: [DONE]"]
 
-        with patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)):
+        with (
+            patch("tasks.prefix_completion.validate_public_url"),
+            patch("tasks.prefix_completion.httpx.AsyncClient", return_value=_mock_stream(lines)),
+        ):
             content, thinking = await stream_prefix_completion(
                 "http://test.com/chat", {}, {"model": "test"}, "run-1"
             )

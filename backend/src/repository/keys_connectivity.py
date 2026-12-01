@@ -2,12 +2,11 @@
 
 import asyncio
 import json
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from core.infra.safe_http import safe_request
 from domain.model_types import infer_model_type
-from domain.ssrf import validate_public_url
 
 from repository.keys_crud import get_api_key_for_use
 
@@ -39,7 +38,7 @@ async def test_api_key_connection(key_id: str, user_id: str) -> dict[str, Any]:
     if not key_cfg:
         return {
             "success": False,
-            "message": "Key not found or inactive",
+            "message": "密钥不存在或不可用",
             "reason": "unavailable",
         }
 
@@ -118,20 +117,19 @@ def _is_siliconflow(provider: str, base_url: str) -> bool:
 
 
 def _fetch_models_for_url(url: str, api_key: str) -> list[str]:
-    """使用 Bearer 认证对 /models 风格端点发起 GET。HTTP 错误时抛异常。
-
-    SSRF 防护：目标主机必须为公网地址——私有/回环/链路本地主机
-    （云元数据、内部服务）会在发起请求前被拒绝。
-    """
-    validate_public_url(url)
-    req = urllib.request.Request(url, method="GET")
-    req.add_header("Authorization", f"Bearer {api_key}")
-    req.add_header("Content-Type", "application/json")
-
-    with urllib.request.urlopen(req, timeout=_FETCH_TIMEOUT) as resp:  # nosec B310
-        if resp.status != 200:
-            raise ConnectionError(f"HTTP {resp.status}")
-        return _parse_models_from_response(resp)
+    """使用 Bearer 认证对 /models 风格端点发起 GET。HTTP 错误时抛异常。"""
+    response = safe_request(
+        "GET",
+        url,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        timeout=_FETCH_TIMEOUT,
+    )
+    if response.status_code != 200:
+        raise ConnectionError(f"HTTP {response.status_code}")
+    return _parse_models_from_response(response)
 
 
 def _infer_audio_type(model_id: str) -> str:

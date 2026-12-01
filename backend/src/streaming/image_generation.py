@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 from core.infra.logging_config import get_logger
+from core.infra.safe_http import PinnedAsyncTransport
 from domain.ssrf import validate_public_url
 
 logger = get_logger(__name__)
@@ -47,8 +48,6 @@ async def generate_image(
     """
     base = (base_url or "https://api.siliconflow.cn/v1").rstrip("/")
     url = f"{base}/images/generations"
-    # SSRF guard: custom base_url is user-influenced — must be public.
-    validate_public_url(url)
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     body: dict[str, Any] = {
         "model": model,
@@ -59,10 +58,16 @@ async def generate_image(
 
     logger.info("Image generation request | model=%s | prompt=%d chars", model, len(prompt))
     try:
-        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, proxy=None) as client:
+        validate_public_url(url)
+        async with httpx.AsyncClient(
+            transport=PinnedAsyncTransport(),
+            timeout=REQUEST_TIMEOUT,
+            trust_env=False,
+            proxy=None,
+        ) as client:
             response = await client.post(url, headers=headers, json=body)
-    except httpx.HTTPError as exc:
-        logger.error("Image generation transport error | url=%s", url, exc_info=True)
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.error("Image generation transport error | host=%s", httpx.URL(url).host, exc_info=True)
         raise ImageGenerationError(f"图片生成请求失败: {exc}") from exc
 
     if response.status_code != 200:

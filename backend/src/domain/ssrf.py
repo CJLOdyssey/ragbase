@@ -1,60 +1,88 @@
-"""SSRF 主机校验 —— 供所有 URL 抓取调用点共用。
+"""统一的 URL 解析与 SSRF 校验。
 
-拒绝私有/回环/链路本地/保留/未指定/组播主机，使受用户影响的
-URL 永远无法访问内部基础设施（RFC1918、云元数据 169.254.169.254、
-localhost 服务）。
-
-与传输层无关：主机被封锁时抛出 ``ValueError``，由各调用方
-决定如何呈现失败（HTTP 错误还是软失败消息）。
+所有 A/AAAA 答案都必须是全局可路由地址。校验结果还用于 HTTP
+连接层：连接时重新解析，并只把已校验的 IP 字面量交给 socket，
+避免 DNS rebinding。传输层无关，失败统一抛出 ``ValueError``。
 """
 
 from __future__ import annotations
 
 import ipaddress
 import socket
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
+
+IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 
 
-def resolve_host_ip(hostname: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
-    """将主机名解析为 IP 地址，失败时抛出 ``ValueError``。"""
+def resolve_public_ips(hostname: str) -> list[IPAddress]:
+    """解析全部 A/AAAA 地址；任一非全局地址即拒绝整个主机。"""
+    if not hostname:
+        raise ValueError("链接缺少主机名")
     try:
-        return ipaddress.ip_address(hostname)
+        literal = ipaddress.ip_address(hostname)
     except ValueError:
         try:
-            return ipaddress.ip_address(socket.gethostbyname(hostname))
+            answers = socket.getaddrinfo(
+                hostname,
+                None,
+                family=socket.AF_UNSPEC,
+                type=socket.SOCK_STREAM,
+            )
         except OSError:
             raise ValueError(f"无法解析链接域名: {hostname}") from None
+        addresses: list[IPAddress] = []
+        for family, _, _, _, sockaddr in answers:
+            if family not in (socket.AF_INET, socket.AF_INET6):
+                continue
+            try:
+                addresses.append(ipaddress.ip_address(sockaddr[0]))
+            except ValueError:
+                raise ValueError(f"无法解析链接域名: {hostname}") from None
+    else:
+        addresses = [literal]
+
+    if not addresses:
+        raise ValueError(f"无法解析链接域名: {hostname}")
+    if any(_is_non_global(address) for address in addresses):
+        raise ValueError("不允许连接内网或非公网地址")
+    return addresses
 
 
-def is_private_host(host_ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
-    """当某个 IP 绝不应被服务端请求访问时为 True。"""
-    return (
-        host_ip.is_private
-        or host_ip.is_loopback
-        or host_ip.is_link_local
-        or host_ip.is_reserved
-        or host_ip.is_unspecified
-        or host_ip.is_multicast
-    )
+def _is_non_global(address: IPAddress) -> bool:
+    """Python 的 is_global 已覆盖私网、回环、链路本地、CGNAT 等。"""
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return not address.is_global
+
+
+def is_private_host(host_ip: IPAddress) -> bool:
+    """兼容旧调用名：非全局地址均视为不可请求。"""
+    return _is_non_global(host_ip)
 
 
 def validate_public_host(hostname: str) -> None:
-    """拒绝私有/回环/链路本地/保留主机（检查每一次重定向跳转）。
-
-    主机被封锁或无法解析时，抛出带面向用户的中文消息的
-    ``ValueError``。
-    """
-    host_ip = resolve_host_ip(hostname)
-    if is_private_host(host_ip):
-        raise ValueError("不允许连接内网地址")
+    """校验主机全部 DNS 答案均为公网地址。"""
+    resolve_public_ips(hostname)
 
 
 def validate_public_url(url: str) -> None:
-    """拒绝 URL 中的非 http(s) scheme 和私有主机。
+    """拒绝 userinfo、非法端口、非 HTTP(S) 及非公网主机。"""
+    try:
+        parsed = urlsplit(url)
+        hostname = parsed.hostname
+        port = parsed.port
+    except (TypeError, ValueError):
+        raise ValueError("链接格式或端口非法") from None
 
-    scheme 或主机被封锁时抛出 ``ValueError``。
-    """
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        raise ValueError("仅支持 http/https 链接")
-    validate_public_host(parsed.hostname or "")
+    if parsed.scheme.lower() not in ("http", "https") or not hostname:
+        raise ValueError("仅支持带主机名的 http/https 链接")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("链接不允许包含 userinfo")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("链接端口非法")
+    # urlsplit 对尾部空端口返回 None；显式拒绝 example.com: 这类非法形式。
+    host_port = parsed.netloc.rsplit("@", 1)[-1]
+    if host_port.endswith(":"):
+        raise ValueError("链接端口非法")
+
+    validate_public_host(hostname)

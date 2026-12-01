@@ -1,20 +1,27 @@
 """RAG 流水线的嵌入提供方（DashScope / OpenAI 兼容）。"""
 
 import asyncio
+import hashlib
 import json
 import os
-import urllib.request
+import time
 from typing import Any
 
+from core.env import env_int
 from core.infra.logging_config import get_logger
-from domain.ssrf import validate_public_url
+from core.infra.metrics import (
+    embedding_calls_total,
+    embedding_duration_seconds,
+    embedding_failures_total,
+)
+from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
-# No default: an unset EMBEDDING_MODEL means embedding is not configured and
-# must fail loudly at call time — never silently assume a provider.
+# 不设默认值：未配置 EMBEDDING_MODEL 即表示嵌入未配置，
+# 必须在调用时明确报错——绝不能默默假定某个提供方。
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL")
-EMBEDDING_DIM = 1024  # text-embedding-v3 output dimension
+EMBEDDING_DIM = 1024  # text-embedding-v3 的输出维度
 DASHSCOPE_EMBEDDING_URL = (
     "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding"
 )
@@ -124,13 +131,9 @@ class EmbeddingProvider:
     def _request_batch(self, texts: list[str]) -> list[list[float]]:
         """发送单批嵌入请求并解析向量。"""
         if not self.model:
-            raise RuntimeError(
-                "RAG embedding unavailable: EMBEDDING_MODEL not configured"
-            )
+            raise RuntimeError("RAG embedding unavailable: EMBEDDING_MODEL not configured")
         if self.base_url:
             url = f"{self.base_url.rstrip('/')}/embeddings"
-            # SSRF guard: custom base_url is user-influenced — must be public.
-            validate_public_url(url)
             body: dict[str, Any] = {"model": self.model, "input": texts}
             response_key = "data"
         else:
@@ -143,12 +146,18 @@ class EmbeddingProvider:
             response_key = "output.embeddings"
 
         payload = json.dumps(body).encode("utf-8")
-        req = urllib.request.Request(url, data=payload, method="POST")
-        req.add_header("Authorization", f"Bearer {self.api_key}")
-        req.add_header("Content-Type", "application/json")
-
-        with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310
-            result = json.loads(resp.read().decode("utf-8"))
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        response = safe_request(
+            "POST",
+            url,
+            headers=headers,
+            content=payload,
+            timeout=30,
+        )
+        result = json.loads(response.read().decode("utf-8"))
 
         if response_key == "data":
             embeddings = result.get("data") or []

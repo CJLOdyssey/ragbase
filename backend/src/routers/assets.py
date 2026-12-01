@@ -9,6 +9,7 @@ from typing import Any
 from auth import get_user_id
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
+from core.infra.safe_http import safe_async_request
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from httpx import Timeout
@@ -32,7 +33,6 @@ ASSET_DIR.mkdir(parents=True, exist_ok=True)
 
 _MAX_IMAGE_MB = 10
 _MAX_DOC_MB = 20
-_MAX_REDIRECTS = 3
 _IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"}
 _DATA_TYPES = {
     "text/csv",
@@ -431,73 +431,28 @@ async def import_asset_from_url(req: UrlImportIn, request: Request) -> Any:
     return _to_item(asset, 0)
 
 
-async def _resolve_host(hostname: str) -> str:
-    import asyncio
-
-    return await asyncio.to_thread(__import__("socket").gethostbyname, hostname)
-
-
-async def _validate_public_host(hostname: str) -> None:
-    """拒绝私有/回环/链路本地/保留主机——每一次重定向跳转都检查。"""
-    import ipaddress
-
-    try:
-        host_ip = ipaddress.ip_address(hostname)
-    except ValueError:
-        try:
-            host_ip = ipaddress.ip_address(await _resolve_host(hostname))
-        except Exception:
-            raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="无法解析链接域名") from None
-    # 私网/回环/链路本地/保留/未指定(0.0.0.0)/组播地址一律拒绝 —— 任何一跳都不放过
-    if (
-        host_ip.is_private
-        or host_ip.is_loopback
-        or host_ip.is_link_local
-        or host_ip.is_reserved
-        or host_ip.is_unspecified
-        or host_ip.is_multicast
-    ):
-        raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="不允许导入内网地址")
-
-
 async def _fetch_public(url: str, timeout: Any) -> tuple[bytes, str]:
-    """通用拉取：逐跳 SSRF 校验 + 手动跟随重定向（每跳都拒绝内网，防 open redirect）。"""
-    import urllib.parse
-
-    from httpx import AsyncClient
-
-    current = url
-    for _ in range(_MAX_REDIRECTS + 1):
-        parsed = urllib.parse.urlparse(current)
-        if parsed.scheme not in ("http", "https"):
-            raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="仅支持 http/https 链接")
-        # 每一跳都做 SSRF 复核，私网/回环/保留地址在任意跳均被拒绝
-        await _validate_public_host(parsed.hostname or "")
-        async with AsyncClient(follow_redirects=False, timeout=timeout) as client:
-            resp = await client.get(
-                current,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (compatible; RagBase/1.0)",
-                    "Accept": "*/*",
-                },
-            )
-        if resp.status_code in (301, 302, 303, 307, 308):
-            location = resp.headers.get("location")
-            if not location:
-                raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="重定向缺少目标地址")
-            current = urllib.parse.urljoin(current, location)
-            continue
-        resp.raise_for_status()
-        content_type = resp.headers.get("content-type", "").split(";")[0].strip()
-        # 兜底：部分导出链接不带 content-type，按扩展名补型（如 googleusercontent 导出）
-        if not content_type:
-            ext = Path(urllib.parse.urlparse(str(resp.url)).path).suffix.lower()
-            if ext == ".docx":
-                content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            elif ext == ".pdf":
-                content_type = "application/pdf"
-        return resp.content, content_type
-    raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail="重定向次数过多")
+    """通过统一安全边界拉取公开文件，并逐跳复检重定向。"""
+    try:
+        response = await safe_async_request(
+            "GET",
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (compatible; RagBase/1.0)",
+                "Accept": "*/*",
+            },
+            timeout=timeout,
+        )
+    except ValueError as exc:
+        raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail=str(exc)) from exc
+    content_type = response.headers.get("content-type", "").split(";")[0].strip()
+    if not content_type:
+        ext = Path(str(response.url).split("?", 1)[0]).suffix.lower()
+        if ext == ".docx":
+            content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        elif ext == ".pdf":
+            content_type = "application/pdf"
+    return response.content, content_type
 
 
 @router.put("/api/assets/{asset_id}", response_model=AssetItem)

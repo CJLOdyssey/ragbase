@@ -20,6 +20,7 @@ from core.infra.metrics import (
     llm_requests_total,
     llm_tokens_total,
 )
+from core.infra.safe_http import PinnedAsyncTransport
 
 # 对失控的 SSE 流设置硬上限（免费额度 LLM 可能无限输出，每个
 # 分块都会重置 httpx 的读取超时）。超过此行数后截断。
@@ -83,7 +84,12 @@ async def stream_llm_response(
 
     try:
         async with (
-            httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=15.0), proxy=None) as client,
+            httpx.AsyncClient(
+                transport=PinnedAsyncTransport(),
+                timeout=httpx.Timeout(120.0, connect=15.0),
+                trust_env=False,
+                proxy=None,
+            ) as client,
             client.stream("POST", url, headers=headers, json=body) as response,
         ):
             if response.status_code != 200:

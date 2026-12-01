@@ -1,30 +1,26 @@
 """cross-encoder 重排序测试（backend/rag/rag_rerank.py + 流水线钩子）。"""
 
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 from rag.rag_rerank import RerankProvider
 
 
-def _mock_response(payload: dict) -> MagicMock:
-    resp = MagicMock()
-    resp.read.return_value = json.dumps(payload).encode("utf-8")
-    resp.__enter__ = MagicMock(return_value=resp)
-    resp.__exit__ = MagicMock(return_value=False)
-    return resp
+def _mock_response(payload: dict) -> httpx.Response:
+    return httpx.Response(200, json=payload)
 
 
 class TestRerankProvider:
     def test_rerank_request_shape(self):
         p = RerankProvider(api_key="sk", base_url="https://api.siliconflow.cn/v1")
         resp = _mock_response({"results": [{"index": 1, "relevance_score": 0.9}]})
-        with patch("rag.rag_rerank.urllib.request.urlopen", return_value=resp) as mock_urlopen:
+        with patch("rag.rag_rerank.safe_request", return_value=resp) as mock_urlopen:
             indices = p._rerank_sync("q", ["a", "b"], top_n=1)
         assert indices == [1]
-        req = mock_urlopen.call_args[0][0]
-        assert req.full_url == "https://api.siliconflow.cn/v1/rerank"
-        body = json.loads(req.data.decode("utf-8"))
+        assert mock_urlopen.call_args.args[1] == "https://api.siliconflow.cn/v1/rerank"
+        body = json.loads(mock_urlopen.call_args.kwargs["content"].decode("utf-8"))
         assert body["model"] == "BAAI/bge-reranker-v2-m3"
         assert body["query"] == "q"
         assert body["documents"] == ["a", "b"]
@@ -33,7 +29,7 @@ class TestRerankProvider:
     def test_rerank_missing_results_raises(self):
         p = RerankProvider(api_key="sk", base_url="https://api.siliconflow.cn/v1")
         resp = _mock_response({"results": []})
-        with patch("rag.rag_rerank.urllib.request.urlopen", return_value=resp):
+        with patch("rag.rag_rerank.safe_request", return_value=resp):
             with pytest.raises(RuntimeError, match="missing results"):
                 p._rerank_sync("q", ["a"], 1)
 

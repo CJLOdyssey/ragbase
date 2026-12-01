@@ -6,6 +6,8 @@ from typing import Any
 import httpx
 from broker import publish_run_message
 from core.infra.logging_config import get_logger
+from core.infra.safe_http import PinnedAsyncTransport
+from domain.ssrf import validate_public_url
 
 logger = get_logger(__name__)
 
@@ -27,8 +29,14 @@ async def stream_prefix_completion(
     """
     full_content = ""
     thinking_chunks: list[str] = []
+    validate_public_url(url)
 
-    async with httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=15.0)) as client, \
+    async with httpx.AsyncClient(
+        transport=PinnedAsyncTransport(),
+        timeout=httpx.Timeout(timeout, connect=15.0),
+        trust_env=False,
+        proxy=None,
+    ) as client, \
             client.stream("POST", url, headers=headers, json=body) as resp:
         if resp.status_code != 200:
             body_text = await resp.aread()
