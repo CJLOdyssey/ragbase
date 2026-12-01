@@ -282,6 +282,36 @@ class TestGetAssetProgress:
         assert resp.status_code == 404
 
 
+class TestGetAssetProgressBatch:
+    async def test_returns_only_owned_progress(self, client):
+        with (
+            patch(
+                "routers.assets.list_owned_asset_ids",
+                new_callable=AsyncMock,
+                return_value=["a1", "a2"],
+            ),
+            patch(
+                "repository.index_progress.get_index_progress_batch",
+                new_callable=AsyncMock,
+                return_value={"a1": {"stage": "embedding", "percentage": 60}},
+            ),
+        ):
+            resp = client.get("/api/assets/progress/batch?ids=a1,a2,a3")
+
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "progress": {
+                "a1": {"stage": "embedding", "percentage": 60},
+                "a2": {"stage": None},
+            }
+        }
+
+    async def test_empty_ids_returns_empty_map(self, client):
+        resp = client.get("/api/assets/progress/batch")
+        assert resp.status_code == 200
+        assert resp.json() == {"progress": {}}
+
+
 class TestTouchAsset:
     async def test_touch_increments(self, client):
         asset = _fake_asset(usage_count=5)

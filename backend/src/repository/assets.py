@@ -67,6 +67,23 @@ async def get_asset_for_user(asset_id: str, user_id: str) -> AssetDB | None:
         return await _get_owned_asset(session, asset_id, user_id)
 
 
+async def list_owned_asset_ids(
+    user_id: str, asset_ids: list[str]
+) -> list[str]:
+    """一次查出给定编号中属于该用户的资源编号。"""
+    if not asset_ids:
+        return []
+    factory = get_session_factory()
+    async with factory() as session:
+        result = await session.execute(
+            select(AssetDB.id).where(
+                AssetDB.user_id == user_id,
+                AssetDB.id.in_(asset_ids),
+            )
+        )
+        return list(result.scalars().all())
+
+
 async def update_asset_name(asset_id: str, user_id: str, name: str) -> AssetDB | None:
     """仅当资源属于 user_id 时才重命名，否则返回 None。"""
     factory = get_session_factory()

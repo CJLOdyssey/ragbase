@@ -5,7 +5,7 @@
     from repository.index_progress import set_index_progress, get_index_progress
 
     await set_index_progress(asset_id, "embedding", 60, "Embedding chunks...")
-    progress = await get_index_progress(asset_id)  # {stage, percentage, message}
+    progress = await get_index_progress(asset_id)  # 结构为 {stage, percentage, message}
 """
 
 import json
@@ -17,7 +17,7 @@ from core.infra.logging_config import get_logger
 logger = get_logger(__name__)
 
 PROGRESS_KEY_PREFIX = "index_progress:"
-PROGRESS_TTL_SECONDS = 600  # 10 minutes
+PROGRESS_TTL_SECONDS = 600  # 10 分钟
 
 
 async def set_index_progress(
@@ -60,3 +60,26 @@ async def get_index_progress(asset_id: str) -> dict[str, Any] | None:
     except Exception:
         logger.debug("get_index_progress failed for %s", asset_id, exc_info=True)
         return None
+
+
+async def get_index_progress_batch(
+    asset_ids: list[str],
+) -> dict[str, dict[str, Any]]:
+    """一次读取多个素材的进度，返回有数据的编号到进度映射。"""
+    if not asset_ids:
+        return {}
+    try:
+        r = get_redis()
+        keys = [f"{PROGRESS_KEY_PREFIX}{asset_id}" for asset_id in asset_ids]
+        values = await r.mget(keys)
+        result: dict[str, dict[str, Any]] = {}
+        for asset_id, raw in zip(asset_ids, values or []):
+            if raw is None:
+                continue
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                result[asset_id] = data
+        return result
+    except Exception:
+        logger.debug("get_index_progress_batch failed", exc_info=True)
+        return {}

@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type SetStateAction,
+} from 'react';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
 import { useQuery } from '@tanstack/react-query';
@@ -6,7 +14,7 @@ import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AssetItem } from '../../types/assets';
 import {
-  getIndexProgress,
+  getIndexProgressBatch,
   listAssets,
   type IndexProgress,
 } from '../../api/client/assets';
@@ -44,15 +52,23 @@ export default function AssetsPage() {
   const [urlValue, setUrlValue] = useState('');
   const [urlName, setUrlName] = useState('');
   const [indexing, setIndexing] = useState<IndexingEntry[]>([]);
-  const [progressMap, setProgressMap] = useState<Record<string, IndexProgress>>(
-    {},
-  );
+  const [progressState, setProgressState] = useState<{
+    progress: Record<string, IndexProgress>;
+    ignoredBatch?: Record<string, IndexProgress>;
+  }>({ progress: {} });
+  const [now, setNow] = useState(Date.now);
+
+  // 索引任务有截止时间：通过定时器推进渲染快照，避免在 render 中读取时钟。
+  useEffect(() => {
+    if (indexing.length === 0) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [indexing.length]);
 
   const { data: assets = [], isLoading } = useQuery({
     queryKey: ['assets'],
     queryFn: () => listAssets(),
     refetchInterval: (query) => {
-      const now = Date.now();
       const live = indexing.filter((i) => i.deadline > now);
       if (live.length === 0) return false;
       const list = query.state.data as AssetItem[] | undefined;
@@ -69,27 +85,39 @@ export default function AssetsPage() {
     queryFn: listKnowledgeBases,
   });
 
-  useEffect(() => {
-    const liveIndexing = indexing.filter((i) => i.deadline > Date.now());
-    if (liveIndexing.length === 0) return;
+  const liveIndexIds = Array.from(
+    new Set(
+      indexing
+        .filter((i) => i.deadline > now)
+        .map((i) => i.id),
+    ),
+  );
+  const { data: batchProgress } = useQuery({
+    queryKey: ['assets-progress', liveIndexIds],
+    queryFn: () => getIndexProgressBatch(liveIndexIds),
+    enabled: liveIndexIds.length > 0,
+    refetchInterval: liveIndexIds.length > 0 ? INDEX_POLL_MS : false,
+  });
 
-    const fetchProgress = async () => {
-      const updates: Record<string, IndexProgress> = {};
-      for (const { id } of liveIndexing) {
-        try {
-          const progress = await getIndexProgress(id);
-          updates[id] = progress;
-        } catch {
-          // 忽略错误
-        }
-      }
-      setProgressMap((prev) => ({ ...prev, ...updates }));
-    };
-
-    fetchProgress();
-    const interval = setInterval(fetchProgress, INDEX_POLL_MS);
-    return () => clearInterval(interval);
-  }, [indexing]);
+  // 新索引任务会清除旧进度：忽略清除前尚未刷新的批次，等新响应再合并。
+  const setProgressMap = useCallback<
+    React.Dispatch<SetStateAction<Record<string, IndexProgress>>>
+  >(
+    (update) => {
+      setProgressState((prev) => ({
+        progress: typeof update === 'function' ? update(prev.progress) : update,
+        ignoredBatch: batchProgress,
+      }));
+    },
+    [batchProgress],
+  );
+  const progressMap = useMemo(
+    () =>
+      progressState.ignoredBatch === batchProgress
+        ? progressState.progress
+        : { ...progressState.progress, ...batchProgress },
+    [progressState, batchProgress],
+  );
 
   const {
     search,

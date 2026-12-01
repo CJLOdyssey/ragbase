@@ -75,6 +75,16 @@ export async function getIndexProgress(
   return data;
 }
 
+export async function getIndexProgressBatch(
+  assetIds: string[],
+): Promise<Record<string, IndexProgress>> {
+  if (assetIds.length === 0) return {};
+  const { data } = await api.get('/assets/progress/batch', {
+    params: { ids: assetIds.join(',') },
+  });
+  return data.progress as Record<string, IndexProgress>;
+}
+
 export async function retryIndexAsset(
   assetId: string,
 ): Promise<{ retrying: boolean }> {

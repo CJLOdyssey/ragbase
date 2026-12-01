@@ -1,5 +1,6 @@
 import {
   deleteAsset,
+  getIndexProgressBatch,
   indexAsset,
   listAssets,
   renameAsset,
@@ -42,6 +43,25 @@ describe('listAssets', { tags: ['unit'] }, () => {
       params: { page: 1, page_size: 100 },
     });
     expect(result).toEqual(mockData);
+  });
+});
+
+describe('getIndexProgressBatch', { tags: ['unit'] }, () => {
+  it('calls the batch endpoint with comma-separated ids', async () => {
+    const progress = { a1: { stage: 'chunking', percentage: 50, message: '' } };
+    mockApi.get.mockResolvedValue({ data: { progress } });
+
+    const result = await getIndexProgressBatch(['a1', 'a2']);
+
+    expect(mockApi.get).toHaveBeenCalledWith('/assets/progress/batch', {
+      params: { ids: 'a1,a2' },
+    });
+    expect(result).toEqual(progress);
+  });
+
+  it('skips the request when no ids are given', async () => {
+    expect(await getIndexProgressBatch([])).toEqual({});
+    expect(mockApi.get).not.toHaveBeenCalled();
   });
 });
 

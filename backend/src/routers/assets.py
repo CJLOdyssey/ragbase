@@ -20,6 +20,7 @@ from repository.assets import (
     get_asset_for_user,
     increment_asset_usage,
     list_assets_page_by_user,
+    list_owned_asset_ids,
     update_asset_name,
 )
 
@@ -596,6 +597,33 @@ async def index_asset(asset_id: str, request: Request) -> Any:
 
     index_asset_task.delay(asset_id, user_id)
     return {"indexing": True}
+
+
+@router.get("/api/assets/progress/batch")
+async def get_asset_progress_batch(
+    request: Request,
+    ids: str = Query(default="", description="逗号分隔的素材编号"),
+) -> Any:
+    """一次返回多个素材的索引进度，只含当前用户拥有的素材。"""
+    asset_ids = list(dict.fromkeys(item for item in ids.split(",") if item))[:100]
+    if not asset_ids:
+        return {"progress": {}}
+    user_id = get_user_id(request)
+    owned = set(await list_owned_asset_ids(user_id, asset_ids))
+    if not owned:
+        return {"progress": {}}
+    from repository.index_progress import get_index_progress_batch
+
+    stored = await get_index_progress_batch(
+        [asset_id for asset_id in asset_ids if asset_id in owned]
+    )
+    return {
+        "progress": {
+            asset_id: stored.get(asset_id, {"stage": None})
+            for asset_id in asset_ids
+            if asset_id in owned
+        }
+    }
 
 
 @router.get("/api/assets/{asset_id}/progress")
