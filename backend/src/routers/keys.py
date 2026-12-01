@@ -246,6 +246,10 @@ async def add_key(req: KeyCreateRequest, request: Request) -> Any:
     # 纯嵌入密钥跳过连通性测试和模型拉取
     if set(req.capabilities) == {"embedding"}:
         key_masked, decryption_error = mask_api_key_status(obj.encrypted_key)
+        if decryption_error:
+            logger.warning(
+                "API key decryption failed | key=%s | user=%s", obj.id, user_id
+            )
         await log_audit("create", "api_key", obj.label, "创建成功")
         return KeyResponse(
             id=obj.id,
@@ -283,6 +287,8 @@ async def add_key(req: KeyCreateRequest, request: Request) -> Any:
     await log_audit("create", "api_key", obj.label, "创建成功")
 
     key_masked, decryption_error = mask_api_key_status(obj.encrypted_key)
+    if decryption_error:
+        logger.warning("API key decryption failed | key=%s | user=%s", obj.id, user_id)
     return KeyResponse(
         id=obj.id,
         provider=obj.provider,

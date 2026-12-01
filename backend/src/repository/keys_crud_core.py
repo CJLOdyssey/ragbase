@@ -126,8 +126,11 @@ async def get_api_keys(user_id: str) -> list[dict[str, Any]]:
             rows = list(result.scalars().all())
 
         results = []
+        failed_ids: list[str] = []
         for r in rows:
             key_masked, decryption_error = mask_api_key_status(r.encrypted_key)
+            if decryption_error:
+                failed_ids.append(r.id)
             results.append(
                 {
                     "id": r.id,
@@ -145,6 +148,15 @@ async def get_api_keys(user_id: str) -> list[dict[str, Any]]:
                     "last_used_at": r.last_used_at.isoformat() if r.last_used_at else None,
                     "created_at": r.created_at.isoformat() if r.created_at else None,
                 }
+            )
+
+        # 逐条告警会把列表接口的日志刷满，这里按用户汇总一条。
+        if failed_ids:
+            logger.warning(
+                "API key decryption failed | user=%s | count=%d | keys=%s",
+                user_id,
+                len(failed_ids),
+                ",".join(failed_ids),
             )
         return results
 

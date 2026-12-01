@@ -57,6 +57,8 @@ async def test_get_api_keys_no_fallback_for_anonymous(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_api_keys_decrypt_failure_graceful(db_engine):
+    from unittest.mock import patch
+
     from core.infra.database import UserApiKey, get_session_factory
     from repository.keys_crud import get_api_keys
 
@@ -75,11 +77,18 @@ async def test_get_api_keys_decrypt_failure_graceful(db_engine):
         session.add(obj)
         await session.commit()
 
-    keys = await get_api_keys("user1")
+    with patch("repository.keys_crud_core.logger") as mock_logger:
+        keys = await get_api_keys("user1")
+
     assert len(keys) == 1
     assert "解密失败" in keys[0]["key_masked"]
     assert keys[0]["status"] == "decrypt_failed"
     assert keys[0]["decryption_error"] is True
+
+    # 列表入口按用户汇总一条告警，不逐条刷日志。
+    assert mock_logger.warning.call_count == 1
+    assert mock_logger.warning.call_args.args[0].startswith("API key decryption failed")
+    assert mock_logger.warning.call_args.args[1:] == ("user1", 1, "bad-key-id-1234")
 
 
 @pytest.mark.asyncio
