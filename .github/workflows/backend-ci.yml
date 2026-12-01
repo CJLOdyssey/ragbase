@@ -110,6 +110,12 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5433/ragbase
         run: PYTHONPATH=backend/src uv run python -m alembic -c alembic.ini upgrade head
+      - name: Check alembic single head
+        # 迁移链分叉必须在 CI 阶段阻断；新增迁移沿用 p9g3n0NN 命名，历史 revision 不得重命名。
+        run: |
+          heads="$(PYTHONPATH=backend/src uv run python -m alembic -c alembic.ini heads)"
+          echo "$heads"
+          test "$(printf '%s\n' "$heads" | grep -c '(head)')" -eq 1
       - name: Start backend
         run: |
           PYTHONPATH=backend/src uv run uvicorn core.app:app --host 127.0.0.1 --port 8081 &
