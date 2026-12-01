@@ -134,16 +134,10 @@ jobs:
             -m "integration and not benchmark" --reruns 0 -q
 
   # Retrieval quality gate (Q2/Q4): golden-set recall/MRR + negative precision.
-  # Needs GitHub secrets EMBEDDING_API_KEY / RERANK_API_KEY (SiliconFlow,
-  # BAAI/bge-m3 + bge-reranker-v2-m3) — set them in repo settings. Secrets
-  # cannot appear in job-level `if` (workflow fails to parse), so the eval
-  # step gates on a job env mapping instead: skips cleanly until both secrets
-  # exist, then activates automatically (deployment placeholder).
+  # 阈值唯一来源：0.97 / 0.90 / 0.65。缺少 secret 时显式失败，不再静默跳过。
   eval-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      HAS_RAG_KEYS: ${{ secrets.EMBEDDING_API_KEY != '' && secrets.RERANK_API_KEY != '' }}
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -170,16 +164,34 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5433/ragbase
         run: PYTHONPATH=backend/src uv run python -m alembic -c alembic.ini upgrade head
+      - name: Require eval secrets
+        env:
+          EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
+          RERANK_API_KEY: ${{ secrets.RERANK_API_KEY }}
+        run: |
+          if [ -z "$EMBEDDING_API_KEY" ] || [ -z "$RERANK_API_KEY" ]; then
+            echo "::error::缺少 EMBEDDING_API_KEY 或 RERANK_API_KEY，RAG 评测门禁无法运行"
+            exit 1
+          fi
       - name: Retrieval eval gate (bge-m3 embed + rerank)
-        if: env.HAS_RAG_KEYS == 'true'
         env:
           DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5433/ragbase
+          PYTHONPATH: backend/src
           EMBEDDING_API_KEY: ${{ secrets.EMBEDDING_API_KEY }}
           RERANK_API_KEY: ${{ secrets.RERANK_API_KEY }}
         run: |
           uv run python backend/scripts/eval_rag.py --corpus backend/tests/eval/corpus/SPEC.md \
             --golden backend/tests/eval/golden_qa.json --rerank \
-            --recall-fail-below 0.97 --mrr-fail-below 0.9 --negative-fail-below 0.65
+            --embedding-model BAAI/bge-m3 --rerank-model BAAI/bge-reranker-v2-m3 \
+            --recall-fail-below 0.97 --mrr-fail-below 0.9 --negative-fail-below 0.65 \
+            | tee eval_results.json
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval_results.json
+          retention-days: 30
 
   # Dependency vulnerability audit + Python SAST (pip-audit audits the synced env;
   # bandit scans backend/ for Python security issues).
