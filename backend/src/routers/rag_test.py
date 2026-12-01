@@ -2,9 +2,9 @@
 
 from typing import Any, Literal
 
-from auth import get_user_id
+from auth import get_user_id, require_role
 from core.infra.logging_config import get_logger
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from pydantic.alias_generators import to_camel
 from rag.rag_pipeline import retrieve_sources
@@ -45,7 +45,11 @@ class RetrievalTestOut(BaseModel):
 
 
 @router.post("/api/rag/test-retrieval", response_model=RetrievalTestOut)
-async def test_retrieval(req: RetrievalTestIn, request: Request) -> Any:
+async def test_retrieval(
+    req: RetrievalTestIn,
+    request: Request,
+    _audit: Any = Depends(require_role("admin", "auditor")),
+) -> Any:
     """对单个查询进行试运行检索，返回命中的分块 + 得分。
 
     复用生产环境的 retrieve_sources 流水线，使工作台测得的
@@ -57,13 +61,12 @@ async def test_retrieval(req: RetrievalTestIn, request: Request) -> Any:
     if not original:
         raise HTTPException(status_code=400, detail="query is required")
 
-    # Ensure embedding provider is configured for retrieval.
-    # NOTE: ensure_embedding_provider mutates the process-global _embedding_provider
-    # in rag_pipeline.py. This is intentional — the test workbench must exercise the
-    # same retrieval path as production chat, which depends on the global provider.
-    # Concurrent test-retrieval requests from different users will overwrite each
-    # other's provider; this is acceptable because the test workbench is a diagnostic
-    # tool, not a production query path.
+    # 确保检索所需的嵌入服务商已配置。
+    # 注意：ensure_embedding_provider 会修改 rag_pipeline.py 中的进程级全局
+    # _embedding_provider。这是有意为之——测试工作台必须走与生产聊天相同的
+    # 检索路径，而该路径依赖这个全局变量。不同用户的并发测试请求会互相覆盖
+    # 对方的服务商配置；这可以接受，因为测试工作台只是诊断工具，
+    # 并非生产查询路径。
     from rag.rag_pipeline import ensure_embedding_provider
     from repository.keys import get_embedding_config
 

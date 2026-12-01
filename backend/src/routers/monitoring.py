@@ -9,7 +9,7 @@
 
 from typing import Any
 
-from auth import get_user_id
+from auth import get_user_id, require_role
 from fastapi import APIRouter, Depends, Query, Request
 from repository.health_history import list_health_snapshots
 from repository.latency_distribution import latency_heatmap, latency_scatter
@@ -22,14 +22,17 @@ from services.health_score import build_quality_summary
 
 from routers.window_range import WindowBounds, bounded_window
 
-router = APIRouter(tags=["monitoring"])
+router = APIRouter(
+    tags=["monitoring"],
+    dependencies=[Depends(require_role("admin", "auditor"))],
+)
 
 
 @router.get("/api/monitoring/summary")
 async def get_quality_summary(
     request: Request,
-    # window_hours=0 → all time (bounded grids in the timeseries endpoint).
-    # since/until override the sliding window (validated in the dependency).
+    # window_hours=0 表示全部时间（timeseries 端点使用有界网格）。
+    # since/until 覆盖滑动窗口（由依赖完成校验）。
     bounds: WindowBounds = Depends(bounded_window),
     max_empty_recall_pct: float = Query(15.0, ge=0, le=100),
     max_p95_latency_ms: int = Query(8000, ge=1),

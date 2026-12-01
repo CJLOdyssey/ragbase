@@ -10,7 +10,7 @@ from core.infra.logging_config import get_logger
 
 logger = get_logger(__name__)
 
-# Bootstrap admin password. Dev/test default only — production must inject it.
+# 引导管理员密码：仅用于开发/测试，生产环境必须通过环境变量注入。
 DEFAULT_ADMIN_PASSWORD = "admin123"
 ADMIN_PASSWORD_ENV = "SEED_ADMIN_PASSWORD"
 ENVIRONMENT_ENV = "RAGBASE_ENV"
@@ -41,13 +41,13 @@ def resolve_admin_password() -> str:
 
 
 async def seed_default_roles_and_admin() -> None:
-    """若不存在则创建默认角色（admin、member）和管理员用户。"""
+    """若不存在则创建默认角色（admin、auditor、member）和管理员用户。"""
     import asyncio
 
     import bcrypt
 
     async def _hash_password(password: str) -> str:
-        # bcrypt is CPU-bound (~100-250ms) — keep it off the event loop.
+        # bcrypt 是 CPU 密集操作（约 100-250ms）——放到事件循环之外执行。
         return await asyncio.to_thread(
             lambda: bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
         )
@@ -60,6 +60,9 @@ async def seed_default_roles_and_admin() -> None:
         member_role = await session.execute(select(RoleDB).where(RoleDB.name == "member"))
         if not member_role.scalar_one_or_none():
             session.add(RoleDB(name="member", permissions={"read": True}))
+        auditor_role = await session.execute(select(RoleDB).where(RoleDB.name == "auditor"))
+        if not auditor_role.scalar_one_or_none():
+            session.add(RoleDB(name="auditor", permissions={"audit": True}))
         await session.commit()
 
     async with factory() as session:

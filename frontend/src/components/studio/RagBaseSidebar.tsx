@@ -52,6 +52,7 @@ interface NavGroup {
   labelKey: string;
   items: Array<{ view: ManageView; icon: LucideIcon; labelKey: string }>;
   adminOnly?: boolean;
+  auditOnly?: boolean;
 }
 
 const NAV_GROUPS: NavGroup[] = [
@@ -74,6 +75,7 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     labelKey: 'sidebar.group.analytics',
+    auditOnly: true,
     items: [
       {
         view: 'monitoring',
@@ -129,10 +131,16 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
   const isAdmin = useMemo(() => {
     return user?.roles?.includes('admin') ?? false;
   }, [user]);
+  const isAuditor = useMemo(() => {
+    return user?.roles?.includes('auditor') ?? false;
+  }, [user]);
 
   const visibleGroups = useMemo(() => {
-    return NAV_GROUPS.filter((group) => !group.adminOnly || isAdmin);
-  }, [isAdmin]);
+    return NAV_GROUPS.filter(
+      (group) =>
+        (!group.adminOnly || isAdmin) && (!group.auditOnly || isAdmin || isAuditor),
+    );
+  }, [isAdmin, isAuditor]);
 
   const toggleGroup = useCallback((labelKey: string) => {
     setCollapsedGroups((prev) => {

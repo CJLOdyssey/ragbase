@@ -4,9 +4,9 @@ import json
 from datetime import datetime
 from typing import Any
 
-from auth import get_user_id
+from auth import get_user_id, require_role
 from core.infra.logging_config import get_logger
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 from pydantic.alias_generators import to_camel
 from repository.retrieval_logs import get_retrieval_stats, list_retrieval_logs
@@ -14,7 +14,10 @@ from repository.retrieval_logs import get_retrieval_stats, list_retrieval_logs
 from routers.window_range import validate_since_until
 
 logger = get_logger(__name__)
-router = APIRouter(tags=["retrieval_logs"])
+router = APIRouter(
+    tags=["retrieval_logs"],
+    dependencies=[Depends(require_role("admin", "auditor"))],
+)
 
 
 class RetrievalLogItem(BaseModel):
