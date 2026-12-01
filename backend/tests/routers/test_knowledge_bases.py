@@ -72,16 +72,13 @@ async def test_create_knowledge_base_rejects_unknown_model(client: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_create_knowledge_base_truncates_name(client: TestClient):
-    """应将 name 截断为 256 个字符。"""
-    long_name = "x" * 300
+async def test_create_knowledge_base_rejects_long_name(client: TestClient):
+    """超长 name 在 schema 层拒绝（422），不再静默截断。"""
     response = client.post(
         "/api/knowledge-bases",
-        json={"name": long_name, "description": "Test", "embedModel": "bge-m3"},
+        json={"name": "x" * 257, "description": "Test", "embedModel": "bge-m3"},
     )
-    assert response.status_code == 201
-    data = response.json()
-    assert len(data["name"]) == 256
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -99,14 +96,14 @@ async def test_create_knowledge_base_strips_whitespace(client: TestClient):
 @pytest.mark.asyncio
 async def test_update_knowledge_base(client: TestClient):
     """应更新知识库的 name 和 description。"""
-    # Create a KB first
+    # 先创建一个知识库
     create_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Original", "description": "Original desc", "embedModel": "bge-m3"},
     )
     kb_id = create_response.json()["id"]
 
-    # Update it
+    # 更新它
     response = client.put(
         f"/api/knowledge-bases/{kb_id}",
         json={"name": "Updated", "description": "Updated desc"},
@@ -121,14 +118,14 @@ async def test_update_knowledge_base(client: TestClient):
 @pytest.mark.asyncio
 async def test_update_knowledge_base_partial(client: TestClient):
     """应只更新提供的字段。"""
-    # Create a KB first
+    # 先创建一个知识库
     create_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Original", "description": "Original desc", "embedModel": "bge-m3"},
     )
     kb_id = create_response.json()["id"]
 
-    # Update only name
+    # 仅更新名称
     response = client.put(
         f"/api/knowledge-bases/{kb_id}",
         json={"name": "Updated"}
@@ -152,14 +149,14 @@ async def test_update_knowledge_base_not_found(client: TestClient):
 @pytest.mark.asyncio
 async def test_delete_knowledge_base(client: TestClient):
     """应删除知识库。"""
-    # Create a KB first
+    # 先创建一个知识库
     create_response = client.post(
         "/api/knowledge-bases",
         json={"name": "To Delete", "description": "Test", "embedModel": "bge-m3"},
     )
     kb_id = create_response.json()["id"]
 
-    # Delete it
+    # 删除它
     response = client.delete(f"/api/knowledge-bases/{kb_id}")
     assert response.status_code == 200
     data = response.json()
@@ -181,7 +178,7 @@ async def test_delete_knowledge_base_not_found(client: TestClient):
 @pytest.mark.asyncio
 async def test_assign_asset_to_knowledge_base(client: TestClient):
     """应将资产分配到知识库。"""
-    # Create a KB
+    # 创建知识库
     kb_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Test KB", "description": "Test", "embedModel": "bge-m3"},
@@ -217,7 +214,7 @@ async def test_assign_asset_to_knowledge_base(client: TestClient):
 @pytest.mark.asyncio
 async def test_unassign_asset_from_knowledge_base(client: TestClient):
     """应取消资产与知识库的关联（设为 null）。"""
-    # Create an asset
+    # 创建素材
 
     factory = get_session_factory()
     async with factory() as session:
@@ -377,3 +374,61 @@ async def test_assign_assets_kb_batch_rejects_empty(client: TestClient):
         json={"assetIds": [], "knowledgeBaseId": "kb-x"},
     )
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("model_name", "field", "value"),
+    [
+        ("KBCreateIn", "name", ""),
+        ("KBCreateIn", "name", "x" * 257),
+        ("KBCreateIn", "description", "x" * 10001),
+        ("KBCreateIn", "embed_model", ""),
+        ("KBCreateIn", "embed_model", "x" * 256),
+        ("KBUpdateIn", "name", ""),
+        ("KBUpdateIn", "name", "x" * 257),
+        ("KBUpdateIn", "description", "x" * 10001),
+        ("KBUpdateIn", "embed_model", ""),
+        ("KBUpdateIn", "embed_model", "x" * 256),
+    ],
+)
+def test_kb_input_length_boundaries(model_name, field, value):
+    from pydantic import ValidationError
+    from routers import knowledge_bases
+
+    model = getattr(knowledge_bases, model_name)
+    payload = {"name": "KB", "embed_model": "bge-m3"}
+    payload[field] = value
+    with pytest.raises(ValidationError):
+        model(**payload)
+
+
+@pytest.mark.parametrize("model_name", ["KBCreateIn", "KBUpdateIn"])
+def test_kb_input_accepts_boundaries(model_name):
+    from routers import knowledge_bases
+
+    model = getattr(knowledge_bases, model_name)
+    req = model(name="x" * 256, description="x" * 10000, embed_model="x" * 255)
+    assert req.name == "x" * 256
+    assert req.description == "x" * 10000
+    assert req.embed_model == "x" * 255
+
+
+def test_kb_update_accepts_optional_nulls():
+    from routers.knowledge_bases import KBUpdateIn
+
+    req = KBUpdateIn(name=None, description=None, embed_model=None)
+    assert req.name is None
+    assert req.description is None
+    assert req.embed_model is None
+
+
+@pytest.mark.asyncio
+async def test_update_knowledge_base_rejects_invalid_lengths_before_business_logic(client: TestClient):
+    """更新字段同样在请求校验阶段拒绝超长内容。"""
+    for payload in (
+        {"name": "x" * 257},
+        {"description": "x" * 10001},
+        {"embedModel": "x" * 256},
+    ):
+        response = client.put("/api/knowledge-bases/nonexistent", json=payload)
+        assert response.status_code == 422

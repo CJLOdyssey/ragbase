@@ -7,9 +7,9 @@ from services.email_service import EmailSendError
 
 class TestAuthLogin:
     async def test_login_inactive_user(self, client):
-        # Use the pytest-asyncio loop: a fresh `asyncio.new_event_loop()`
-        # (old version) could bind/use aiosqlite connections across loops
-        # and leave admin deactivated if teardown silently failed.
+        # 使用 pytest-asyncio 的事件循环：新建的 asyncio.new_event_loop()
+        # （旧写法）可能让 aiosqlite 连接跨循环绑定/使用，
+        # 并在清理静默失败时把管理员账号留在停用状态。
         from core.infra.database import UserDB, get_session_factory
         from sqlalchemy import update
         factory = get_session_factory()
@@ -186,7 +186,8 @@ class TestAuthRegister:
                 "password": "12345678",
             },
         )
-        assert resp.status_code == 400
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
     @patch("routers.auth.register._generate_code", return_value="654321")
     def test_register_flow_complete(self, mock_gen_code, client):
@@ -226,7 +227,8 @@ class TestAuthRegister:
                 "password": "password123",
             },
         )
-        assert resp.status_code == 400
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
     def test_password_policy_rejects_short(self, client):
         with patch(
@@ -244,7 +246,8 @@ class TestAuthRegister:
                 "password": "Abc1!",
             },
         )
-        assert resp.status_code == 400
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
     def test_register_duplicate(self, client):
         with patch(

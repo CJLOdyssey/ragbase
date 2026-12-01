@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 class TestAuthRegister:
     """由 coverage_boost、coverage_gaps、remaining_coverage 合并而来的注册测试。"""
 
-    # ── send-register-code ──────────────────────────────────────────────────
+    # ── 发送注册验证码 ──────────────────────────────────────────────────
 
     @patch("routers.auth.register._generate_code", return_value="654321")
     def test_send_code_success(self, mock_gen, client):
@@ -29,7 +29,7 @@ class TestAuthRegister:
             resp = client.post("/api/auth/send-register-code", json={"email": "exists@test.com"})
             assert resp.status_code == 409
 
-    # ── register ────────────────────────────────────────────────────────────
+    # ── 注册 ────────────────────────────────────────────────────────────
 
     @patch("routers.auth.register._generate_code", return_value="123456")
     def test_register_success(self, mock_gen, client):
@@ -168,9 +168,10 @@ class TestAuthRegister:
             resp = client.post("/api/auth/register", json={
                 "email": "weak@test.com", "code": "123456", "password": "123"
             })
-            assert resp.status_code == 400
+            assert resp.status_code == 422
+            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
-    # ── verify ──────────────────────────────────────────────────────────────
+    # ── 验证 ──────────────────────────────────────────────────────────────
 
     @patch("routers.auth.register._generate_code", return_value="999999")
     def test_verify_success(self, mock_gen, client):

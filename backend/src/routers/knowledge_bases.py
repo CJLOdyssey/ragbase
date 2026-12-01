@@ -48,17 +48,17 @@ class KBItem(BaseModel):
 
 class KBCreateIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    name: str
-    description: str | None = None
-    embed_model: str
+    name: str = Field(min_length=1, max_length=256)
+    description: str | None = Field(default=None, max_length=10000)
+    embed_model: str = Field(min_length=1, max_length=255)
     parser_config: KBParserConfig | None = None
 
 
 class KBUpdateIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    name: str | None = None
-    description: str | None = None
-    embed_model: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=256)
+    description: str | None = Field(default=None, max_length=10000)
+    embed_model: str | None = Field(default=None, min_length=1, max_length=255)
     parser_config: KBParserConfig | None = None
 
 
@@ -118,7 +118,7 @@ async def _apply_indexing_change(
         kb_id, user_id, embed_model=embed_model, parser_config=parser_config
     )
     if updated is None:
-        raise HTTPException(status_code=404, detail="Knowledge base not found")
+        raise HTTPException(status_code=404, detail="知识库不存在")
     if not affected:
         return 0
 
@@ -186,7 +186,7 @@ async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -
         )
     kb = await update_kb(kb_id, user_id, name=name, description=req.description)
     if kb is None:
-        raise HTTPException(status_code=404, detail="Knowledge base not found")
+        raise HTTPException(status_code=404, detail="知识库不存在")
     return _to_item(kb)
 
 
@@ -194,7 +194,7 @@ async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -
 async def delete_knowledge_base(kb_id: str, request: Request) -> Any:
     """删除知识库（清除向量、重置 indexed 标记，然后置空）。"""
     user_id = get_user_id(request)
-    # Clear vector chunks and reset indexed flag before nullifying asset bindings.
+    # 在置空素材绑定前，先清空向量分块并重置索引标记。
     from rag.rag_store import PgVectorStore
     from repository.assets import list_asset_ids_by_kb, set_asset_index_result
 
@@ -205,7 +205,7 @@ async def delete_knowledge_base(kb_id: str, request: Request) -> Any:
             await set_asset_index_result(aid, False, None)
     deleted = await delete_kb(kb_id, user_id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Knowledge base not found")
+        raise HTTPException(status_code=404, detail="知识库不存在")
     return {"deleted": True}
 
 
@@ -215,7 +215,7 @@ async def assign_asset_kb(asset_id: str, req: AssignKBIn, request: Request) -> A
     user_id = get_user_id(request)
     success = await assign_asset_to_kb(asset_id, req.knowledge_base_id, user_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Asset or knowledge base not found")
+        raise HTTPException(status_code=404, detail="素材或知识库不存在")
     return {"assigned": True}
 
 

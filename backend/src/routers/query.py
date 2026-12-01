@@ -1,11 +1,11 @@
 """查询改写 API —— 使用策略模式实现的可扩展查询改写。"""
 
-from typing import Any
+from typing import Any, Literal
 
 from auth import get_user_id
 from core.infra.logging_config import get_logger
 from fastapi import APIRouter, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from routers.query_strategies import QueryRewriteEngine, rewrite_query
@@ -15,15 +15,23 @@ router = APIRouter(tags=["query"])
 
 
 class HistoryMessage(BaseModel):
-    role: str
-    content: str
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=10000)
 
 
 class QueryRewriteIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    query: str
-    history: list[HistoryMessage] | None = None
+    query: str = Field(min_length=1, max_length=10000)
+    history: list[HistoryMessage] | None = Field(default=None, max_length=50)
     session_id: str | None = None
+
+    @field_validator("query")
+    @classmethod
+    def _strip_query(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("查询内容不能为空")
+        return stripped
 
 
 class QueryRewriteOut(BaseModel):

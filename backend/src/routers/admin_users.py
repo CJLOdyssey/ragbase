@@ -1,6 +1,6 @@
 """管理员用户管理 API 路由——需要管理员角色。"""
 
-from typing import Any
+from typing import Any, Literal
 
 from auth.auth_rbac import require_role
 from core.infra.database import RoleDB, UserDB, UserRoleDB, get_session_factory
@@ -34,7 +34,7 @@ class UserListOut(BaseModel):
 
 class UpdateRoleIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    role: str
+    role: Literal["admin", "member", "auditor"]
 
 
 class UpdateStatusIn(BaseModel):
@@ -53,7 +53,7 @@ async def list_users(
     """列出所有用户（仅管理员）。"""
     factory = get_session_factory()
     async with factory() as session:
-        # Build query with optional search filter
+        # 构建带可选搜索过滤条件的查询
         query = select(UserDB)
         count_query = select(func.count()).select_from(UserDB)
 
@@ -107,16 +107,16 @@ async def update_user_role(
     async with factory() as session:
         user = await session.get(UserDB, user_id)
         if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="用户不存在")
 
-        # Find the role
+        # 查找角色
         role_result = await session.execute(select(RoleDB).where(RoleDB.name == req.role))
         role = role_result.scalar_one_or_none()
         if role is None:
-            raise HTTPException(status_code=400, detail=f"Role '{req.role}' not found")
+            raise HTTPException(status_code=400, detail=f"角色「{req.role}」不存在")
 
-        # Last-admin protection: demoting the final admin (or self-demotion)
-        # would lock everyone out of administration (OWASP A01/A07).
+        # 最后一名管理员保护：降级最后一名管理员（或自我降级）
+        # 会让所有人都无法进行管理（OWASP A01/A07）。
         target_roles = await get_user_roles(user_id)
         target_is_admin = "admin" in target_roles
         if target_is_admin and req.role != "admin":
@@ -126,7 +126,7 @@ async def update_user_role(
                 )
             ).scalar_one_or_none()
             if admin_role_id is None:
-                raise HTTPException(status_code=500, detail="admin role missing")
+                raise HTTPException(status_code=500, detail="管理员角色缺失")
             admin_count = (
                 await session.execute(
                     select(func.count()).select_from(UserRoleDB).where(
@@ -161,9 +161,9 @@ async def update_user_status(
     async with factory() as session:
         user = await session.get(UserDB, user_id)
         if user is None:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="用户不存在")
 
-        # Deactivating the last active admin locks everyone out (OWASP A01/A07).
+        # 停用最后一个启用状态的管理员会让所有人都无法管理（OWASP A01/A07）。
         if not req.is_active:
             target_roles = await get_user_roles(user_id)
             if "admin" in target_roles:

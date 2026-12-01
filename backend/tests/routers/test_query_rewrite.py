@@ -10,12 +10,19 @@ pytestmark = pytest.mark.unit
 
 class TestQueryRewriteAPI:
     async def test_rewrite_empty_query(self, client):
-        """空 query 应返回空结果。"""
+        """空 query 在 schema 层被拒绝（422）。"""
         response = client.post("/api/query/rewrite", json={"query": ""})
-        assert response.status_code == 200
-        data = response.json()
-        assert data["originalQuery"] == ""
-        assert data["rewrittenQuery"] == ""
+        assert response.status_code == 422
+
+    @pytest.mark.parametrize("query", ["", "   ", "\n\t"])
+    async def test_rewrite_blank_query(self, client, query):
+        response = client.post("/api/query/rewrite", json={"query": query})
+        assert response.status_code == 422
+
+    @pytest.mark.parametrize("query", ["x" * 10000, "x" * 10001])
+    async def test_rewrite_query_length_boundary(self, client, query):
+        response = client.post("/api/query/rewrite", json={"query": query})
+        assert response.status_code == (200 if len(query) == 10000 else 422)
 
     async def test_rewrite_no_history(self, client):
         """没有 history 的 query 应原样返回。"""
@@ -38,7 +45,7 @@ class TestQueryRewriteAPI:
         assert response.status_code == 200
         data = response.json()
         assert data["originalQuery"] == "它的性能如何"
-        # Pronoun should be replaced
+        # 代词应被替换
         assert "Python" in data["rewrittenQuery"] or "它的性能如何" in data["rewrittenQuery"]
 
     async def test_rewrite_short_query_expansion(self, client):
@@ -52,7 +59,7 @@ class TestQueryRewriteAPI:
         )
         assert response.status_code == 200
         data = response.json()
-        # Short query should be expanded
+        # 短查询应被扩展
         assert len(data["rewrittenQuery"]) > len(data["originalQuery"])
 
     async def test_list_strategies(self, client):
@@ -65,3 +72,42 @@ class TestQueryRewriteAPI:
         strategy_names = [s["name"] for s in data["strategies"]]
         assert "PronounResolutionStrategy" in strategy_names
         assert "ContextExpansionStrategy" in strategy_names
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("query", ""),
+        ("query", "   "),
+        ("query", "x" * 10001),
+        ("history", [{"role": "tool", "content": "invalid role"}]),
+        ("history", [{"role": "user", "content": "x" * 10001}]),
+    ],
+)
+def test_query_input_rejects_invalid_lengths_and_roles(field, value):
+    from pydantic import ValidationError
+    from routers.query import QueryRewriteIn
+
+    payload = {"query": "valid query"}
+    payload[field] = value
+    with pytest.raises(ValidationError):
+        QueryRewriteIn(**payload)
+
+
+@pytest.mark.parametrize("role", ["user", "assistant"])
+def test_history_accepts_role_and_content_boundaries(role):
+    from routers.query import HistoryMessage, QueryRewriteIn
+
+    message = HistoryMessage(role=role, content="x" * 10000)
+    assert message.role == role
+    assert HistoryMessage(role=role, content="").content == ""
+    req = QueryRewriteIn(query="x" * 10000, history=[message] * 50)
+    assert len(req.history) == 50
+    assert req.history[0].content == "x" * 10000
+
+
+def test_history_optional_and_empty_remain_compatible():
+    from routers.query import QueryRewriteIn
+
+    assert QueryRewriteIn(query="valid").history is None
+    assert QueryRewriteIn(query="valid", history=[]).history == []

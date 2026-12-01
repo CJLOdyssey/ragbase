@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
 from fastapi.responses import Response
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from redis.asyncio import Redis as _AsyncRedis
 
 if TYPE_CHECKING:
@@ -17,6 +17,7 @@ else:
     AsyncRedis = _AsyncRedis
 
 from auth import AUTH_SECRET, create_token
+from auth.password_policy import policy, validate_password
 from repository.auth import create_refresh_token, get_user_by_id, get_user_roles
 
 logger = logging.getLogger(__name__)
@@ -30,18 +31,26 @@ class SendRegisterCodeRequest(BaseModel):
 
 class RegisterRequest(BaseModel):
     email: EmailStr
-    code: str
-    password: str
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    password: str = Field(min_length=policy.min_length, max_length=policy.max_length)
+
+    @field_validator("password")
+    @classmethod
+    def _validate_password_strength(cls, value: str) -> str:
+        error = validate_password(value)
+        if error:
+            raise ValueError(error)
+        return value
 
 
 class VerifyRequest(BaseModel):
     email: EmailStr
-    code: str
+    code: str = Field(pattern=r"^[0-9]{6}$")
 
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=policy.max_length)
     remember_me: bool = False
 
 
@@ -55,8 +64,16 @@ class ForgotPasswordRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     email: EmailStr
-    code: str
-    new_password: str
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    new_password: str = Field(min_length=policy.min_length, max_length=policy.max_length)
+
+    @field_validator("new_password")
+    @classmethod
+    def _validate_password_strength(cls, value: str) -> str:
+        error = validate_password(value)
+        if error:
+            raise ValueError(error)
+        return value
 
 
 class LogoutRequest(BaseModel):
@@ -64,11 +81,19 @@ class LogoutRequest(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    old_password: str
-    new_password: str
+    old_password: str = Field(min_length=1, max_length=policy.max_length)
+    new_password: str = Field(min_length=policy.min_length, max_length=policy.max_length)
+
+    @field_validator("new_password")
+    @classmethod
+    def _validate_password_strength(cls, value: str) -> str:
+        error = validate_password(value)
+        if error:
+            raise ValueError(error)
+        return value
 
 
-# ── Response schemas ────────────────────────────────────────────────
+# ── 响应模型 ────────────────────────────────────────────────────────
 
 
 class UserResponse(BaseModel):
@@ -101,7 +126,7 @@ class EmailHintResponse(BaseModel):
     email_hint: str
 
 
-# ── Helpers ─────────────────────────────────────────────────────────
+# ── 辅助函数 ────────────────────────────────────────────────────────
 
 
 def _generate_code() -> str:
@@ -117,9 +142,9 @@ def _mask_email(email: str) -> str:
 
 
 def _client_ip(request: Request) -> str:
-    # Only trust proxy headers when deployed behind a trusted reverse proxy
-    # (TRUST_PROXY_HEADERS=1). Direct exposure must use the peer address —
-    # otherwise attackers spoof X-Forwarded-For to bypass IP rate limits.
+    # 仅在部署于可信反向代理之后（TRUST_PROXY_HEADERS=1）时才信任代理头。
+    # 直接对外暴露时必须使用对端地址——否则攻击者可伪造 X-Forwarded-For
+    # 绕过基于 IP 的限流。
     if os.environ.get("TRUST_PROXY_HEADERS", "0") in ("1", "true", "yes"):
         forwarded = request.headers.get("X-Forwarded-For")
         if forwarded:
@@ -182,7 +207,7 @@ async def _build_user_response(user_id: str, email: str, username: str | None) -
     )
 
 
-ACCESS_TOKEN_TTL = 900  # 15 minutes — short-lived access token per best practice
+ACCESS_TOKEN_TTL = 900  # 900 秒（15 分钟）——按最佳实践使用短时效访问令牌
 
 
 def _cookie_secure(request: Request) -> bool:
@@ -232,7 +257,7 @@ def _clear_access_token_cookie(response: Response) -> None:
     )
 
 
-REFRESH_TOKEN_TTL = 7 * 86400  # 7 days — matches create_refresh_token default ttl_days=7
+REFRESH_TOKEN_TTL = 7 * 86400  # 7 天——与 create_refresh_token 默认 ttl_days=7 一致
 
 
 def _refresh_ttl_seconds(remember_me: bool) -> int:

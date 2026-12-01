@@ -8,7 +8,7 @@ import bcrypt
 class TestAuthPassword:
     """由 coverage_gaps 和 remaining_coverage 合并而来的密码相关测试。"""
 
-    # ── change-password ─────────────────────────────────────────────────────
+    # ── 修改密码 ─────────────────────────────────────────────────────
 
     def test_change_password_success(self, client):
         """第 130-148 行：change_password 完整流程。"""
@@ -74,9 +74,10 @@ class TestAuthPassword:
                 "old_password": "Old@Pass123",
                 "new_password": "123",
             })
-            assert resp.status_code == 400
+            assert resp.status_code == 422
+            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
-    # ── forgot-password ─────────────────────────────────────────────────────
+    # ── 忘记密码 ─────────────────────────────────────────────────────
 
     def test_forgot_password_rate_limited(self, client):
         """第 57 行：忘记密码接口的限流。"""
@@ -90,7 +91,7 @@ class TestAuthPassword:
             })
             assert resp.status_code == 429
 
-    # ── reset-password ──────────────────────────────────────────────────────
+    # ── 重置密码 ──────────────────────────────────────────────────────
 
     def test_reset_password_attempts_exhausted(self, client):
         """第 87-88 行：重置密码时尝试次数 > 3。"""
@@ -117,7 +118,8 @@ class TestAuthPassword:
                 "email": "rp-weak@test.com", "code": "123456",
                 "new_password": "123"
             })
-            assert resp.status_code == 400
+            assert resp.status_code == 422
+            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
 
     def test_reset_password_user_not_found(self, client):
         """第 99-100 行：验证码校验通过后用户不存在。"""

@@ -107,7 +107,7 @@ class TestUpdateUserRole:
             "/api/admin/users/role-target/role",
             json={"role": "nonexistent_role_xyz"},
         )
-        assert resp.status_code == 400
+        assert resp.status_code == 422
 
     async def test_demote_last_admin(self, client: TestClient):
         """最后一个管理员不能被降级（OWASP A01/A07）。"""
