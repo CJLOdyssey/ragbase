@@ -3,6 +3,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import rag.rag_store as rag_store
 from rag.rag_chunking import Chunk
 from rag.rag_store import PgVectorStore, _rrf_fuse
 
@@ -78,14 +79,9 @@ def _row(row_id: str, text: str, similarity: float, **extra: object) -> tuple[ob
 class TestPgVectorStore:
     def test_init(self):
         store = PgVectorStore()
-        assert hasattr(store, "_initialized")
-        assert store._initialized is False
-
-    def test_ensure_table_exists(self):
-        store = PgVectorStore()
         assert callable(store._ensure_table)
 
-    # ── _ensure_table 测试 ────────────────────────────────────────────
+    # ── 表结构初始化测试 ──────────────────────────────────────────────
 
     @pytest.mark.asyncio
     async def test_schema_bootstrap_runs_once_per_process(self, monkeypatch):
@@ -93,12 +89,11 @@ class TestPgVectorStore:
         monkeypatch.setattr(rag_store, "_schema_ready", False)
         mock_session = _session(regclass=None)
         with _patch_db(mock_session):
-            await store._ensure_table()
-            assert store._initialized is True
-            call_count_before = mock_session.execute.call_count
-            # 第二次调用为空操作
-            await store._ensure_table()
-            assert mock_session.execute.call_count == call_count_before
+            await PgVectorStore()._ensure_table()
+            first = mock_session.execute.call_count
+            assert first == 4  # 查表 + 建扩展 + 建表 + 建索引
+            await PgVectorStore()._ensure_table()
+            assert mock_session.execute.call_count == first
 
     @pytest.mark.asyncio
     async def test_schema_bootstrap_skipped_when_table_exists(self, monkeypatch):
@@ -116,9 +111,11 @@ class TestPgVectorStore:
         monkeypatch.setattr(rag_store, "_schema_ready", False)
         mock_session = _session(regclass=None)
         with _patch_db(mock_session):
-            await store._ensure_table()
-            second_sql = str(mock_session.execute.call_args_list[1][0][0])
-            assert "CREATE TABLE" in second_sql
+            await PgVectorStore()._ensure_table()
+            sqls = [str(c[0][0]) for c in mock_session.execute.call_args_list]
+            assert "CREATE EXTENSION" in sqls[1]
+            assert "CREATE TABLE" in sqls[2]
+            assert "CREATE INDEX" in sqls[3]
 
     @pytest.mark.asyncio
     async def test_schema_bootstrap_extension_failure_still_continues(self, monkeypatch):
@@ -160,8 +157,9 @@ class TestPgVectorStore:
     @pytest.mark.asyncio
     async def test_add_empty_chunks(self):
         store = PgVectorStore()
-        await store.add([], user_id="u1")
-        assert store._initialized is False
+        with patch("core.infra.database.get_session_factory") as factory:
+            await store.add([], user_id="u1")
+        factory.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_add_chunks_with_embeddings(self):
@@ -188,7 +186,7 @@ class TestPgVectorStore:
         with _patch_db(mock_session):
             await store.add(chunks, user_id="u1")
             # 3 次 DDL + 0 次 INSERT（全部跳过）
-            assert mock_session.execute.call_count == 3
+            assert mock_session.execute.call_count == 0
 
     @pytest.mark.asyncio
     async def test_add_mixed_embeddings(self):
@@ -210,8 +208,8 @@ class TestPgVectorStore:
         chunk = Chunk(id="c1", text="test", session_id="s1", run_id="r1", embedding=[1.0, 2.0, 3.0])
         with _patch_db(mock_session):
             await store.add([chunk], user_id="u1")
-            insert_call = mock_session.execute.call_args_list[3]
-            params = insert_call[0][1]
+            insert_call = mock_session.execute.call_args_list[0]
+            params = insert_call[0][1][0]
             assert params["emb"] == "[1.0,2.0,3.0]"
 
     @pytest.mark.asyncio
@@ -222,8 +220,8 @@ class TestPgVectorStore:
                        embedding=[0.1] * 1024, tags=["python", "bug"])
         with _patch_db(mock_session):
             await store.add([chunk], user_id="u1")
-            insert_call = mock_session.execute.call_args_list[3]
-            params = insert_call[0][1]
+            insert_call = mock_session.execute.call_args_list[0]
+            params = insert_call[0][1][0]
             assert params["tags"] == ["python", "bug"]
 
     @pytest.mark.asyncio
@@ -233,8 +231,8 @@ class TestPgVectorStore:
         chunk = Chunk(id="c1", text="test", session_id="s1", run_id="r1", embedding=[0.1] * 1024, tags=[])
         with _patch_db(mock_session):
             await store.add([chunk], user_id="u1")
-            insert_call = mock_session.execute.call_args_list[3]
-            params = insert_call[0][1]
+            insert_call = mock_session.execute.call_args_list[0]
+            params = insert_call[0][1][0]
             assert params["tags"] == []
 
     @pytest.mark.asyncio
@@ -244,8 +242,8 @@ class TestPgVectorStore:
         chunk = Chunk(id="c1", text="test", session_id="s1", run_id=None, embedding=[0.1] * 1024)
         with _patch_db(mock_session):
             await store.add([chunk], user_id="u1")
-            insert_call = mock_session.execute.call_args_list[3]
-            params = insert_call[0][1]
+            insert_call = mock_session.execute.call_args_list[0]
+            params = insert_call[0][1][0]
             assert params["rid"] == ""
 
     @pytest.mark.asyncio
@@ -259,8 +257,8 @@ class TestPgVectorStore:
         )
         with _patch_db(mock_session):
             await store.add([chunk], user_id="u1")
-            insert_call = mock_session.execute.call_args_list[3]
-            params = insert_call[0][1]
+            insert_call = mock_session.execute.call_args_list[0]
+            params = insert_call[0][1][0]
             assert params["uid"] == "u1"
             assert params["aid"] == "a1"
             assert '"asset_name"' in params["meta"]
@@ -274,7 +272,7 @@ class TestPgVectorStore:
         mock_result = MagicMock()
         mock_result.fetchall.return_value = [_row("c1", "result text", 0.95)]
         # 3 次 DDL + 仅向量分支（短查询跳过词法分支）
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="hi", user_id="u1", top_k=5)
             assert len(results) == 1
@@ -290,10 +288,10 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="hi", user_id="u-42")
-            search_call = mock_session.execute.call_args_list[3]
+            search_call = mock_session.execute.call_args_list[1]
             query = str(search_call[0][0])
             params = search_call[0][1]
             assert "user_id = :uid" in query
@@ -308,14 +306,14 @@ class TestPgVectorStore:
         mock_result.fetchall.return_value = []
         # 3 条 DDL + 向量检索分支 + SET LOCAL + 词法检索分支
         mock_session.execute = AsyncMock(
-            side_effect=[None, None, None, mock_result, None, mock_result]
+            side_effect=[None, mock_result, None, mock_result]
         )
         with _patch_db(mock_session):
             await store.search(
                 [0.1] * 1024, query_text="postgres vector", user_id="u-7", top_k=5
             )
-            vec_call = mock_session.execute.call_args_list[3]
-            lex_call = mock_session.execute.call_args_list[5]
+            vec_call = mock_session.execute.call_args_list[1]
+            lex_call = mock_session.execute.call_args_list[3]
             assert "user_id = :uid" in str(vec_call[0][0])
             assert "user_id = :uid" in str(lex_call[0][0])
             assert vec_call[0][1]["uid"] == "u-7"
@@ -328,10 +326,10 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="hi", user_id="u1", session_id="s1")
-            search_call = mock_session.execute.call_args_list[3]
+            search_call = mock_session.execute.call_args_list[1]
             query = str(search_call[0][0])
             assert "session_id = :sid" in query
 
@@ -341,10 +339,10 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="hi", user_id="u1", tag_filter=["python", "bug"])
-            search_call = mock_session.execute.call_args_list[3]
+            search_call = mock_session.execute.call_args_list[1]
             query = str(search_call[0][0])
             params = search_call[0][1]
             assert "ANY(tags)" in query
@@ -357,7 +355,7 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="hi", user_id="u1")
             assert results == []
@@ -368,12 +366,12 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             await store.search(
                 [0.1] * 1024, query_text="hi", user_id="u1", min_score=0.6
             )
-            search_call = mock_session.execute.call_args_list[3]
+            search_call = mock_session.execute.call_args_list[1]
             query = str(search_call[0][0])
             params = search_call[0][1]
             assert "min_score" in query
@@ -387,10 +385,10 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="hi", user_id="u1")
-            search_call = mock_session.execute.call_args_list[3]
+            search_call = mock_session.execute.call_args_list[1]
             assert "min_score" not in str(search_call[0][0])
 
     @pytest.mark.asyncio
@@ -399,7 +397,7 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = [_row("c1", "text", 0.8, tags=None)]
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="hi", user_id="u1")
             assert results[0]["tags"] == []
@@ -412,7 +410,7 @@ class TestPgVectorStore:
         mock_result.fetchall.return_value = [
             _row("c1", "text", 0.9, asset_id="a1", metadata={"asset_name": "手册"})
         ]
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="hi", user_id="u1")
             assert results[0]["asset_id"] == "a1"
@@ -430,11 +428,11 @@ class TestPgVectorStore:
         lex_result.fetchall.return_value = [_row("c2", "text", 0.7)]
         # 3 次 DDL + 向量分支 + SET LOCAL + 词法分支
         mock_session.execute = AsyncMock(
-            side_effect=[None, None, None, vec_result, None, lex_result]
+            side_effect=[None, vec_result, None, lex_result]
         )
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="SKU-2024-001", user_id="u1")
-            lex_call = mock_session.execute.call_args_list[5]
+            lex_call = mock_session.execute.call_args_list[3]
             query = str(lex_call[0][0])
             assert "word_similarity" in query
             assert "text <% :q" in query
@@ -446,11 +444,11 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         vec_result = MagicMock()
         vec_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, vec_result])
+        mock_session.execute = AsyncMock(side_effect=[None, vec_result])
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="hi", user_id="u1")
-            # 没有第 5/6 次 execute：词法分支被跳过
-            assert mock_session.execute.call_count == 4
+            # HNSW 参数 + 向量分支，共 2 次；词法分支被跳过
+            assert mock_session.execute.call_count == 2
 
     @pytest.mark.asyncio
     async def test_search_runs_lexical_leg_at_min_len_boundary(self):
@@ -462,11 +460,11 @@ class TestPgVectorStore:
         lex_result = MagicMock()
         lex_result.fetchall.return_value = []
         mock_session.execute = AsyncMock(
-            side_effect=[None, None, None, vec_result, None, lex_result]
+            side_effect=[None, vec_result, None, lex_result]
         )
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="abc", user_id="u1")
-            assert mock_session.execute.call_count == 6
+            assert mock_session.execute.call_count == 4
 
     @pytest.mark.asyncio
     async def test_search_skips_lexical_leg_below_min_len_boundary(self):
@@ -475,10 +473,10 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         vec_result = MagicMock()
         vec_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, vec_result])
+        mock_session.execute = AsyncMock(side_effect=[None, vec_result])
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="ab", user_id="u1")
-            assert mock_session.execute.call_count == 4
+            assert mock_session.execute.call_count == 2
 
     @pytest.mark.asyncio
     async def test_search_pins_trgm_threshold(self):
@@ -490,11 +488,11 @@ class TestPgVectorStore:
         lex_result = MagicMock()
         lex_result.fetchall.return_value = []
         mock_session.execute = AsyncMock(
-            side_effect=[None, None, None, vec_result, None, lex_result]
+            side_effect=[None, vec_result, None, lex_result]
         )
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="SKU-2024-001", user_id="u1")
-            threshold_call = mock_session.execute.call_args_list[4]
+            threshold_call = mock_session.execute.call_args_list[2]
             assert "word_similarity_threshold = 0.3" in str(threshold_call[0][0])
 
     @pytest.mark.asyncio
@@ -532,7 +530,7 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         with _patch_db(mock_session):
             await store.clear_asset("a1")
-            delete_call = mock_session.execute.call_args_list[3]
+            delete_call = mock_session.execute.call_args_list[0]
             query = str(delete_call[0][0])
             params = delete_call[0][1]
             assert "DELETE FROM vector_chunks" in query
@@ -564,7 +562,7 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         with _patch_db(mock_session):
             await store.clear_session("session-abc")
-            delete_call = mock_session.execute.call_args_list[3]
+            delete_call = mock_session.execute.call_args_list[0]
             query = str(delete_call[0][0])
             params = delete_call[0][1]
             assert "DELETE FROM vector_chunks" in query
@@ -573,26 +571,24 @@ class TestPgVectorStore:
     # ── 请求路径不再发 DDL（mock 会话，非真实 DB） ────────────────────
 
     @pytest.mark.asyncio
-    async def test_add_ensure_table_called(self):
-        store = PgVectorStore()
-        assert store._initialized is False
+    async def test_add_touches_no_ddl(self):
         mock_session = AsyncMock()
         chunk = Chunk(id="c1", text="test", session_id="s1", run_id="r1", embedding=[0.1] * 1024)
         with _patch_db(mock_session):
-            await store.add([chunk], user_id="u1")
-            assert store._initialized is True
+            await PgVectorStore().add([chunk], user_id="u1")
+        sqls = " ".join(str(c[0][0]) for c in mock_session.execute.call_args_list)
+        assert "CREATE " not in sqls
 
     @pytest.mark.asyncio
-    async def test_search_ensure_table_called(self):
-        store = PgVectorStore()
-        assert store._initialized is False
+    async def test_search_touches_no_ddl(self):
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        mock_session.execute = AsyncMock(side_effect=[None, None, None, mock_result])
+        mock_session.execute = AsyncMock(return_value=mock_result)
         with _patch_db(mock_session):
-            await store.search([0.1] * 1024, query_text="hi", user_id="u1")
-            assert store._initialized is True
+            await PgVectorStore().search([0.1] * 1024, query_text="hi", user_id="u1")
+        sqls = " ".join(str(c[0][0]) for c in mock_session.execute.call_args_list)
+        assert "CREATE " not in sqls
 
 
 class TestSearchFormat:

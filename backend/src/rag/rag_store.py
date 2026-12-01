@@ -276,6 +276,10 @@ class PgVectorStore(CurationMixin):
             legs: list[list[dict[str, Any]]] = []
 
             if method in ("hybrid", "semantic"):
+                # HNSW 先取候选再按过滤条件筛选，小用户在大库中会凑不满候选；
+                # 开启迭代扫描让索引继续往下取，直到满足 LIMIT
+                await _tune_hnsw(session)
+
                 # 仅对向量检索添加 min_score 过滤
                 vec_where = where_sql
                 vec_params = {**params}
