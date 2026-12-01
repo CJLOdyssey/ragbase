@@ -60,6 +60,8 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: true
+          # ACR 个人版不接受 BuildKit 默认的 provenance OCI artifact manifest
+          provenance: false
           tags: |
             ${{ env.REGISTRY }}/ragbase/backend:${{ github.sha }}
             ${{ env.REGISTRY }}/ragbase/backend:latest
@@ -85,6 +87,8 @@ jobs:
           context: frontend
           file: frontend/Dockerfile
           push: true
+          # ACR 个人版不接受 BuildKit 默认的 provenance OCI artifact manifest
+          provenance: false
           build-args: |
             NPM_REGISTRY=https://registry.npmmirror.com
           tags: |
