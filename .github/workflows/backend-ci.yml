@@ -92,6 +92,8 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5433/ragbase
+      # 契约夹具要直接读写上面的 PostgreSQL，不能被测试基座改写为内存 SQLite
+      RAGBASE_TEST_REAL_DB: "1"
       REDIS_URL: redis://localhost:6380/0
       CELERY_BROKER_URL: redis://localhost:6380/0
       CELERY_RESULT_BACKEND: redis://localhost:6380/0
