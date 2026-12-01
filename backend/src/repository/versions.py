@@ -87,17 +87,40 @@ async def list_versions(
     resource_id: str,
     limit: int = 50,
     offset: int = 0,
+    cursor: str | None = None,
 ) -> list[dict[str, Any]]:
-    """列出某资源的版本，最新的在前。"""
+    """列出某资源的版本，最新的在前。
+
+    ``cursor`` 为上一页最后一条的 version id；提供时按 created_at+id
+    做 keyset 分页（游标稳定、不受新增行影响）。不提供时保留 offset
+    行为以兼容既有调用方。
+    """
+    stmt = select(VersionDB).where(
+        VersionDB.resource_type == resource_type,
+        VersionDB.resource_id == resource_id,
+    )
+    if cursor:
+        # 游标页：先取出游标行的排序键，再按下界过滤。
+        cursor_row = (
+            await session.execute(
+                select(VersionDB.created_at, VersionDB.version_num).where(
+                    VersionDB.id == cursor
+                )
+            )
+        ).one_or_none()
+        if cursor_row is not None:
+            created_at, version_num = cursor_row
+            stmt = stmt.where(
+                (VersionDB.created_at < created_at)
+                | (
+                    (VersionDB.created_at == created_at)
+                    & (VersionDB.version_num < version_num)
+                )
+            )
     result = await session.execute(
-        select(VersionDB)
-        .where(
-            VersionDB.resource_type == resource_type,
-            VersionDB.resource_id == resource_id,
-        )
-        .order_by(VersionDB.version_num.desc())
-        .offset(offset)
-        .limit(limit)
+        stmt.order_by(VersionDB.created_at.desc(), VersionDB.version_num.desc()).limit(limit)
+        if cursor
+        else stmt.order_by(VersionDB.version_num.desc()).offset(offset).limit(limit)
     )
     return [
         {

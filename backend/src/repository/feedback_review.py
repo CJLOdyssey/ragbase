@@ -29,10 +29,14 @@ async def list_bad_feedback(
     *,
     since: datetime | None = None,
     until: datetime | None = None,
+    cursor: str | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """列出差评反馈，可按复核状态过滤。
 
     返回 {反馈字段..., review: {...}|None} 形式的行，最新的在前。
+    ``cursor`` 为上一页最后一行的 feedback id；提供时按 created_at+id
+    做 keyset 分页，避免新反馈插入导致重复/漏项。不提供时保留 page
+    兼容既有调用方。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -76,13 +80,38 @@ async def list_bad_feedback(
         )
         total = int((await session.execute(count_q)).scalar() or 0)
 
-        rows = (
-            await session.execute(
-                base.order_by(FeedbackLog.created_at.desc())
-                .offset((page - 1) * page_size)
-                .limit(page_size)
-            )
-        ).all()
+        if cursor:
+            cursor_row = (
+                await session.execute(
+                    select(FeedbackLog.created_at, FeedbackLog.id).where(
+                        FeedbackLog.id == cursor
+                    )
+                )
+            ).one_or_none()
+            if cursor_row is not None:
+                created_at, cursor_id = cursor_row
+                base = base.where(
+                    (FeedbackLog.created_at < created_at)
+                    | (
+                        (FeedbackLog.created_at == created_at)
+                        & (FeedbackLog.id < cursor_id)
+                    )
+                )
+            rows = (
+                await session.execute(
+                    base.order_by(FeedbackLog.created_at.desc(), FeedbackLog.id.desc()).limit(
+                        page_size
+                    )
+                )
+            ).all()
+        else:
+            rows = (
+                await session.execute(
+                    base.order_by(FeedbackLog.created_at.desc())
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                )
+            ).all()
 
     items = []
     for fb, review in rows:

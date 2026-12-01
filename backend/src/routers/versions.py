@@ -69,11 +69,18 @@ async def api_list_versions(
     resource_id: str,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    cursor: str | None = Query(None, description="上一页最后一条的 version id；提供时走 keyset 分页"),
     session: AsyncSession = Depends(get_session),
 ) -> Any:
-    """列出某个资源的版本历史。"""
+    """列出某个资源的版本历史。
+
+    传 ``cursor`` 时走稳定的游标分页（新版本插入不会导致重复/漏项）；
+    不传时保留 offset 兼容既有调用方。响应仍为数组，前端无需改动。
+    """
     _require_known_resource_type(resource_type)
-    return await list_versions(session, resource_type, resource_id, limit, offset)
+    return await list_versions(
+        session, resource_type, resource_id, limit, offset, cursor
+    )
 
 
 @router.post("/api/versions", status_code=201)

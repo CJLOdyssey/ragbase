@@ -51,8 +51,12 @@ async def get_bad_feedback(
     ),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    cursor: str | None = Query(None, description="上一页最后一行的 feedback id；提供时走 keyset 分页"),
 ) -> Any:
-    """列出差评反馈（可按分诊状态过滤）。"""
+    """列出差评反馈（可按分诊状态过滤）。
+
+    传 ``cursor`` 时走稳定游标分页；不传时保留 page 兼容既有调用方。
+    """
     user_id = get_user_id(request)
     items, total = await list_bad_feedback(
         user_id=user_id,
@@ -62,6 +66,7 @@ async def get_bad_feedback(
         page_size=page_size,
         since=bounds.since,
         until=bounds.until,
+        cursor=cursor,
     )
     return BadFeedbackResponse(
         items=[BadFeedbackItem(**item) for item in items],
