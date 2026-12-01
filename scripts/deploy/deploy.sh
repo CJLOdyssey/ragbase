@@ -170,6 +170,20 @@ deploy_backend() {
   log "执行数据库迁移 (alembic upgrade head)"
   PYTHONPATH=backend/src "$py" -m alembic -c alembic.ini upgrade head || fail "数据库迁移失败"
 
+  if [[ -f "$REPO/.nginx-cutover" ]]; then
+    # 容器化切流后：systemd 不再承载流量，避免与 compose 双写。
+    # 健康检查走 nginx 443 → compose 5173，确认真实流量链路可用。
+    log "检测到 .nginx-cutover，跳过 systemd 重启，按容器链路健康检查"
+    systemctl --user stop ragbase-backend ragbase-celery >/dev/null 2>&1 || true
+    if curl -kfsS --max-time 10 "${PUBLIC_URL%/}/api/health" | grep -q '"status"'; then
+      echo "$SHA" > .deployed_sha
+      log "容器链路健康检查通过，记录 .deployed_sha=$SHA"
+    else
+      fail "容器链路健康检查失败"
+    fi
+    return
+  fi
+
   systemctl --user restart ragbase-backend ragbase-celery
 
   if wait_healthy 20; then
