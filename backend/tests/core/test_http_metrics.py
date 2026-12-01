@@ -59,7 +59,7 @@ async def test_error_status_records_error_counter():
         )
 
     errors.labels.assert_called_once_with(
-        method="GET", endpoint="/api/prompts/{id}"
+        method="GET", endpoint="/api/prompts/{id}", status="404"
     )
     errors.labels.return_value.inc.assert_called_once()
 

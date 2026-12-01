@@ -67,7 +67,9 @@ def _record_http_metrics(
             method=method, endpoint=endpoint
         ).observe(duration)
         if status >= 400:
-            http_errors_total.labels(method=method, endpoint=endpoint).inc()
+            http_errors_total.labels(
+                method=method, endpoint=endpoint, status=str(status)
+            ).inc()
     except Exception:
         logger.warning("HTTP 指标打点失败", exc_info=True)
 

@@ -6,6 +6,7 @@ import os
 import re
 import smtplib
 import ssl
+import sys
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from urllib.request import Request, urlopen
@@ -15,6 +16,10 @@ from core.infra.logging_config import get_logger
 logger = get_logger(__name__)
 
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "log")
+
+# 开发态是否把验证码回显到控制台。结构化日志（stdout）永远只记脱敏概要，
+# 回显走 stderr 并由该开关控制；生产必须配置 smtp / resend 后端。
+EMAIL_DEV_SHOW_CODE = os.environ.get("EMAIL_DEV_SHOW_CODE", "1")
 
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 EMAIL_FROM = os.environ.get("EMAIL_FROM", "onboarding@resend.dev")
@@ -35,21 +40,51 @@ class EmailSendError(RuntimeError):
     """
 
 
+def _mask_email(email: str) -> str:
+    """脱敏收件人地址，只保留首部少量字符与域名。"""
+    name, _, domain = email.partition("@")
+    if not domain:
+        return "***"
+    head = name[:2] if len(name) > 2 else name
+    return f"{head}***@{domain}"
+
+
+def _redact_codes(text: str) -> str:
+    """把文本里的 6 位数字串替换为掩码，避免验证码进入日志。"""
+    return re.sub(r"\d{6}", "******", text)
+
+
+def _dev_show_code() -> bool:
+    """开发态是否把验证码回显到控制台。"""
+    return EMAIL_DEV_SHOW_CODE.strip().lower() not in {"0", "false", "no"}
+
+
 class LogMailer:
-    """开发用邮件发送器 —— 将邮件打印到日志和标准输出。"""
+    """开发用邮件发送器 —— 只把邮件概要写入日志。
+
+    验证码属于一次性凭据，不进入结构化日志与可观测性事件流；
+    需要在开发机上直接看到验证码时由 ``EMAIL_DEV_SHOW_CODE`` 开关控制，
+    回显内容写到 stderr，不污染 stdout 的日志流。
+    """
 
     def send(self, to: str, subject: str, html: str) -> None:
-        """将邮件详情输出到控制台（开发回退方案）。"""
+        """记录邮件概要；验证码仅在开关允许时回显到 stderr。"""
         code_match = re.search(r"(\d{6})", html)
-        code = code_match.group(1) if code_match else "??????"
-        logger.info("[EMAIL] To=%s | Subject=%s | Code=%s", to, subject, code)
-        print(
-            f"╔═══════════════════════════════════════\n"
-            f"║ TO: {to}\n"
-            f"║ SUBJECT: {subject}\n"
-            f"║ CODE: {code}\n"
-            f"╚═══════════════════════════════════════"
+        code = code_match.group(1) if code_match else ""
+        logger.info(
+            "[EMAIL] 已生成邮件 | to=%s | subject=%s",
+            _mask_email(to),
+            _redact_codes(subject),
         )
+        if code and _dev_show_code():
+            print(
+                f"╔═══════════════════════════════════════\n"
+                f"║ TO: {to}\n"
+                f"║ SUBJECT: {subject}\n"
+                f"║ CODE: {code}\n"
+                f"╚═══════════════════════════════════════",
+                file=sys.stderr,
+            )
 
 
 class SmtpMailer:

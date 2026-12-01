@@ -26,7 +26,7 @@ class TestRequestSizeLimitMiddleware:
         with _make_client() as client:
             resp = client.post("/echo", content=b"x" * (_MAX_BODY + 1))
             assert resp.status_code == 413
-            assert resp.json() == {"detail": "Request entity too large"}
+            assert resp.json() == {"detail": "请求体过大"}
 
     def test_exactly_at_limit_is_allowed(self):
         with _make_client() as client:

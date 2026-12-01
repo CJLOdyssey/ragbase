@@ -28,6 +28,18 @@ class TestMiddlewareExempt:
         app.assert_called_once()
 
     @pytest.mark.asyncio
+    async def test_metrics_path_exempt(self):
+        """指标端点由 Prometheus 抓取，不能与业务流量共用限流配额。"""
+        from core.infra.rate_limit import RateLimitMiddleware
+        app = AsyncMock()
+        mw = RateLimitMiddleware(app)
+        with patch.object(mw.limiter, "is_allowed", return_value=False) as limiter:
+            scope = {"type": "http", "path": "/api/metrics", "headers": [], "client": ("1.2.3.4", 1)}
+            await mw(scope, AsyncMock(), AsyncMock())
+        limiter.assert_not_called()
+        app.assert_called_once()
+
+    @pytest.mark.asyncio
     async def test_allowed_passes(self):
         from core.infra.rate_limit import RateLimitMiddleware
         app = AsyncMock()
