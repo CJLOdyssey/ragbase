@@ -2,6 +2,7 @@
 
 import importlib
 import os
+import secrets
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -303,20 +304,18 @@ def _get_process_cpu_seconds() -> float | None:
 
 @app.get("/api/metrics")
 async def metrics(request: Request) -> Response:
-    """Prometheus 指标端点。
-
-    OWASP A02：设置 METRICS_TOKEN 后，该端点要求
-    ``Authorization: Bearer <token>``，以免内部运维数据被
-    公开读取；未设置时保持开放（开发环境 / 由具备网络层访问
-    控制的内部 Prometheus 抓取）。
-    """
+    """Prometheus 指标端点；生产环境必须配置 METRICS_TOKEN。"""
     metrics_token = os.environ.get("METRICS_TOKEN", "")
+    is_production = os.environ.get("RAGBASE_ENV", "development") == "production"
+    if is_production and not metrics_token:
+        return Response(status_code=404)
     if metrics_token:
         auth_header = request.headers.get("Authorization", "")
-        if auth_header != f"Bearer {metrics_token}":
+        expected = f"Bearer {metrics_token}"
+        if not secrets.compare_digest(auth_header, expected):
             return JSONResponse(
                 status_code=401,
-                content={"detail": {"error": {"code": "AUTH_001", "message": "未授权"}}},
+                content={"detail": {"error": {"code": ErrorCode.AUTH_UNAUTHORIZED.value, "message": "未授权"}}},
             )
     from core.infra.metrics import metrics_endpoint
     return metrics_endpoint()
