@@ -141,35 +141,111 @@ async def retrieve_with_advanced_strategies(
     base_url: str | None = None,
     use_decomposition: bool = True,
     use_hyde: bool = True,
+    embed_fn: Any = None,
+    rerank_fn: Any = None,
+    final_top_k: int | None = None,
     **search_kwargs: Any,
 ) -> list[dict[str, Any]]:
     """使用高级策略（拆解 + HyDE）进行检索。
 
-    这是包装现有搜索函数的高层编排器：
-    1. 将查询拆解为子查询（若足够复杂）
-    2. 为原始查询生成 HyDE（若启用）
-    3. 对每个子查询 + HyDE 查询执行检索
-    4. 按 chunk id 合并去重结果，保留最高分
+    一次提问的扇出分三段：拆解与 HyDE 生成并发；所有待检索文本批量嵌入一次；
+    子查询检索用 ``asyncio.gather`` 一波并发；合并去重后统一重排一次。
+
+    ``embed_fn``/``rerank_fn`` 缺省时保持「每条子查询各自嵌入、各自重排」的旧语义，
+    便于尚未改造的调用方按原样使用。
     """
+    started = time.perf_counter()
+    sub_queries: list[str] = [query]
+    hyde_text: str | None = None
+    decompose_ms = 0
+    hyde_ms = 0
+
+    async def _timed_decompose() -> tuple[list[str], int]:
+        began = time.perf_counter()
+        items = await decompose_query(query, api_key, model, base_url)
+        return items, int((time.perf_counter() - began) * 1000)
+
+    async def _timed_hyde() -> tuple[str | None, int]:
+        began = time.perf_counter()
+        text = await generate_hyde(query, api_key, model, base_url)
+        return text, int((time.perf_counter() - began) * 1000)
+
+    if use_hyde and use_decomposition:
+        (hyde_text, hyde_ms), (sub_queries, decompose_ms) = await asyncio.gather(
+            _timed_hyde(), _timed_decompose()
+        )
+    elif use_hyde:
+        hyde_text, hyde_ms = await _timed_hyde()
+    elif use_decomposition:
+        sub_queries, decompose_ms = await _timed_decompose()
+
+    texts: list[str] = []
+    if hyde_text:
+        texts.append(hyde_text)
+    texts.extend(sub_queries)
+
+    embed_ms = 0
+    embeddings: list[list[float]] | None = None
+    if embed_fn is not None and texts:
+        began = time.perf_counter()
+        try:
+            vectors = await embed_fn(list(texts))
+            if isinstance(vectors, list) and len(vectors) == len(texts):
+                embeddings = vectors
+            else:
+                logger.warning(
+                    "Batch embedding size mismatch: %d texts", len(texts)
+                )
+        except Exception:
+            logger.exception(
+                "Batch embedding failed — falling back to per-route embedding"
+            )
+        embed_ms = int((time.perf_counter() - began) * 1000)
+
+    async def _search_one(index: int, text: str) -> list[dict[str, Any]]:
+        kwargs = dict(search_kwargs)
+        if embeddings is not None:
+            kwargs["query_embedding"] = embeddings[index]
+        return await search_fn(text, **kwargs)
+
+    search_started = time.perf_counter()
+    batch = await asyncio.gather(
+        *(_search_one(index, text) for index, text in enumerate(texts)),
+        return_exceptions=True,
+    )
+    search_ms = int((time.perf_counter() - search_started) * 1000)
+
     all_results: dict[str, dict[str, Any]] = {}
 
-    # HyDE: generate hypothetical answer and retrieve with it
-    if use_hyde:
-        hyde_text = await generate_hyde(query, api_key, model, base_url)
-        if hyde_text:
-            try:
-                hyde_results = await search_fn(hyde_text, **search_kwargs)
-                for r in hyde_results:
-                    rid = r.get("id", "")
-                    if rid not in all_results or r.get("score", 0) > all_results[rid].get("score", 0):
-                        all_results[rid] = r
-            except Exception:
-                logger.exception("HyDE retrieval failed")
+    merged = sorted(all_results.values(), key=lambda r: r.get("score", 0), reverse=True)
+    limit = final_top_k if final_top_k is not None else search_kwargs.get("top_k", 5)
+    rerank_ms = 0
+    reranked = merged
+    if rerank_fn is not None and merged and len(merged) > limit:
+        began = time.perf_counter()
+        try:
+            ordered = await rerank_fn(query, merged, limit)
+            if isinstance(ordered, list) and ordered:
+                reranked = ordered
+        except Exception:
+            logger.exception("Merged rerank failed — keeping score order")
+        rerank_ms = int((time.perf_counter() - began) * 1000)
 
-    # 查询分解：对每个子查询分别检索
-    sub_queries = [query]
-    if use_decomposition:
-        sub_queries = await decompose_query(query, api_key, model, base_url)
+    logger.info(
+        "advanced retrieval: routes=%d failed=%d decompose_ms=%d hyde_ms=%d "
+        "embed_ms=%d search_ms=%d rerank_ms=%d total_ms=%d batch_embed=%s reranked=%s",
+        len(texts),
+        failures,
+        decompose_ms,
+        hyde_ms,
+        embed_ms,
+        search_ms,
+        rerank_ms,
+        int((time.perf_counter() - started) * 1000),
+        embeddings is not None,
+        rerank_fn is not None,
+    )
+    return reranked[:limit]
 
     for sq in sub_queries:
         try:

@@ -235,12 +235,20 @@ async def _search_results(
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
     retrieval_method: str = "hybrid",
+    query_embedding: list[float] | None = None,
+    provider: EmbeddingProvider | None = None,
 ) -> list[dict[str, Any]]:
     """共享的检索核心：嵌入 → 混合搜索 → 可选重排。
 
     混合模型语料：查询针对每个不同的嵌入组（索引时记录的 ``embed_model`` 标记）
     各嵌入一次，因此向量只会在此自身的空间内比较。分组结果按 RRF 分数合并——
     这是一种跨模型的排序启发式；启用重排后，交叉编码器可恢复统一的度量尺度。
+
+    ``query_embedding`` 供上层编排器预先批量算好的向量；仅单嵌入组时生效，
+    多组场景仍需按组各自嵌入。
+
+    ``provider`` 是本请求持有的嵌入提供方；``None`` 时按 ``user_id`` 就地
+    解析一次。无论哪条路径，都不会读取模块级状态。
     """
     store = _vector_store
     groups = await store.embed_model_groups(
@@ -252,22 +260,30 @@ async def _search_results(
     candidate_k = RERANK_CANDIDATES if rerank else top_k
 
     if len(groups) == 1:
-        if _embedding_provider is None and retrieval_method != "lexical":
-            return []
-        query_embedding: list[float] = (
-            [] if retrieval_method == "lexical" or _embedding_provider is None
-            else await _embedding_provider.embed_query(query)
-        )
-        results: list[dict[str, Any]] = await store.search(
-            query_embedding,
-            query_text=query,
-            user_id=user_id,
-            session_id=session_id,
-            tag_filter=tags,
-            asset_ids=asset_ids,
-            top_k=candidate_k,
-            min_score=min_score,
-            method=retrieval_method,
+        vector: list[float]
+        if retrieval_method == "lexical":
+            vector = []
+        elif query_embedding is not None:
+            vector = query_embedding
+        else:
+            if provider is None:
+                provider = await resolve_embedding_provider(user_id)
+            if provider is None:
+                return []
+            vector = await _timed_leg("query_embedding", provider.embed_query(query))
+        results: list[dict[str, Any]] = await _timed_leg(
+            "vector_search",
+            store.search(
+                vector,
+                query_text=query,
+                user_id=user_id,
+                session_id=session_id,
+                tag_filter=tags,
+                asset_ids=asset_ids,
+                top_k=candidate_k,
+                min_score=min_score,
+                method=retrieval_method,
+            ),
         )
     else:
         # 延迟导入：repository.keys 位于 rag 导入链末端。
@@ -293,7 +309,9 @@ async def _search_results(
                     base_url=cfg["base_url"],
                 )
                 try:
-                    cohort_embedding = await provider.embed_query(query)
+                    cohort_embedding = await _timed_leg(
+                        "query_embedding", cohort_provider.embed_query(query)
+                    )
                 except Exception:
                     logger.exception(
                         "query embedding failed for %r — group skipped", model
@@ -370,6 +388,24 @@ async def retrieve_context_advanced(
             query, user_id, session_id, tags, asset_ids, top_k, rerank, min_score,
         )
 
+    embed_provider = provider
+    if embed_provider is None:
+        embed_provider = await resolve_embedding_provider(user_id)
+
+    per_route_k = RERANK_CANDIDATES if rerank else top_k
+
+    async def _embed_fn(texts: list[str]) -> list[list[float]]:
+        """供编排器一次性批量计算的查询向量。"""
+        if embed_provider is None:
+            raise RuntimeError("embedding provider unavailable")
+        return await embed_provider.embed(list(texts), kind="query")
+
+    async def _rerank_fn(
+        q: str, candidates: list[dict[str, Any]], limit: int
+    ) -> list[dict[str, Any]]:
+        """对合并后的候选做单次重排。"""
+        return await _rerank_results(q, candidates, limit, user_id)
+
     async def _search_fn(
         q: str,
         **kwargs: Any,
@@ -381,9 +417,11 @@ async def retrieve_context_advanced(
             session_id=session_id,
             tags=tags,
             asset_ids=asset_ids,
-            top_k=kwargs.get("top_k", top_k),
-            rerank=rerank,
+            top_k=kwargs.get("top_k", per_route_k),
+            rerank=False,
             min_score=min_score,
+            query_embedding=kwargs.get("query_embedding"),
+            provider=embed_provider,
         )
 
     try:
@@ -395,7 +433,10 @@ async def retrieve_context_advanced(
             base_url=cfg.get("base_url"),
             use_decomposition=use_decomposition,
             use_hyde=use_hyde,
-            top_k=top_k,
+            embed_fn=_embed_fn,
+            rerank_fn=_rerank_fn if rerank else None,
+            final_top_k=top_k,
+            top_k=per_route_k,
         )
     except Exception:
         logger.exception("Advanced retrieval failed — falling back to standard")
