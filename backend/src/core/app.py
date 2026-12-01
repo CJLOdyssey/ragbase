@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -251,6 +252,19 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
         message = exc.detail if isinstance(exc.detail, str) and exc.detail else "请求失败"
         content = {"detail": {"error": {"code": code.value, "message": message}}}
     return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    logger.warning("Request validation failed | path=%s", request.url.path)
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": {
+                "error": {"code": ErrorCode.VALIDATION_ERROR.value, "message": "请求参数校验失败"},
+            },
+        },
+    )
 
 
 @app.exception_handler(Exception)

@@ -132,6 +132,7 @@ class ErrorCode(StrEnum):
     INTERNAL_ERROR = "GENERAL_001"
     INVALID_REQUEST = "GENERAL_002"
     NOT_FOUND = "GENERAL_003"
+    VALIDATION_ERROR = "GENERAL_004"
 
 
 _STATUS_MAP: dict[ErrorCode, int] = {
