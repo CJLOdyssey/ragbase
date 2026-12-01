@@ -156,16 +156,16 @@ async def _get_rag_context(
     返回空上下文、无来源 —— 检索绝不能中断聊天。
     """
     try:
-        from rag.rag_pipeline import ensure_embedding_provider, retrieve_results_and_context
-        from repository.keys import get_embedding_config
+        from rag.rag_pipeline import (
+            resolve_embedding_provider,
+            retrieve_results_and_context,
+        )
         from repository.session_repo import get_session
 
-        cfg = await get_embedding_config()
-        if cfg is None or cfg["api_key"] is None:
+        # 每请求解析一次，两次检索共用同一个实例；配置不落模块变量。
+        provider = await resolve_embedding_provider(user_id)
+        if provider is None:
             return "", []
-        ensure_embedding_provider(
-            cfg["api_key"], model=cfg["model"], base_url=cfg["base_url"]
-        )
         started = time.perf_counter()
 
         # 解析会话绑定的知识库素材 ID，用于知识库范围检索。
@@ -194,6 +194,7 @@ async def _get_rag_context(
                 asset_ids=kb_asset_ids,
                 top_k=5,
                 rerank=True,
+                provider=provider,
             )
 
         mem_context, mem_sources = await retrieve_results_and_context(
@@ -202,6 +203,7 @@ async def _get_rag_context(
             session_id=session_id,
             top_k=5,
             rerank=True,
+            provider=provider,
         )
 
         # 合并：知识库引用优先，其次记忆，按文本去重。
@@ -233,7 +235,7 @@ async def _get_rag_context(
             )
         # 影子检索：环境变量控制，尽力而为，写入独立表。
         with contextlib.suppress(Exception):
-            await _run_shadow_retrieval(query, session_id, user_id)
+            await _run_shadow_retrieval(query, session_id, user_id, provider)
         return context, sources
     except Exception:
         logger.warning("RAG context retrieval failed for session %s", session_id, exc_info=True)
@@ -241,7 +243,7 @@ async def _get_rag_context(
 
 
 async def _run_shadow_retrieval(
-    query: str, session_id: str | None, user_id: str
+    query: str, session_id: str | None, user_id: str, provider: Any = None
 ) -> None:
     """O4：影子检索 —— 在变体配置下重放查询。
 
@@ -278,6 +280,7 @@ async def _run_shadow_retrieval(
         top_k=kwargs.get("top_k", 3),
         rerank=kwargs.get("rerank", True),
         min_score=kwargs.get("min_score"),
+        provider=provider,
     )
     shadow_ms = int((time.perf_counter() - started) * 1000)
     await create_shadow_log(

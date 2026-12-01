@@ -59,25 +59,19 @@ async def test_retrieval(
     user_id = get_user_id(request)
     original = req.query.strip()
     if not original:
-        raise HTTPException(status_code=400, detail="query is required")
+        raise HTTPException(status_code=400, detail="缺少查询内容")
 
-    # 确保检索所需的嵌入服务商已配置。
-    # 注意：ensure_embedding_provider 会修改 rag_pipeline.py 中的进程级全局
-    # _embedding_provider。这是有意为之——测试工作台必须走与生产聊天相同的
-    # 检索路径，而该路径依赖这个全局变量。不同用户的并发测试请求会互相覆盖
-    # 对方的服务商配置；这可以接受，因为测试工作台只是诊断工具，
-    # 并非生产查询路径。
-    from rag.rag_pipeline import ensure_embedding_provider
-    from repository.keys import get_embedding_config
+    # 每请求解析一次该用户自己的嵌入配置；只在本次请求内使用，不写进程级
+    # 全局。工作台与生产聊天走同一条检索链路，共享全局会让并发请求互相
+    # 覆盖彼此的 key/model（B3）。
+    from rag.rag_pipeline import resolve_embedding_provider
 
-    cfg = await get_embedding_config()
-    if cfg and cfg["api_key"]:
-        logger.debug("Setting embedding provider: model=%s", cfg.get("model"))
-        ensure_embedding_provider(
-            cfg["api_key"], model=cfg["model"], base_url=cfg["base_url"]
+    provider = await resolve_embedding_provider(user_id)
+    if provider is None:
+        logger.warning(
+            "No embedding config for user %s — retrieval will be lexical-only",
+            user_id,
         )
-    else:
-        logger.warning("No embedding config found — retrieval will be lexical-only")
 
     effective = original
     if req.rewrite:
@@ -95,6 +89,7 @@ async def test_retrieval(
         rerank=req.rerank,
         tags=[t.strip().lower() for t in req.tags or [] if t.strip()],
         retrieval_method=req.retrieval_method,
+        provider=provider,
     )
 
     logger.info(
@@ -106,6 +101,6 @@ async def test_retrieval(
         original_query=original,
         query=effective,
         hit_count=len(sources),
-        embedding_configured=cfg is not None and bool(cfg.get("api_key")),
+        embedding_configured=provider is not None,
         sources=[RetrievalSourceOut(**s) for s in sources],
     )

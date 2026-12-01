@@ -48,6 +48,8 @@ from rag.rag_store import PgVectorStore  # noqa: E402
 from repository.keys import get_embedding_config, get_rerank_config  # noqa: E402
 
 _EVAL_SESSION = "eval:corpus"
+# 评估脚本没有登录用户：显式声明归属，避免退回「全库最早一把 key」的全局解析。
+_EVAL_USER_ID = os.environ.get("EVAL_USER_ID", "anonymous")
 _RAGAS_LLM_MODEL = "deepseek-ai/DeepSeek-V4-Flash"
 # 评审提示词：每条都必须让模型只输出可解析的判定结果。
 _PROMPT_FAITHFULNESS = (
@@ -157,15 +159,15 @@ async def _resolve_embedding_config(args: argparse.Namespace) -> dict | None:
     """
     env_key = os.environ.get("EMBEDDING_API_KEY")
     if env_key:
-        # Never inherit the ambient EMBEDDING_MODEL (e.g. backend/.env sets
-        # text-embedding-v3 for the DashScope legacy path) — the model is the
-        # CLI override or the built-in default only.
+        # 绝不继承环境中已有的 EMBEDDING_MODEL（例如 backend/.env 为 DashScope
+        # 旧协议设置了 text-embedding-v3）——模型只取命令行覆盖项或内置默认值，
+        # 不接受其他来源。
         return {
             "api_key": env_key,
             "base_url": os.environ.get("EMBEDDING_BASE_URL", "https://api.siliconflow.cn/v1"),
             "model": args.embedding_model or "BAAI/bge-m3",
         }
-    cfg = await get_embedding_config()
+    cfg = await get_embedding_config(user_id=_EVAL_USER_ID)
     if cfg is None or cfg["api_key"] is None:
         return None
     if args.embedding_model:
@@ -182,7 +184,7 @@ async def _resolve_rerank_config(args: argparse.Namespace) -> dict | None:
             "base_url": os.environ.get("RERANK_BASE_URL", "https://api.siliconflow.cn/v1"),
             "model": args.rerank_model or "BAAI/bge-reranker-v2-m3",
         }
-    return await get_rerank_config()
+    return await get_rerank_config(user_id=_EVAL_USER_ID)
 
 
 async def _rerank_eval(args: argparse.Namespace, query: str, results: list[dict]) -> list[dict]:
@@ -361,10 +363,10 @@ def _ratio(text: str) -> float | None:
 
 
 async def _resolve_llm_config() -> dict | None:
-    cfg = await get_rerank_config()
+    cfg = await get_rerank_config(user_id=_EVAL_USER_ID)
     if cfg and cfg["api_key"]:
         return {"api_key": cfg["api_key"], "base_url": cfg["base_url"], "model": _RAGAS_LLM_MODEL}
-    emb = await get_embedding_config()
+    emb = await get_embedding_config(user_id=_EVAL_USER_ID)
     if emb and emb["api_key"] and emb["base_url"]:
         return {"api_key": emb["api_key"], "base_url": emb["base_url"], "model": _RAGAS_LLM_MODEL}
     return None

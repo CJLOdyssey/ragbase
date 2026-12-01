@@ -127,7 +127,9 @@ async def _embed_for_asset(
     require_kb_binding(asset)
     kb = await get_kb(asset.knowledge_base_id, asset.user_id)
     kb_embed_model: str | None = getattr(kb, "embed_model", None) if kb else None
-    cfg = await get_embedding_config(preferred_model=kb_embed_model)
+    cfg = await get_embedding_config(
+        user_id=asset.user_id, preferred_model=kb_embed_model
+    )
     if cfg is None or cfg["api_key"] is None:
         raise RuntimeError("no embedding API key configured")
     provider = EmbeddingProvider(
@@ -204,7 +206,7 @@ async def list_assets(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=100),
 ) -> Any:
-    """列出当前用户的资源。
+    """列出当前用户的素材。
 
     默认按点击排序（点击次数 + 最近一次点击 均 desc，见 repository）。
     支持 ?sort_by=usage_count|updated_at|name|size&order=asc|desc

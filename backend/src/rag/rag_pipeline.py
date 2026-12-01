@@ -41,29 +41,47 @@ def _display_text(result: dict[str, Any]) -> str:
 
 # ── Global state ─────────────────────────────────────────────────────────────
 
-_embedding_provider: EmbeddingProvider | None = None
 _vector_store = PgVectorStore()
 
 
-def get_rag_pipeline() -> tuple[EmbeddingProvider | None, PgVectorStore]:
-    """返回进程全局对象（嵌入提供方、向量库）。"""
-    return _embedding_provider, _vector_store
+def get_vector_store() -> PgVectorStore:
+    """返回进程级向量库。
+
+    向量库本身不带用户凭证，按 ``user_id`` 过滤发生在 SQL 层，因此可以
+    安全地在进程内共享。任何与「用谁的 key/模型」有关的状态都不得放进
+    模块变量——那正是 B3 竞态的成因。
+    """
+    return _vector_store
 
 
-def ensure_embedding_provider(
-    api_key: str | None = None,
-    model: str | None = None,
-    base_url: str | None = None,
-) -> None:
-    """根据 API key 设置全局嵌入提供方；None 表示禁用嵌入。"""
-    global _embedding_provider
-    _embedding_provider = (
-        EmbeddingProvider(
-            api_key=api_key, model=model or EMBEDDING_MODEL, base_url=base_url
+async def resolve_embedding_provider(
+    user_id: str, preferred_model: str | None = None
+) -> EmbeddingProvider | None:
+    """按用户解析嵌入提供方，每次返回新实例，绝不缓存。
+
+    返回 ``None`` 表示该用户没有可用的嵌入配置：调用方应降级（返回空
+    上下文/无来源），而不是借用他人密钥。不允许跨请求复用实例——缓存
+    会在用户换 key 或换模型后把旧配置永久钉住。
+    """
+    from repository.keys import get_embedding_config
+
+    cfg = await get_embedding_config(user_id=user_id, preferred_model=preferred_model)
+    if cfg is None or not cfg.get("api_key"):
+        logger.warning(
+            "embedding provider unavailable | user=%s | model_hint=%s",
+            user_id,
+            preferred_model,
         )
-        if api_key
-        else None
+        return None
+    provider = EmbeddingProvider(
+        api_key=cfg["api_key"],
+        model=cfg["model"] or EMBEDDING_MODEL,
+        base_url=cfg["base_url"],
     )
+    logger.info(
+        "embedding provider | user=%s | model=%s", user_id, provider.model
+    )
+    return provider
 
 
 async def ingest_session_messages(
@@ -71,6 +89,7 @@ async def ingest_session_messages(
     run_id: str,
     messages: list[dict[str, Any]],
     user_id: str = "anonymous",
+    provider: EmbeddingProvider | None = None,
 ) -> None:
     """将对话消息摄取到 pgvector 存储。
 
@@ -78,6 +97,9 @@ async def ingest_session_messages(
     2. 语义分块
     3. 用 DashScope 嵌入
     4. 存入 pgvector（标记所属用户）
+
+    ``provider`` 缺省时按 ``user_id`` 就地解析一次；调用方传同一个实例
+    可避免同轮检索与入库重复查配置。
     """
     text = "\n".join(m.get("content", "") for m in messages if m.get("content"))
     if not text.strip():
@@ -87,11 +109,13 @@ async def ingest_session_messages(
     if not chunks:
         return
 
-    if _embedding_provider is None:
+    if provider is None:
+        provider = await resolve_embedding_provider(user_id)
+    if provider is None:
         logger.warning("Embedding provider not configured — skipping RAG ingestion")
         return
     texts = [c.text for c in chunks]
-    embeddings = await _embedding_provider.embed(texts)
+    embeddings = await provider.embed(texts)
     for chunk, emb in zip(chunks, embeddings, strict=False):
         chunk.embedding = emb
 
@@ -116,6 +140,7 @@ async def retrieve_context(
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
+    provider: EmbeddingProvider | None = None,
 ) -> str:
     """为用户查询检索相关上下文。
 
@@ -133,6 +158,7 @@ async def retrieve_context(
         top_k=top_k,
         rerank=rerank,
         min_score=min_score,
+        provider=provider,
     )
     if not results:
         return ""
@@ -162,6 +188,7 @@ async def retrieve_results_and_context(
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
+    provider: EmbeddingProvider | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """一次检索同时返回 LLM 上下文与结构化引用。"""
     results = await _search_results(
@@ -173,6 +200,7 @@ async def retrieve_results_and_context(
         top_k=top_k,
         rerank=rerank,
         min_score=min_score,
+        provider=provider,
     )
     sources = [
         {
@@ -196,6 +224,7 @@ async def retrieve_sources(
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
     retrieval_method: str = "hybrid",
+    provider: EmbeddingProvider | None = None,
 ) -> list[dict[str, Any]]:
     """面向引用 UI 的结构化检索——与 retrieve_context 使用同一流水线。
 
@@ -213,6 +242,7 @@ async def retrieve_sources(
         rerank=rerank,
         min_score=min_score,
         retrieval_method=retrieval_method,
+        provider=provider,
     )
     return [
         {
@@ -251,8 +281,11 @@ async def _search_results(
     解析一次。无论哪条路径，都不会读取模块级状态。
     """
     store = _vector_store
-    groups = await store.embed_model_groups(
-        user_id, session_id=session_id, tag_filter=tags, asset_ids=asset_ids
+    groups = await _timed_leg(
+        "embed_model_groups",
+        store.embed_model_groups(
+            user_id, session_id=session_id, tag_filter=tags, asset_ids=asset_ids
+        ),
     )
     if not groups:
         return []
@@ -297,13 +330,15 @@ async def _search_results(
             if retrieval_method == "lexical":
                 cohort_embedding = []
             else:
-                cfg = await get_embedding_config(preferred_model=model)
+                cfg = await get_embedding_config(
+                    user_id=user_id, preferred_model=model
+                )
                 if cfg is None or cfg["api_key"] is None:
                     logger.warning(
                         "no embedding config for cohort %r — skipped", model
                     )
                     continue
-                provider = EmbeddingProvider(
+                cohort_provider = EmbeddingProvider(
                     api_key=cfg["api_key"],
                     model=cfg["model"] or EMBEDDING_MODEL,
                     base_url=cfg["base_url"],
@@ -318,44 +353,63 @@ async def _search_results(
                     )
                     continue
             merged.extend(
-                await store.search(
-                    cohort_embedding,
-                    query_text=query,
-                    user_id=user_id,
-                    session_id=session_id,
-                    tag_filter=tags,
-                    asset_ids=asset_ids,
-                    top_k=candidate_k,
-                    min_score=min_score,
-                    embed_model=model,
-                    embed_model_filter=True,
-                    method=retrieval_method,
+                await _timed_leg(
+                    "vector_search",
+                    store.search(
+                        cohort_embedding,
+                        query_text=query,
+                        user_id=user_id,
+                        session_id=session_id,
+                        tag_filter=tags,
+                        asset_ids=asset_ids,
+                        top_k=candidate_k,
+                        min_score=min_score,
+                        embed_model=model,
+                        embed_model_filter=True,
+                        method=retrieval_method,
+                    ),
                 )
             )
         results = sorted(merged, key=lambda r: r["score"], reverse=True)[:candidate_k]
 
     if results and rerank and len(results) > top_k:
-        results = await _rerank_results(query, results, top_k)
+        results = await _timed_leg(
+            "rerank", _rerank_results(query, results, top_k, user_id)
+        )
     return results
 
 
 async def _rerank_results(
-    query: str, results: list[dict[str, Any]], top_k: int
+    query: str, results: list[dict[str, Any]], top_k: int, user_id: str
 ) -> list[dict[str, Any]]:
     """使用配置的交叉编码器对结果重排；不可用时不执行任何操作。"""
     from repository.keys import get_rerank_config
 
     from rag.rag_rerank import RerankProvider
 
-    cfg = await get_rerank_config()
+    cfg = await get_rerank_config(user_id=user_id)
     if cfg is None or cfg["api_key"] is None:
         return results
     provider = RerankProvider(
         api_key=cfg["api_key"], base_url=cfg["base_url"], model=cfg["model"]
     )
-    indices = await provider.rerank(query, [r["text"] for r in results], top_n=top_k)
-    # Drop out-of-range indices defensively — a provider bug must not crash
-    # retrieval, only narrow the ranked list.
+    started = time.perf_counter()
+    status = "error"
+    try:
+        indices = await provider.rerank(
+            query, [r["text"] for r in results], top_n=top_k
+        )
+        status = "success"
+    except Exception:
+        rerank_calls_total.labels(status="error").inc()
+        raise
+    finally:
+        rerank_duration_seconds.labels(status=status).observe(
+            time.perf_counter() - started
+        )
+    rerank_calls_total.labels(status="success").inc()
+    # 防御性地丢弃越界下标——提供方的缺陷不应让检索直接崩溃，
+    # 最多是排序结果变短。
     return [results[idx] for idx in indices if 0 <= idx < len(results)]
 
 
@@ -370,6 +424,7 @@ async def retrieve_context_advanced(
     min_score: float | None = DEFAULT_MIN_SCORE,
     use_decomposition: bool = True,
     use_hyde: bool = True,
+    provider: EmbeddingProvider | None = None,
 ) -> str:
     """使用高级策略检索（查询分解 + HyDE）。
 
@@ -380,12 +435,20 @@ async def retrieve_context_advanced(
 
     from rag.rag_advanced import retrieve_with_advanced_strategies
 
-    # Resolve LLM credentials for decomposition/HyDE
-    cfg = await get_embedding_config()
+    # 拆解/HyDE 沿用该用户的嵌入密钥（既有行为，见 B3 遗留问题）
+    cfg = await get_embedding_config(user_id=user_id)
     if cfg is None or cfg["api_key"] is None:
         # No LLM key — fall back to standard retrieval
         return await retrieve_context(
-            query, user_id, session_id, tags, asset_ids, top_k, rerank, min_score,
+            query,
+            user_id,
+            session_id,
+            tags,
+            asset_ids,
+            top_k,
+            rerank,
+            min_score,
+            provider=provider,
         )
 
     embed_provider = provider
@@ -449,6 +512,7 @@ async def retrieve_context_advanced(
             top_k=top_k,
             rerank=rerank,
             min_score=min_score,
+            provider=embed_provider,
         )
 
     if not results:

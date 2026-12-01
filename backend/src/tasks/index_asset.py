@@ -8,9 +8,9 @@
 
 from typing import Any
 
-# Stages written while an indexing task is actively working on an asset.
-# "done"/"failed" are terminal and must not count as in-flight (a failed
-# index must remain retryable by the sweep).
+# 索引任务正在处理某个素材时会写入的阶段。
+# "done"/"failed" 属于终态，不得计入处理中（失败的索引
+# 仍须能被巡检任务重试）。
 _ACTIVE_INDEX_STAGES = frozenset({"parsing", "chunking", "contextual", "embedding", "storing"})
 
 
@@ -88,7 +88,9 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
 
         await set_index_progress(asset_id, "chunking", 30, "Chunking document...")
 
-        cfg = await get_embedding_config(preferred_model=kb_embed_model)
+        cfg = await get_embedding_config(
+            user_id=user_id, preferred_model=kb_embed_model
+        )
         if cfg is None or cfg["api_key"] is None:
             raise RuntimeError("no embedding API key configured")
 
@@ -179,7 +181,7 @@ async def _index_asset(asset_id: str, user_id: str) -> dict[str, Any]:
         await set_index_progress(asset_id, "storing", 80, "Storing vectors...")
 
         store = PgVectorStore()
-        await store.clear_asset(asset.id)  # idempotent reindex: no stale chunks
+        await store.clear_asset(asset.id)  # 幂等重建索引：不残留旧块
         await store.add(chunks, user_id=user_id)
         await set_asset_index_result(asset.id, True, None)
 

@@ -8,9 +8,9 @@
 from rag.rag_chunking import Chunk, hierarchical_chunk, semantic_chunk
 from rag.rag_embedding import EMBEDDING_MODEL, EmbeddingProvider
 from rag.rag_pipeline import (
-    ensure_embedding_provider,
-    get_rag_pipeline,
+    get_vector_store,
     ingest_session_messages,
+    resolve_embedding_provider,
     retrieve_context,
     retrieve_sources,
 )
@@ -21,10 +21,10 @@ __all__ = [
     "EMBEDDING_MODEL",
     "EmbeddingProvider",
     "PgVectorStore",
-    "ensure_embedding_provider",
-    "get_rag_pipeline",
+    "get_vector_store",
     "hierarchical_chunk",
     "ingest_session_messages",
+    "resolve_embedding_provider",
     "retrieve_context",
     "retrieve_sources",
     "semantic_chunk",

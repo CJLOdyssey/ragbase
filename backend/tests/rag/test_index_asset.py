@@ -87,7 +87,7 @@ class TestIndexAsset:
             await _index_asset("a1", "u1")
 
         repo["get_embedding_config"].assert_awaited_once_with(
-            preferred_model="BAAI/bge-m3"
+            user_id="u1", preferred_model="BAAI/bge-m3"
         )
         stored_chunks = store.add.call_args.args[0]
         assert all(
@@ -188,7 +188,7 @@ class TestIndexAsset:
             with pytest.raises(ValueError, match="no text content"):
                 await _index_asset("a1", "u1")
 
-        # Failure terminal state is persisted on the asset row.
+        # 失败终态会写回素材行。
         repo["set_asset_index_result"].assert_awaited_once()
         error_arg = repo["set_asset_index_result"].call_args.args[2]
         assert "no text content" in error_arg
@@ -215,7 +215,7 @@ class TestIndexAsset:
 
         store.add.assert_not_awaited()
         store.clear_asset.assert_not_awaited()
-        # Failure terminal state is persisted on the asset row.
+        # 失败终态会写回素材行。
         repo["set_asset_index_result"].assert_awaited_once()
         error_arg = repo["set_asset_index_result"].call_args.args[2]
         assert "document guard" in error_arg
@@ -304,7 +304,7 @@ class TestIndexAsset:
         assert result["chunks"] > 0
         store.clear_asset.assert_awaited_once_with("a1")
         store.add.assert_awaited_once()
-        # Store receives the owning user, not a default.
+        # 存储层收到的是所属用户，而不是默认值。
         assert store.add.call_args.kwargs["user_id"] == "u1"
         repo["set_asset_index_result"].assert_awaited_once_with("a1", True, None)
 

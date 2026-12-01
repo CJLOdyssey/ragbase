@@ -14,13 +14,13 @@ class TestRagInit:
         from rag import EmbeddingProvider
         assert EmbeddingProvider is not None
 
-    def test_imports_ensure_embedding_provider(self):
-        from rag import ensure_embedding_provider
-        assert callable(ensure_embedding_provider)
+    def test_imports_resolve_embedding_provider(self):
+        from rag import resolve_embedding_provider
+        assert callable(resolve_embedding_provider)
 
-    def test_imports_get_rag_pipeline(self):
-        from rag import get_rag_pipeline
-        assert callable(get_rag_pipeline)
+    def test_imports_get_vector_store(self):
+        from rag import get_vector_store
+        assert callable(get_vector_store)
 
     def test_imports_ingest_session_messages(self):
         from rag import ingest_session_messages

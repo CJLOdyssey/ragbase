@@ -27,7 +27,6 @@ def _run():
     sess.knowledge_base_ids = '["kb-1"]'
 
     with (
-        patch("rag.rag_pipeline.ensure_embedding_provider"),
         patch(
             "rag.rag_pipeline.retrieve_results_and_context",
             new=AsyncMock(return_value=("【相似度: 0.90】测试片段", _SOURCES)),
@@ -65,7 +64,6 @@ def test_b1_no_kb_only_one_call():
     sess.knowledge_base_ids = None
 
     with (
-        patch("rag.rag_pipeline.ensure_embedding_provider"),
         patch(
             "rag.rag_pipeline.retrieve_results_and_context",
             new=AsyncMock(return_value=("context", _SOURCES)),

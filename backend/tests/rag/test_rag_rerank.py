@@ -65,12 +65,17 @@ class TestPipelineRerank:
             "model": "BAAI/bge-reranker-v2-m3",
         }
         with (
-            patch("repository.keys.get_rerank_config", AsyncMock(return_value=cfg)),
+            patch(
+                "repository.keys.get_rerank_config",
+                AsyncMock(return_value=cfg),
+            ) as m_cfg,
             patch("rag.rag_rerank.RerankProvider") as provider_cls,
         ):
             provider_cls.return_value.rerank = AsyncMock(return_value=[2, 0])
-            out = await _rerank_results("q", results, top_k=2)
+            out = await _rerank_results("q", results, top_k=2, user_id="u1")
         assert [r["text"] for r in out] == ["c", "a"]
+        # 重排配置必须按请求用户解析。
+        m_cfg.assert_awaited_once_with(user_id="u1")
 
     @pytest.mark.asyncio
     async def test_rerank_no_config_keeps_order(self):
@@ -78,7 +83,7 @@ class TestPipelineRerank:
 
         results = [{"text": "a"}, {"text": "b"}]
         with patch("repository.keys.get_rerank_config", AsyncMock(return_value=None)):
-            out = await _rerank_results("q", results, top_k=1)
+            out = await _rerank_results("q", results, top_k=1, user_id="u1")
         assert [r["text"] for r in out] == ["a", "b"]
 
     @pytest.mark.asyncio
@@ -97,5 +102,5 @@ class TestPipelineRerank:
             patch("rag.rag_rerank.RerankProvider") as provider_cls,
         ):
             provider_cls.return_value.rerank = AsyncMock(return_value=[5, -1, 1, 99])
-            out = await _rerank_results("q", results, top_k=4)
+            out = await _rerank_results("q", results, top_k=4, user_id="u1")
         assert [r["text"] for r in out] == ["b"]

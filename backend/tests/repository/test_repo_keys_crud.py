@@ -279,7 +279,7 @@ async def test_get_embedding_api_key(db_engine):
     from repository.keys_crud import create_api_key, get_embedding_api_key
 
     await create_api_key("user1", "openai", capabilities=["embedding"], plaintext_key="sk-emb")
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result == "sk-emb"
 
 
@@ -288,7 +288,7 @@ async def test_get_embedding_api_key_both(db_engine):
     from repository.keys_crud import create_api_key, get_embedding_api_key
 
     await create_api_key("user1", "openai", capabilities=["llm", "embedding"], plaintext_key="sk-both")
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result == "sk-both"
 
 
@@ -296,7 +296,7 @@ async def test_get_embedding_api_key_both(db_engine):
 async def test_get_embedding_api_key_none(db_engine):
     from repository.keys_crud import get_embedding_api_key
 
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result is None
 
 
@@ -308,7 +308,7 @@ async def test_get_embedding_api_key_beyond_row_window(db_engine):
     for i in range(60):
         await create_api_key("user1", "openai", plaintext_key=f"sk-llm-{i}")
     await create_api_key("user1", "openai", capabilities=["embedding"], plaintext_key="sk-emb-60")
-    result = await get_embedding_api_key()
+    result = await get_embedding_api_key("user1")
     assert result == "sk-emb-60"
 
 
@@ -317,20 +317,20 @@ async def test_get_embedding_config_prefers_embedding_model_key(db_engine):
     """models 列表中指定了 embedding 模型的 key 优先于更早的普通 key。"""
     from repository.keys_crud import create_api_key, get_embedding_config
 
-    # Older key: embedding capability but LLM-only models.
+    # 较旧的密钥：具备嵌入能力，但模型列表只有 LLM。
     await create_api_key(
         "user1", "custom", capabilities=["embedding"],
         plaintext_key="sk-deepseek", base_url="https://api.deepseek.com",
         models=["deepseek-v4-flash"],
     )
-    # Newer key: siliconflow with bge-m3.
+    # 较新的密钥：siliconflow，使用 bge-m3。
     await create_api_key(
         "user1", "custom", capabilities=["embedding"],
         plaintext_key="sk-silicon", base_url="https://api.siliconflow.cn/v1",
         models=["BAAI/bge-m3", "deepseek-ai/DeepSeek-V4"],
     )
 
-    cfg = await get_embedding_config()
+    cfg = await get_embedding_config("user1")
     assert cfg is not None
     assert cfg["api_key"] == "sk-silicon"
     assert cfg["base_url"] == "https://api.siliconflow.cn/v1"
@@ -346,8 +346,88 @@ async def test_get_embedding_config_falls_back_to_oldest(db_engine):
     await create_api_key("user1", "dashscope", capabilities=["embedding"], plaintext_key="sk-old")
     await create_api_key("user1", "custom", capabilities=["embedding"], plaintext_key="sk-new")
 
-    cfg = await get_embedding_config()
+    cfg = await get_embedding_config("user1")
     assert cfg == {"api_key": "sk-old", "base_url": None, "model": EMBEDDING_MODEL}
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_config_is_scoped_to_requesting_user(db_engine):
+    """B3：A 的密钥不能被 B 解析到（改前 B 会拿到全库最早一把）。"""
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "user-a",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-a",
+        base_url="https://a.example/v1",
+        models=["model-a-embedding"],
+    )
+    await create_api_key(
+        "user-b",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-b",
+        base_url="https://b.example/v1",
+        models=["model-b-embedding"],
+    )
+
+    cfg_a = await get_embedding_config("user-a")
+    cfg_b = await get_embedding_config("user-b")
+
+    assert cfg_a is not None and cfg_b is not None
+    assert cfg_a["api_key"] == "sk-a"
+    assert cfg_a["model"] == "model-a-embedding"
+    assert cfg_b["api_key"] == "sk-b"
+    assert cfg_b["model"] == "model-b-embedding"
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_config_no_key_user_does_not_borrow(
+    db_engine, monkeypatch
+):
+    """无嵌入密钥的用户不再借用他人密钥（共享演示默认关闭）。"""
+    monkeypatch.delenv("ENABLE_SHARED_DEMO_KEYS", raising=False)
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "user-a", "custom", capabilities=["embedding"], plaintext_key="sk-a"
+    )
+
+    assert await get_embedding_config("user-c") is None
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_config_empty_user_id_fails_closed(db_engine):
+    """空 user_id 一律 fail-closed，绝不落到全库池。"""
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "user-a", "custom", capabilities=["embedding"], plaintext_key="sk-a"
+    )
+
+    assert await get_embedding_config("") is None
+
+
+@pytest.mark.asyncio
+async def test_get_embedding_config_shared_demo_fallback(db_engine, monkeypatch):
+    """显式打开共享演示开关时，无密钥用户回落到 anonymous。"""
+    monkeypatch.setenv("ENABLE_SHARED_DEMO_KEYS", "1")
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "anonymous",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-anon",
+        models=["BAAI/bge-m3"],
+    )
+
+    cfg = await get_embedding_config("user-c")
+
+    assert cfg is not None
+    assert cfg["api_key"] == "sk-anon"
+    assert cfg["model"] == "BAAI/bge-m3"
 
 
 @pytest.mark.asyncio
@@ -636,7 +716,7 @@ async def test_get_api_key_for_model_substring_does_not_match(db_engine):
 
     await create_api_key("user1", "custom", plaintext_key="sk-deepseek", base_url="https://api.deepseek.com", models=["deepseek-v4-flash"], is_default=False)
 
-    # "deepseek-v4-flash" as a substring would naively match "deepseek-v4-flash-x"
+    # 若按子串匹配，"deepseek-v4-flash" 会错误命中 "deepseek-v4-flash-x"
     assert await get_api_key_for_model("deepseek-v4-flash-x", "user1") is None
     assert await get_api_key_for_model("unknown-model", "user1") is None
 
