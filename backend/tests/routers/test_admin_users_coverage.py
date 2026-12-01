@@ -111,13 +111,13 @@ class TestUpdateUserRole:
 
     async def test_demote_last_admin(self, client: TestClient):
         """最后一个管理员不能被降级（OWASP A01/A07）。"""
-        # Ensure exactly 1 admin role assignment exists
+        # 确保恰好存在 1 条管理员角色分配
         factory = get_session_factory()
         async with factory() as session:
             admin_role = (
                 await session.execute(select(RoleDB).where(RoleDB.name == "admin"))
             ).scalar_one_or_none()
-            # Remove any extra admin role assignments
+            # 移除多余的管理员角色分配
             from sqlalchemy import delete as sa_delete
 
             if admin_role is not None:
@@ -134,8 +134,8 @@ class TestUpdateUserRole:
             json={"role": "member"},
         )
         assert resp.status_code == 400
-        assert "管理员" in resp.json()["detail"]
-        # Restore admin role
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
+        # 恢复管理员角色
         await _assign_role("admin-login", "admin")
 
     async def test_demote_admin_when_other_admins_exist(self, client: TestClient):
@@ -148,7 +148,7 @@ class TestUpdateUserRole:
         )
         assert resp.status_code == 200
         assert resp.json()["role"] == "member"
-        # Restore admin role
+        # 恢复管理员角色
         await _assign_role("admin-login", "admin")
 
     async def test_promote_member_to_admin(self, client: TestClient):
@@ -173,7 +173,7 @@ class TestUpdateUserStatus:
 
     async def test_deactivate_last_admin(self, client: TestClient):
         """最后一个启用状态的管理员不能被停用。"""
-        # Ensure exactly 1 active admin exists
+        # 确保恰好存在 1 个启用状态的管理员
         factory = get_session_factory()
         async with factory() as session:
             admin_role = (
@@ -200,7 +200,7 @@ class TestUpdateUserStatus:
             json={"is_active": False},
         )
         assert resp.status_code == 400
-        assert "管理员" in resp.json()["detail"]
+        assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
         # 恢复启用状态
         factory = get_session_factory()
         async with factory() as session:
@@ -219,7 +219,7 @@ class TestUpdateUserStatus:
             json={"is_active": False},
         )
         assert resp.status_code == 200
-        # Restore
+        # 恢复
         factory = get_session_factory()
         async with factory() as session:
             user = await session.get(UserDB, "admin-login")

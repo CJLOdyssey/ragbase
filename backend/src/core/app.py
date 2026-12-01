@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
@@ -46,6 +46,7 @@ from routers import (
 
 from core.app_lifespan import shutdown, startup
 from core.env import env_float
+from core.error_codes import ErrorCode
 from core.infra.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -98,12 +99,11 @@ app = FastAPI(
 )
 
 
-# ── OpenAPI security schemes ────────────────────────────────────────────────
-# RagBase uses a global AuthMiddleware (Starlette) rather than per-route
-# FastAPI Depends.  The middleware handles real authentication; this
-# custom_openapi() function ensures the generated OpenAPI spec declares
-# the Bearer scheme so that Swagger UI shows an "Authorize" button and
-# client generators include JWT auth headers.
+# ── OpenAPI 安全声明 ───────────────────────────────────────────────────────
+# RagBase 使用全局 AuthMiddleware（Starlette），而非逐个路由写
+# FastAPI Depends。真实鉴权由该中间件完成；custom_openapi() 的作用是让
+# 生成的 OpenAPI 规范声明 Bearer 方案，使 Swagger UI 显示「Authorize」
+# 按钮，客户端生成器也会带上 JWT 认证头。
 def custom_openapi() -> dict[str, Any]:
     """构建带安全声明的 OpenAPI schema。
 
@@ -122,7 +122,7 @@ def custom_openapi() -> dict[str, Any]:
         routes=app.routes,
     )
 
-    # Declare the Bearer JWT scheme (matches auth.py's JWT logic).
+    # 声明 Bearer JWT 方案（与 auth.py 的 JWT 逻辑一致）。
     openapi_schema.setdefault("components", {}).setdefault(
         "securitySchemes", {}
     )["Bearer"] = {
@@ -140,7 +140,7 @@ def custom_openapi() -> dict[str, Any]:
     return app.openapi_schema
 
 
-app.openapi = custom_openapi  # type: ignore[method-assign]  # FastAPI hook override
+app.openapi = custom_openapi  # type: ignore[method-assign]  # 覆盖 FastAPI 的钩子
 
 
 from observability import router as debug_router
@@ -150,7 +150,7 @@ app.include_router(debug_router)
 
 # 中间件——Starlette 按添加顺序反向包裹，因此最后一次 add_middleware
 # 调用的是最外层中间件。执行顺序（请求进入）：
-# request-size → security-headers → CSP → CORS → request-log → rate-limit → auth。
+# 请求体大小 → 安全响应头 → CSP → CORS → 请求日志 → 限流 → 认证。
 # 限流必须排在认证之前，否则未认证洪水会先消耗数据库连接池。
 from auth import AuthMiddleware
 
@@ -221,7 +221,7 @@ from core.infra.request_size_middleware import RequestSizeLimitMiddleware
 app.add_middleware(RequestSizeLimitMiddleware)
 
 
-# ── Routers ─────────────────────────────────────────────────────────────────
+# ── 路由注册 ────────────────────────────────────────────────────────────────
 routers = [auth, events, runs, run_continue, sessions, attachments, models, keys,
            prompts, providers, versions, assets, feedback, monitoring, feedback_review,
            query, retrieval_logs,
@@ -230,7 +230,29 @@ for r in routers:
     app.include_router(r.router)
 
 
-# ── Exception handler ──────────────────────────────────────────────────────
+# ── 异常处理 ────────────────────────────────────────────────────────────────
+_HTTP_ERROR_CODES = {
+    400: ErrorCode.INVALID_REQUEST,
+    401: ErrorCode.AUTH_UNAUTHORIZED,
+    403: ErrorCode.AUTH_INSUFFICIENT_ROLE,
+    404: ErrorCode.NOT_FOUND,
+    409: ErrorCode.INVALID_REQUEST,
+    413: ErrorCode.INVALID_REQUEST,
+    429: ErrorCode.RATE_LIMITED,
+}
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    if isinstance(exc.detail, dict) and isinstance(exc.detail.get("error"), dict):
+        content = {"detail": exc.detail}
+    else:
+        code = _HTTP_ERROR_CODES.get(exc.status_code, ErrorCode.INVALID_REQUEST)
+        message = exc.detail if isinstance(exc.detail, str) and exc.detail else "请求失败"
+        content = {"detail": {"error": {"code": code.value, "message": message}}}
+    return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
+
+
 @app.exception_handler(Exception)
 def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """处理未捕获异常 —— 记录日志并返回 500 JSON 响应。"""
@@ -239,11 +261,15 @@ def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     )
     return JSONResponse(
         status_code=500,
-        content={"detail": "服务器内部错误，请查看日志了解详情"},
+        content={
+            "detail": {
+                "error": {"code": ErrorCode.INTERNAL_ERROR.value, "message": "服务器内部错误，请查看日志了解详情"},
+            },
+        },
     )
 
 
-# ── Health / Metrics / Version ─────────────────────────────────────────────
+# ── 健康检查 / 指标 / 版本 ──────────────────────────────────────────────────
 
 
 def _get_process_cpu_seconds() -> float | None:
@@ -256,7 +282,7 @@ def _get_process_cpu_seconds() -> float | None:
         with open(f"/proc/{os.getpid()}/stat") as f:
             parts = f.read().split()
         total_ticks = int(parts[13]) + int(parts[14]) + int(parts[15]) + int(parts[16])
-        return round(total_ticks / 100, 1)  # CLK_TCK=100 on Linux
+        return round(total_ticks / 100, 1)  # Linux 上 CLK_TCK=100
     except Exception:
         return None
 

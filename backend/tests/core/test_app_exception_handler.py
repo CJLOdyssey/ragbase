@@ -99,7 +99,7 @@ def client():
 class TestExceptionHandler:
     def test_health_returned(self, client):
         resp = client.get("/api/health")
-        assert resp.status_code in (200, 503)  # may be 503 if DB not available
+        assert resp.status_code in (200, 503)  # 数据库不可用时可能返回 503
 
     def test_version_endpoint(self, client):
         resp = client.get("/api/version")
@@ -111,6 +111,33 @@ class TestExceptionHandler:
         # 未知路由由 FastAPI 返回 404
         # 异常处理器只捕获未处理的异常
         assert resp.status_code == 404
+
+
+class TestUnifiedErrorHandler:
+    async def test_http_exception_string_detail_is_normalized(self):
+        from core.app import http_exception_handler
+        from fastapi import HTTPException
+        from starlette.requests import Request
+
+        request = Request({"type": "http", "method": "GET", "path": "/api/test", "query_string": b"", "headers": []})
+        response = await http_exception_handler(request, HTTPException(status_code=403, detail="权限不足"))
+        assert response.status_code == 403
+        assert bytes(response.body).decode() == '{"detail":{"error":{"code":"AUTH_002","message":"权限不足"}}}'
+
+    async def test_http_exception_preserves_structured_detail_and_headers(self):
+        from core.app import http_exception_handler
+        from fastapi import HTTPException
+        from starlette.requests import Request
+
+        request = Request({"type": "http", "method": "GET", "path": "/api/test", "query_string": b"", "headers": []})
+        detail = {"error": {"code": "CUSTOM_001", "message": "自定义"}}
+        response = await http_exception_handler(
+            request,
+            HTTPException(status_code=409, detail=detail, headers={"X-Test": "ok"}),
+        )
+        assert response.status_code == 409
+        assert response.headers["X-Test"] == "ok"
+        assert bytes(response.body).decode() == '{"detail":{"error":{"code":"CUSTOM_001","message":"自定义"}}}'
 
 
 class TestGlobalExceptionHandler:
@@ -139,5 +166,5 @@ class TestGlobalExceptionHandler:
             core_logger.propagate = False
         assert resp.status_code == 500
         body = json.loads(bytes(resp.body).decode("utf-8"))
-        assert body["detail"] == "服务器内部错误，请查看日志了解详情"
+        assert body == {"detail": {"error": {"code": "GENERAL_001", "message": "服务器内部错误，请查看日志了解详情"}}}
         assert "boom" in caplog.text
