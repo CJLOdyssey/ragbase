@@ -150,7 +150,12 @@ app.include_router(debug_router)
 
 # 中间件——Starlette 按添加顺序反向包裹，因此最后一次 add_middleware
 # 调用的是最外层中间件。执行顺序（请求进入）：
-# request-size → security-headers → CSP → CORS → request-log → auth → rate-limit。
+# request-size → security-headers → CSP → CORS → request-log → rate-limit → auth。
+# 限流必须排在认证之前，否则未认证洪水会先消耗数据库连接池。
+from auth import AuthMiddleware
+
+app.add_middleware(AuthMiddleware)
+
 from core.infra.rate_limit import RateLimitMiddleware
 
 app.add_middleware(
@@ -158,10 +163,6 @@ app.add_middleware(
     rate=int(os.environ.get("RATE_LIMIT", "60")),
     window_seconds=int(os.environ.get("RATE_LIMIT_WINDOW", "60")),
 )
-
-from auth import AuthMiddleware
-
-app.add_middleware(AuthMiddleware)
 
 from core.infra.request_logger import RequestLogMiddleware
 

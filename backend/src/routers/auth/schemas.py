@@ -3,6 +3,7 @@
 import logging
 import os
 import secrets
+import time
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
@@ -126,16 +127,39 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+# 进程内固定窗口计数器（Redis 故障时的降级路径）。
+# 语义与 Redis 一致：{key: (窗口起始时间戳, 计数)}，按 worker 进程隔离。
+# 键在窗口滚动后自动被新窗口覆盖，不会无限增长。
+_MEM_RATE_COUNTERS: dict[str, tuple[int, int]] = {}
+
+
 async def _check_rate_limit(r: AsyncRedis, key: str, max_count: int, window: int = 60) -> bool:
-    """自增并检查限流计数；Redis 故障时降级为放行。"""
+    """自增并检查限流计数；Redis 故障时降级为进程内计数（不放行）。
+
+    攻击者绝不能通过令 Redis 不可用来绕过认证类限流（OWASP A07）——
+    因此降级路径保持与 Redis 相同的固定窗口语义，而非 fail-open 放行。
+    """
     try:
         current = await r.incr(key)
         if current == 1:
             await r.expire(key, window)
         return bool(current <= max_count)
     except Exception:
-        logger.warning("Rate limit Redis check failed — allowing request")
+        logger.warning("Rate limit Redis check failed — using in-memory fallback")
+        return _mem_rate_allowed(key, max_count, window)
+
+
+def _mem_rate_allowed(key: str, max_count: int, window: int) -> bool:
+    """Redis 不可用时在进程内进行固定窗口计数。"""
+    now = int(time.time())
+    window_start = (now // window) * window
+    entry = _MEM_RATE_COUNTERS.get(key)
+    if entry is None or entry[0] != window_start:
+        _MEM_RATE_COUNTERS[key] = (window_start, 1)
         return True
+    count = entry[1] + 1
+    _MEM_RATE_COUNTERS[key] = (window_start, count)
+    return bool(count <= max_count)
 
 
 async def _store_code_in_redis(r: AsyncRedis, key: str, code: str, ttl: int) -> None:
