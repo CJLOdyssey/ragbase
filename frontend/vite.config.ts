@@ -101,13 +101,20 @@ export default defineConfig(({ mode }) => {
             vendor: ['react', 'react-dom', 'react-router-dom'],
             utils: ['axios', 'zustand'],
             sentry: ['@sentry/react', '@sentry/browser'],
-            antd: ['antd', '@ant-design/icons', '@ant-design/cssinjs'],
+            antd: ['antd'],
+            // 图标与样式引擎单独成块，避免和组件库挤在同一个大 chunk 里。
+            'antd-icons': ['@ant-design/icons'],
+            'antd-cssinjs': ['@ant-design/cssinjs'],
             echarts: ['echarts'],
             motion: ['motion/react'],
+            // 代码高亮只在消息里的代码块出现时才加载。
+            syntax: ['react-syntax-highlighter'],
           },
         },
       },
-      chunkSizeWarningLimit: 500,
+      // 组件库与图表库为按需加载的第三方大包，压缩后仍可能超过 500kB，
+      // 属预期体积；此处放宽阈值以免构建被无意义告警淹没。
+      chunkSizeWarningLimit: 1200,
     },
     test: {
       globals: true,
