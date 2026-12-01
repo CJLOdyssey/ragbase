@@ -1,0 +1,75 @@
+# 容器化双轨部署：只拉镜像、起容器、在 5173 冒烟，不切 nginx / systemd 流量。
+# 触发：手动 workflow_dispatch（不随 main push 自动运行）。
+# 前置：docker-publish 已把镜像推到 ACR；SERVER_* secrets 已配置。
+name: Docker Deploy (parallel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "镜像 tag（默认 latest；回滚时可填上一个提交 SHA）"
+        required: false
+        default: latest
+        type: string
+
+concurrency:
+  group: docker-deploy-parallel
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Deploy containers on server
+        uses: appleboy/ssh-action@v1
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          DEPLOY_SHA: ${{ github.sha }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          envs: IMAGE_TAG,DEPLOY_SHA
+          command_timeout: 15m
+          script: |
+            set -e
+            cd /root/projects/ragbase
+
+            echo "== 1/4 同步源码到 $DEPLOY_SHA =="
+            git fetch origin --quiet
+            git reset --hard "$DEPLOY_SHA"
+
+            echo "== 2/4 校验 compose 配置 =="
+            IMAGE_TAG="$IMAGE_TAG" docker compose \
+              --env-file .env.systemd \
+              -f docker/compose.prod.yml \
+              config --quiet
+
+            echo "== 3/4 拉取镜像并启动容器 =="
+            IMAGE_TAG="$IMAGE_TAG" docker compose \
+              --env-file .env.systemd \
+              -f docker/compose.prod.yml \
+              pull
+            IMAGE_TAG="$IMAGE_TAG" docker compose \
+              --env-file .env.systemd \
+              -f docker/compose.prod.yml \
+              up -d
+
+            echo "== 4/4 冒烟测试（5173，不影响 443/systemd）=="
+            for i in $(seq 1 30); do
+              if bash scripts/deploy/smoke-docker.sh --base-url http://127.0.0.1:5173 --timeout 5; then
+                echo "双轨容器部署成功；生产流量仍在 systemd + nginx，未切换。"
+                exit 0
+              fi
+              echo "容器尚未就绪，${i}/30，10 秒后重试"
+              sleep 10
+            done
+
+            echo "::error::容器冒烟失败，请检查 docker compose logs 后决定是否 docker compose down"
+            exit 1
