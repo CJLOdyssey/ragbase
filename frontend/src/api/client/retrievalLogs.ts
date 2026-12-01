@@ -22,11 +22,15 @@ export interface RetrievalLogListResponse {
   total: number;
   page: number;
   pageSize: number;
+  /** 下一页游标；为空表示已到末页。 */
+  nextCursor?: string | null;
 }
 
 export interface RetrievalLogParams {
   page?: number;
   page_size?: number;
+  /** 游标翻页：首屏不传，之后带上一页返回的 nextCursor。 */
+  cursor?: string;
   empty_only?: boolean;
   max_latency_ms?: number;
   since_hours?: number;

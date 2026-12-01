@@ -225,10 +225,12 @@ class RetrievalLogDB(Base):
         DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
     )
 
-    # Monitoring queries filter ``user_id AND created_at BETWEEN``; the
-    # composite index answers both predicates without post-filtering.
+    # 监控按用户与时间窗过滤，游标分页按 (created_at, id) 定位；
+    # 复合索引一次满足过滤与定位，无需回表扫描已翻过的行。
     __table_args__ = (
-        Index("ix_retrieval_logs_user_created", "user_id", "created_at"),
+        Index(
+            "ix_retrieval_logs_user_created_id", "user_id", "created_at", "id"
+        ),
     )
 
 

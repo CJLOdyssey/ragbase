@@ -6,10 +6,14 @@ from typing import Any
 
 from auth import get_user_id, require_role
 from core.infra.logging_config import get_logger
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from pydantic.alias_generators import to_camel
-from repository.retrieval_logs import get_retrieval_stats, list_retrieval_logs
+from repository.retrieval_logs import (
+    get_retrieval_stats,
+    list_retrieval_logs,
+    paginate_retrieval_logs,
+)
 
 from routers.window_range import validate_since_until
 
@@ -41,6 +45,8 @@ class RetrievalLogsResponse(BaseModel):
     total: int
     page: int
     page_size: int
+    # 下一页游标；None 表示已到末页
+    next_cursor: str | None = None
 
 
 def _parse_sources(sources_json: str | None) -> list[dict[str, Any]] | None:
@@ -59,6 +65,7 @@ async def get_retrieval_logs(
     request: Request,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
+    cursor: str | None = Query(None, max_length=200),
     min_hit_count: int | None = Query(None, ge=0),
     max_latency_ms: int | None = Query(None, ge=0),
     empty_only: bool = Query(False),
@@ -68,23 +75,43 @@ async def get_retrieval_logs(
 ) -> Any:
     """分页并带筛选条件地列出当前用户的检索日志。
 
+    首屏与翻页默认走游标（首屏返回 ``nextCursor``）；只有旧客户端
+    显式指定 ``page>1`` 且不带游标时，才回退到 offset 查询。
     绝对的 ``since``/``until``（ISO 8601）优先于 ``since_hours``
     预设 —— 用于支持顶部 RangePicker 的自定义时间范围。
     """
     user_id = get_user_id(request)
     since, until = validate_since_until(since, until)
 
-    items, total = await list_retrieval_logs(
-        user_id=user_id,
-        page=page,
-        page_size=page_size,
-        min_hit_count=min_hit_count,
-        max_latency_ms=max_latency_ms,
-        empty_only=empty_only,
-        since_hours=since_hours,
-        since=since,
-        until=until,
-    )
+    next_cursor: str | None = None
+    if cursor or page == 1:
+        try:
+            paged = await paginate_retrieval_logs(
+                user_id=user_id,
+                page_size=page_size,
+                cursor=cursor,
+                min_hit_count=min_hit_count,
+                max_latency_ms=max_latency_ms,
+                empty_only=empty_only,
+                since_hours=since_hours,
+                since=since,
+                until=until,
+            )
+        except ValueError:
+            raise HTTPException(status_code=400, detail="invalid cursor") from None
+        items, total, next_cursor = paged.items, paged.total, paged.next_cursor
+    else:
+        items, total = await list_retrieval_logs(
+            user_id=user_id,
+            page=page,
+            page_size=page_size,
+            min_hit_count=min_hit_count,
+            max_latency_ms=max_latency_ms,
+            empty_only=empty_only,
+            since_hours=since_hours,
+            since=since,
+            until=until,
+        )
 
     log_items = [
         RetrievalLogItem(
@@ -113,6 +140,7 @@ async def get_retrieval_logs(
         total=total,
         page=page,
         page_size=page_size,
+        next_cursor=next_cursor,
     )
 
 

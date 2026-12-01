@@ -18,7 +18,7 @@ async def test_get_retrieval_logs_empty(client: TestClient):
 @pytest.mark.asyncio
 async def test_get_retrieval_logs_with_data(client: TestClient):
     """应返回当前用户的日志。"""
-    # Create some logs
+    # 造一些日志数据
     await create_retrieval_log(
         user_id="admin-login",
         query="测试查询1",
@@ -42,7 +42,7 @@ async def test_get_retrieval_logs_with_data(client: TestClient):
 @pytest.mark.asyncio
 async def test_get_retrieval_logs_pagination(client: TestClient):
     """应支持分页。"""
-    # Create 5 logs
+    # 造 5 条日志
     for i in range(5):
         await create_retrieval_log(
             user_id="admin-login",
@@ -51,14 +51,14 @@ async def test_get_retrieval_logs_pagination(client: TestClient):
             hit_count=i,
         )
 
-    # Get page 1
+    # 取第 1 页
     response = client.get("/api/retrieval-logs?page=1&page_size=2")
     assert response.status_code == 200
     data = response.json()
     assert data["total"] == 5
     assert len(data["items"]) == 2
 
-    # Get page 2
+    # 取第 2 页
     response = client.get("/api/retrieval-logs?page=2&page_size=2")
     assert response.status_code == 200
     data = response.json()
@@ -133,6 +133,39 @@ async def test_get_retrieval_logs_filter_max_latency(client: TestClient):
     data = response.json()
     assert data["total"] == 1
     assert data["items"][0]["latencyMs"] == 50
+
+
+@pytest.mark.asyncio
+async def test_cursor_pagination_returns_next_cursor(client: TestClient):
+    """首屏应返回 nextCursor，用游标翻页不重复。"""
+    for i in range(5):
+        await create_retrieval_log(
+            user_id="admin-login",
+            query=f"游标查询{i}",
+            latency_ms=100,
+            hit_count=1,
+        )
+
+    first = client.get("/api/retrieval-logs?page_size=2")
+    assert first.status_code == 200
+    body = first.json()
+    assert len(body["items"]) == 2
+    assert body["nextCursor"]
+
+    second = client.get(f"/api/retrieval-logs?page_size=2&cursor={body['nextCursor']}")
+    assert second.status_code == 200
+    second_body = second.json()
+    assert len(second_body["items"]) == 2
+    first_ids = {item["id"] for item in body["items"]}
+    second_ids = {item["id"] for item in second_body["items"]}
+    assert first_ids.isdisjoint(second_ids)
+
+
+@pytest.mark.asyncio
+async def test_invalid_cursor_returns_400(client: TestClient):
+    """非法游标应明确拒绝，而不是静默回退首页。"""
+    response = client.get("/api/retrieval-logs?cursor=not-a-cursor")
+    assert response.status_code == 400
 
 
 @pytest.mark.asyncio

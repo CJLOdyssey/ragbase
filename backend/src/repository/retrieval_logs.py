@@ -10,14 +10,17 @@
     items, total = await list_retrieval_logs(user_id, page=1, page_size=20)
 """
 
+import base64
 import json
+import threading
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from core.infra.database import get_session_factory
 from orm import RetrievalLogDB
-from sqlalchemy import ColumnElement, case, func, select
+from sqlalchemy import ColumnElement, case, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -29,6 +32,21 @@ class RetrievalStats:
     hit_rate: dict[str, Any] = field(default_factory=dict)
     volume_trend: list[dict[str, Any]] = field(default_factory=list)
     daily_activity: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class RetrievalLogPage:
+    """游标分页结果：items / 总数 / 下一页游标（无更多页时为 None）。"""
+
+    items: list[RetrievalLogDB]
+    total: int
+    next_cursor: str | None = None
+
+
+# 总数缓存：同一过滤条件下 30 秒内复用，写入日志时整体失效
+_TOTAL_CACHE_TTL = 30.0
+_total_cache: dict[tuple[Any, ...], tuple[float, int]] = {}
+_total_lock = threading.Lock()
 
 
 def sources_to_json(sources: list[dict[str, Any]] | None) -> str | None:
@@ -83,6 +101,120 @@ async def create_retrieval_log(
     async with factory() as session:
         session.add(entry)
         await session.commit()
+
+    # 新日志改变了总数，翻页缓存立即失效
+    _invalidate_total_cache()
+
+
+def _build_conds(
+    user_id: str,
+    min_hit_count: int | None,
+    max_latency_ms: int | None,
+    empty_only: bool,
+    since_hours: int | None,
+    since: datetime | None,
+    until: datetime | None,
+) -> list[ColumnElement[bool]]:
+    """组装用户隔离与筛选条件，供 offset 与游标两条分页路径共用。"""
+    conds: list[ColumnElement[bool]] = [RetrievalLogDB.user_id == user_id]
+    if min_hit_count is not None:
+        conds.append(RetrievalLogDB.hit_count >= min_hit_count)
+    if max_latency_ms is not None:
+        conds.append(RetrievalLogDB.latency_ms <= max_latency_ms)
+    if empty_only:
+        conds.append(RetrievalLogDB.hit_count == 0)
+    conds.extend(_time_conds(since_hours, since, until))
+    return conds
+
+
+def _invalidate_total_cache() -> None:
+    with _total_lock:
+        _total_cache.clear()
+
+
+def _encode_cursor(row: RetrievalLogDB) -> str:
+    """把一行编码成 (created_at, id) 游标。"""
+    raw = f"{_aware(row.created_at).isoformat()}|{row.id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode_cursor(cursor: str) -> tuple[datetime, str]:
+    """还原游标；格式非法时抛 ValueError，由调用方转成 400。"""
+    padded = cursor + "=" * (-len(cursor) % 4)
+    raw = base64.urlsafe_b64decode(padded.encode()).decode()
+    stamp, sep, row_id = raw.partition("|")
+    if not sep or not row_id:
+        raise ValueError("invalid cursor")
+    return datetime.fromisoformat(stamp), row_id
+
+
+async def _cached_total(
+    session: AsyncSession,
+    conds: list[ColumnElement[bool]],
+    key: tuple[Any, ...],
+) -> int:
+    """总数带短期缓存：翻页时不再重复全量聚合。"""
+    now = time.monotonic()
+    with _total_lock:
+        cached = _total_cache.get(key)
+        if cached is not None and cached[0] > now:
+            return cached[1]
+    subquery = select(RetrievalLogDB).where(*conds).subquery()
+    total = int(await session.scalar(select(func.count()).select_from(subquery)) or 0)
+    with _total_lock:
+        _total_cache[key] = (now + _TOTAL_CACHE_TTL, total)
+    return total
+
+
+async def paginate_retrieval_logs(
+    user_id: str,
+    page_size: int = 20,
+    cursor: str | None = None,
+    min_hit_count: int | None = None,
+    max_latency_ms: int | None = None,
+    empty_only: bool = False,
+    since_hours: int | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> RetrievalLogPage:
+    """按 (created_at, id) 倒序游标翻页。
+
+    不带 ``cursor`` 取第一页；带游标时只比游标更旧的行进入结果，
+    因此查询代价与页深无关。多取一行用于判断是否还有下一页。
+    """
+    conds = _build_conds(
+        user_id, min_hit_count, max_latency_ms, empty_only, since_hours, since, until
+    )
+    key = (user_id, min_hit_count, max_latency_ms, empty_only, since_hours, since, until)
+
+    factory = get_session_factory()
+    async with factory() as session:
+        total = await _cached_total(session, conds, key)
+
+        query = select(RetrievalLogDB).where(*conds)
+        if cursor:
+            stamp, row_id = _decode_cursor(cursor)
+            # sqlite 不保存时区，比较前统一成 naive UTC
+            stamp = _aware(stamp).astimezone(UTC)
+            if session.get_bind().dialect.name == "sqlite":
+                stamp = stamp.replace(tzinfo=None)
+            query = query.where(
+                tuple_(RetrievalLogDB.created_at, RetrievalLogDB.id)
+                < tuple_(stamp, row_id)
+            )
+
+        query = (
+            query.order_by(
+                RetrievalLogDB.created_at.desc(), RetrievalLogDB.id.desc()
+            )
+            .limit(page_size + 1)
+        )
+        rows = list((await session.execute(query)).scalars().all())
+
+    has_more = len(rows) > page_size
+    items = rows[:page_size]
+    next_cursor = _encode_cursor(items[-1]) if has_more and items else None
+    return RetrievalLogPage(items=items, total=total, next_cursor=next_cursor)
 
 
 def _time_conds(
@@ -162,14 +294,9 @@ async def list_retrieval_logs(
     """
     factory = get_session_factory()
     async with factory() as session:
-        conds: list[ColumnElement[bool]] = [RetrievalLogDB.user_id == user_id]
-        if min_hit_count is not None:
-            conds.append(RetrievalLogDB.hit_count >= min_hit_count)
-        if max_latency_ms is not None:
-            conds.append(RetrievalLogDB.latency_ms <= max_latency_ms)
-        if empty_only:
-            conds.append(RetrievalLogDB.hit_count == 0)
-        conds.extend(_time_conds(since_hours, since, until))
+        conds = _build_conds(
+            user_id, min_hit_count, max_latency_ms, empty_only, since_hours, since, until
+        )
         query = select(RetrievalLogDB).where(*conds)
 
         count_query = select(func.count()).select_from(query.subquery())
@@ -215,7 +342,7 @@ async def get_retrieval_stats(
         if max_latency_ms is not None:
             subset_conds.append(RetrievalLogDB.latency_ms <= max_latency_ms)
 
-        # 1. Latency distribution: <150ms, 150-300ms, >300ms (baseline scope)
+        # 1. 延迟分布：<150ms、150-300ms、>300ms（基线口径）
         latency_query = select(
             case(
                 (RetrievalLogDB.latency_ms < 150, "<150ms"),
