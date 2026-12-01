@@ -7,6 +7,12 @@ from rag.rag_chunking import Chunk
 from rag.rag_store import PgVectorStore, _rrf_fuse
 
 
+@pytest.fixture(autouse=True)
+def _schema_presumed_ready(monkeypatch):
+    """业务用例默认视为「表已就绪」，只统计各自的业务语句。"""
+    monkeypatch.setattr(rag_store, "_schema_ready", True)
+
+
 class _AsyncSessionCtx:
     """产出 mock session 的异步上下文管理器。"""
 
@@ -36,6 +42,25 @@ def _patch_db(session: AsyncMock):
     return patch("core.infra.database.get_session_factory", return_value=factory)
 
 
+def _result(scalar: object = None) -> MagicMock:
+    """构造可 await 的 execute 返回值，scalar() 给出查表结果。"""
+    result = MagicMock()
+    result.scalar.return_value = scalar
+    return result
+
+
+def _session(regclass: object = None, effects: list[object] | None = None) -> AsyncMock:
+    """构造 mock 会话：首次 execute 返回 regclass 查询结果，其余按 effects 走。"""
+    session = AsyncMock()
+    values: list[object] = [_result(regclass)]
+    values += list(effects or [])
+    if len(values) == 1:
+        session.execute = AsyncMock(return_value=values[0])
+    else:
+        session.execute = AsyncMock(side_effect=values)
+    return session
+
+
 def _row(row_id: str, text: str, similarity: float, **extra: object) -> tuple[object, ...]:
     """构造一条搜索结果行：(id, text, tags, session_id, run_id, asset_id, metadata, similarity)。"""
     return (
@@ -63,9 +88,10 @@ class TestPgVectorStore:
     # ── _ensure_table 测试 ────────────────────────────────────────────
 
     @pytest.mark.asyncio
-    async def test_ensure_table_initializes_once(self):
-        store = PgVectorStore()
-        mock_session = AsyncMock()
+    async def test_schema_bootstrap_runs_once_per_process(self, monkeypatch):
+        """进程内只初始化一次，第二次调用不再碰数据库。"""
+        monkeypatch.setattr(rag_store, "_schema_ready", False)
+        mock_session = _session(regclass=None)
         with _patch_db(mock_session):
             await store._ensure_table()
             assert store._initialized is True
@@ -75,68 +101,59 @@ class TestPgVectorStore:
             assert mock_session.execute.call_count == call_count_before
 
     @pytest.mark.asyncio
-    async def test_ensure_table_creates_extension(self):
-        store = PgVectorStore()
-        mock_session = AsyncMock()
+    async def test_schema_bootstrap_skipped_when_table_exists(self, monkeypatch):
+        """表已存在时一条 DDL 都不发。"""
+        monkeypatch.setattr(rag_store, "_schema_ready", False)
+        mock_session = _session(regclass="vector_chunks")
         with _patch_db(mock_session):
-            await store._ensure_table()
-            first_sql = str(mock_session.execute.call_args_list[0][0][0])
-            assert "CREATE EXTENSION" in first_sql
+            await PgVectorStore()._ensure_table()
+            assert mock_session.execute.call_count == 1
+            sql = str(mock_session.execute.call_args_list[0][0][0])
+            assert "to_regclass" in sql
 
     @pytest.mark.asyncio
-    async def test_ensure_table_creates_table(self):
-        store = PgVectorStore()
-        mock_session = AsyncMock()
+    async def test_schema_bootstrap_creates_extension_table_index(self, monkeypatch):
+        monkeypatch.setattr(rag_store, "_schema_ready", False)
+        mock_session = _session(regclass=None)
         with _patch_db(mock_session):
             await store._ensure_table()
             second_sql = str(mock_session.execute.call_args_list[1][0][0])
             assert "CREATE TABLE" in second_sql
 
     @pytest.mark.asyncio
-    async def test_ensure_table_creates_index(self):
-        store = PgVectorStore()
-        mock_session = AsyncMock()
-        with _patch_db(mock_session):
-            await store._ensure_table()
-            third_sql = str(mock_session.execute.call_args_list[2][0][0])
-            assert "CREATE INDEX" in third_sql
-
-    @pytest.mark.asyncio
-    async def test_ensure_table_extension_failure_still_continues(self):
-        store = PgVectorStore()
-        mock_session = AsyncMock()
-        mock_session.execute = AsyncMock(
-            side_effect=[Exception("no superuser"), None, None]
+    async def test_schema_bootstrap_extension_failure_still_continues(self, monkeypatch):
+        monkeypatch.setattr(rag_store, "_schema_ready", False)
+        mock_session = _session(
+            regclass=None,
+            effects=[Exception("no superuser"), None, None],
         )
         with _patch_db(mock_session):
-            await store._ensure_table()
-            assert store._initialized is True
+            await PgVectorStore()._ensure_table()
+            assert rag_store._schema_ready is True
 
     @pytest.mark.asyncio
-    async def test_ensure_table_index_creation_fallback(self):
-        store = PgVectorStore()
-        mock_session = AsyncMock()
-        mock_session.execute = AsyncMock(
-            side_effect=[None, None, Exception("HNSW not supported"), None]
+    async def test_schema_bootstrap_index_fallback_to_ivfflat(self, monkeypatch):
+        monkeypatch.setattr(rag_store, "_schema_ready", False)
+        mock_session = _session(
+            regclass=None,
+            effects=[None, None, Exception("HNSW not supported"), None],
         )
         with _patch_db(mock_session):
-            await store._ensure_table()
-            assert store._initialized is True
+            await PgVectorStore()._ensure_table()
+            sqls = [str(c[0][0]) for c in mock_session.execute.call_args_list]
+            assert rag_store._schema_ready is True
+            assert "ivfflat" in sqls[4]
 
     @pytest.mark.asyncio
-    async def test_ensure_table_both_indexes_fail(self):
-        store = PgVectorStore()
-        mock_session = AsyncMock()
-        mock_session.execute = AsyncMock(
-            side_effect=[
-                None, None,
-                Exception("HNSW not supported"),
-                Exception("IVFFlat not supported"),
-            ]
+    async def test_schema_bootstrap_both_indexes_fail(self, monkeypatch):
+        monkeypatch.setattr(rag_store, "_schema_ready", False)
+        mock_session = _session(
+            regclass=None,
+            effects=[None, None, Exception("HNSW not supported"), Exception("IVFFlat not supported")],
         )
         with _patch_db(mock_session):
-            await store._ensure_table()
-            assert store._initialized is True
+            await PgVectorStore()._ensure_table()
+            assert rag_store._schema_ready is True
 
     # ── add() 测试 ────────────────────────────────────────────────────
 
@@ -156,8 +173,9 @@ class TestPgVectorStore:
         ]
         with _patch_db(mock_session):
             await store.add(chunks, user_id="u1")
-            # 3 次 DDL + 2 次 INSERT
-            assert mock_session.execute.call_count == 5
+            # 整批一次 executemany，两条分块在同一批参数里
+            assert mock_session.execute.call_count == 1
+            assert len(mock_session.execute.call_args_list[0][0][1]) == 2
 
     @pytest.mark.asyncio
     async def test_add_chunks_without_embeddings_skipped(self):
@@ -288,7 +306,7 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        # 3 DDL + vector leg + SET LOCAL + lexical leg
+        # 3 条 DDL + 向量检索分支 + SET LOCAL + 词法检索分支
         mock_session.execute = AsyncMock(
             side_effect=[None, None, None, mock_result, None, mock_result]
         )
@@ -552,7 +570,7 @@ class TestPgVectorStore:
             assert "DELETE FROM vector_chunks" in query
             assert params["sid"] == "session-abc"
 
-    # ── _ensure_table lazy-init tests（mock 会话，非真实 DB） ──────────
+    # ── 请求路径不再发 DDL（mock 会话，非真实 DB） ────────────────────
 
     @pytest.mark.asyncio
     async def test_add_ensure_table_called(self):

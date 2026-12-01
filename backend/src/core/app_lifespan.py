@@ -202,6 +202,14 @@ async def startup(app: FastAPI) -> None:
     try:
         await _init_database()
         await _check_redis()
+        # 向量表结构在启动阶段备好，避免首个请求同步建表
+        try:
+            from rag.rag_store import ensure_vector_schema
+
+            await ensure_vector_schema()
+            logger.info("[LIFECYCLE] vector schema ready")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[LIFECYCLE] vector schema unavailable: %s", exc)
         mark_started()
     except Exception as exc:
         record_crash(exc)

@@ -23,7 +23,108 @@ from rag.rag_store_curation import CurationMixin, _vector_literal
 logger = get_logger(__name__)
 
 _RRF_K = 60
-_LEXICAL_MIN_LEN = 3  # pg_trgm degenerates below a trigram's worth of chars
+_LEXICAL_MIN_LEN = 3  # 字符数不足一个三元组时 pg_trgm 的匹配效果会退化
+
+# HNSW 候选池大小；后过滤命中率低时靠迭代扫描继续向下取
+_HNSW_EF_SEARCH = max(40, env_int("HNSW_EF_SEARCH", 100))
+_HNSW_ITERATIVE = os.environ.get("HNSW_ITERATIVE_SCAN", "relaxed_order")
+
+
+async def _tune_hnsw(session: Any) -> None:
+    """为本次查询设置 HNSW 参数；旧版本或未装索引时静默跳过。"""
+    try:
+        await session.execute(
+            text(
+                "SELECT set_config('hnsw.ef_search', :ef, true), "
+                "set_config('hnsw.iterative_scan', :it, true)"
+            ),
+            {"ef": str(_HNSW_EF_SEARCH), "it": _HNSW_ITERATIVE},
+        )
+    except Exception:
+        logger.debug("hnsw tuning skipped", exc_info=True)
+
+# 表结构是进程级事实：建表只在进程内做一次，请求路径不再发 DDL
+_schema_ready = False
+_schema_locks: dict[int, asyncio.Lock] = {}
+
+
+def _schema_lock() -> asyncio.Lock:
+    """取当前事件循环对应的锁，避免跨循环复用同一把锁。"""
+    loop = asyncio.get_running_loop()
+    lock = _schema_locks.get(id(loop))
+    if lock is None:
+        lock = asyncio.Lock()
+        _schema_locks[id(loop)] = lock
+    return lock
+
+
+async def _bootstrap_schema() -> None:
+    """表不存在时才建扩展、表与向量索引；已存在则不发任何 DDL。"""
+    from core.infra.database import get_session_factory
+
+    factory = get_session_factory()
+    async with factory() as session:
+        existing = (
+            await session.execute(text("SELECT to_regclass('vector_chunks')"))
+        ).scalar()
+        if existing is not None:
+            return
+
+        try:
+            await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        except Exception:
+            logger.warning("pgvector extension not available — install it first")
+
+        await session.execute(
+            text(
+                f"""
+                CREATE TABLE IF NOT EXISTS vector_chunks (
+                    id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    run_id TEXT,
+                    text TEXT NOT NULL,
+                    tags TEXT[] DEFAULT '{{}}',
+                    embedding vector({EMBEDDING_DIM}),
+                    user_id TEXT NOT NULL DEFAULT '',
+                    asset_id TEXT,
+                    metadata JSONB,
+                    embed_model TEXT,
+                    enabled BOOLEAN NOT NULL DEFAULT TRUE
+                )
+            """
+            )
+        )
+
+        try:
+            await session.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
+                    "ON vector_chunks USING hnsw (embedding vector_cosine_ops)"
+                )
+            )
+        except Exception:
+            try:
+                await session.execute(
+                    text(
+                        "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
+                        "ON vector_chunks USING ivfflat (embedding vector_cosine_ops)"
+                    )
+                )
+            except Exception:
+                logger.warning("No vector index available — searches will be sequential")
+        await session.commit()
+
+
+async def ensure_vector_schema() -> None:
+    """进程内初始化一次向量表结构，供启动预热与无 lifespan 的任务调用。"""
+    global _schema_ready
+    if _schema_ready:
+        return
+    async with _schema_lock():
+        if _schema_ready:
+            return
+        await _bootstrap_schema()
+        _schema_ready = True
 
 
 class PgVectorStore(CurationMixin):
@@ -38,55 +139,8 @@ class PgVectorStore(CurationMixin):
         self._initialized = False
 
     async def _ensure_table(self) -> None:
-        if self._initialized:
-            return
-        from core.infra.database import get_session_factory
-
-        factory = get_session_factory()
-        async with factory() as session:
-            try:
-                await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-            except Exception:
-                logger.warning("pgvector extension not available — install it first")
-
-            await session.execute(
-                text(
-                    f"""
-                    CREATE TABLE IF NOT EXISTS vector_chunks (
-                        id TEXT PRIMARY KEY,
-                        session_id TEXT NOT NULL,
-                        run_id TEXT,
-                        text TEXT NOT NULL,
-                        tags TEXT[] DEFAULT '{{}}',
-                        embedding vector({EMBEDDING_DIM}),
-                        user_id TEXT NOT NULL DEFAULT '',
-                        asset_id TEXT,
-                        metadata JSONB,
-                        enabled BOOLEAN NOT NULL DEFAULT TRUE
-                    )
-                """
-                )
-            )
-
-            try:
-                await session.execute(
-                    text(
-                        "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                        "ON vector_chunks USING hnsw (embedding vector_cosine_ops)"
-                    )
-                )
-            except Exception:
-                try:
-                    await session.execute(
-                        text(
-                            "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                            "ON vector_chunks USING ivfflat (embedding vector_cosine_ops)"
-                        )
-                    )
-                except Exception:
-                    logger.warning("No vector index available — searches will be sequential")
-            await session.commit()
-        self._initialized = True
+        # 仅保证表可用；实际建表在进程内只会发生一次
+        await ensure_vector_schema()
 
     async def add(self, chunks: list[Chunk], user_id: str) -> None:
         """插入带嵌入的分块，并标记其所属用户。
