@@ -6,7 +6,6 @@ import { connectRun, disconnectRun } from '../api/websocket';
 import i18n from '../i18n';
 import type { AttachmentInfo, ChatMessage } from '../types';
 import Logger from '../utils/logger';
-import { getCachedRetrieval } from '../utils/ragCache';
 import {
   resolveKeyAndModel,
   rewriteQueryWithContext,
@@ -86,14 +85,6 @@ export async function submitRequirement(
     useChatStore.getState().messages,
     effectiveSessionId,
   );
-
-  // 检查该查询的缓存
-  const cached = await getCachedRetrieval(effectiveRequirement);
-  if (cached) {
-    Logger.info('[chat] cache hit for query: %s', effectiveRequirement);
-    // 缓存命中 —— 未来可直接使用缓存结果
-    // 当前只记录日志，并继续正常流程
-  }
 
   try {
     Logger.info('[chat] submitRequirement — session_id=%s', effectiveSessionId);
