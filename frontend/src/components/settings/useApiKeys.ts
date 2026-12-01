@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -47,6 +47,9 @@ export function useApiKeys() {
   const [notice, setNotice] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // 全局操作锁：不同 Key 的「保存/更新/测试」不能并发，避免重复提交与状态串台。
+  // 用 ref 而非 state —— 判断是同步的，不需要触发 re-render。
+  const busyRef = useRef(false);
   const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(
     null,
   );
@@ -124,6 +127,8 @@ export function useApiKeys() {
     models: string[];
     model_types?: Record<string, string>;
   }) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setModalError(null);
     const maskedNew = maskKey(keyData.apiKey);
     const dup = keys.find(
@@ -133,6 +138,7 @@ export function useApiKeys() {
       setModalError(
         t('providerEdit.keyExists', { name: dup.label || dup.provider }),
       );
+      busyRef.current = false;
       return;
     }
     setSaving(true);
@@ -158,6 +164,7 @@ export function useApiKeys() {
       Logger.error('Failed to save API key', err);
     } finally {
       setSaving(false);
+      busyRef.current = false;
     }
   };
 
@@ -174,6 +181,8 @@ export function useApiKeys() {
       isDefault?: boolean;
     },
   ): Promise<boolean> => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
     setError(null);
     try {
       await updateKey(id, {
@@ -194,6 +203,8 @@ export function useApiKeys() {
       setError(msg);
       Logger.error('Failed to update API key', err);
       return false;
+    } finally {
+      busyRef.current = false;
     }
   };
 
@@ -221,7 +232,10 @@ export function useApiKeys() {
   };
 
   const handleTestConnection = async (key: KeyItem) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     if (!isKeyUsable(key)) {
+      busyRef.current = false;
       setNotice(null);
       setError(t('api.keyDecryptFailedHint'));
       return;
@@ -239,8 +253,10 @@ export function useApiKeys() {
     } catch {
       setNotice(null);
       setError(t('api.testError'));
+    } finally {
+      setTestingId(null);
+      busyRef.current = false;
     }
-    setTestingId(null);
   };
 
   const showAddForm = () => {

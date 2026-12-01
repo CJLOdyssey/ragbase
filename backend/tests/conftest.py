@@ -268,6 +268,11 @@ def _guard_global_singletons() -> Any:
     任何对 ``core.infra.database`` / ``core.app_lifespan`` 全局变量的非托管修改
     都会被回滚。根 conftest 运行于最外层，因此其 teardown 在所有更内层夹具各自的
     恢复之后执行——两者最终总会收敛到同一状态。
+
+    关于快照时机：本夹具为函数作用域 autouse，在 session 级 ``test_client``
+    之后执行，因此快照包含 test_client 的 session patch。这是**有意**的——
+    本守卫的职责是清理「单个测试内的非托管修改」，session 级 patch 由
+    test_client 自己的 teardown 恢复。两层各自恢复自己负责的状态，不冲突。
     """
     snapshot = capture_global_state()
     yield

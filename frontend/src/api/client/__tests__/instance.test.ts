@@ -198,6 +198,8 @@ describe('instance', { tags: ['unit'] }, () => {
         await handlers.onRejected!(axiosErr);
       } catch {}
       expect(mockRefresh.refreshTokens).toHaveBeenCalledWith();
+      // 重放前必须打上 _retry，否则重放失败会再次触发刷新形成循环。
+      expect(axiosErr.config?._retry).toBe(true);
     });
 
     it('does not dispatch auth:unauthorized on refresh failure (errors.ts owns it)', async () => {

@@ -15,6 +15,8 @@
     <link rel="preconnect" href="/api" />
     <link rel="dns-prefetch" href="/api" />
     <link rel="preload" as="font" crossorigin href="/node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2" />
+    <!-- 斜体变量字体单独 preload：CSS 中与正体分属两个 @font-face，首次用到时不会额外阻塞 -->
+    <link rel="preload" as="font" crossorigin href="/node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2" />
     <script>
       (function(){
         try {
