@@ -58,7 +58,7 @@ class TestTestConnectionSync:
             "base_url": "",
         })
         assert result["success"] is False
-        assert "No base URL" in result["message"]
+        assert "未配置服务地址" in result["message"]
 
     def test_base_url_v1_suffix(self):
         with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
@@ -209,7 +209,7 @@ class TestClassifyModels:
                 "https://api.siliconflow.cn/v1/models", "sk-test", "siliconflow"
             )
         assert success is True
-        assert message == "Connection successful"
+        assert message == "连接成功"
         assert "Qwen/Qwen2.5-7B-Instruct" in models
         assert types["Qwen/Qwen2.5-7B-Instruct"] == "llm"
 

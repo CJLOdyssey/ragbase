@@ -375,8 +375,8 @@ async def test_key_connection(key_id: str, request: Request) -> Any:
     user_id = get_user_id(request)
     result = await test_api_key_connection(key_id, user_id)
     if result.get("success"):
-        return {"success": True, "message": result.get("message", "OK")}
-    return {"success": False, "message": result.get("message", "Test failed")}
+        return {"success": True, "message": result.get("message", "连接成功")}
+    return {"success": False, "message": result.get("message", "连接失败")}
 
 
 @router.post("/api/keys/fetch-models")
@@ -392,7 +392,7 @@ async def fetch_models_from_provider(req: FetchModelsRequest) -> Any:
             "types": result.get("types", {}),
         }
     logger.warning("Model fetch failed (non-blocking): %s", result.get("message", "unknown"))
-    return {"success": False, "models": [], "types": {}, "message": result.get("message", "Connection failed")}
+    return {"success": False, "models": [], "types": {}, "message": result.get("message", "连接失败")}
 
 
 @router.get("/api/keys/usage")

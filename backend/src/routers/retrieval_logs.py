@@ -98,7 +98,7 @@ async def get_retrieval_logs(
                 until=until,
             )
         except ValueError:
-            raise HTTPException(status_code=400, detail="invalid cursor") from None
+            raise HTTPException(status_code=400, detail="游标无效") from None
         items, total, next_cursor = paged.items, paged.total, paged.next_cursor
     else:
         items, total = await list_retrieval_logs(

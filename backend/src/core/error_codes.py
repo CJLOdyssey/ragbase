@@ -198,15 +198,70 @@ _STATUS_MAP: dict[ErrorCode, int] = {
 }
 
 
+_DEFAULT_MESSAGES: dict[ErrorCode, str] = {
+    ErrorCode.AGENT_NOT_FOUND: "智能体不存在",
+    ErrorCode.AGENT_DUPLICATE: "智能体名称已存在",
+    ErrorCode.AGENT_LAST_APPROVER: "智能体缺少审批人",
+    ErrorCode.AGENT_LAST_ACTIVE: "智能体缺少可用成员",
+    ErrorCode.AGENT_CREATE_FAILED: "智能体创建失败",
+    ErrorCode.PROMPT_NOT_FOUND: "提示词不存在",
+    ErrorCode.PROMPT_DUPLICATE: "提示词名称已存在",
+    ErrorCode.TOOL_NOT_FOUND: "工具不存在",
+    ErrorCode.TOOL_GENERATE_FAILED: "工具生成失败",
+    ErrorCode.MCP_NOT_FOUND: "MCP 服务不存在",
+    ErrorCode.SKILL_NOT_FOUND: "技能不存在",
+    ErrorCode.SKILL_GENERATE_FAILED: "技能生成失败",
+    ErrorCode.TEAM_CONFLICT: "同名团队已存在",
+    ErrorCode.TEAM_NOT_FOUND: "团队不存在",
+    ErrorCode.TEAM_MEMBER_NOT_FOUND: "团队成员不存在",
+    ErrorCode.KEY_NOT_FOUND: "密钥不存在或无权访问",
+    ErrorCode.KEY_INVALID: "密钥无效",
+    ErrorCode.ASSET_NOT_FOUND: "资源不存在",
+    ErrorCode.TEMPLATE_NOT_FOUND: "模板不存在",
+    ErrorCode.GENERATION_LIMIT: "生成次数已达上限",
+    ErrorCode.SESSION_NOT_FOUND: "会话不存在",
+    ErrorCode.SESSION_FORBIDDEN: "无权访问该会话",
+    ErrorCode.ATTACHMENT_NOT_FOUND: "附件不存在",
+    ErrorCode.ATTACHMENT_TOO_LARGE: "附件超出大小限制",
+    ErrorCode.ATTACHMENT_TYPE_INVALID: "不支持该附件类型",
+    ErrorCode.ATTACHMENT_FILE_MISSING: "附件文件缺失",
+    ErrorCode.VERSION_NOT_FOUND: "版本不存在",
+    ErrorCode.COMMAND_NOT_FOUND: "命令不存在",
+    ErrorCode.WORKFLOW_NOT_FOUND: "工作流不存在",
+    ErrorCode.SYSTEM_TEAM_NOT_FOUND: "系统团队不存在",
+    ErrorCode.AUTH_UNAUTHORIZED: "未登录或登录已失效",
+    ErrorCode.AUTH_INSUFFICIENT_ROLE: "权限不足",
+    ErrorCode.AUTH_TOKEN_EXPIRED: "登录已过期，请重新登录",
+    ErrorCode.AUTH_EMAIL_EXISTS: "该邮箱已被注册",
+    ErrorCode.AUTH_USER_NOT_FOUND: "用户不存在",
+    ErrorCode.AUTH_ACCOUNT_LOCKED: "账户已被临时锁定",
+    ErrorCode.AUTH_EMAIL_NOT_VERIFIED: "邮箱尚未验证",
+    ErrorCode.AUTH_ACCOUNT_DISABLED: "账户已被禁用",
+    ErrorCode.RATE_LIMITED: "请求过于频繁，请稍后再试",
+    ErrorCode.EMAIL_SEND_FAILED: "邮件发送失败，请稍后重试",
+    ErrorCode.MEMORY_NOT_FOUND: "记忆不存在",
+    ErrorCode.RUN_NOT_FOUND: "运行记录不存在",
+    ErrorCode.REVIEW_NOT_FOUND: "审核记录不存在",
+    ErrorCode.CHUNK_NOT_FOUND: "分块不存在",
+    ErrorCode.INTERNAL_ERROR: "服务器内部错误",
+    ErrorCode.INVALID_REQUEST: "请求参数不合法",
+    ErrorCode.NOT_FOUND: "资源不存在",
+    ErrorCode.VALIDATION_ERROR: "请求参数校验失败",
+}
+
+#: 兜底文案（错误码未登记中文消息时使用），保证任何情况都不返回英文。
+_FALLBACK_MESSAGE = "请求处理失败"
+
+
 def error_response(code: ErrorCode, detail: str | None = None) -> HTTPException:
     """返回带结构化 JSON 响应体的 ``HTTPException``。
 
     Usage::
 
-        raise error_response(ErrorCode.TEAM_CONFLICT, detail="'MyTeam' already exists")
+        raise error_response(ErrorCode.TEAM_CONFLICT, detail="「MyTeam」已存在")
     """
     status = _STATUS_MAP.get(code, HTTP_500_INTERNAL_SERVER_ERROR)
-    message = detail or code.name.replace("_", " ").title()
+    message = detail or _DEFAULT_MESSAGES.get(code, _FALLBACK_MESSAGE)
     return HTTPException(
         status_code=status,
         detail={

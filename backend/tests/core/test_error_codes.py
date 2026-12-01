@@ -46,11 +46,20 @@ class TestErrorResponse:
         assert detail["error"]["code"] == "AUTH_001"
         assert detail["error"]["message"] == "Bad token"
 
-    def test_default_message_from_enum_name(self):
+    def test_default_message_is_chinese(self):
         from core.error_codes import ErrorCode, error_response
 
         exc = error_response(ErrorCode.RATE_LIMITED)
-        assert exc.detail["error"]["message"] == "Rate Limited"
+        assert exc.detail["error"]["message"] == "请求过于频繁，请稍后再试"
+
+    def test_every_code_has_chinese_default_message(self):
+        """所有错误码都必须有中文默认文案，接口不得回退到英文。"""
+        from core.error_codes import ErrorCode, error_response
+
+        for code in ErrorCode:
+            message = error_response(code).detail["error"]["message"]
+            assert message, f"{code.name} 缺少默认消息"
+            assert not message.isascii(), f"{code.name} 的默认消息仍是英文：{message}"
 
     @pytest.mark.parametrize(
         "code,expected_status",

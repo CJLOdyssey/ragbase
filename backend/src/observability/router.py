@@ -92,7 +92,7 @@ def observability_health() -> Any:
         logger.exception("Observability self-health query failed")
         return JSONResponse(
             status_code=500,
-            content={"status": "error", "detail": "observability store unavailable", "write_errors": -1},
+            content={"status": "error", "detail": "可观测性存储不可用", "write_errors": -1},
         )
 
 
