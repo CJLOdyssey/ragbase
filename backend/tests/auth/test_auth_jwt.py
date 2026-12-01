@@ -1,6 +1,5 @@
 """backend/auth/auth_jwt.py 的单元测试（JWT token 创建与解码）。"""
 
-import json
 import time
 
 import pytest

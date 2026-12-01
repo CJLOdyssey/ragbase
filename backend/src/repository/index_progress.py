@@ -73,7 +73,7 @@ async def get_index_progress_batch(
         keys = [f"{PROGRESS_KEY_PREFIX}{asset_id}" for asset_id in asset_ids]
         values = await r.mget(keys)
         result: dict[str, dict[str, Any]] = {}
-        for asset_id, raw in zip(asset_ids, values or []):
+        for asset_id, raw in zip(asset_ids, values or [], strict=False):
             if raw is None:
                 continue
             data = json.loads(raw)

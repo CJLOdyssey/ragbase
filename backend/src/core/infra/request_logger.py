@@ -45,9 +45,7 @@ def _endpoint_label(scope: Scope) -> str:
     raw = scope.get("path", "") or "__unmatched__"
     parts = []
     for part in raw.split("/"):
-        if len(part) == 36 and part.count("-") == 4:
-            parts.append("*")
-        elif part.isdigit():
+        if (len(part) == 36 and part.count("-") == 4) or part.isdigit():
             parts.append("*")
         else:
             parts.append(part)

@@ -41,11 +41,11 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # 刻意不支持 URL 查询参数 `?token=`（令牌不得泄漏到访问日志、
         # Referer 或浏览器历史记录中）。
         auth_header = request.headers.get("Authorization", "")
-        token = ""
-        if auth_header.startswith("Bearer "):
-            token = auth_header[7:]
-        else:
-            token = request.cookies.get("access_token", "")
+        token = (
+            auth_header[7:]
+            if auth_header.startswith("Bearer ")
+            else request.cookies.get("access_token", "")
+        )
 
         client_ip = request.client.host if request.client else "?"
         user_agent = request.headers.get("user-agent", "")[:255]
