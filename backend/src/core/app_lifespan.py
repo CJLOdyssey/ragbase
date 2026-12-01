@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 
-# Helpers
+# 辅助函数
 
 
 def _mask_url(url: str) -> str:
@@ -125,22 +125,27 @@ async def _check_redis() -> None:
         logger.warning("[LIFECYCLE] redis unavailable (pub/sub will fail): %s", e)
 
 
-# Lifespan
+# 生命周期
 
 
 async def startup(app: FastAPI) -> None:
     """应用启动时运行 —— 配置、GC、DB、Redis。"""
     load_config()
 
-    # Fail loud on missing/weak auth secret — an empty AUTH_SECRET silently
-    # disables all token issuance (500s on login) instead of failing early.
-    from auth.auth_jwt import AUTH_SECRET
+    # 生产环境必须在任何后台任务或外部连接启动前
+    # 先具备两个由外部管理的密钥。其他环境继续使用
+    # 测试或本地配置注入的密钥。
+    if os.environ.get("RAGBASE_ENV", "development") == "production":
+        from core.infra.key_vault import get_required_secret
 
-    if len(AUTH_SECRET) < 32:
-        raise RuntimeError(
-            "AUTH_SECRET must be set to at least 32 characters — refusing to "
-            "start with a missing/weak JWT signing secret (CWE-798 / OWASP A07)."
-        )
+        for variable in ("AUTH_SECRET", "KEY_VAULT_SECRET"):
+            try:
+                get_required_secret(variable)
+            except ValueError as exc:
+                raise RuntimeError(
+                    f"{variable} must be set to at least 32 characters — refusing "
+                    "to start production with a missing/weak secret (CWE-798 / OWASP A07)."
+                ) from exc
 
     # 注意：已移除 PR_SET_PDEATHSIG，因为它会在
     # 父 shell 退出时（`nohup uvicorn ... &` 或 Makefile 目标）杀死后端。
@@ -158,7 +163,7 @@ async def startup(app: FastAPI) -> None:
     for ev in (Events.RUN_CREATED, Events.AGENT_CONFIG_CHANGED, Events.KEY_CREATED, Events.KEY_DELETED):
         bus.on(ev, _log_event)
 
-    # Periodic GC
+    # 周期性垃圾回收
     gc.set_threshold(1000, 10, 10)
 
     async def _periodic_gc() -> None:
@@ -183,7 +188,7 @@ async def startup(app: FastAPI) -> None:
 
         while True:
             try:
-                await asyncio.sleep(3600)  # Run every hour
+                await asyncio.sleep(3600)  # 每小时执行一次
                 store = get_store()
                 deleted = store.cleanup(retention_days=_retention_days)
                 if deleted > 0:
@@ -198,7 +203,7 @@ async def startup(app: FastAPI) -> None:
 
     app.state.retention_task = asyncio.create_task(_periodic_retention())
 
-    # Database + Redis
+    # 数据库与 Redis
     try:
         await _init_database()
         await _check_redis()
@@ -224,7 +229,7 @@ async def shutdown(app: FastAPI) -> None:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError, asyncio.TimeoutError):
                 await asyncio.wait_for(task, timeout=5)
-    # Cancel in-flight background key connectivity refreshes
+    # 取消正在进行的密钥连通性后台刷新
     pending = getattr(app.state, "pending_key_tasks", None)
     if pending:
         for task in list(pending):

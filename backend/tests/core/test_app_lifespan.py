@@ -1,5 +1,6 @@
 """backend/app_lifespan.py 测试——启动、Redis 检查、种子工具、关闭。"""
 
+import os
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -96,6 +97,53 @@ class TestAppLifespan:
                     with patch("core.app_lifespan.mark_started"):
                         await startup(mock_app)
                         assert hasattr(mock_app.state, "gc_task")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("variable", ["AUTH_SECRET", "KEY_VAULT_SECRET"])
+    @pytest.mark.parametrize("value", [None, "", "x" * 31])
+    async def test_production_startup_rejects_missing_or_short_secret(self, monkeypatch, variable, value):
+        from core.app_lifespan import startup
+
+        monkeypatch.setenv("RAGBASE_ENV", "production")
+        # 模拟生产进程在 import auth 前就带有该配置。
+        monkeypatch.setenv("AUTH_SECRET", "x" * 32)
+        monkeypatch.setenv("KEY_VAULT_SECRET", "x" * 32)
+        if value is None:
+            monkeypatch.delenv(variable, raising=False)
+        else:
+            monkeypatch.setenv(variable, value)
+
+        mock_app = MagicMock()
+        with (
+            patch("core.app_lifespan.load_config"),
+            patch("auth.auth_jwt.AUTH_SECRET", os.environ.get("AUTH_SECRET", "")),
+            patch("core.app_lifespan._init_database", new_callable=AsyncMock) as init_db,
+            patch("core.app_lifespan._check_redis", new_callable=AsyncMock) as check_redis,
+            pytest.raises(RuntimeError, match=rf"{variable}.*at least 32"),
+        ):
+            await startup(mock_app)
+        init_db.assert_not_awaited()
+        check_redis.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_production_startup_accepts_valid_secrets(self, monkeypatch):
+        from core.app_lifespan import startup
+
+        monkeypatch.setenv("RAGBASE_ENV", "production")
+        monkeypatch.setenv("AUTH_SECRET", "a" * 32)
+        monkeypatch.setenv("KEY_VAULT_SECRET", "b" * 32)
+        mock_app = MagicMock()
+        with (
+            patch("core.app_lifespan.load_config"),
+            patch("auth.auth_jwt.AUTH_SECRET", "a" * 32),
+            patch("core.app_lifespan._init_database", new_callable=AsyncMock),
+            patch("core.app_lifespan._check_redis", new_callable=AsyncMock),
+            patch("core.app_lifespan.mark_started"),
+            patch("rag.rag_store.ensure_vector_schema", new_callable=AsyncMock),
+        ):
+            await startup(mock_app)
+        mock_app.state.gc_task.cancel()
+        mock_app.state.retention_task.cancel()
 
     @pytest.mark.asyncio
     async def test_startup_handles_exception(self):

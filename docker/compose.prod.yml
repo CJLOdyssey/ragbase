@@ -55,6 +55,10 @@ services:
       RUN_DISPATCH: celery
       # 初始 admin 密码（首次 seed 生效）——生产必须显式设置
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD must be set in .env for production}
+      # 应用密钥由统一读取函数在启动时强制校验（至少 32 字符）；不得留空
+      RAGBASE_ENV: production
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in .env for production}
+      KEY_VAULT_SECRET: ${KEY_VAULT_SECRET:?KEY_VAULT_SECRET must be set in .env for production}
       # API 用连接池（asyncio 单 event loop 下 QueuePool 安全）
       DATABASE_POOL_SIZE: "20"
     healthcheck:
@@ -82,6 +86,9 @@ services:
       # celery threads-pool 每次任务新建 event loop：QueuePool 连接池跨 loop 会
       # 抛 "Future attached to a different loop"。NullPool 每次新连接，规避。
       DATABASE_POOL_SIZE: "0"
+      RAGBASE_ENV: production
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in .env for production}
+      KEY_VAULT_SECRET: ${KEY_VAULT_SECRET:?KEY_VAULT_SECRET must be set in .env for production}
     healthcheck:
       test: ["CMD-SHELL", "celery -A broker inspect ping >/dev/null 2>&1 || exit 1"]
       interval: 30s

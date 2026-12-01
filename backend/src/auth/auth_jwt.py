@@ -4,14 +4,11 @@
 ``base64(user_id:ts:sig[:16])`` 已废弃并被拒绝。
 """
 
-import base64
-import hashlib
-import hmac
-import os
 import time
 from typing import Any
 
 import jwt
+from core.infra.key_vault import get_required_secret
 from core.infra.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -20,7 +17,7 @@ AUTH_SECRET = get_required_secret("AUTH_SECRET")
 
 
 def decode_jwt(token: str, secret: str) -> dict[str, Any] | None:
-    """解码并校验 JWT 令牌。
+    """解码并校验标准 JWT 令牌，有效时返回 payload，否则返回 None。
 
     仅由 PyJWT 校验（HS256，强制检查头部 alg 与 ``exp``）；
     非三段式令牌（含已废弃的 legacy 简化令牌）一律拒绝。
@@ -45,8 +42,8 @@ def decode_jwt(token: str, secret: str) -> dict[str, Any] | None:
 def create_token(user_id: str, secret: str, ttl: int = 86400) -> str:
     """为给定 user_id 创建 HS256 JWT token。"""
     if not secret:
-        # PyJWT >= 2.12 raises InvalidKeyError on empty key; guard like decode_jwt
-        # so test environments without AUTH_SECRET don't explode.
+        # PyJWT >= 2.12 在密钥为空时会抛 InvalidKeyError；与 decode_jwt 一样先做保护，
+        # 避免未设置 AUTH_SECRET 的测试环境直接崩溃。
         raise ValueError("AUTH_SECRET is empty — cannot create token")
     now = int(time.time())
     return jwt.encode(

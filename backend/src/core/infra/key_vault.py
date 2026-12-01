@@ -14,10 +14,7 @@ Architecture:
 """
 
 import base64
-import hashlib
 import os
-import platform
-import uuid
 
 from core.infra.logging_config import get_logger
 from cryptography.fernet import Fernet, MultiFernet
@@ -26,10 +23,22 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 logger = get_logger(__name__)
 
+MIN_SECRET_LENGTH = 32
+
+
+def get_required_secret(name: str) -> str:
+    """读取必填密钥；缺失或不足 32 字符时明确报出变量名。"""
+    secret = os.environ.get(name, "")
+    if not secret:
+        raise ValueError(f"{name} must be set to at least {MIN_SECRET_LENGTH} characters — missing required secret")
+    if len(secret) < MIN_SECRET_LENGTH:
+        raise ValueError(f"{name} must be at least {MIN_SECRET_LENGTH} characters — refusing weak secret")
+    return secret
+
 
 def _derive_fernet_key(secret: str) -> bytes:
     """通过 PBKDF2 从任意长度的密钥派生出 32 字节的 Fernet 密钥。"""
-    salt = b"ragbase-key-vault-v2"  # static salt — secret provides the entropy
+    salt = b"ragbase-key-vault-v2"  # 固定盐值——熵由密钥本身提供
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
         length=32,
@@ -40,9 +49,9 @@ def _derive_fernet_key(secret: str) -> bytes:
     return key
 
 
-# Memoize derived Fernet instances — PBKDF2 (600k iterations) takes ~0.6s,
-# and encrypt/decrypt run per request. Keyed by the raw secrets so rotation
-# and test env changes still produce a fresh instance.
+# 缓存派生出的 Fernet 实例——PBKDF2（60 万次迭代）约需 0.6 秒，
+# 而加解密是逐请求执行的。缓存以原始密钥为键，因此密钥轮换或
+# 测试环境变化时仍会得到新实例。
 _fernet_cache: dict[tuple[str, str], Fernet | MultiFernet] = {}
 
 
@@ -53,20 +62,14 @@ def _get_fernet() -> Fernet | MultiFernet:
     它支持用旧密钥解密、用新密钥加密。
     从而实现零停机密钥轮换。
     """
-    primary_secret = os.environ.get("KEY_VAULT_SECRET", "")
+    primary_secret = get_required_secret("KEY_VAULT_SECRET")
     rotated_secret = os.environ.get("KEY_VAULT_SECRET_ROTATED", "")
+    if rotated_secret:
+        rotated_secret = get_required_secret("KEY_VAULT_SECRET_ROTATED")
 
     cache_key = (primary_secret, rotated_secret)
     if cache_key in _fernet_cache:
         return _fernet_cache[cache_key]
-
-    if not primary_secret:
-        # Fallback: derive from a machine fingerprint (NOT for multi-instance deploys)
-        logger.warning(
-            "KEY_VAULT_SECRET not set — using machine-local derivation. "
-            "Keys will be unreadable on other instances."
-        )
-        primary_secret = _machine_fingerprint()
 
     primary_key = _derive_fernet_key(primary_secret)
 
@@ -78,17 +81,6 @@ def _get_fernet() -> Fernet | MultiFernet:
 
     _fernet_cache[cache_key] = fernet
     return fernet
-
-
-def _machine_fingerprint() -> str:
-    """根据机器身份派生确定性的密钥。
-
-    使用主机名 + 文件系统 UUID 作为熵源。
-    这是最后的兜底方案 —— 生产环境必须设置 KEY_VAULT_SECRET。
-    """
-
-    fingerprint = f"{platform.node()}-{uuid.getnode()}"
-    return hashlib.sha256(fingerprint.encode()).hexdigest()
 
 
 def encrypt_api_key(plaintext: str) -> str:
