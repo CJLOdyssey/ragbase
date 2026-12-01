@@ -61,7 +61,7 @@ jobs:
             IMAGE_TAG="$IMAGE_TAG" docker compose \
               --env-file .env.systemd \
               -f docker/compose.prod.yml \
-              pull --no-build
+              pull
             IMAGE_TAG="$IMAGE_TAG" docker compose \
               --env-file .env.systemd \
               -f docker/compose.prod.yml \
