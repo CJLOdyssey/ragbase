@@ -97,7 +97,7 @@ describe('MemoryPanel', () => {
 
   it('shows loading state', async () => {
     vi.mocked(listSessionMemories).mockImplementation(
-      () => new Promise(() => {}) // Never resolves
+      () => new Promise(() => {}) // 永不 resolve
     );
 
     renderWithClient(<MemoryPanel sessionId={mockSessionId} onClose={mockOnClose} />);
@@ -251,7 +251,7 @@ describe('MemoryPanel', () => {
     
     await waitFor(() => {
       // 检查日期是否显示（格式可能因区域设置而异）
-      expect(screen.getByText(/1\/1\/2024/)).toBeInTheDocument();
+      expect(screen.getByText(/1\/1\/2024|2024年1月1日/)).toBeInTheDocument();
     });
   });
 });
