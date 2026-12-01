@@ -191,6 +191,12 @@ class EventStore:
         self._queue.put(_STOP)
         if self._writer is not threading.current_thread():
             self._writer.join(timeout=5)
+            if self._writer.is_alive():
+                # writer 卡在sqlite锁或磁盘IO时不无限等待；事件是尽力而为的
+                # 诊断数据，主线程退出不能被它拖死。
+                _logger.warning(
+                    "observability writer did not stop within 5s; leaving it alive"
+                )
 
     def cleanup(self, retention_days: int = 30) -> int:
         """删除早于 `retention_days` 的事件并返回删除行数。
@@ -227,6 +233,7 @@ class EventStore:
         """
         conn = sqlite3.connect(self._db_path, timeout=10)
         conn.execute("PRAGMA synchronous=NORMAL")
+        consecutive_failures = 0
         try:
             while True:
                 item = self._queue.get()
@@ -242,12 +249,19 @@ class EventStore:
                 try:
                     conn.executemany(_INSERT_SQL, rows)
                     conn.commit()
+                    consecutive_failures = 0
                 except Exception:
                     self._write_errors += 1
+                    consecutive_failures += 1
                     _logger.warning(
-                        "observability writer dropped %d rows", len(rows), exc_info=True
+                        "observability writer dropped %d rows (consecutive=%d)",
+                        len(rows),
+                        consecutive_failures,
+                        exc_info=True,
                     )
-                    time.sleep(0.5)  # 持续故障时避免空转
+                    # 指数退避：0.5/1/2/4/8s，上限 8s。持续故障时减少
+                    # 日志刷屏与磁盘压力，恢复后下一次成功立即重置。
+                    time.sleep(min(0.5 * (2 ** (consecutive_failures - 1)), 8.0))
                 if item is _STOP:
                     return
         finally:

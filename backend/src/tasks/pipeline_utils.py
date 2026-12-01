@@ -68,6 +68,7 @@ def _is_balance_error(exc: Exception) -> bool:
 
 def _report_run_error(run_id: str, exc: Exception) -> None:
     try:
+        logger.error("Run %s failed: %s", run_id, exc, exc_info=True)
         if _is_balance_error(exc):
             _run_async(
                 publish_run_message(
@@ -85,7 +86,9 @@ def _report_run_error(run_id: str, exc: Exception) -> None:
                 {
                     "type": "status",
                     "status": "error",
-                    "error": str(exc),
+                    # 原始异常文本可能来自第三方库（多为英文），只写日志、
+                    # 不透传给客户端；客户端拿到的是稳定的中文文案。
+                    "error": "任务执行失败，请查看日志了解详情",
                 },
             )
         )

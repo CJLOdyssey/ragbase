@@ -230,8 +230,10 @@ async def assign_assets_kb_batch(req: AssignKBBatchIn, request: Request) -> Any:
         result = await assign_assets_to_kb_batch(
             req.asset_ids, req.knowledge_base_id, user_id
         )
-    except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except LookupError:
+        # 底层异常文本多为英文（"xxx not found"），只记日志、不直接透传。
+        logger.warning("批量分配资源时未找到目标: kb=%s", req.knowledge_base_id)
+        raise HTTPException(status_code=404, detail="知识库或素材不存在") from None
     await log_audit(
         "update",
         "asset",

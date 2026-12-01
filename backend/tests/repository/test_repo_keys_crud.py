@@ -836,3 +836,19 @@ async def test_get_llm_config_uses_llm_capability_key(db_engine):
     other = await get_llm_config("user-other")
     assert other is not None and other["api_key"] == "sk-other"
     assert await get_llm_config("user-without-key") is None
+
+
+def test_mask_api_key_status_never_leaks_plaintext():
+    """掩码结果不得包含原始密钥，解密失败必须显式标记。"""
+    from core.infra.key_vault import encrypt_api_key
+    from repository.keys_crud_core import mask_api_key_status
+
+    secret = "sk-this-is-a-sensitive-plaintext-key"
+    masked, failed = mask_api_key_status(encrypt_api_key(secret))
+    assert failed is False
+    assert secret not in masked
+    assert len(masked) < len(secret) and "..." in masked
+
+    broken_mask, broken_failed = mask_api_key_status("definitely-not-a-valid-ciphertext")
+    assert broken_failed is True
+    assert "解密失败" in broken_mask

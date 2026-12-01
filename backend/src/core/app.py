@@ -244,13 +244,33 @@ _HTTP_ERROR_CODES = {
 }
 
 
+def _localize_detail(detail: object, status_code: int) -> str:
+    """把框架抛出的英文默认文案归一化为中文，避免第三方文本泄漏到响应。
+
+    只转换纯 ASCII 的英文 detail；结构化错误（dict）与业务方已写的中文
+    文案都不动。状态码到中文的映射复用错误码表，缺失时给通用兜底。
+    """
+    if not isinstance(detail, str) or not detail:
+        return "请求失败"
+    if not detail.isascii():
+        return detail
+    code = _HTTP_ERROR_CODES.get(status_code)
+    if code is not None:
+        from core.error_codes import _DEFAULT_MESSAGES, _FALLBACK_MESSAGE
+
+        return _DEFAULT_MESSAGES.get(code, _FALLBACK_MESSAGE)
+    if status_code < 500:
+        return "请求参数或状态不合法"
+    return "服务器内部错误"
+
+
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
     if isinstance(exc.detail, dict) and isinstance(exc.detail.get("error"), dict):
         content = {"detail": exc.detail}
     else:
         code = _HTTP_ERROR_CODES.get(exc.status_code, ErrorCode.INVALID_REQUEST)
-        message = exc.detail if isinstance(exc.detail, str) and exc.detail else "请求失败"
+        message = _localize_detail(exc.detail, exc.status_code)
         content = {"detail": {"error": {"code": code.value, "message": message}}}
     return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
 
