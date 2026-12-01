@@ -1,4 +1,9 @@
-import type * as React from 'react';
+import {
+  lazy,
+  Suspense,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { StyleProvider } from '@ant-design/cssinjs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider, theme } from 'antd';
@@ -33,6 +38,22 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+const RagBaseWorkstation = lazy(
+  () => import('./components/studio/RagBaseWorkstation'),
+);
+
+function RouteFallback() {
+  return (
+    <div className="h-dvh w-full" aria-busy="true" role="status">
+      <div className="h-14 border-b border-[var(--color-border)]" />
+      <div className="p-6 space-y-4">
+        <div className="h-10 w-2/5 rounded-md bg-[var(--color-surface-hover)]" />
+        <div className="h-64 w-full rounded-md bg-[var(--color-surface-hover)]" />
+      </div>
+    </div>
+  );
+}
 
 function Fallback({ error, resetErrorBoundary }: FallbackProps) {
   const { t } = useTranslation();
@@ -161,24 +182,21 @@ return (
             <ToastProvider>
               <AuthGate>
                 <AppInit />
-                <Routes>
-                  <Route path="/" element={<RagBaseWorkstation />} />
-                  <Route
-                    path="/chat/:sessionId"
-                    element={<RagBaseWorkstation />}
-                  />
-                  <Route
-                    path="*"
-                    element={
-                      <ErrorBoundary
-                        FallbackComponent={Fallback}
-                        onError={logError}
-                      >
-                        <RagBaseWorkstation />
-                      </ErrorBoundary>
-                    }
-                  />
-                </Routes>
+                <ErrorBoundary
+                  FallbackComponent={Fallback}
+                  onError={logError}
+                >
+                  <Suspense fallback={<RouteFallback />}>
+                    <Routes>
+                      <Route path="/" element={<RagBaseWorkstation />} />
+                      <Route
+                        path="/chat/:sessionId"
+                        element={<RagBaseWorkstation />}
+                      />
+                      <Route path="*" element={<RagBaseWorkstation />} />
+                    </Routes>
+                  </Suspense>
+                </ErrorBoundary>
               </AuthGate>
             </ToastProvider>
           </BrowserRouter>
