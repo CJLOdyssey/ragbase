@@ -1,0 +1,2 @@
+# Shell 脚本统一使用 LF 行尾，避免 Windows 签出后 bash 解析失败
+*.sh text eol=lf

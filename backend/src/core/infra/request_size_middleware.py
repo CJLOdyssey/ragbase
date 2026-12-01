@@ -41,7 +41,7 @@ class RequestSizeLimitMiddleware:
         await self.app(scope, receive, send)
 
     async def _respond_413(self, send: Send) -> None:
-        body = b'{"detail":"Request entity too large"}'
+        body = '{"detail":"请求体过大"}'.encode()
         await send({
             "type": "http.response.start",
             "status": 413,

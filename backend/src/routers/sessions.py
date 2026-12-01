@@ -9,7 +9,7 @@ from broker import publish_user_event
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
 from core.models import AttachmentResponse, SessionDetailResponse, SessionSummary
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from repository import (
     create_session,
@@ -100,7 +100,7 @@ class SessionMemoryOut(BaseModel):
 
 
 @router.get("/api/sessions", response_model=list[SessionSummary])
-async def list_sessions(request: Request, limit: int = 50) -> Any:
+async def list_sessions(request: Request, limit: int = Query(50, ge=1, le=100)) -> Any:
     """列出当前用户的 session。"""
     try:
         user_id = get_user_id(request)

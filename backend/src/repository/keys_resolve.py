@@ -8,7 +8,6 @@
     emb = await get_embedding_config(preferred_model="bge-m3")
 """
 
-import os
 from datetime import UTC, datetime
 from typing import Any
 
@@ -18,15 +17,9 @@ from core.infra.logging_config import get_logger
 from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from repository.keys_policy import shared_demo_enabled
+
 logger = get_logger(__name__)
-
-
-def _shared_demo_enabled() -> bool:
-    return os.environ.get("ENABLE_SHARED_DEMO_KEYS", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-    )
 
 
 def _split_models(raw: str | None) -> list[str]:
@@ -112,7 +105,7 @@ async def get_default_api_key(user_id: str) -> dict[str, Any] | None:
     factory = get_session_factory()
     async with factory() as session:
         row = await _resolve_key_row(session, user_id)
-        if row is None and user_id != "anonymous" and _shared_demo_enabled():
+        if row is None and user_id != "anonymous" and shared_demo_enabled():
             row = await _resolve_key_row(session, "anonymous")
 
         if not row:
@@ -171,6 +164,16 @@ def _pick_rerank_model(models: str) -> str | None:
     return None
 
 
+def _pick_llm_model(models: str) -> str | None:
+    """从密钥声明的模型中挑一个用于对话补全的 LLM 模型。"""
+    for model in _split_models(models):
+        lowered = model.lower()
+        if any(marker in lowered for marker in ("embedding", "rerank", "bge-")):
+            continue
+        return model
+    return None
+
+
 async def _active_key_rows(user_id: str, capability: str) -> list[UserApiKey]:
     """取某用户具备指定能力的有效密钥，最早创建的在前。
 
@@ -205,7 +208,7 @@ async def _usable_key_rows(user_id: str, capability: str) -> list[UserApiKey]:
         )
         return []
     rows = await _active_key_rows(user_id, capability)
-    if not rows and user_id != "anonymous" and _shared_demo_enabled():
+    if not rows and user_id != "anonymous" and shared_demo_enabled():
         rows = await _active_key_rows("anonymous", capability)
         if rows:
             logger.info(
@@ -235,6 +238,34 @@ async def get_rerank_config(user_id: str) -> dict[str, str] | None:
                 "base_url": row.base_url,
                 "model": model,
             }
+    return None
+
+
+async def get_llm_config(user_id: str) -> dict[str, str] | None:
+    """解析该用户的 LLM 对话端点：{api_key, base_url, model}。
+
+    只使用 llm 能力的密钥；显式开启共享演示且本人没有可用 llm 密钥时
+    回落到 anonymous。没有任何可用密钥时返回 None，由调用方决定降级。
+    """
+    for row in await _usable_key_rows(user_id, "llm"):
+        model = _pick_llm_model(row.models)
+        api_key = try_decrypt_api_key(row.encrypted_key)
+        if api_key is None:
+            logger.warning(
+                "Skipping undecryptable llm key | key=%s | user=%s",
+                row.id,
+                row.user_id,
+            )
+            continue
+        if not model:
+            continue
+        logger.info(
+            "llm config resolved | user=%s | model=%s | key=%s",
+            user_id,
+            model,
+            row.id,
+        )
+        return {"api_key": api_key, "base_url": row.base_url or "", "model": model}
     return None
 
 

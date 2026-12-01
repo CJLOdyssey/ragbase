@@ -15,6 +15,7 @@ from repository.keys_resolve import (
     get_default_api_key,
     get_embedding_api_key,
     get_embedding_config,
+    get_llm_config,
     get_rerank_config,
     get_tool_api_key,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "get_default_api_key",
     "get_rerank_config",
     "get_embedding_config",
+    "get_llm_config",
     "get_embedding_api_key",
     "get_tool_api_key",
     "sum_user_tokens_since",

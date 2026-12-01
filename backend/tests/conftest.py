@@ -19,12 +19,17 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 # skill-tracker.db）否则会泄漏到每个测试 worker。
 _TEST_REDIS_URL = os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0")
 
+# 集成契约夹具需要直接读写 CI job 注入的真实数据库；常规测试仍强制内存 SQLite。
+_USE_REAL_DB = os.environ.get("RAGBASE_TEST_REAL_DB") == "1"
+if _USE_REAL_DB and not os.environ.get("DATABASE_URL"):
+    raise RuntimeError("RAGBASE_TEST_REAL_DB=1 需要同时设置 DATABASE_URL")
+_TEST_DATABASE_URL = os.environ["DATABASE_URL"] if _USE_REAL_DB else "sqlite+aiosqlite:///:memory:"
+
 os.environ.update({
-    "AUTH_MODE": "legacy",
     # auth 流程（register/login）无条件签发 token（_create_auth_response），
     # 空 AUTH_SECRET 会让 PyJWT>=2.12 抛 InvalidKeyError。测试统一给足长密钥。
     "AUTH_SECRET": "test-secret-0123456789abcdef0123456789",
-    "DATABASE_URL": "sqlite+aiosqlite:///:memory:",
+    "DATABASE_URL": _TEST_DATABASE_URL,
     "REDIS_URL": _TEST_REDIS_URL,
     "CELERY_BROKER_URL": _TEST_REDIS_URL,
     "CELERY_RESULT_BACKEND": _TEST_REDIS_URL,

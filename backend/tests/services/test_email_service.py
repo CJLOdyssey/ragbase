@@ -63,6 +63,35 @@ class TestLogMailer:
         mailer = LogMailer()
         mailer.send("test@example.com", "No Code", "<p>No digits here</p>")
 
+    def test_structured_log_has_no_code(self):
+        """结构化日志只记脱敏概要，验证码不得进入日志流。"""
+        mailer = LogMailer()
+        with patch("services.email_service.logger.info") as mock_info:
+            mailer.send("test@example.com", "验证码 123456", "<p>Your code is 123456</p>")
+        mock_info.assert_called_once()
+        args = mock_info.call_args[0]
+        assert "123456" not in " ".join(str(a) for a in args)
+        assert "123456" not in str(mock_info.call_args)
+
+    def test_code_echo_goes_to_stderr_only(self):
+        """开发回显走 stderr，不污染 stdout 的日志流。"""
+        mailer = LogMailer()
+        with patch("services.email_service.logger.info"), patch("sys.stderr") as mock_err:
+            mailer.send("test@example.com", "验证码 123456", "<p>Your code is 123456</p>")
+        printed = " ".join(str(c) for c in mock_err.write.call_args_list)
+        assert "123456" in printed
+
+    def test_code_echo_can_be_disabled(self):
+        """开关关闭时控制台不回显验证码。"""
+        mailer = LogMailer()
+        with (
+            patch("services.email_service.EMAIL_DEV_SHOW_CODE", "0"),
+            patch("services.email_service.logger.info"),
+            patch("sys.stderr") as mock_err,
+        ):
+            mailer.send("test@example.com", "验证码 123456", "<p>Your code is 123456</p>")
+        mock_err.write.assert_not_called()
+
 
 class TestSmtpMailer:
 

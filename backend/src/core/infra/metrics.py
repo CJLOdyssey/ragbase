@@ -22,7 +22,7 @@ http_request_duration_seconds = Histogram(
 http_errors_total = Counter(
     "http_errors_total",
     "Total HTTP errors",
-    labelnames=["method", "endpoint"],
+    labelnames=["method", "endpoint", "status"],
 )
 
 # ── 应用层指标 ──────────────────────────────────────────────

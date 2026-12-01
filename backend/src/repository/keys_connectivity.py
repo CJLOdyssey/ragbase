@@ -82,7 +82,7 @@ def _test_connection_sync(key_cfg: dict[str, Any]) -> dict[str, Any]:
         test_url = endpoints.get(key_cfg["provider"], "")
 
     if not test_url:
-        return {"success": False, "message": "No base URL configured", "models": [], "types": {}}
+        return {"success": False, "message": "未配置服务地址", "models": [], "types": {}}
 
     success, models, types, message = _classify_models(
         test_url, key_cfg["api_key"], key_cfg["provider"]
@@ -128,7 +128,7 @@ def _fetch_models_for_url(url: str, api_key: str) -> list[str]:
         timeout=_FETCH_TIMEOUT,
     )
     if response.status_code != 200:
-        raise ConnectionError(f"HTTP {response.status_code}")
+        raise ConnectionError(f"服务返回 HTTP {response.status_code}")
     return _parse_models_from_response(response)
 
 
@@ -158,7 +158,7 @@ def _classify_models(
         try:
             models = _fetch_models_for_url(base_url, api_key)
             types = {m: infer_model_type(m, provider) for m in models}
-            return True, models, types, "Connection successful"
+            return True, models, types, "连接成功"
         except Exception as e:
             return False, [], {}, str(e)
 
@@ -198,4 +198,4 @@ def _classify_models(
                     types[model_id] = audio_type
             else:
                 types[model_id] = model_type
-    return True, models, types, "Connection successful"
+    return True, models, types, "连接成功"

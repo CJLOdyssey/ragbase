@@ -3,6 +3,30 @@
 import pytest
 
 
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        (None, False),
+        ("", False),
+        ("0", False),
+        ("no", False),
+        ("1", True),
+        ("true", True),
+        ("YES", True),
+        (" 1 ", True),
+    ],
+)
+def test_shared_demo_enabled_values(monkeypatch, raw, expected):
+    """共享演示开关只有一份判定实现，真值集合在此固定。"""
+    from repository.keys_policy import shared_demo_enabled
+
+    if raw is None:
+        monkeypatch.delenv("ENABLE_SHARED_DEMO_KEYS", raising=False)
+    else:
+        monkeypatch.setenv("ENABLE_SHARED_DEMO_KEYS", raw)
+    assert shared_demo_enabled() is expected
+
+
 @pytest.mark.asyncio
 async def test_create_api_key_default_clears_others(db_engine):
     from repository.keys_crud import create_api_key
@@ -771,3 +795,44 @@ async def test_get_api_key_for_model_anonymous_fallback(db_engine):
     result = await get_api_key_for_model("Qwen/Qwen3-8B", "some_user_123")
     assert result is not None
     assert result["base_url"] == "https://api.siliconflow.cn/v1"
+
+
+@pytest.mark.asyncio
+async def test_get_llm_config_uses_llm_capability_key(db_engine):
+    """llm 端点解析只取声明 llm 能力的密钥，且按用户隔离。"""
+    from repository.keys import get_llm_config
+    from repository.keys_crud import create_api_key
+
+    await create_api_key(
+        "user-llm",
+        "custom",
+        capabilities=["embedding"],
+        plaintext_key="sk-embedding-only",
+        base_url="https://embed.example/v1",
+        models=["bge-m3"],
+    )
+    await create_api_key(
+        "user-llm",
+        "custom",
+        capabilities=["llm"],
+        plaintext_key="sk-chat",
+        base_url="https://chat.example/v1",
+        models=["chat-model"],
+    )
+    await create_api_key(
+        "user-other",
+        "custom",
+        capabilities=["llm"],
+        plaintext_key="sk-other",
+        models=["other-model"],
+    )
+
+    cfg = await get_llm_config("user-llm")
+    assert cfg is not None
+    assert cfg["api_key"] == "sk-chat"
+    assert cfg["model"] == "chat-model"
+    assert cfg["base_url"] == "https://chat.example/v1"
+
+    other = await get_llm_config("user-other")
+    assert other is not None and other["api_key"] == "sk-other"
+    assert await get_llm_config("user-without-key") is None

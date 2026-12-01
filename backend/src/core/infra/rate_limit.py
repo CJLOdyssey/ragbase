@@ -74,12 +74,17 @@ class RateLimiter:
 
 _rate_limiter = RateLimiter()
 
+# 免限流的路径前缀：健康检查、指标端点与 WebSocket 升级请求。
+# 指标端点由 Prometheus 抓取，抓取频率与业务流量共用配额会把采集端点
+# 自己挡在门外，因此与健康检查同等待遇。
+_RATE_LIMIT_EXEMPT_PREFIXES = ("/api/health", "/api/metrics", "/ws/")
+
 
 class RateLimitMiddleware:
     """在每个请求上执行按 IP 限流的 ASGI 中间件。
 
-    校验失败返回 429。健康检查与 WebSocket 升级请求豁免。
-    Redis 故障时放行（允许通过），以保持 API 可用。
+    校验失败返回 429。健康检查、指标端点与 WebSocket 升级请求豁免。
+    Redis 故障时降级为进程内固定窗口计数，超阈仍然拒绝。
     """
 
     def __init__(
@@ -98,8 +103,8 @@ class RateLimitMiddleware:
 
         path = scope.get("path", "")
 
-        # 跳过健康检查和 WebSocket 升级请求。
-        if path == "/api/health" or path.startswith("/ws/"):
+        # 跳过健康检查、指标端点和 WebSocket 升级请求。
+        if path.startswith(_RATE_LIMIT_EXEMPT_PREFIXES):
             await self.app(scope, receive, send)
             return
 
