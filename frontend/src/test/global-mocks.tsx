@@ -15,19 +15,6 @@ vi.mock('react-syntax-highlighter', () => ({
 }));
 vi.mock('react-syntax-highlighter/dist/esm/styles/prism', () => ({}));
 
-// reactflow
-vi.mock('reactflow', () => ({
-  ReactFlow: ({ children }: any) => <>{children}</>,
-  Handle: ({ children }: any) => <>{children}</>,
-  Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },
-  useNodesState: () => [[], vi.fn(), vi.fn()],
-  useEdgesState: () => [[], vi.fn(), vi.fn()],
-  addEdge: (e: any) => e,
-  Background: () => null,
-  Controls: () => null,
-  MiniMap: () => null,
-}));
-
 // @ant-design/icons
 vi.mock('@ant-design/icons', () => {
   const MockIcon = () => null as any;

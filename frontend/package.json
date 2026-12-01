@@ -61,7 +61,6 @@
     "react-router-dom": "^7.18.2",
     "react-syntax-highlighter": "^16.1.1",
     "react-virtuoso": "^4.18.11",
-    "reactflow": "^11.11.4",
     "vite-plugin-csp": "^1.1.2",
     "zustand": "^5.0.0"
   },
