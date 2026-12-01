@@ -260,7 +260,10 @@ export default function ApiProviderTab({
                     usable ? (
                       <Pencil size={13} />
                     ) : (
-                      <KeyRound size={13} />
+                      <KeyRound
+                        size={15}
+                        className="text-[var(--color-warning)]"
+                      />
                     )
                   }
                   onClick={() => onEdit(record)}

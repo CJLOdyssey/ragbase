@@ -58,6 +58,32 @@ describe('installGlobalErrorHandlers', { tags: ['unit'] }, () => {
     );
   });
 
+  it('logs AbortError as WARN (user cancelled, recoverable)', () => {
+    installGlobalErrorHandlers();
+    const reason = new DOMException('aborted', 'AbortError');
+    const event = {
+      reason,
+      preventDefault: vi.fn(),
+    } as unknown as PromiseRejectionEvent;
+    window.onunhandledrejection?.(event);
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      'Recoverable promise rejection',
+      { reason },
+    );
+    expect(mockLogger.error).not.toHaveBeenCalled();
+  });
+
+  it('logs transient network failure as WARN', () => {
+    installGlobalErrorHandlers();
+    const event = {
+      reason: new Error('Failed to fetch'),
+      preventDefault: vi.fn(),
+    } as unknown as PromiseRejectionEvent;
+    window.onunhandledrejection?.(event);
+    expect(mockLogger.warn).toHaveBeenCalled();
+    expect(mockLogger.error).not.toHaveBeenCalled();
+  });
+
   it('prevents default for Transition was skipped rejection', () => {
     installGlobalErrorHandlers();
     const event = {

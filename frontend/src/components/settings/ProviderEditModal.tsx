@@ -120,8 +120,14 @@ function fetchErrorMessage(err: unknown, t: (k: string) => string): string {
   return err instanceof Error ? err.message : t('providerEdit.fetchFailed');
 }
 
-function modalTitle(isEdit: boolean, t: (k: string) => string): string {
-  return isEdit ? t('providerEdit.edit') : t('providerEdit.add');
+function modalTitle(
+  isEdit: boolean,
+  requireApiKey: boolean,
+  t: (k: string) => string,
+): string {
+  if (!isEdit) return t('providerEdit.add');
+  // 语义区分：正常编辑 vs 失效密钥重新录入，避免用户误以为行为相同。
+  return requireApiKey ? t('api.reenterKey') : t('providerEdit.edit');
 }
 
 function saveButtonLabel(saving: boolean, t: (k: string) => string): string {
@@ -265,7 +271,16 @@ export default function ProviderEditModal({
             )}
           </div>
           <div>
-            <h3 className="m-0">{modalTitle(!!provider.id, t)}</h3>
+            <h3 className="m-0">
+              {modalTitle(!!provider.id, requireApiKey, t)}
+            </h3>
+            {!!provider.id && (
+              <p className="m-0 mt-0.5 text-[11px] text-[var(--color-text-muted)]">
+                {requireApiKey
+                  ? t('api.reenterKeyHint')
+                  : t('api.editKeepKeyHint')}
+              </p>
+            )}
           </div>
         </div>
       }

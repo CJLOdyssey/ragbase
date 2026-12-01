@@ -49,6 +49,8 @@
     "type_audio": "音频",
     "type_general": "LLM 通用",
     "type_tool": "工具",
-    "edit": "编辑"
+    "edit": "编辑",
+    "editKeepKeyHint": "可留空密钥以保留原值，仅修改其他配置",
+    "reenterKeyHint": "密钥已失效，必须填写新密钥才能保存"
   }
 }

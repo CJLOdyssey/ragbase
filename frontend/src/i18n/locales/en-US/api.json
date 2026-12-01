@@ -49,6 +49,8 @@
     "type_audio": "Audio",
     "type_general": "LLM",
     "type_tool": "Tool",
-    "edit": "Edit"
+    "edit": "Edit",
+    "editKeepKeyHint": "Leave key blank to keep the stored value; other fields can be changed",
+    "reenterKeyHint": "This key is invalid. A new key is required to save"
   }
 }
