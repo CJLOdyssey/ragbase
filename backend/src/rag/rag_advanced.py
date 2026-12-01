@@ -13,12 +13,19 @@ HyDE（Hypothetical Document Embeddings）：
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
-import urllib.request
+import time
 from typing import Any
 
 from core.infra.logging_config import get_logger
+from core.infra.metrics import (
+    llm_request_duration_seconds,
+    llm_requests_total,
+    llm_tokens_total,
+)
+from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
@@ -68,15 +75,39 @@ def _llm_chat_sync(
     }
 
     payload = json.dumps(body).encode("utf-8")
-    req = urllib.request.Request(url, data=payload, method="POST")
-    req.add_header("Authorization", f"Bearer {api_key}")
-    req.add_header("Content-Type", "application/json")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
 
-    with urllib.request.urlopen(req, timeout=30) as resp:  # nosec B310
-        result = json.loads(resp.read().decode("utf-8"))
-
-    content: str = result["choices"][0]["message"]["content"]
-    return content.strip()
+    started = time.perf_counter()
+    status = "error"
+    try:
+        response = safe_request(
+            "POST",
+            url,
+            headers=headers,
+            content=payload,
+            timeout=30,
+        )
+        result = json.loads(response.read().decode("utf-8"))
+        content: str = result["choices"][0]["message"]["content"]
+        status = "success"
+        usage = result.get("usage") or {}
+        prompt_tokens = usage.get("prompt_tokens", 0)
+        completion_tokens = usage.get("completion_tokens", 0)
+        if prompt_tokens:
+            llm_tokens_total.labels(model=provider_model, type="prompt").inc(prompt_tokens)
+        if completion_tokens:
+            llm_tokens_total.labels(
+                model=provider_model, type="completion"
+            ).inc(completion_tokens)
+        return content.strip()
+    finally:
+        llm_requests_total.labels(model=provider_model, status=status).inc()
+        llm_request_duration_seconds.labels(model=provider_model).observe(
+            time.perf_counter() - started
+        )
 
 
 # ── 查询分解 ──────────────────────────────────────────────────────
@@ -102,7 +133,7 @@ async def decompose_query(
     始终包含原始查询，因此即使拆解失败，单跳检索仍可
     工作。
     """
-    # Skip decomposition for short queries — not worth the LLM call.
+    # 短查询跳过问题拆解——不值得额外调用一次 LLM。
     if len(query.split()) < 8:
         return [query]
 
@@ -128,7 +159,7 @@ async def decompose_query(
     return [query]
 
 
-# ── HyDE ─────────────────────────────────────────────────────────────────────
+# ── HyDE（假设性文档嵌入） ─────────────────────────────────────────────────────────────────────
 
 async def generate_hyde(
     query: str,
@@ -148,7 +179,7 @@ async def generate_hyde(
         return None
 
 
-# ── Combined retrieval helper ────────────────────────────────────────────────
+# ── 组合检索辅助函数 ────────────────────────────────────────────────
 
 async def retrieve_with_advanced_strategies(
     query: str,
@@ -163,7 +194,7 @@ async def retrieve_with_advanced_strategies(
     final_top_k: int | None = None,
     **search_kwargs: Any,
 ) -> list[dict[str, Any]]:
-    """使用高级策略（拆解 + HyDE）进行检索。
+    """使用高级策略（拆解 + HyDE）检索。
 
     一次提问的扇出分三段：拆解与 HyDE 生成并发；所有待检索文本批量嵌入一次；
     子查询检索用 ``asyncio.gather`` 一波并发；合并去重后统一重排一次。
@@ -233,6 +264,18 @@ async def retrieve_with_advanced_strategies(
     search_ms = int((time.perf_counter() - search_started) * 1000)
 
     all_results: dict[str, dict[str, Any]] = {}
+    failures = 0
+    for text, outcome in zip(texts, batch, strict=False):
+        if isinstance(outcome, BaseException):
+            failures += 1
+            logger.warning(
+                "Sub-query retrieval failed: %s", text[:80], exc_info=outcome
+            )
+            continue
+        for r in outcome:
+            rid = r.get("id", "")
+            if rid not in all_results or r.get("score", 0) > all_results[rid].get("score", 0):
+                all_results[rid] = r
 
     merged = sorted(all_results.values(), key=lambda r: r.get("score", 0), reverse=True)
     limit = final_top_k if final_top_k is not None else search_kwargs.get("top_k", 5)
@@ -263,18 +306,3 @@ async def retrieve_with_advanced_strategies(
         rerank_fn is not None,
     )
     return reranked[:limit]
-
-    for sq in sub_queries:
-        try:
-            results = await search_fn(sq, **search_kwargs)
-            for r in results:
-                rid = r.get("id", "")
-                if rid not in all_results or r.get("score", 0) > all_results[rid].get("score", 0):
-                    all_results[rid] = r
-        except Exception:
-            logger.exception("Sub-query retrieval failed: %s", sq[:80])
-
-    # 按分数降序排序
-    merged = sorted(all_results.values(), key=lambda r: r.get("score", 0), reverse=True)
-    top_k = search_kwargs.get("top_k", 5)
-    return merged[:top_k]

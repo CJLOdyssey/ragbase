@@ -14,15 +14,33 @@
   - 向量数据库：PostgreSQL + pgvector 扩展
 """
 
+import time
+from collections.abc import Awaitable
 from typing import Any
 
 from core.infra.logging_config import get_logger
+from core.infra.metrics import (
+    rerank_calls_total,
+    rerank_duration_seconds,
+    retrieval_leg_duration_seconds,
+)
 
 from rag.rag_chunking import semantic_chunk
 from rag.rag_embedding import EMBEDDING_MODEL, EmbeddingProvider
 from rag.rag_store import PgVectorStore
 
 logger = get_logger(__name__)
+
+
+async def _timed_leg(leg: str, work: Awaitable[Any]) -> Any:
+    """记录一个检索阶段的耗时，不改变阶段返回内容。"""
+    started = time.perf_counter()
+    try:
+        return await work
+    finally:
+        retrieval_leg_duration_seconds.labels(leg=leg).observe(
+            time.perf_counter() - started
+        )
 
 
 def _display_text(result: dict[str, Any]) -> str:
@@ -39,7 +57,7 @@ def _display_text(result: dict[str, Any]) -> str:
     return str(text)
 
 
-# ── Global state ─────────────────────────────────────────────────────────────
+# ── Process-level state（只放无用户状态的对象） ────────────────────────────
 
 _vector_store = PgVectorStore()
 
@@ -123,7 +141,7 @@ async def ingest_session_messages(
     logger.info("RAG: ingested %d chunks for session %s", len(chunks), session_id)
 
 
-RERANK_CANDIDATES = 20  # overfetch before cross-encoder rerank narrows to top_k
+RERANK_CANDIDATES = 20  # 交叉编码器重排到 top_k 之前先多召回一些候选
 
 # 向量腿相似度下限：低于此值的命中不进入上下文。防止
 # 语料无真实匹配时垃圾分块污染 LLM 提示词
@@ -398,7 +416,7 @@ async def _search_results(
 async def _rerank_results(
     query: str, results: list[dict[str, Any]], top_k: int, user_id: str
 ) -> list[dict[str, Any]]:
-    """使用配置的交叉编码器对结果重排；不可用时不执行任何操作。"""
+    """使用该用户配置的交叉编码器对结果重排；不可用时不执行任何操作。"""
     from repository.keys import get_rerank_config
 
     from rag.rag_rerank import RerankProvider
@@ -454,7 +472,7 @@ async def retrieve_context_advanced(
     # 拆解/HyDE 沿用该用户的嵌入密钥（既有行为，见 B3 遗留问题）
     cfg = await get_embedding_config(user_id=user_id)
     if cfg is None or cfg["api_key"] is None:
-        # No LLM key — fall back to standard retrieval
+        # 无可用密钥 — 回退到标准检索
         return await retrieve_context(
             query,
             user_id,
