@@ -101,8 +101,14 @@ jobs:
               --mode "$DEPLOY_MODE"
 
             # 部署后 smoke test：后端健康接口 + 前端首页标记。
+            # 容器化切流后 systemd 已停（8081 不可用），改走 443 → compose 5173。
             smoke_ok=1
-            curl -fsS --max-time 10 http://127.0.0.1:8081/api/health >/dev/null || smoke_ok=0
+            if [ -f .nginx-cutover ]; then
+              curl -kfsS --max-time 10 -H "Host: ragbase.odopen.top" \
+                https://127.0.0.1/api/health | grep -q '"status"' || smoke_ok=0
+            else
+              curl -fsS --max-time 10 http://127.0.0.1:8081/api/health >/dev/null || smoke_ok=0
+            fi
             curl -kfsS --max-time 10 -H "Host: ragbase.odopen.top" https://127.0.0.1 \
               | grep -q "RagBase" || smoke_ok=0
 
