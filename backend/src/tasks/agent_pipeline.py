@@ -8,6 +8,7 @@ import os
 import subprocess
 import time
 import tracemalloc
+from collections import Counter
 from typing import Any
 
 from broker import publish_run_message, publish_user_event
@@ -39,7 +40,7 @@ from .pipeline_utils import (
 logger = get_logger(__name__)
 
 _run_counter = 0
-_AGENT_TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "600"))  # 10 minutes default
+_AGENT_TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "600"))  # 默认 10 分钟
 
 
 async def _notify_session_changed(user_id: str, session_id: str | None) -> None:
@@ -367,15 +368,15 @@ async def _run_agent_pipeline(
 
     pii_hits = scan_pii(last_content)
     if pii_hits:
-        pii_types = sorted({h["type"] for h in pii_hits})
-        logger.warning("[GUARD] model output contains PII: %s", ", ".join(pii_types))
+        pii_counts = Counter(h["type"] for h in pii_hits)
+        logger.warning("[GUARD] model output contains PII: %s", dict(pii_counts))
         with contextlib.suppress(Exception):
             await publish_run_message(
                 run_id,
                 {
                     "type": "warning",
                     "message": "回答疑似包含敏感信息（PII），已记录",
-                    "reasons": [f"pii:{t}" for t in pii_types],
+                    "reasons": [f"pii:{ptype}:{count}" for ptype, count in sorted(pii_counts.items())],
                 },
             )
 

@@ -9,7 +9,7 @@ import pytest
 from tasks.agent_pipeline import _run_agent_pipeline
 
 # =============================================================================
-# Fixtures
+# 测试夹具
 # =============================================================================
 
 @pytest.fixture
@@ -405,15 +405,22 @@ class TestRunAgentPipeline:
             "run-flag", {"type": "warning", "message": "回答疑似包含注入指令，已记录", "reasons": ["injection"]}
         )
 
-    async def test_pii_hits_publish_warning(self, mock_agent_deps):
-        """OWASP LLM02 / S5 PII 命中 → 发 warning 事件。"""
+    async def test_pii_hits_publish_warning_without_raw_match(self, mock_agent_deps):
+        """PII 告警只记录类型与计数，不记录原始匹配内容。"""
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
         mock_agent_deps["SingleAgentGraph"].return_value = graph
-        with patch("rag.rag_pii.scan_pii", return_value=[{"type": "ID"}]):
+        hits = [
+            {"type": "email", "match": "alice@example.com"},
+            {"type": "cn_phone", "match": "13800138000"},
+        ]
+        with (
+            patch("rag.rag_pii.scan_pii", return_value=hits),
+            patch("tasks.agent_pipeline.logger.warning") as warning,
+        ):
             await _run_agent_pipeline(
                 run_id="run-pii",
                 requirement="写文案",
@@ -425,8 +432,16 @@ class TestRunAgentPipeline:
             )
         mock_agent_deps["publish_run_message"].assert_any_await(
             "run-pii",
-            {"type": "warning", "message": "回答疑似包含敏感信息（PII），已记录", "reasons": ["pii:ID"]},
+            {
+                "type": "warning",
+                "message": "回答疑似包含敏感信息（PII），已记录",
+                "reasons": ["pii:cn_phone:1", "pii:email:1"],
+            },
         )
+        logged = repr(warning.call_args_list)
+        assert "alice@example.com" not in logged
+        assert "13800138000" not in logged
+        assert "cn_phone" in logged and "email" in logged
 
     async def test_attachment_text_injected_into_session_context(self, mock_agent_deps):
         """附件 extracted_text 必须注入模型输入（session_context）。"""
