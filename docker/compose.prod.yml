@@ -59,6 +59,7 @@ services:
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD must be set in .env for production}
       # 应用密钥由统一读取函数在启动时强制校验（至少 32 字符）；不得留空
       RAGBASE_ENV: production
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN must be set in .env for production}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in .env for production}
       KEY_VAULT_SECRET: ${KEY_VAULT_SECRET:?KEY_VAULT_SECRET must be set in .env for production}
       # API 用连接池（asyncio 单 event loop 下 QueuePool 安全）
@@ -89,6 +90,7 @@ services:
       # 抛 "Future attached to a different loop"。NullPool 每次新连接，规避。
       DATABASE_POOL_SIZE: "0"
       RAGBASE_ENV: production
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN must be set in .env for production}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set in .env for production}
       KEY_VAULT_SECRET: ${KEY_VAULT_SECRET:?KEY_VAULT_SECRET must be set in .env for production}
     healthcheck:
