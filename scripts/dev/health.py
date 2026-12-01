@@ -59,6 +59,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Server health monitor")
     parser.add_argument("--port", type=int, default=8080, help="Backend port")
     parser.add_argument("--check-orphans", action="store_true", help="Check for orphaned processes")
+    parser.add_argument(
+        "--health-only",
+        action="store_true",
+        help="Only probe /api/health (used by container HEALTHCHECK; skips load checks)",
+    )
     args = parser.parse_args()
 
     base_url = f"http://localhost:{args.port}"
@@ -75,6 +80,10 @@ def main() -> int:
     except (urllib.error.URLError, json.JSONDecodeError) as e:
         print(f"[HEALTH] FAILED — cannot reach {base_url}/api/health: {e}")
         exit_code = 1
+
+    # 容器健康探针只关心接口存活，负载高低不参与判定。
+    if args.health_only:
+        return exit_code
 
     # 2. 孤儿进程
     if args.check_orphans:

@@ -44,5 +44,9 @@ COPY scripts/dev/health.py scripts/health.py
 
 EXPOSE 8080
 
+# 容器健康探针：只探测 /api/health，连续失败由 Docker 标记 unhealthy。
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python scripts/health.py --health-only || exit 1
+
 ENTRYPOINT ["scripts/dev/docker-entrypoint.sh"]
 CMD ["uvicorn", "core.app:app", "--host", "0.0.0.0", "--port", "8080"]
