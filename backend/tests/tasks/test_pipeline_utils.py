@@ -347,7 +347,6 @@ class TestGetRagContext:
                 "model": "BAAI/bge-m3",
             }
         )
-        mock_ensure = MagicMock()
         mock_retrieve = AsyncMock(
             return_value=(
                 "rag result",
@@ -358,8 +357,7 @@ class TestGetRagContext:
         mock_session = MagicMock()
         mock_session.knowledge_base_ids = None
 
-        with patch("rag.rag_pipeline.ensure_embedding_provider", mock_ensure), \
-             patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
+        with patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
              patch("repository.keys.get_embedding_config", mock_cfg), \
              patch("repository.retrieval_logs.create_retrieval_log", mock_log), \
              patch("repository.session_repo.get_session", new_callable=AsyncMock, return_value=mock_session):
@@ -369,9 +367,11 @@ class TestGetRagContext:
         assert sources[0]["asset_id"] == "a1"
         # 检索活动落审计日志（OWASP LLM08 追加式记录）。
         mock_log.assert_awaited_once()
-        mock_ensure.assert_called_once_with(
-            "key-1", model="BAAI/bge-m3", base_url="https://api.siliconflow.cn/v1"
-        )
+        # B3：每请求解析一次 provider 并显式透传，不再写进程级全局。
+        provider = mock_retrieve.await_args.kwargs["provider"]
+        assert provider is not None
+        assert provider.model == "BAAI/bge-m3"
+        assert mock_cfg.await_args.kwargs["user_id"] == "anonymous"
         # B1：无绑定知识库时只走记忆一路，单次检索同时产出 context 与 sources。
         mock_retrieve.assert_awaited_once()
 
@@ -399,7 +399,6 @@ class TestGetRagContext:
                 "model": "BAAI/bge-m3",
             }
         )
-        mock_ensure = MagicMock()
         mock_retrieve = AsyncMock(
             return_value=(
                 "rag result",
@@ -410,8 +409,7 @@ class TestGetRagContext:
         mock_session = MagicMock()
         mock_session.knowledge_base_ids = None
 
-        with patch("rag.rag_pipeline.ensure_embedding_provider", mock_ensure), \
-             patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
+        with patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
              patch("repository.keys.get_embedding_config", mock_cfg), \
              patch("repository.retrieval_logs.create_retrieval_log", mock_log), \
              patch("repository.session_repo.get_session", new_callable=AsyncMock, return_value=mock_session):
@@ -439,8 +437,7 @@ class TestGetRagContext:
         mock_session = MagicMock()
         mock_session.knowledge_base_ids = None
 
-        with patch("rag.rag_pipeline.ensure_embedding_provider", MagicMock()), \
-             patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
+        with patch("rag.rag_pipeline.retrieve_results_and_context", mock_retrieve), \
              patch("repository.keys.get_embedding_config", mock_cfg), \
              patch("repository.retrieval_logs.create_retrieval_log", mock_log), \
              patch("repository.session_repo.get_session", new_callable=AsyncMock, return_value=mock_session):

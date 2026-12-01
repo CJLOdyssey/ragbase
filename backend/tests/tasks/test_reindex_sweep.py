@@ -21,6 +21,8 @@ def _asset(asset_id: str, user_id: str, path: str, indexed: bool, updated_at: da
     a.user_id = user_id
     a.storage_path = path
     a.indexed = indexed
+    # 真实扫描只处理已绑定知识库的资产。
+    a.knowledge_base_id = "kb1"
     a.updated_at = updated_at
     a.created_at = updated_at
     return a
@@ -50,7 +52,7 @@ class TestReindexSweep:
         """文件 mtime 晚于 updated_at → 入队。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
-        # Simulate an external replacement: file is newer than the DB row.
+        # 模拟外部替换：文件比数据库记录更新。
         future = datetime.now(UTC) + timedelta(minutes=5)
         os.utime(f, (future.timestamp(), future.timestamp()))
         asset = _asset("a1", "u1", str(f), indexed=True, updated_at=datetime.now(UTC))
@@ -69,7 +71,10 @@ class TestReindexSweep:
     async def test_skips_unchanged_indexed(self, tmp_path):
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
-        asset = _asset("a1", "u1", str(f), indexed=True, updated_at=datetime.now(UTC))
+        # 固定 mtime，避免文件系统时间精度使“刚写入”的文件被误判为更新。
+        mtime = datetime.now(UTC) - timedelta(minutes=10)
+        os.utime(f, (mtime.timestamp(), mtime.timestamp()))
+        asset = _asset("a1", "u1", str(f), indexed=True, updated_at=mtime)
 
         session = _session_with_assets([asset])
         with (
@@ -123,7 +128,7 @@ class TestReindexSweep:
             patch("tasks.registry.index_asset") as task,
         ):
             result = await _reindex_sweep()
-        assert result == {"queued": 1}  # file (now) newer than created_at (10m ago) -> reindex
+        assert result == {"queued": 1}  # 文件时间（当前）晚于 created_at（10 分钟前）-> 触发重建索引
         task.delay.assert_called_once()
 
     def test_run_reindex_sweep_sync_wrapper(self, tmp_path):

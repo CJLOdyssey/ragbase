@@ -19,7 +19,7 @@ from repository import (
 
 logger = get_logger(__name__)
 
-# ── Shared memory diagnostics ─────────────────────────────────────────────
+# ── 共享内存诊断 ─────────────────────────────────────────────
 _baseline_snapshot: tracemalloc.Snapshot | None = None
 
 
@@ -52,11 +52,11 @@ def log_memory_diff() -> None:
     _baseline_snapshot = current
 
 
-# Every pipeline entry drives its coroutines with a fresh asyncio.run()
-# event loop. That is safe because async resources are loop-scoped by key,
-# never thread-scoped: broker.get_redis() keeps one Redis pool per event
-# loop (keyed by the loop object, stale pools evicted), so a fresh loop
-# per call can never reuse connections bound to a closed loop.
+# 每个流水线入口都用全新的 asyncio.run() 事件循环驱动协程。
+# 这样做是安全的，因为异步资源以事件循环为键存放于循环级作用域，
+# 而非线程级：broker.get_redis() 为每个事件循环各保留一个 Redis
+# 连接池（以循环对象为键，过期的池会被淘汰），因此每次调用新建的
+# 循环绝不会复用绑定在已关闭循环上的连接。
 def _run_async(coro: Any) -> Any:
     return asyncio.run(coro)
 
