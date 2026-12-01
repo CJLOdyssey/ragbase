@@ -9,10 +9,13 @@ hybrid_search/rrf.py 示例的模式。user_id 是每次搜索的强制过滤条
 所有者隔离，绝不会跨用户泄露。
 """
 
+import asyncio
 import json
+import os
 from collections.abc import Sequence
 from typing import Any
 
+from core.env import env_int
 from core.infra.logging_config import get_logger
 from sqlalchemy import text
 
@@ -135,9 +138,6 @@ class PgVectorStore(CurationMixin):
       CREATE EXTENSION IF NOT EXISTS pg_trgm;
     """
 
-    def __init__(self) -> None:
-        self._initialized = False
-
     async def _ensure_table(self) -> None:
         # 仅保证表可用；实际建表在进程内只会发生一次
         await ensure_vector_schema()
@@ -181,42 +181,28 @@ class PgVectorStore(CurationMixin):
             return
 
         async with factory() as session:
-            for chunk in chunks:
-                if not chunk.embedding:
-                    continue
-                emb_str = _vector_literal(chunk.embedding)
-                metadata = chunk.metadata or {}
-                await session.execute(
-                    text(
-                        """
-                        INSERT INTO vector_chunks
-                            (id, session_id, run_id, text, tags, embedding,
-                             user_id, asset_id, metadata)
-                        VALUES (:id, :sid, :rid, :text, :tags,
-                                CAST(:emb AS vector), :uid, :aid, CAST(:meta AS jsonb))
-                        ON CONFLICT (id) DO UPDATE
-                        SET session_id = EXCLUDED.session_id,
-                            run_id = EXCLUDED.run_id,
-                            text = EXCLUDED.text,
-                            tags = EXCLUDED.tags,
-                            embedding = EXCLUDED.embedding,
-                            user_id = EXCLUDED.user_id,
-                            asset_id = EXCLUDED.asset_id,
-                            metadata = EXCLUDED.metadata
-                        """
-                    ),
-                    {
-                        "id": chunk.id,
-                        "sid": chunk.session_id,
-                        "rid": chunk.run_id or "",
-                        "text": chunk.text,
-                        "tags": chunk.tags,
-                        "emb": emb_str,
-                        "uid": user_id,
-                        "aid": metadata.get("asset_id"),
-                        "meta": json.dumps(metadata, ensure_ascii=False),
-                    },
-                )
+            await session.execute(
+                text(
+                    """
+                    INSERT INTO vector_chunks
+                        (id, session_id, run_id, text, tags, embedding,
+                         user_id, asset_id, metadata, embed_model)
+                    VALUES (:id, :sid, :rid, :text, :tags,
+                            CAST(:emb AS vector), :uid, :aid, CAST(:meta AS jsonb), :em)
+                    ON CONFLICT (id) DO UPDATE
+                    SET session_id = EXCLUDED.session_id,
+                        run_id = EXCLUDED.run_id,
+                        text = EXCLUDED.text,
+                        tags = EXCLUDED.tags,
+                        embedding = EXCLUDED.embedding,
+                        user_id = EXCLUDED.user_id,
+                        asset_id = EXCLUDED.asset_id,
+                        metadata = EXCLUDED.metadata,
+                        embed_model = EXCLUDED.embed_model
+                    """
+                ),
+                rows,
+            )
             await session.commit()
         logger.info("pgvector: stored %d chunks", len(rows))
 
@@ -264,9 +250,9 @@ class PgVectorStore(CurationMixin):
 
             if embed_model_filter:
                 if embed_model is None:
-                    where_clauses.append("(metadata->>'embed_model') IS NULL")
+                    where_clauses.append("embed_model IS NULL")
                 else:
-                    where_clauses.append("metadata->>'embed_model' = :em")
+                    where_clauses.append("embed_model = :em")
                     params["em"] = embed_model
 
             where_sql = " AND ".join(where_clauses)
@@ -326,8 +312,11 @@ class PgVectorStore(CurationMixin):
             # 单腿检索：按相似度排序（单路排序下 RRF 无意义）；
             # score 与 similarity 保持一致，便于下游合并。
             leg = legs[0]
+            sim_key = "vector_similarity" if method == "semantic" else "lexical_similarity"
             for row in leg:
                 row["score"] = row["similarity"]
+                row[sim_key] = row["similarity"]
+                row["rrf_score"] = row["similarity"]
             return sorted(leg, key=lambda r: r["score"], reverse=True)[:top_k]
         return _rrf_fuse(legs, top_k)
 
@@ -359,7 +348,7 @@ class PgVectorStore(CurationMixin):
             rows = await session.execute(
                 text(
                     f"""
-                    SELECT DISTINCT metadata->>'embed_model' AS em
+                    SELECT DISTINCT embed_model AS em
                     FROM vector_chunks
                     WHERE {" AND ".join(where_clauses)}
                 """
@@ -489,8 +478,15 @@ def _rrf_fuse(
 ) -> list[dict[str, Any]]:
     """用倒数排名融合合并各排序分支：sum of 1/(k + rank)。"""
     merged: dict[str, dict[str, Any]] = {}
-    for leg in legs:
+    for leg_index, leg in enumerate(legs):
+        # 第 0 腿是向量（余弦），第 1 腿是词法（pg_trgm），两者的相似度不可直接比较
+        sim_key = "vector_similarity" if leg_index == 0 else "lexical_similarity"
         for rank, row in enumerate(leg, start=1):
             entry = merged.setdefault(row["id"], {**row, "score": 0.0})
             entry["score"] += 1.0 / (k + rank)
-    return sorted(merged.values(), key=lambda r: r["score"], reverse=True)[:top_k]
+            entry.setdefault(sim_key, row.get("similarity"))
+
+    fused = sorted(merged.values(), key=lambda r: r["score"], reverse=True)[:top_k]
+    for row in fused:
+        row["rrf_score"] = row["score"]
+    return fused
