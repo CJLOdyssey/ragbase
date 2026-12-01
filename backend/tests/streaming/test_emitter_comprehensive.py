@@ -744,7 +744,7 @@ class TestFlushBuffers:
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestPersistPartial:
-    """B7-03: 取消路径——半截正文/思考落库（persist_partial）。"""
+    """取消路径：半截正文与思考内容落库（persist_partial）。"""
 
     @pytest.mark.asyncio
     async def test_persists_partial_content_and_thinking(self):

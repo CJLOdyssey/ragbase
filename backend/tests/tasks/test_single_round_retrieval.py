@@ -1,4 +1,4 @@
-"""B1 复现脚本：统计单轮 _get_rag_context 触发的检索调用次数。
+"""统计单轮 _get_rag_context 触发的检索调用次数。
 
 优化前：4 次（2 sources + 2 context_advanced），记录于 CHG-33 / 复现手册。
 优化后：2 次（KB 1 + 记忆 1），每路一次检索同时产出 context 与 sources。
@@ -46,10 +46,10 @@ def _run():
     return retrieve, context, sources
 
 
-def test_b1_repro_call_count():
+def test_single_round_call_count():
     retrieve, context, sources = _run()
     total = retrieve.call_count
-    print(f"\n[B1 复现] 优化后检索调用 {total} 次（KB 1 + 记忆 1）")
+    print(f"\n[检索调用统计] 优化后检索调用 {total} 次（KB 1 + 记忆 1）")
     assert total == 2, f"优化后应为 2 次检索，实际 {total} 次"
     assert context and sources
     assert len(sources) <= 5
@@ -79,4 +79,4 @@ def test_b1_no_kb_only_one_call():
 
 
 if __name__ == "__main__":
-    test_b1_repro_call_count()
+    test_single_round_call_count()

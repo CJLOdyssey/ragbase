@@ -67,7 +67,7 @@ def get_vector_store() -> PgVectorStore:
 
     向量库本身不带用户凭证，按 ``user_id`` 过滤发生在 SQL 层，因此可以
     安全地在进程内共享。任何与「用谁的 key/模型」有关的状态都不得放进
-    模块变量——那正是 B3 竞态的成因。
+    模块变量——那正是跨用户复用配置的成因。
     """
     return _vector_store
 
@@ -469,7 +469,7 @@ async def retrieve_context_advanced(
 
     from rag.rag_advanced import retrieve_with_advanced_strategies
 
-    # 拆解/HyDE 沿用该用户的嵌入密钥（既有行为，见 B3 遗留问题）
+    # 拆解/HyDE 沿用该用户的嵌入密钥（沿用既有行为）
     cfg = await get_embedding_config(user_id=user_id)
     if cfg is None or cfg["api_key"] is None:
         # 无可用密钥 — 回退到标准检索

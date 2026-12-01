@@ -1,10 +1,10 @@
-"""B15 指标打点回归测试。"""
+"""HTTP 与连接池指标打点回归测试。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 import core.infra.database as database_mod
 import core.infra.request_logger as rl_mod
+import pytest
 from core.infra.request_logger import RequestLogMiddleware, _endpoint_label
 
 

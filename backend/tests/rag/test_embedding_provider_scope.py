@@ -1,4 +1,4 @@
-"""B3 复现：并发请求必须各用各的 embedding 模型（CHG-20261130-04）。
+"""并发请求必须各用各的嵌入模型，不得跨用户复用配置。
 
 离线运行：不连数据库、不调用外部模型。只替换「密钥解析」与「HTTP 外呼」，
 检索编排（`retrieve_sources` → `_search_results`）与 router 入口都是真实代码。
@@ -12,7 +12,6 @@ import asyncio
 from typing import Any
 
 import pytest
-
 from rag import rag_pipeline
 
 MODEL_A = "model-a-1024"
@@ -99,9 +98,9 @@ def _mismatches(records: list[tuple[str, str, str]]) -> list[tuple[str, str, str
 def _report(records: list[tuple[str, str, str]]) -> None:
     for api_key, model, _text in records:
         expected = _EXPECTED.get(api_key, "?")
-        print(f"[B3 复现] {api_key} 期望 {expected} → 实际 {model}")
+        print(f"[嵌入归属] {api_key} 期望 {expected} → 实际 {model}")
     bad = _mismatches(records)
-    print(f"[B3 复现] 归属错误 {len(bad)}/{len(records)}")
+    print(f"[嵌入归属] 归属错误 {len(bad)}/{len(records)}")
 
 
 def test_b3_concurrent_retrieval_keeps_own_model(

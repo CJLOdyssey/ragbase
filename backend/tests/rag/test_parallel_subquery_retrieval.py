@@ -1,4 +1,4 @@
-"""B2 复现：advanced 子查询串行 vs 并行（CHG-20261130-02）。
+"""高级检索：子查询串行与并行的调用次数和耗时对照。
 
 优化前的串行基线按提交 6fdf373 的 `retrieve_with_advanced_strategies` 原结构
 在测试内复刻（`_serial_reference`），因为优化后同一函数已不再提供串行路径。
@@ -39,7 +39,7 @@ def test_b2_serial_baseline_reference():
 
     elapsed = asyncio.run(_serial_reference(search_fn))
     print(
-        f"[B2 复现] 串行检索 {calls['search']} 次，总耗时 {elapsed:.2f}s"
+        f"[子查询检索] 串行检索 {calls['search']} 次，总耗时 {elapsed:.2f}s"
         f"（单次 {SLEEP}s），rerank {calls['rerank']} 次"
     )
     assert calls["search"] == len(UNITS) + 1
@@ -97,7 +97,7 @@ def test_b2_parallel_and_batch_and_single_rerank(monkeypatch):
     elapsed = time.perf_counter() - began
 
     print(
-        f"[B2 复现] 并行检索 {state['search']} 次，总耗时 {elapsed:.2f}s，"
+        f"[子查询检索] 并行检索 {state['search']} 次，总耗时 {elapsed:.2f}s，"
         f"嵌入 {len(state['embed_batches'])} 次，rerank {len(rerank_calls)} 次，"
         f"并发峰值 {state['peak']}"
     )

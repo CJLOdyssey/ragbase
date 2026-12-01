@@ -1,4 +1,4 @@
-"""B16 RAG 阶段埋点回归测试。"""
+"""RAG 检索链路埋点回归测试。"""
 
 import asyncio
 import json

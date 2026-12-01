@@ -1,4 +1,4 @@
-"""B14 复现：检索日志必须能靠游标翻页，且不重复计算总数。
+"""检索日志必须能靠游标翻页，且不重复计算总数。
 
 改前用 OFFSET 翻页，深页要扫过并丢弃 offset 行；每页还重跑一次 count(*)。
 """
@@ -7,10 +7,9 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from repository import retrieval_logs as repo
 from repository.retrieval_logs import create_retrieval_log, paginate_retrieval_logs
+from sqlalchemy.ext.asyncio import AsyncSession
 
 pytestmark = pytest.mark.unit
 

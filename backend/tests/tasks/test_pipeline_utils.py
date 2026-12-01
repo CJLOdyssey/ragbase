@@ -367,12 +367,12 @@ class TestGetRagContext:
         assert sources[0]["asset_id"] == "a1"
         # 检索活动落审计日志（OWASP LLM08 追加式记录）。
         mock_log.assert_awaited_once()
-        # B3：每请求解析一次 provider 并显式透传，不再写进程级全局。
+        # 每请求解析一次 provider 并显式透传，不再写进程级全局。
         provider = mock_retrieve.await_args.kwargs["provider"]
         assert provider is not None
         assert provider.model == "BAAI/bge-m3"
         assert mock_cfg.await_args.kwargs["user_id"] == "anonymous"
-        # B1：无绑定知识库时只走记忆一路，单次检索同时产出 context 与 sources。
+        # 无绑定知识库时只走记忆一路，单次检索同时产出 context 与 sources。
         mock_retrieve.assert_awaited_once()
 
     async def test_get_rag_context_no_key_returns_empty(self):

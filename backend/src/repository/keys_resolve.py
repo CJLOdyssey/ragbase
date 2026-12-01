@@ -175,7 +175,7 @@ async def _active_key_rows(user_id: str, capability: str) -> list[UserApiKey]:
     """取某用户具备指定能力的有效密钥，最早创建的在前。
 
     用户维度必须参与过滤：不带 ``user_id`` 的解析会跨用户取用密钥，
-    是 B3（全局 embedding provider 竞态）的根因之一。
+    是不带用户过滤时跨用户取用密钥的根因之一。
     """
     factory = get_session_factory()
     async with factory() as session:

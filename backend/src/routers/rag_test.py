@@ -63,7 +63,7 @@ async def test_retrieval(
 
     # 每请求解析一次该用户自己的嵌入配置；只在本次请求内使用，不写进程级
     # 全局。工作台与生产聊天走同一条检索链路，共享全局会让并发请求互相
-    # 覆盖彼此的 key/model（B3）。
+    # 覆盖彼此的 key/model。
     from rag.rag_pipeline import resolve_embedding_provider
 
     provider = await resolve_embedding_provider(user_id)

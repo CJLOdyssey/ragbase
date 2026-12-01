@@ -1,4 +1,4 @@
-"""embedding_calls_total 埋点测试（CHG-20261130-01）。
+"""embedding_calls_total 埋点测试。
 
 计数器是进程级全局，xdist 下各 worker 独立进程，因此一律取改动前后差值，
 不写死绝对值。按「每次真实外呼」计数：分批后一批算一次，重试每试一次算一次。

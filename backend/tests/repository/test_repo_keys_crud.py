@@ -352,7 +352,7 @@ async def test_get_embedding_config_falls_back_to_oldest(db_engine):
 
 @pytest.mark.asyncio
 async def test_get_embedding_config_is_scoped_to_requesting_user(db_engine):
-    """B3：A 的密钥不能被 B 解析到（改前 B 会拿到全库最早一把）。"""
+    """A 的密钥不能被 B 解析到（改前 B 会拿到全库最早一把）。"""
     from repository.keys_crud import create_api_key, get_embedding_config
 
     await create_api_key(
