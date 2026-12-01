@@ -9,19 +9,30 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+import time
 from typing import Any
 
 from core.infra.logging_config import get_logger
+from core.infra.metrics import (
+    llm_request_duration_seconds,
+    llm_requests_total,
+    llm_tokens_total,
+    retrieval_leg_duration_seconds,
+)
+from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
-# Context prefix target length — short enough to not dilute the chunk signal,
-# long enough to ground the embedding in document-level semantics.
+# 上下文前缀的目标长度——短到不会稀释块自身的信号，
+# 又长到足以让向量带上文档级语义。
 _CONTEXT_MAX_WORDS = int(os.environ.get("CONTEXTUAL_MAX_WORDS", "80"))
 
-# LLM budget for context generation — one call per batch of chunks.
+# 上下文生成预留的 LLM 预算——每批块调用一次。
 _CONTEXT_LLM_TIMEOUT = int(os.environ.get("CONTEXTUAL_LLM_TIMEOUT", "30"))
+# 每批多少个分块；过多会超出模型窗口，过少会放大调用次数
+_CONTEXT_BATCH_SIZE = max(1, int(os.environ.get("CONTEXTUAL_BATCH_SIZE", "20")))
 
 
 def build_context_prefix_prompt(
@@ -33,13 +44,13 @@ def build_context_prefix_prompt(
     提示词要求给出简洁的文档级摘要（1-2 句），帮助在分块孤立出现时消除歧义——
     例如它属于哪个文件、哪个主题、文档的哪一节。
     """
-    # Truncate document to fit LLM context window — first 2000 chars usually
-    # contains the title, TOC, and key sections.
+    # 截断文档以适配 LLM 上下文窗口——前 2000 个字符通常
+    # 已包含标题、目录和关键章节。
     truncated_doc = document_text[:2000]
     if len(document_text) > 2000:
         truncated_doc += "\n...[truncated]..."
 
-    # Batch chunks to reduce LLM calls — ask for one context per chunk.
+    # 批量处理块以减少 LLM 调用——每个块各生成一段上下文。
     numbered_chunks = "\n".join(
         f"[{i}] {c[:200]}{'...' if len(c) > 200 else ''}"
         for i, c in enumerate(chunks)
@@ -69,7 +80,7 @@ def parse_context_response(
     import json
 
     text = response_text.strip()
-    # Strip markdown code fences if present
+    # 若存在 Markdown 代码围栏则去除
     if text.startswith("```"):
         lines = text.split("\n")
         text = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:])
@@ -123,37 +134,95 @@ async def generate_context_prefixes(
         logger.warning("Contextual retrieval skipped: no API key")
         return [""] * len(chunk_texts)
 
-    prompt = build_context_prefix_prompt(document_text, chunk_texts)
+    # 分块数多时一次塞进提示词会超出模型窗口，按批请求
+    prefixes: list[str] = []
+    failures = 0
+    for start in range(0, len(chunk_texts), _CONTEXT_BATCH_SIZE):
+        batch = chunk_texts[start : start + _CONTEXT_BATCH_SIZE]
+        prompt = build_context_prefix_prompt(document_text, batch)
+        started = time.perf_counter()
+        try:
+            # 阻塞的 HTTP 调用放到线程池，避免占住事件循环
+            batch_prefixes = await asyncio.to_thread(
+                _request_prefixes, prompt, api_key, model, base_url, len(batch)
+            )
+        except Exception:
+            failures += 1
+            logger.exception(
+                "Contextual retrieval: batch %d failed (%d chunks) — prefixes left empty",
+                start // _CONTEXT_BATCH_SIZE + 1,
+                len(batch),
+            )
+            batch_prefixes = [""] * len(batch)
+        finally:
+            retrieval_leg_duration_seconds.labels(leg="contextual_prefix").observe(
+                time.perf_counter() - started
+            )
+        prefixes.extend(batch_prefixes[: len(batch)])
 
+    if failures:
+        logger.warning(
+            "Contextual retrieval: %d of %d batches failed, prefix coverage may drop",
+            failures,
+            (len(chunk_texts) + _CONTEXT_BATCH_SIZE - 1) // _CONTEXT_BATCH_SIZE,
+        )
+    return prefixes
+
+
+def _request_prefixes(
+    prompt: str,
+    api_key: str,
+    model: str | None,
+    base_url: str | None,
+    expected_count: int,
+) -> list[str]:
+    """在线程池中请求 LLM 并解析出每个分块的上下文前缀。"""
+    import json
+
+    provider_model = model or "deepseek-ai/DeepSeek-V3"
+    url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
+
+    body = {
+        "model": provider_model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.3,
+        "max_tokens": 2000,
+    }
+
+    payload = json.dumps(body).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+
+    started = time.perf_counter()
+    status = "error"
     try:
-        import json
-        import urllib.request
-
-        # Use OpenAI-compatible chat completions API
-        provider_model = model or "deepseek-ai/DeepSeek-V3"
-        url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
-
-        body = {
-            "model": provider_model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.3,
-            "max_tokens": 2000,
-        }
-
-        payload = json.dumps(body).encode("utf-8")
-        req = urllib.request.Request(url, data=payload, method="POST")
-        req.add_header("Authorization", f"Bearer {api_key}")
-        req.add_header("Content-Type", "application/json")
-
-        with urllib.request.urlopen(req, timeout=_CONTEXT_LLM_TIMEOUT) as resp:  # nosec B310
-            result = json.loads(resp.read().decode("utf-8"))
-
+        response = safe_request(
+            "POST",
+            url,
+            headers=headers,
+            content=payload,
+            timeout=_CONTEXT_LLM_TIMEOUT,
+        )
+        result = json.loads(response.read().decode("utf-8"))
         response_text = result["choices"][0]["message"]["content"]
-        return parse_context_response(response_text, len(chunk_texts))
-
-    except Exception:
-        logger.exception("Contextual retrieval: LLM call failed — falling back to no context")
-        return [""] * len(chunk_texts)
+        status = "success"
+        usage = result.get("usage") or {}
+        prompt_tokens = usage.get("prompt_tokens", 0)
+        completion_tokens = usage.get("completion_tokens", 0)
+        if prompt_tokens:
+            llm_tokens_total.labels(model=provider_model, type="prompt").inc(prompt_tokens)
+        if completion_tokens:
+            llm_tokens_total.labels(
+                model=provider_model, type="completion"
+            ).inc(completion_tokens)
+        return parse_context_response(response_text, expected_count)
+    finally:
+        llm_requests_total.labels(model=provider_model, status=status).inc()
+        llm_request_duration_seconds.labels(model=provider_model).observe(
+            time.perf_counter() - started
+        )
 
 
 def apply_context_prefixes(
@@ -169,8 +238,8 @@ def apply_context_prefixes(
     for chunk, prefix in zip(chunks, prefixes, strict=True):
         if not prefix:
             continue
-        # Preserve original text for display and LLM context
+        # 保留原文，供展示与 LLM 上下文使用
         chunk.metadata["original_text"] = chunk.text
         chunk.metadata["context_prefix"] = prefix
-        # Prepend context for embedding — this is what the vector captures
+        # 为嵌入前置上下文——向量捕捉的正是这部分内容
         chunk.text = f"{prefix}\n\n{chunk.text}"
