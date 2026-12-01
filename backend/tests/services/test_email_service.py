@@ -134,11 +134,14 @@ class TestSendEmailTopLevel:
         # smtp 发送失败必须抛错（由路由转 503），不得静默降级为日志——
         # 否则用户收不到验证码却看到“已发送”。
         with patch("services.email_service.EMAIL_BACKEND", "smtp"), \
-             patch("services.email_service.SMTP_HOST", "smtp.test.com"):
-            with patch("services.email_service.SmtpMailer.send", new_callable=AsyncMock) as mock_smtp:
-                mock_smtp.side_effect = Exception("SMTP error")
-                with pytest.raises(EmailSendError):
-                    await send_email("to@test.com", "Subj", "<p>Body</p>")
+             patch("services.email_service.SMTP_HOST", "smtp.test.com"), \
+             patch("services.email_service.SmtpMailer.send", new_callable=AsyncMock) as mock_smtp, \
+             patch("services.email_service.logger.exception") as mock_log:
+            mock_smtp.side_effect = Exception("SMTP error")
+            with pytest.raises(EmailSendError):
+                await send_email("to@test.com", "Subj", "<p>Body</p>")
+        # 失败必须走 logger.exception（含堆栈），供集中日志采集与告警检索。
+        mock_log.assert_called_once_with("[SMTP] Failed to send email")
 
     @pytest.mark.asyncio
     async def test_send_email_resend_failure_raises(self):
