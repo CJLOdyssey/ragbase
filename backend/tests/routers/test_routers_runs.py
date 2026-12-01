@@ -11,7 +11,7 @@ pytestmark = pytest.mark.unit
 class TestRuns:
     """合并：TestRuns + TestRunsGaps + TestRunsRemainingGaps。"""
 
-    # ── Create run ───────────────────────────────────────────────────────
+    # ── 创建 run ─────────────────────────────────────────────────────────
 
     def test_create_run_empty_requirement(self, client):
         resp = client.post("/api/runs", json={"requirement": ""}, headers={"X-User-ID": "admin"})
@@ -125,7 +125,7 @@ class TestRuns:
         resp = client.post("/api/runs/r-other/cancel")
         assert resp.status_code == 404
 
-    # ── List runs ────────────────────────────────────────────────────────
+    # ── 列出 run ─────────────────────────────────────────────────────────
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_list_runs_success(self, mock_service, client):
@@ -135,6 +135,15 @@ class TestRuns:
         resp = client.get("/api/runs")
         assert resp.status_code == 200
         assert len(resp.json()) == 1
+
+    @patch("routers.runs.run_service", new_callable=MagicMock)
+    def test_list_runs_rejects_out_of_range_limit(self, mock_service, client):
+        mock_service.list_runs = AsyncMock(return_value=[])
+        for limit in (0, 101, -1):
+            resp = client.get(f"/api/runs?limit={limit}")
+            assert resp.status_code == 422
+            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+        mock_service.list_runs.assert_not_awaited()
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_list_runs_error(self, mock_service, client):

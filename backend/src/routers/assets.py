@@ -9,7 +9,7 @@ from typing import Any
 from auth import get_user_id
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from httpx import Timeout
 from pydantic import BaseModel, Field
@@ -19,7 +19,7 @@ from repository.assets import (
     delete_asset,
     get_asset_for_user,
     increment_asset_usage,
-    list_assets_by_user,
+    list_assets_page_by_user,
     update_asset_name,
 )
 
@@ -72,6 +72,13 @@ class AssetItem(BaseModel):
     tags: list[str] = []
     updated_at: Any | None = None
     chunk_count: int | None = None
+
+
+class AssetListOut(BaseModel):
+    items: list[AssetItem]
+    total: int
+    page: int
+    page_size: int
 
 
 class AssetTagsIn(BaseModel):
@@ -189,22 +196,31 @@ async def _chunk_counts_for(asset_ids: list[str]) -> dict[str, int]:
         return {}
 
 
-@router.get("/api/assets", response_model=list[AssetItem])
+@router.get("/api/assets", response_model=AssetListOut)
 async def list_assets(
     request: Request,
     sort_by: str | None = None,
     order: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
 ) -> Any:
-    """List the current user's assets.
+    """列出当前用户的资源。
 
     默认按点击排序（点击次数 + 最近一次点击 均 desc，见 repository）。
     支持 ?sort_by=usage_count|updated_at|name|size&order=asc|desc
     """
     user_id = get_user_id(request)
-    assets = await list_assets_by_user(user_id, sort_by=sort_by, order=order)
+    assets, total = await list_assets_page_by_user(
+        user_id, sort_by=sort_by, order=order, page=page, page_size=page_size
+    )
     ids = [a.id for a in assets]
     counts = await _chunk_counts_for(ids)
-    return [_to_item(a, counts.get(a.id, 0 if a.indexed else 0)) for a in assets]
+    return AssetListOut(
+        items=[_to_item(a, counts.get(a.id, 0 if a.indexed else 0)) for a in assets],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.post("/api/assets", response_model=AssetItem, status_code=201)
@@ -271,17 +287,17 @@ def _candidate_import_urls(url: str) -> list[str]:
     import re
 
     candidates: list[str] = []
-    # Docs
+    # 文档
     m = re.search(r"docs\.google\.com/document/d/([a-zA-Z0-9-_]+)", url)
     if m:
         candidates.append(f"https://docs.google.com/document/d/{m.group(1)}/export?format=docx")
         candidates.append(f"https://docs.google.com/document/d/{m.group(1)}/export?format=pdf")
-    # Sheets
+    # 表格
     m = re.search(r"docs\.google\.com/spreadsheets/d/([a-zA-Z0-9-_]+)", url)
     if m:
         candidates.append(f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=xlsx")
         candidates.append(f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=pdf")
-    # Slides
+    # 幻灯片
     m = re.search(r"docs\.google\.com/presentation/d/([a-zA-Z0-9-_]+)", url)
     if m:
         candidates.append(f"https://docs.google.com/presentation/d/{m.group(1)}/export?format=pptx")
@@ -572,8 +588,8 @@ async def index_asset(asset_id: str, request: Request) -> Any:
     if not asset.knowledge_base_id:
         raise error_response(ErrorCode.INVALID_REQUEST, detail="请先将素材分配到知识库")
 
-    # Async, idempotent (reindex clears old chunks first); HTTP request returns
-    # immediately — heavy work runs in the Celery worker.
+    # 异步且幂等（重建索引会先清空旧分块）；HTTP 请求立即返回——
+    # 重活由 Celery worker 执行。
     from tasks.registry import index_asset as index_asset_task
 
     index_asset_task.delay(asset_id, user_id)

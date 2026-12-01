@@ -4,11 +4,15 @@ import api from './instance';
 export interface AssetListParams {
   sort_by?: 'name' | 'created_at';
   order?: 'asc' | 'desc';
+  page?: number;
+  page_size?: number;
 }
 
 export async function listAssets(params?: AssetListParams): Promise<AssetItem[]> {
-  const { data } = await api.get('/assets', { params });
-  return data;
+  const { data } = await api.get('/assets', {
+    params: { page: 1, page_size: 100, ...params },
+  });
+  return data.items;
 }
 
 export async function uploadAsset(

@@ -8,6 +8,7 @@ from repository.assets import (
     get_asset_for_user,
     increment_asset_usage,
     list_assets_by_user,
+    list_assets_page_by_user,
     set_asset_index_result,
     update_asset_name,
 )
@@ -31,6 +32,24 @@ async def test_asset_crud_roundtrip() -> None:
     path = await delete_asset(asset.id)
     assert path == "/tmp/assets/brand.md"
     assert await get_asset(asset.id) is None
+
+
+@pytest.mark.asyncio
+async def test_asset_page_returns_total_and_owner_scope() -> None:
+    first = await create_asset("u1", "a.pdf", "document", 1, "/tmp/a.pdf")
+    second = await create_asset("u1", "b.pdf", "document", 1, "/tmp/b.pdf")
+    await create_asset("u2", "foreign.pdf", "document", 1, "/tmp/foreign.pdf")
+
+    items, total = await list_assets_page_by_user(
+        "u1", sort_by="name", order="asc", page=1, page_size=1
+    )
+    assert total == 2
+    assert [item.id for item in items] == [first.id]
+    items, total = await list_assets_page_by_user(
+        "u1", sort_by="name", order="asc", page=2, page_size=1
+    )
+    assert total == 2
+    assert [item.id for item in items] == [second.id]
 
 
 @pytest.mark.asyncio

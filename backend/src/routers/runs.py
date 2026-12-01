@@ -12,7 +12,7 @@ from core.config import load_config
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
 from core.models import RunDetail, RunSummary
-from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from pydantic.alias_generators import to_camel
 from repository import get_messages, get_run_for_user
@@ -113,7 +113,7 @@ async def get_run_detail(run_id: str, request: Request) -> Any:
 
 
 @router.get("/api/runs", response_model=list[RunSummary])
-async def list_runs(request: Request, limit: int = 20) -> Any:
+async def list_runs(request: Request, limit: int = Query(20, ge=1, le=100)) -> Any:
     """列出当前用户最近的 run，数量上限可配置。"""
     try:
         return await run_service.list_runs(limit=limit, user_id=get_user_id(request))
@@ -174,8 +174,8 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
     )
     _ws_t0 = time.monotonic()
 
-    # AuthMiddleware exempts /ws/*; authenticate + authorize here or the
-    # stream leaks any run's content to unauthenticated callers.
+    # AuthMiddleware 对 /ws/* 免鉴权；必须在这里完成认证与授权，
+    # 否则该流会把任意 run 的内容泄露给未认证调用方。
     user_id = _ws_user_id(websocket)
     if not user_id:
         logger.warning("WS rejected (unauthenticated) | run_id=%s | client=%s", run_id, client_host)

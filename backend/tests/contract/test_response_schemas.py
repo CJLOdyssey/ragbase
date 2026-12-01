@@ -8,7 +8,7 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-# ── Resource namespacing for contract tests ───────────────────────────────────
+# ── 契约测试的资源命名空间 ─────────────────────────────────────────────────────
 _CONTRACT_PREFIX = "contract-"
 
 
@@ -64,20 +64,28 @@ class TestRunCreateResponseSchema:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# List endpoints return raw arrays
+# 列表端点返回原始数组
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
 class TestListResponseShape:
     async def test_list_endpoints_return_arrays(self, contract_client):
-        for path in ["/api/sessions", "/api/prompts", "/api/models", "/api/keys", "/api/assets"]:
+        for path in ["/api/sessions", "/api/prompts", "/api/models", "/api/keys"]:
             r = await contract_client.get(path)
             assert r.status_code == 200, f"{path}: expected 200, got {r.status_code}"
             assert isinstance(r.json(), list), f"{path}: expected raw array"
 
+    async def test_assets_list_returns_page_envelope(self, contract_client):
+        r = await contract_client.get("/api/assets")
+        assert r.status_code == 200
+        body = r.json()
+        assert set(body) == {"items", "total", "page", "page_size"}
+        assert isinstance(body["items"], list)
+        assert isinstance(body["total"], int)
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# All endpoints respect Accept: application/json header
+# 所有端点遵循 Accept: application/json 请求头
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
@@ -104,7 +112,7 @@ class TestAcceptHeader:
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# Every item in a list response has an id field
+# 列表响应中的每一项都含 id 字段
 # ═══════════════════════════════════════════════════════════════════════════════
 
 

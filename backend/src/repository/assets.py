@@ -11,7 +11,7 @@
 from datetime import UTC, datetime
 
 from core.infra.database import AssetDB, get_session_factory
-from sqlalchemy import asc, desc, select
+from sqlalchemy import asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -79,6 +79,48 @@ async def update_asset_name(asset_id: str, user_id: str, name: str) -> AssetDB |
         return asset
 
 
+def _ordered_assets_stmt(user_id: str, sort_by: str | None, order: str | None):
+    stmt = select(AssetDB).where(AssetDB.user_id == user_id)
+    sort_map = {
+        "usage_count": AssetDB.usage_count,
+        "usage": AssetDB.usage_count,
+        "updated_at": AssetDB.updated_at,
+        "updated": AssetDB.updated_at,
+        "last_used": AssetDB.updated_at,
+        "lastUsed": AssetDB.updated_at,
+        "name": AssetDB.name,
+        "size": AssetDB.size_bytes,
+        "created_at": AssetDB.created_at,
+    }
+    if sort_by in sort_map:
+        col = sort_map[sort_by]
+        direction = desc if (order or "desc").lower() == "desc" else asc
+        return stmt.order_by(direction(col))
+    return stmt.order_by(
+        desc(AssetDB.updated_at), desc(AssetDB.usage_count), desc(AssetDB.created_at)
+    )
+
+
+async def list_assets_page_by_user(
+    user_id: str,
+    *,
+    sort_by: str | None = None,
+    order: str | None = None,
+    page: int = 1,
+    page_size: int = 50,
+) -> tuple[list[AssetDB], int]:
+    factory = get_session_factory()
+    async with factory() as session:
+        stmt = _ordered_assets_stmt(user_id, sort_by, order)
+        total = await session.scalar(
+            select(func.count()).select_from(AssetDB).where(AssetDB.user_id == user_id)
+        )
+        result = await session.execute(
+            stmt.offset((page - 1) * page_size).limit(page_size)
+        )
+        return list(result.scalars().all()), int(total or 0)
+
+
 async def list_assets_by_user(
     user_id: str,
     sort_by: str | None = None,
@@ -92,28 +134,7 @@ async def list_assets_by_user(
     """
     factory = get_session_factory()
     async with factory() as session:
-        stmt = select(AssetDB).where(AssetDB.user_id == user_id)
-        # Explicit sort (frontend/external callers)
-        sort_map = {
-            "usage_count": AssetDB.usage_count,
-            "usage": AssetDB.usage_count,
-            "updated_at": AssetDB.updated_at,
-            "updated": AssetDB.updated_at,
-            "last_used": AssetDB.updated_at,
-            "lastUsed": AssetDB.updated_at,
-            "name": AssetDB.name,
-            "size": AssetDB.size_bytes,
-            "created_at": AssetDB.created_at,
-        }
-        if sort_by in sort_map:
-            col = sort_map[sort_by]
-            direction = desc if (order or "desc").lower() == "desc" else asc
-            stmt = stmt.order_by(direction(col))
-        else:
-            # 默认：按时间倒序，其次点击数，最后创建时间
-            stmt = stmt.order_by(
-                desc(AssetDB.updated_at), desc(AssetDB.usage_count), desc(AssetDB.created_at)
-            )
+        stmt = _ordered_assets_stmt(user_id, sort_by, order)
         result = await session.execute(stmt)
         return list(result.scalars().all())
 

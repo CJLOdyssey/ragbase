@@ -34,11 +34,13 @@ describe('listAssets', { tags: ['unit'] }, () => {
         indexed: false,
       },
     ];
-    mockApi.get.mockResolvedValue({ data: mockData });
+    mockApi.get.mockResolvedValue({ data: { items: mockData, total: 1, page: 1, page_size: 100 } });
 
     const result = await listAssets();
 
-    expect(mockApi.get).toHaveBeenCalledWith('/assets', { params: undefined });
+    expect(mockApi.get).toHaveBeenCalledWith('/assets', {
+      params: { page: 1, page_size: 100 },
+    });
     expect(result).toEqual(mockData);
   });
 });
