@@ -193,8 +193,8 @@ jobs:
           path: eval_results.json
           retention-days: 30
 
-  # Dependency vulnerability audit + Python SAST (pip-audit audits the synced env;
-  # bandit scans backend/ for Python security issues).
+  # 依赖漏洞审计与 Python SAST（pip-audit 审计已同步的依赖环境；
+  # bandit 扫描 backend/ 的 Python 安全问题）。
   backend-security:
     runs-on: ubuntu-latest
     timeout-minutes: 10
