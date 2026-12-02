@@ -76,7 +76,7 @@ export default function LoginPanel() {
     <div id="login-panel" role="tabpanel" aria-labelledby="auth-tab-login">
       <form
         onSubmit={handleSubmit}
-        className="space-y-[13px]"
+        className="space-y-[13px] animate-[authPanelIn_180ms_ease_both]"
         aria-busy={submitting}
       >
         {errors.form && <ErrorBanner message={errors.form} />}
@@ -128,7 +128,7 @@ export default function LoginPanel() {
           <a
             href="#"
             onClick={(event) => event.preventDefault()}
-            className="whitespace-nowrap text-[var(--color-accent-soft)] underline underline-offset-2"
+            className="whitespace-nowrap text-[var(--color-text-secondary)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
           >
             {t('auth.termsOfService')}
           </a>{' '}
@@ -136,7 +136,7 @@ export default function LoginPanel() {
           <a
             href="#"
             onClick={(event) => event.preventDefault()}
-            className="whitespace-nowrap text-[var(--color-accent-soft)] underline underline-offset-2"
+            className="whitespace-nowrap text-[var(--color-text-secondary)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
           >
             {t('auth.privacyPolicy')}
           </a>

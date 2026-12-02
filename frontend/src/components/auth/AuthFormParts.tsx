@@ -5,7 +5,7 @@ import { type AuthModalView } from './AuthContext';
 
 /** 黄金比例圆角 13px，控件高 48px，主字号 15px。左右内边距由各字段显式给定。 */
 const authInputClass =
-  'h-[48px] w-full rounded-[13px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[15px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none transition-[border-color,box-shadow] duration-[160ms] focus:border-[var(--color-accent)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70';
+  'h-[48px] w-full rounded-[13px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[15px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-[16px]';
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -102,7 +102,7 @@ export function PasswordField({
           onClick={onToggleVisible}
           aria-label={visible ? t('auth.hidePassword') : t('auth.showPassword')}
           aria-pressed={visible}
-          className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
+          className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
         >
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
@@ -174,9 +174,10 @@ export function ErrorBanner({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="rounded-[13px] border border-red-500/20 bg-red-500/10 px-[16px] py-[10px] text-[13px] text-red-400"
+      className="flex items-start gap-[7px] rounded-[11px] border border-red-400/20 bg-red-400/10 px-[12px] py-[10px] text-[12.5px] leading-[1.5] text-red-300"
     >
-      {message}
+      <AlertCircle size={14} className="mt-[1px] shrink-0" />
+      <span>{message}</span>
     </div>
   );
 }
@@ -221,7 +222,7 @@ export function SubmitButton({ submitting, label }: SubmitButtonProps) {
       type="submit"
       disabled={submitting}
       aria-busy={submitting}
-      className="flex h-[48px] w-full items-center justify-center gap-[8px] rounded-[13px] border-none bg-[var(--color-accent-hover)] text-[15px] font-semibold text-white transition-[background-color,filter] duration-200 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex h-[48px] w-full items-center justify-center gap-[8px] rounded-[13px] border-none bg-[var(--color-accent-hover)] text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(79,70,229,0.24)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {submitting && <Loader2 size={18} className="animate-spin" />}
       {label}
@@ -289,14 +290,15 @@ export function AuthTabs({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.key)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className="flex-1 rounded-[9px] border-none py-[10px] text-[14px] transition-all duration-200"
+            className={`flex h-[38px] flex-1 items-center justify-center rounded-[9px] border-none text-[14px] transition-[background-color,color,font-weight] duration-[180ms] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent-soft)] ${
+              active
+                ? 'text-[var(--color-text-primary)]'
+                : 'text-[var(--color-text-secondary)]'
+            }`}
             style={{
               background: active
                 ? 'var(--color-surface-overlay)'
                 : 'transparent',
-              color: active
-                ? 'var(--color-text-primary)'
-                : 'var(--color-text-secondary)',
               fontWeight: active ? 600 : 400,
             }}
           >

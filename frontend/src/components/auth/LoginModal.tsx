@@ -79,7 +79,7 @@ export default function LoginModal({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-[21px] backdrop-blur-sm max-[640px]:p-[12px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-[21px] backdrop-blur-[6px] backdrop-saturate-[.85] max-[640px]:p-[12px]"
       onClick={onClose}
     >
       <div
@@ -88,11 +88,11 @@ export default function LoginModal({ onClose }: Props) {
         aria-modal="true"
         aria-labelledby="auth-modal-title"
         tabIndex={-1}
-        className="relative flex max-h-[92vh] w-full max-w-[520px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-xl outline-none"
+        className="relative flex max-h-[94vh] w-full max-w-[520px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-[0_32px_80px_rgba(0,0,0,0.55)] outline-none max-[640px]:rounded-[18px]"
         onClick={(e) => e.stopPropagation()}
         style={{
-          animation: 'authModalIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both',
-          maxHeight: '92dvh',
+          animation: 'authModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both',
+          maxHeight: '94dvh',
         }}
       >
         <div className="pointer-events-none absolute right-[-55px] top-[-89px] h-[210px] w-[340px] rounded-full bg-[var(--color-accent)]/[0.09] blur-[89px]" />
@@ -113,7 +113,7 @@ export default function LoginModal({ onClose }: Props) {
 
           <h2
             id="auth-modal-title"
-            className="mt-[16px] text-[20px] font-[650] leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] max-[640px]:text-[19px]"
+            className="mt-[16px] text-[20px] font-[650] leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] max-[640px]:mt-[14px] max-[640px]:text-[19px]"
           >
             {isRegister ? t('auth.registerTitle') : t('auth.loginTitle')}
           </h2>
