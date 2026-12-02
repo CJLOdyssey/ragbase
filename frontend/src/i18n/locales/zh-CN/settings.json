@@ -26,6 +26,7 @@
     "security": "安全",
     "changePassword": {
       "title": "修改密码",
+      "description": "修改成功后，当前登录状态将失效，需要使用新密码重新登录。",
       "oldPassword": "当前密码",
       "newPassword": "新密码",
       "confirmPassword": "确认新密码",
@@ -33,7 +34,8 @@
       "submitting": "修改中…",
       "success": "密码已修改，请重新登录",
       "failed": "修改失败",
-      "mismatch": "两次输入的密码不一致"
+      "mismatch": "两次输入的密码不一致",
+      "sameAsCurrent": "新密码不能与当前密码相同"
     }
   }
 }

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
 from fastapi.responses import Response
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field
 from redis.asyncio import Redis as _AsyncRedis
 
 if TYPE_CHECKING:
@@ -17,7 +17,7 @@ else:
     AsyncRedis = _AsyncRedis
 
 from auth import AUTH_SECRET, create_token
-from auth.password_policy import policy, validate_password
+from auth.password_policy import policy
 from repository.auth import create_refresh_token, get_user_by_id, get_user_roles
 
 logger = logging.getLogger(__name__)
@@ -32,15 +32,7 @@ class SendRegisterCodeRequest(BaseModel):
 class RegisterRequest(BaseModel):
     email: EmailStr
     code: str = Field(pattern=r"^[0-9]{6}$")
-    password: str = Field(min_length=policy.min_length, max_length=policy.max_length)
-
-    @field_validator("password")
-    @classmethod
-    def _validate_password_strength(cls, value: str) -> str:
-        error = validate_password(value)
-        if error:
-            raise ValueError(error)
-        return value
+    password: str
 
 
 class VerifyRequest(BaseModel):
@@ -65,15 +57,7 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     email: EmailStr
     code: str = Field(pattern=r"^[0-9]{6}$")
-    new_password: str = Field(min_length=policy.min_length, max_length=policy.max_length)
-
-    @field_validator("new_password")
-    @classmethod
-    def _validate_password_strength(cls, value: str) -> str:
-        error = validate_password(value)
-        if error:
-            raise ValueError(error)
-        return value
+    new_password: str
 
 
 class LogoutRequest(BaseModel):
@@ -82,15 +66,7 @@ class LogoutRequest(BaseModel):
 
 class ChangePasswordRequest(BaseModel):
     old_password: str = Field(min_length=1, max_length=policy.max_length)
-    new_password: str = Field(min_length=policy.min_length, max_length=policy.max_length)
-
-    @field_validator("new_password")
-    @classmethod
-    def _validate_password_strength(cls, value: str) -> str:
-        error = validate_password(value)
-        if error:
-            raise ValueError(error)
-        return value
+    new_password: str
 
 
 # ── 响应模型 ────────────────────────────────────────────────────────

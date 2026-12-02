@@ -4,7 +4,7 @@ import hmac
 from typing import Any
 
 import bcrypt
-from auth.password_policy import validate_password
+from auth.password_policy import check_password, password_policy_error
 from broker import get_redis
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
@@ -103,9 +103,9 @@ async def register(body: RegisterRequest, request: Request, response: Response) 
     if not hmac.compare_digest(stored_code, code):
         raise error_response(ErrorCode.INVALID_REQUEST, detail="验证码错误")
 
-    pwd_error = validate_password(password)
-    if pwd_error:
-        raise error_response(ErrorCode.INVALID_REQUEST, detail=pwd_error)
+    pwd_rule = check_password(password)
+    if pwd_rule:
+        raise password_policy_error(pwd_rule)
 
     existing = await get_user_by_email(email)
     if existing:

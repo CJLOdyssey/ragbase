@@ -11,6 +11,11 @@ import {
   SubmitButton,
 } from './AuthFormParts';
 import { useVerificationCode } from './useVerificationCode';
+import {
+  checkPassword,
+  passwordRuleFromError,
+  passwordRuleKey,
+} from '../../utils/passwordPolicy';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -45,8 +50,8 @@ export default function RegisterPanel() {
 
   function validatePassword(value: string): string | undefined {
     if (!value) return t('auth.enterPassword');
-    if (value.length < 8) return t('auth.passwordTooShort');
-    return undefined;
+    const rule = checkPassword(value);
+    return rule ? t(passwordRuleKey(rule)) : undefined;
   }
 
   function validateConfirm(value: string): string | undefined {
@@ -114,11 +119,18 @@ export default function RegisterPanel() {
       await register(email, code, password);
       closeLoginModal();
     } catch (err: unknown) {
-      setErrors((prev) => ({
-        ...prev,
-        form:
-          (err as { message?: string })?.message || t('auth.registerFailed'),
-      }));
+      const rule = passwordRuleFromError(err);
+      if (rule) {
+        const message = t(passwordRuleKey(rule));
+        setErrors((prev) => ({ ...prev, password: message, form: undefined }));
+        document.getElementById('register-password')?.focus();
+      } else {
+        setErrors((prev) => ({
+          ...prev,
+          form:
+            (err as { message?: string })?.message || t('auth.registerFailed'),
+        }));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -167,6 +179,7 @@ export default function RegisterPanel() {
           placeholder={t('auth.passwordPlaceholder')}
           visible={showPassword}
           onToggleVisible={() => setShowPassword((v) => !v)}
+          showToggle={false}
           error={errors.password}
         />
         <p className="text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
@@ -189,6 +202,7 @@ export default function RegisterPanel() {
           placeholder={t('auth.confirmPasswordPlaceholder')}
           visible={showConfirm}
           onToggleVisible={() => setShowConfirm((v) => !v)}
+          showToggle={false}
           error={errors.confirm}
         />
         <CodeField

@@ -14,20 +14,32 @@ describe('ForgotPasswordForm', { tags: ['unit'] }, () => {
     vi.clearAllMocks();
   });
 
-  it('renders email step by default', () => {
+  function goToResetScreen() {
+    fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
+      target: { value: 'test@example.com' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('验证码'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByText('下一步'));
+  }
+
+  it('renders email and code on the first screen', () => {
     render(<ForgotPasswordForm {...defaultProps} />);
     expect(screen.getByPlaceholderText('邮箱地址')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('验证码')).toBeInTheDocument();
     expect(screen.getByText('发送验证码')).toBeInTheDocument();
+    expect(screen.getByText('下一步')).toBeInTheDocument();
     expect(screen.getByText('返回登录')).toBeInTheDocument();
   });
 
-  it('shows local error when submitting empty email', async () => {
+  it('shows an email error when pressing next with an empty email', async () => {
     render(<ForgotPasswordForm {...defaultProps} />);
-    fireEvent.click(screen.getByText('发送验证码'));
+    fireEvent.click(screen.getByText('下一步'));
     expect(await screen.findByText('请输入邮箱')).toBeInTheDocument();
   });
 
-  it('calls onSendCode with email', async () => {
+  it('sends the code from the inline button', async () => {
     render(<ForgotPasswordForm {...defaultProps} />);
     fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
       target: { value: 'test@example.com' },
@@ -36,22 +48,10 @@ describe('ForgotPasswordForm', { tags: ['unit'] }, () => {
     await waitFor(() => {
       expect(defaultProps.onSendCode).toHaveBeenCalledWith('test@example.com');
     });
+    expect(await screen.findByText('60s 后重发')).toBeInTheDocument();
   });
 
-  it('transitions to code step after successful send', async () => {
-    render(<ForgotPasswordForm {...defaultProps} />);
-    fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
-      target: { value: 'test@example.com' },
-    });
-    fireEvent.click(screen.getByText('发送验证码'));
-    await waitFor(() => {
-      expect(
-        screen.getByText(/验证码已发送至 test@example.com/),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it('shows local error when onSendCode fails', async () => {
+  it('shows a banner when sending the code fails', async () => {
     const onSendCode = vi.fn().mockRejectedValue(new Error('fail'));
     render(<ForgotPasswordForm {...defaultProps} onSendCode={onSendCode} />);
     fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
@@ -61,20 +61,34 @@ describe('ForgotPasswordForm', { tags: ['unit'] }, () => {
     expect(await screen.findByText('发送失败')).toBeInTheDocument();
   });
 
-  it('shows password mismatch error on reset step', async () => {
-    const onSendCode = vi.fn().mockResolvedValue(undefined);
-    render(<ForgotPasswordForm {...defaultProps} onSendCode={onSendCode} />);
-
+  it('validates the code length before moving on', async () => {
+    render(<ForgotPasswordForm {...defaultProps} />);
     fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
       target: { value: 'test@example.com' },
     });
-    fireEvent.click(screen.getByText('发送验证码'));
-    await screen.findByText(/验证码已发送/);
-
     fireEvent.change(screen.getByPlaceholderText('验证码'), {
-      target: { value: '123456' },
+      target: { value: '12' },
     });
-    fireEvent.change(screen.getByPlaceholderText('新密码 (至少8位)'), {
+    fireEvent.click(screen.getByText('下一步'));
+    expect(
+      await screen.findByText('请输入 6 位数字验证码'),
+    ).toBeInTheDocument();
+  });
+
+  it('moves to the reset screen after valid email and code', async () => {
+    render(<ForgotPasswordForm {...defaultProps} />);
+    goToResetScreen();
+    expect(await screen.findByText('test@example.com')).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('新密码'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a mismatch error on the reset screen', async () => {
+    render(<ForgotPasswordForm {...defaultProps} />);
+    goToResetScreen();
+
+    fireEvent.change(screen.getByPlaceholderText('新密码'), {
       target: { value: 'NewPass1!' },
     });
     fireEvent.change(screen.getByPlaceholderText('确认新密码'), {
@@ -83,22 +97,14 @@ describe('ForgotPasswordForm', { tags: ['unit'] }, () => {
     fireEvent.click(screen.getByText('重置密码'));
 
     expect(await screen.findByText('两次密码输入不一致')).toBeInTheDocument();
+    expect(defaultProps.onReset).not.toHaveBeenCalled();
   });
 
   it('calls onReset with correct params on valid reset', async () => {
-    const onSendCode = vi.fn().mockResolvedValue(undefined);
-    render(<ForgotPasswordForm {...defaultProps} onSendCode={onSendCode} />);
+    render(<ForgotPasswordForm {...defaultProps} />);
+    goToResetScreen();
 
-    fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
-      target: { value: 'test@example.com' },
-    });
-    fireEvent.click(screen.getByText('发送验证码'));
-    await screen.findByText(/验证码已发送/);
-
-    fireEvent.change(screen.getByPlaceholderText('验证码'), {
-      target: { value: '123456' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('新密码 (至少8位)'), {
+    fireEvent.change(screen.getByPlaceholderText('新密码'), {
       target: { value: 'NewPass1!' },
     });
     fireEvent.change(screen.getByPlaceholderText('确认新密码'), {
@@ -115,20 +121,11 @@ describe('ForgotPasswordForm', { tags: ['unit'] }, () => {
     });
   });
 
-  it('shows success step after reset', async () => {
-    const onSendCode = vi.fn().mockResolvedValue(undefined);
-    render(<ForgotPasswordForm {...defaultProps} onSendCode={onSendCode} />);
+  it('shows the success state after reset', async () => {
+    render(<ForgotPasswordForm {...defaultProps} />);
+    goToResetScreen();
 
-    fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
-      target: { value: 'test@example.com' },
-    });
-    fireEvent.click(screen.getByText('发送验证码'));
-    await screen.findByText(/验证码已发送/);
-
-    fireEvent.change(screen.getByPlaceholderText('验证码'), {
-      target: { value: '123456' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('新密码 (至少8位)'), {
+    fireEvent.change(screen.getByPlaceholderText('新密码'), {
       target: { value: 'NewPass1!' },
     });
     fireEvent.change(screen.getByPlaceholderText('确认新密码'), {
@@ -136,19 +133,20 @@ describe('ForgotPasswordForm', { tags: ['unit'] }, () => {
     });
     fireEvent.click(screen.getByText('重置密码'));
 
-    await waitFor(() => {
-      expect(screen.getByText('密码已重置')).toBeInTheDocument();
-      expect(screen.getByText('返回登录')).toBeInTheDocument();
-    });
+    expect((await screen.findAllByText('密码已重置')).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/请使用新密码重新登录/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('返回登录')).toBeInTheDocument();
   });
 
-  it('calls onBack when clicking back button on email step', () => {
+  it('calls onBack from the first screen', () => {
     render(<ForgotPasswordForm {...defaultProps} />);
     fireEvent.click(screen.getByText('返回登录'));
     expect(defaultProps.onBack).toHaveBeenCalled();
   });
 
-  it('displays external error prop', () => {
+  it('displays the external error prop', () => {
     render(<ForgotPasswordForm {...defaultProps} error="Server error" />);
     expect(screen.getByText('Server error')).toBeInTheDocument();
   });

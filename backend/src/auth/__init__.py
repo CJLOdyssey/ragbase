@@ -16,7 +16,15 @@ from .auth import (
     get_user_id,
     require_role,
 )
-from .password_policy import COMMON_PASSWORDS, PasswordPolicy, policy, validate_password
+from .password_policy import (
+    COMMON_PASSWORDS,
+    PasswordPolicy,
+    PasswordRule,
+    check_password,
+    password_policy_error,
+    policy,
+    validate_password,
+)
 
 __all__ = [
     "AUTH_SECRET",
@@ -25,6 +33,9 @@ __all__ = [
     "PUBLIC_PATHS",
     "PUBLIC_PREFIXES",
     "PasswordPolicy",
+    "PasswordRule",
+    "check_password",
+    "password_policy_error",
     "CurrentUser",
     "create_token",
     "decode_jwt",

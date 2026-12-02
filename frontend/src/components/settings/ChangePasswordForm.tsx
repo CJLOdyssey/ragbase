@@ -1,7 +1,27 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { changePassword } from '../../api/client/auth';
 import { useToast } from '../../utils/useToast';
+import {
+  ErrorBanner,
+  PasswordField,
+  SubmitButton,
+  SuccessBanner,
+} from '../auth/AuthFormParts';
+import {
+  checkPassword,
+  passwordRuleFromError,
+  passwordRuleKey,
+} from '../../utils/passwordPolicy';
+
+interface FieldErrors {
+  oldPassword?: string;
+  newPassword?: string;
+  confirmPassword?: string;
+}
+
+const labelClass =
+  'text-sm font-medium text-[var(--color-text-primary)]';
 
 export default function ChangePasswordForm() {
   const { t } = useTranslation();
@@ -9,76 +29,190 @@ export default function ChangePasswordForm() {
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [success, setSuccess] = useState('');
+  const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [visibleOld, setVisibleOld] = useState(false);
+  const [visibleNew, setVisibleNew] = useState(false);
+  const [visibleConfirm, setVisibleConfirm] = useState(false);
 
-  const handleSubmit = async () => {
-    if (!oldPassword || !newPassword) return;
-    if (newPassword !== confirmPassword) {
-      toast(t('settings.changePassword.mismatch'), 'error');
+  function clearSuccess() {
+    if (success) setSuccess('');
+  }
+
+  function validateNewPassword(): string {
+    if (!newPassword) return t('auth.enterNewPassword');
+    const rule = checkPassword(newPassword);
+    if (rule) return t(passwordRuleKey(rule));
+    if (newPassword === oldPassword) {
+      return t('settings.changePassword.sameAsCurrent');
+    }
+    return '';
+  }
+
+  function validateConfirmPassword(): string {
+    if (!confirmPassword) return t('auth.confirmPasswordRequired');
+    if (confirmPassword !== newPassword) return t('auth.passwordMismatch');
+    return '';
+  }
+
+  function handleNewBlur() {
+    setErrors((prev) => ({
+      ...prev,
+      newPassword: validateNewPassword() || undefined,
+    }));
+  }
+
+  function handleConfirmBlur() {
+    setErrors((prev) => ({
+      ...prev,
+      confirmPassword: validateConfirmPassword() || undefined,
+    }));
+  }
+
+  function handleSubmitError(err: unknown) {
+    const message =
+      err && typeof err === 'object' && 'message' in err
+        ? String((err as { message: unknown }).message)
+        : t('settings.changePassword.failed');
+    const rule = passwordRuleFromError(err);
+    if (rule) {
+      setErrors({ newPassword: t(passwordRuleKey(rule)) });
+      document.getElementById('change-new-password')?.focus();
       return;
     }
+    if ((err as { status?: number })?.status === 401) {
+      setErrors({ oldPassword: message });
+      return;
+    }
+    setFormError(message);
+    toast(message, 'error');
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    clearSuccess();
+    setFormError('');
+
+    const oldError = oldPassword ? '' : t('auth.enterPassword');
+    const newError = validateNewPassword();
+    const confirmError = validateConfirmPassword();
+    setErrors({
+      oldPassword: oldError || undefined,
+      newPassword: newError || undefined,
+      confirmPassword: confirmError || undefined,
+    });
+    if (oldError || newError || confirmError) return;
+
     setSubmitting(true);
     try {
       await changePassword(oldPassword, newPassword);
-      toast(t('settings.changePassword.success'), 'success');
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setErrors({});
+      setSuccess(t('settings.changePassword.success'));
+      toast(t('settings.changePassword.success'), 'success');
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? String((err as { message: unknown }).message)
-          : t('settings.changePassword.failed');
-      toast(msg, 'error');
+      handleSubmitError(err);
     } finally {
       setSubmitting(false);
     }
-  };
+  }
 
   return (
-    <div className="flex flex-col gap-4 max-w-[360px]">
-      <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-[var(--color-text-primary)]">
+    <form
+      onSubmit={handleSubmit}
+      className="flex max-w-[420px] flex-col gap-[16px]"
+      noValidate
+    >
+      <p className="m-0 text-[12.5px] leading-[1.7] text-[var(--color-text-secondary)]">
+        {t('settings.changePassword.description')}
+      </p>
+
+      {formError && <ErrorBanner message={formError} />}
+      {success && <SuccessBanner message={success} />}
+
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="change-old-password" className={labelClass}>
           {t('settings.changePassword.oldPassword')}
         </label>
-        <input
-          type="password"
-          className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+        <PasswordField
+          id="change-old-password"
+          autoComplete="current-password"
+          placeholder={t('settings.changePassword.oldPassword')}
           value={oldPassword}
-          onChange={(e) => setOldPassword(e.target.value)}
+          onChange={(value) => {
+            setOldPassword(value);
+            setErrors((prev) => ({ ...prev, oldPassword: undefined }));
+            setFormError('');
+            clearSuccess();
+          }}
+          visible={visibleOld}
+          onToggleVisible={() => setVisibleOld((value) => !value)}
+          showToggle={false}
+          error={errors.oldPassword}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-[var(--color-text-primary)]">
+
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="change-new-password" className={labelClass}>
           {t('settings.changePassword.newPassword')}
         </label>
-        <input
-          type="password"
-          className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+        <PasswordField
+          id="change-new-password"
+          autoComplete="new-password"
+          placeholder={t('settings.changePassword.newPassword')}
           value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
+          onChange={(value) => {
+            setNewPassword(value);
+            setErrors((prev) => ({ ...prev, newPassword: undefined }));
+            setFormError('');
+            clearSuccess();
+          }}
+          onBlur={handleNewBlur}
+          visible={visibleNew}
+          onToggleVisible={() => setVisibleNew((value) => !value)}
+          showToggle={false}
+          error={errors.newPassword}
         />
+        <p className="text-[11.5px] leading-[1.5] text-[var(--color-text-secondary)]">
+          {t('auth.passwordRuleHint')}
+        </p>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-[var(--color-text-primary)]">
+
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="change-confirm-password" className={labelClass}>
           {t('settings.changePassword.confirmPassword')}
         </label>
-        <input
-          type="password"
-          className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+        <PasswordField
+          id="change-confirm-password"
+          autoComplete="new-password"
+          placeholder={t('settings.changePassword.confirmPassword')}
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
+          onChange={(value) => {
+            setConfirmPassword(value);
+            setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+            setFormError('');
+            clearSuccess();
+          }}
+          onBlur={handleConfirmBlur}
+          visible={visibleConfirm}
+          onToggleVisible={() => setVisibleConfirm((value) => !value)}
+          showToggle={false}
+          error={errors.confirmPassword}
         />
       </div>
-      <button
-        className="self-start px-4 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-accent)] text-white hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
-        onClick={handleSubmit}
-        disabled={submitting || !oldPassword || !newPassword}
-      >
-        {submitting
-          ? t('settings.changePassword.submitting')
-          : t('settings.changePassword.submit')}
-      </button>
-    </div>
+
+      <SubmitButton
+        submitting={submitting}
+        label={
+          submitting
+            ? t('settings.changePassword.submitting')
+            : t('settings.changePassword.submit')
+        }
+      />
+    </form>
   );
 }

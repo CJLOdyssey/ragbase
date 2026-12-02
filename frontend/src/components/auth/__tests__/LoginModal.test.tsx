@@ -185,7 +185,7 @@ describe('LoginModal', { tags: ['unit'] }, () => {
     render(<LoginModal onClose={onClose} />);
     expect(screen.getByText('重置密码')).toBeInTheDocument();
     expect(
-      screen.getByText('输入注册邮箱，我们将发送验证码'),
+      screen.getByText('请输入你注册的邮箱用于接收验证码，我们将为你重置密码。'),
     ).toBeInTheDocument();
   });
 
@@ -368,7 +368,7 @@ describe('LoginModal', { tags: ['unit'] }, () => {
       fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
         target: { value: 'user@test.com' },
       });
-      fireEvent.submit(document.querySelector('form')!);
+      fireEvent.click(screen.getByText('发送验证码'));
       await waitFor(() => {
         expect(mockUseAuth.forgotPassword).toHaveBeenCalledWith(
           'user@test.com',
@@ -376,32 +376,40 @@ describe('LoginModal', { tags: ['unit'] }, () => {
       });
     });
 
-    it('reset flow calls resetPassword then switches back to login', async () => {
+    it('reset flow resets the password and then returns to login', async () => {
       mockUseAuth.loginModalView = 'reset';
       render(<LoginModal onClose={onClose} />);
-      // 先走 email 步骤发送验证码，再进入 code 步骤
       fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
         target: { value: 'user@test.com' },
       });
-      fireEvent.submit(document.querySelector('form')!);
-      await screen.findByPlaceholderText('验证码');
+      fireEvent.click(screen.getByText('发送验证码'));
+      await screen.findByText('60s 后重发');
+
       fireEvent.change(screen.getByPlaceholderText('验证码'), {
         target: { value: '888888' },
       });
-      const newPwd = screen.getByPlaceholderText('新密码 (至少8位)');
+      fireEvent.click(screen.getByText('下一步'));
+
+      const newPwd = await screen.findByPlaceholderText('新密码');
       fireEvent.change(newPwd, { target: { value: 'New@Pass1' } });
       fireEvent.change(screen.getByPlaceholderText('确认新密码'), {
         target: { value: 'New@Pass1' },
       });
       fireEvent.submit(document.querySelector('form')!);
+
       await waitFor(() => {
         expect(mockUseAuth.resetPassword).toHaveBeenCalledWith(
           'user@test.com',
           '888888',
           'New@Pass1',
         );
-        expect(mockUseAuth.setLoginModalView).toHaveBeenCalledWith('login');
       });
+      expect(
+        (await screen.findAllByText('密码已重置')).length,
+      ).toBeGreaterThan(0);
+
+      fireEvent.click(screen.getByText('返回登录'));
+      expect(mockUseAuth.setLoginModalView).toHaveBeenCalledWith('login');
     });
 
     it('back button returns to login view', () => {
@@ -418,7 +426,7 @@ describe('LoginModal', { tags: ['unit'] }, () => {
       fireEvent.change(screen.getByPlaceholderText('邮箱地址'), {
         target: { value: 'user@test.com' },
       });
-      fireEvent.submit(document.querySelector('form')!);
+      fireEvent.click(screen.getByText('发送验证码'));
       expect(await screen.findByText('发送失败')).toBeInTheDocument();
     });
   });

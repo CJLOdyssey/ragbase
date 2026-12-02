@@ -5,7 +5,11 @@ from typing import Any
 
 import bcrypt
 from auth import CurrentUser, get_current_user
-from auth.password_policy import validate_password
+from auth.password_policy import (
+    PasswordRule,
+    check_password,
+    password_policy_error,
+)
 from broker import get_redis
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
@@ -96,16 +100,16 @@ async def reset_password(body: ResetPasswordRequest) -> Any:
     if not hmac.compare_digest(stored_code, code):
         raise error_response(ErrorCode.INVALID_REQUEST, detail="验证码错误")
 
-    pwd_error = validate_password(new_password)
-    if pwd_error:
-        raise error_response(ErrorCode.INVALID_REQUEST, detail=pwd_error)
+    pwd_rule = check_password(new_password)
+    if pwd_rule:
+        raise password_policy_error(pwd_rule)
 
     user = await get_user_by_email(email)
     if user is None:
         raise error_response(ErrorCode.INVALID_REQUEST, detail="验证码已过期，请重新获取")
 
     if bcrypt.checkpw(new_password.encode(), user.password_hash.encode()):
-        raise error_response(ErrorCode.INVALID_REQUEST, detail="新密码不能与旧密码相同")
+        raise password_policy_error(PasswordRule.SAME_AS_OLD)
 
     new_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt(rounds=12)).decode()
     await update_password(user.id, new_hash)
@@ -148,12 +152,12 @@ async def change_password(
     if not bcrypt.checkpw(body.old_password.encode(), user.password_hash.encode()):
         raise error_response(ErrorCode.AUTH_UNAUTHORIZED, detail="原密码错误")
 
-    if bcrypt.checkpw(body.new_password.encode(), user.password_hash.encode()):
-        raise error_response(ErrorCode.INVALID_REQUEST, detail="新密码不能与旧密码相同")
+    pwd_rule = check_password(body.new_password)
+    if pwd_rule:
+        raise password_policy_error(pwd_rule)
 
-    pwd_error = validate_password(body.new_password)
-    if pwd_error:
-        raise error_response(ErrorCode.INVALID_REQUEST, detail=pwd_error)
+    if bcrypt.checkpw(body.new_password.encode(), user.password_hash.encode()):
+        raise password_policy_error(PasswordRule.SAME_AS_OLD)
 
     new_hash = bcrypt.hashpw(body.new_password.encode(), bcrypt.gensalt(rounds=12)).decode()
     await update_password(user.id, new_hash)

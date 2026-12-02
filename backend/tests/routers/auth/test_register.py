@@ -168,8 +168,9 @@ class TestAuthRegister:
             resp = client.post("/api/auth/register", json={
                 "email": "weak@test.com", "code": "123456", "password": "123"
             })
-            assert resp.status_code == 422
-            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+            assert resp.status_code == 400
+            assert resp.json()["detail"]["error"]["code"] == "AUTH_009"
+            assert resp.json()["detail"]["error"]["rule"] == "TOO_SHORT"
 
     # ── 验证 ──────────────────────────────────────────────────────────────
 

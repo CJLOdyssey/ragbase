@@ -186,8 +186,9 @@ class TestAuthRegister:
                 "password": "12345678",
             },
         )
-        assert resp.status_code == 422
-        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+        assert resp.status_code == 400
+        assert resp.json()["detail"]["error"]["code"] == "AUTH_009"
+        assert resp.json()["detail"]["error"]["rule"] == "TOO_COMMON"
 
     @patch("routers.auth.register._generate_code", return_value="654321")
     def test_register_flow_complete(self, mock_gen_code, client):
@@ -227,8 +228,9 @@ class TestAuthRegister:
                 "password": "password123",
             },
         )
-        assert resp.status_code == 422
-        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+        assert resp.status_code == 400
+        assert resp.json()["detail"]["error"]["code"] == "AUTH_009"
+        assert resp.json()["detail"]["error"]["rule"] == "TOO_COMMON"
 
     def test_password_policy_rejects_short(self, client):
         with patch(
@@ -246,8 +248,9 @@ class TestAuthRegister:
                 "password": "Abc1!",
             },
         )
-        assert resp.status_code == 422
-        assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+        assert resp.status_code == 400
+        assert resp.json()["detail"]["error"]["code"] == "AUTH_009"
+        assert resp.json()["detail"]["error"]["rule"] == "TOO_SHORT"
 
     def test_register_duplicate(self, client):
         with patch(

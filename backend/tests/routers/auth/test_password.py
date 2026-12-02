@@ -62,6 +62,7 @@ class TestAuthPassword:
                 "new_password": pwd,
             })
             assert resp.status_code == 400
+            assert resp.json()["detail"]["error"]["rule"] == "SAME_AS_OLD"
 
     def test_change_password_weak_new_password(self, client):
         """第 138 行：修改密码时新密码强度不足。"""
@@ -74,8 +75,9 @@ class TestAuthPassword:
                 "old_password": "Old@Pass123",
                 "new_password": "123",
             })
-            assert resp.status_code == 422
-            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+            assert resp.status_code == 400
+            assert resp.json()["detail"]["error"]["code"] == "AUTH_009"
+            assert resp.json()["detail"]["error"]["rule"] == "TOO_SHORT"
 
     # ── 忘记密码 ─────────────────────────────────────────────────────
 
@@ -118,8 +120,9 @@ class TestAuthPassword:
                 "email": "rp-weak@test.com", "code": "123456",
                 "new_password": "123"
             })
-            assert resp.status_code == 422
-            assert resp.json()["detail"]["error"]["code"] == "GENERAL_004"
+            assert resp.status_code == 400
+            assert resp.json()["detail"]["error"]["code"] == "AUTH_009"
+            assert resp.json()["detail"]["error"]["rule"] == "TOO_SHORT"
 
     def test_reset_password_user_not_found(self, client):
         """第 99-100 行：验证码校验通过后用户不存在。"""

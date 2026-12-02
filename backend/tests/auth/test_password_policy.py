@@ -1,7 +1,7 @@
 """密码策略测试——等价类 + 边界值分析。"""
 
 import pytest
-from auth.password_policy import validate_password
+from auth.password_policy import PasswordRule, check_password, validate_password
 
 
 @pytest.mark.requirement("REQ-AUTH-007")
@@ -95,3 +95,26 @@ class TestEdgeCases:
     def test_only_digits_common(self):
         """纯数字且在黑名单中 → 应拒绝（常见密码检查优先）."""
         assert validate_password("12345678") == "此密码过于常见，请更换"
+
+
+@pytest.mark.requirement("REQ-AUTH-007")
+class TestPasswordRules:
+    """规则标识与失败原因一一对应."""
+
+    @pytest.mark.parametrize(
+        ("password", "rule"),
+        [
+            ("A1!a", PasswordRule.TOO_SHORT),
+            ("A1!" + "a" * 126, PasswordRule.TOO_LONG),
+            ("12345678", PasswordRule.TOO_COMMON),
+            ("Abcdefgh!", PasswordRule.NEED_DIGIT),
+            ("ABCDEF1!", PasswordRule.NEED_LOWER),
+            ("abcdef1!", PasswordRule.NEED_UPPER),
+            ("Abcdef12", PasswordRule.NEED_SPECIAL),
+        ],
+    )
+    def test_rule_mapping(self, password, rule):
+        assert check_password(password) is rule
+
+    def test_valid_returns_none(self):
+        assert check_password("Abcdef1!") is None

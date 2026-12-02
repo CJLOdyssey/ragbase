@@ -26,6 +26,7 @@
     "security": "Security",
     "changePassword": {
       "title": "Change Password",
+      "description": "After changing your password, your current session will expire and you will need to log in again with the new password.",
       "oldPassword": "Current password",
       "newPassword": "New password",
       "confirmPassword": "Confirm new password",
@@ -33,7 +34,8 @@
       "submitting": "Changing…",
       "success": "Password changed. Please log in again.",
       "failed": "Failed to change password",
-      "mismatch": "Passwords do not match"
+      "mismatch": "Passwords do not match",
+      "sameAsCurrent": "New password cannot be the same as the current password"
     }
   }
 }

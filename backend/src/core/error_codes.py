@@ -109,6 +109,7 @@ class ErrorCode(StrEnum):
     AUTH_ACCOUNT_LOCKED = "AUTH_006"
     AUTH_EMAIL_NOT_VERIFIED = "AUTH_007"
     AUTH_ACCOUNT_DISABLED = "AUTH_008"
+    AUTH_PASSWORD_POLICY = "AUTH_009"
 
     # ── 限流 ────────────────────────────────────────────────
     RATE_LIMITED = "RATE_001"
@@ -141,6 +142,7 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.AGENT_LAST_APPROVER: HTTP_400_BAD_REQUEST,
     ErrorCode.AGENT_LAST_ACTIVE: HTTP_400_BAD_REQUEST,
     ErrorCode.KEY_INVALID: HTTP_400_BAD_REQUEST,
+    ErrorCode.AUTH_PASSWORD_POLICY: HTTP_400_BAD_REQUEST,
     # 401
     ErrorCode.AUTH_UNAUTHORIZED: HTTP_401_UNAUTHORIZED,
     ErrorCode.AUTH_TOKEN_EXPIRED: HTTP_401_UNAUTHORIZED,
@@ -237,6 +239,7 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.AUTH_ACCOUNT_LOCKED: "账户已被临时锁定",
     ErrorCode.AUTH_EMAIL_NOT_VERIFIED: "邮箱尚未验证",
     ErrorCode.AUTH_ACCOUNT_DISABLED: "账户已被禁用",
+    ErrorCode.AUTH_PASSWORD_POLICY: "密码不符合安全要求",
     ErrorCode.RATE_LIMITED: "请求过于频繁，请稍后再试",
     ErrorCode.EMAIL_SEND_FAILED: "邮件发送失败，请稍后重试",
     ErrorCode.MEMORY_NOT_FOUND: "记忆不存在",

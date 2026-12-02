@@ -29,7 +29,7 @@ export default function LoginModal({ onClose }: Props) {
   if (view === 'forgot' || view === 'reset') {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-[21px] backdrop-blur-sm"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-[21px] backdrop-blur-[4px] max-[640px]:p-[12px]"
         onClick={onClose}
       >
         <div
@@ -38,33 +38,33 @@ export default function LoginModal({ onClose }: Props) {
           aria-modal="true"
           aria-labelledby="auth-reset-title"
           tabIndex={-1}
-          className="relative flex max-h-[92vh] w-full max-w-[460px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-xl outline-none"
-          style={{ maxHeight: '92dvh' }}
+          className="relative flex max-h-[92vh] w-full max-w-[460px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-[0_24px_70px_rgba(0,0,0,0.46)] outline-none max-[640px]:rounded-[18px]"
+          style={{
+            maxHeight: '92dvh',
+            animation: 'authModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both',
+          }}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border-subtle)] px-[34px] py-[21px]">
+          <button
+            className="absolute right-[12px] top-[12px] z-[2] flex h-[36px] w-[36px] items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40"
+            onClick={onClose}
+            aria-label={t('common.close')}
+          >
+            <X size={18} />
+          </button>
+          <div className="min-h-0 overflow-y-auto px-[34px] pb-[30px] pt-[30px] [scrollbar-width:thin] max-[640px]:px-[21px] max-[640px]:pb-[24px] max-[640px]:pt-[26px]">
             <h3
               id="auth-reset-title"
-              className="m-0 text-[18px] font-semibold text-[var(--color-text-primary)]"
+              className="m-0 pr-[40px] text-left text-[20px] font-[650] leading-[1.4] tracking-[-0.01em] text-[var(--color-text-primary)]"
             >
               {t('auth.resetPassword')}
             </h3>
-            <button
-              className="flex items-center justify-center rounded-[8px] bg-transparent p-[8px] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-              onClick={onClose}
-              aria-label={t('common.close')}
-            >
-              <X size={18} />
-            </button>
-          </div>
-          <div className="min-h-0 overflow-y-auto p-[34px] [scrollbar-width:thin]">
             <ForgotPasswordForm
               onSendCode={async (email) => {
                 await forgotPassword(email);
               }}
               onReset={async (email, code, newPassword) => {
                 await resetPassword(email, code, newPassword);
-                setView('login');
               }}
               onBack={() => setView('login')}
               error=""

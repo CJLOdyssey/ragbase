@@ -1,11 +1,17 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react';
-import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { type AuthModalView } from './AuthContext';
 
-/** 黄金比例圆角 13px，控件高 48px，主字号 15px。左右内边距由各字段显式给定。 */
-const authInputClass =
-  'h-[48px] w-full rounded-[13px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[15px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-[16px]';
+/** 控件高 48px，主字号 15px；圆角由形状参数决定。左右内边距由各字段显式给定。 */
+const authInputBase =
+  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[15px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-[16px]';
+
+type FieldShape = 'rounded' | 'pill';
+
+function inputShapeClass(shape: FieldShape = 'rounded') {
+  return shape === 'pill' ? 'rounded-[999px]' : 'rounded-[13px]';
+}
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -28,12 +34,16 @@ export function EmailField({
   onBlur,
   error,
   id,
+  shape = 'rounded',
+  ariaLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
   error?: string;
   id?: string;
+  shape?: FieldShape;
+  ariaLabel?: string;
 }) {
   const { t } = useTranslation();
   const autoId = useId();
@@ -49,9 +59,10 @@ export function EmailField({
         onBlur={onBlur}
         placeholder={t('auth.emailPlaceholder')}
         autoComplete="email"
+        aria-label={ariaLabel}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-error` : undefined}
-        className={`${authInputClass} px-[16px]`}
+        className={`${authInputBase} ${inputShapeClass(shape)} px-[16px]`}
       />
       <FieldError id={`${inputId}-error`} message={error} />
     </div>
@@ -67,6 +78,11 @@ interface PasswordFieldProps {
   onToggleVisible: () => void;
   error?: string;
   id?: string;
+  shape?: FieldShape;
+  ariaLabel?: string;
+  autoComplete?: string;
+  /** 是否渲染显隐切换按钮 */
+  showToggle?: boolean;
 }
 
 export function PasswordField({
@@ -78,6 +94,10 @@ export function PasswordField({
   onToggleVisible,
   error,
   id,
+  shape = 'rounded',
+  ariaLabel,
+  autoComplete,
+  showToggle = true,
 }: PasswordFieldProps) {
   const { t } = useTranslation();
   const autoId = useId();
@@ -93,19 +113,27 @@ export function PasswordField({
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
           placeholder={placeholder}
+          autoComplete={autoComplete}
+          aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`${authInputClass} pl-[16px] pr-[48px]`}
+          className={`${authInputBase} ${inputShapeClass(shape)} pl-[16px] ${
+            showToggle ? 'pr-[48px]' : 'pr-[16px]'
+          }`}
         />
-        <button
-          type="button"
-          onClick={onToggleVisible}
-          aria-label={visible ? t('auth.hidePassword') : t('auth.showPassword')}
-          aria-pressed={visible}
-          className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
-        >
-          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
+        {showToggle && (
+          <button
+            type="button"
+            onClick={onToggleVisible}
+            aria-label={
+              visible ? t('auth.hidePassword') : t('auth.showPassword')
+            }
+            aria-pressed={visible}
+            className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
+          >
+            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        )}
       </div>
       <FieldError id={`${inputId}-error`} message={error} />
     </div>
@@ -122,9 +150,26 @@ interface CodeFieldProps {
   placeholder?: string;
   error?: string;
   id?: string;
+  ariaLabel?: string;
+  /** 发送按钮内联在输入框右侧，整体呈胶囊形态 */
+  inlineLayout?: boolean;
+  sendLabel?: string;
+  cooldownText?: (seconds: number) => string;
 }
 
-export function CodeField({
+function sendText(
+  t: (key: string) => string,
+  sending: boolean,
+  cooldown: number,
+  sendLabel?: string,
+  cooldownText?: (seconds: number) => string,
+) {
+  if (sending) return t('auth.sending');
+  if (cooldown > 0) return cooldownText ? cooldownText(cooldown) : `${cooldown}s`;
+  return sendLabel ?? t('auth.sendCode');
+}
+
+function InlineCodeField({
   value,
   onChange,
   onBlur,
@@ -134,6 +179,68 @@ export function CodeField({
   placeholder,
   error,
   id,
+  ariaLabel,
+  sendLabel,
+  cooldownText,
+}: CodeFieldProps) {
+  const { t } = useTranslation();
+  const autoId = useId();
+  const inputId = id ?? autoId;
+
+  return (
+    <div data-field>
+      <div
+        className={`flex h-[48px] items-center rounded-[999px] border bg-[var(--color-surface-raised)] pl-[16px] pr-[6px] transition-[border-color,box-shadow] duration-[160ms] focus-within:border-[var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[var(--color-accent)]/20 ${
+          error ? 'border-red-500/70' : 'border-[var(--color-border)]'
+        }`}
+      >
+        <input
+          id={inputId}
+          type="text"
+          inputMode="numeric"
+          value={value}
+          onChange={(event) =>
+            onChange(event.target.value.replace(/\D/g, '').slice(0, 6))
+          }
+          onBlur={onBlur}
+          placeholder={placeholder ?? t('auth.codePlaceholder')}
+          autoComplete="one-time-code"
+          aria-label={ariaLabel}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${inputId}-error` : undefined}
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-muted)] max-[640px]:text-[16px]"
+        />
+        <span
+          aria-hidden="true"
+          className="mx-[6px] h-[20px] w-px shrink-0 bg-[var(--color-border)]"
+        />
+        <button
+          type="button"
+          onClick={onSend}
+          disabled={cooldown > 0 || sending}
+          className="h-[36px] shrink-0 whitespace-nowrap rounded-[999px] px-[10px] text-[13px] font-medium text-[var(--color-accent-soft)] transition-colors hover:bg-[var(--color-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 disabled:cursor-not-allowed disabled:text-[var(--color-text-muted)]"
+        >
+          {sendText(t, sending, cooldown, sendLabel, cooldownText)}
+        </button>
+      </div>
+      <FieldError id={`${inputId}-error`} message={error} />
+    </div>
+  );
+}
+
+function DefaultCodeField({
+  value,
+  onChange,
+  onBlur,
+  onSend,
+  cooldown,
+  sending,
+  placeholder,
+  error,
+  id,
+  ariaLabel,
+  sendLabel,
+  cooldownText,
 }: CodeFieldProps) {
   const { t } = useTranslation();
   const autoId = useId();
@@ -152,9 +259,10 @@ export function CodeField({
           }
           onBlur={onBlur}
           placeholder={placeholder ?? t('auth.codePlaceholder')}
+          aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`${authInputClass} min-w-0 flex-1 px-[16px]`}
+          className={`${authInputBase} min-w-0 flex-1 rounded-[13px] px-[16px]`}
         />
         <button
           type="button"
@@ -162,11 +270,19 @@ export function CodeField({
           disabled={cooldown > 0 || sending}
           className="h-[48px] shrink-0 rounded-[13px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[16px] text-[14px] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30 disabled:cursor-not-allowed disabled:opacity-50 max-[380px]:w-full"
         >
-          {cooldown > 0 ? `${cooldown}s` : t('auth.sendCode')}
+          {sendText(t, sending, cooldown, sendLabel, cooldownText)}
         </button>
       </div>
       <FieldError id={`${inputId}-error`} message={error} />
     </div>
+  );
+}
+
+export function CodeField(props: CodeFieldProps) {
+  return props.inlineLayout ? (
+    <InlineCodeField {...props} />
+  ) : (
+    <DefaultCodeField {...props} />
   );
 }
 
@@ -177,6 +293,26 @@ export function ErrorBanner({ message }: { message: string }) {
       className="flex items-start gap-[7px] rounded-[11px] border border-red-400/20 bg-red-400/10 px-[12px] py-[10px] text-[12.5px] leading-[1.5] text-red-300"
     >
       <AlertCircle size={14} className="mt-[1px] shrink-0" />
+      <span>{message}</span>
+    </div>
+  );
+}
+
+export function SuccessBanner({
+  message,
+  id,
+}: {
+  message: string;
+  id?: string;
+}) {
+  return (
+    <div
+      id={id}
+      role="status"
+      tabIndex={-1}
+      className="flex items-start gap-[7px] rounded-[11px] border border-[var(--color-success)]/20 bg-[var(--color-success)]/10 px-[12px] py-[10px] text-[12.5px] leading-[1.5] text-[var(--color-success)] outline-none"
+    >
+      <CheckCircle2 size={14} className="mt-[1px] shrink-0" />
       <span>{message}</span>
     </div>
   );
@@ -214,15 +350,22 @@ export function Agreement({
 interface SubmitButtonProps {
   submitting: boolean;
   label: string;
+  pill?: boolean;
 }
 
-export function SubmitButton({ submitting, label }: SubmitButtonProps) {
+export function SubmitButton({
+  submitting,
+  label,
+  pill = false,
+}: SubmitButtonProps) {
   return (
     <button
       type="submit"
       disabled={submitting}
       aria-busy={submitting}
-      className="flex h-[48px] w-full items-center justify-center gap-[8px] rounded-[13px] border-none bg-[var(--color-accent-hover)] text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(79,70,229,0.24)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75 disabled:cursor-not-allowed disabled:opacity-50"
+      className={`flex h-[48px] w-full items-center justify-center gap-[8px] border-none bg-[var(--color-accent-hover)] text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(79,70,229,0.24)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75 disabled:cursor-not-allowed disabled:opacity-50 ${
+        pill ? 'rounded-[999px]' : 'rounded-[13px]'
+      }`}
     >
       {submitting && <Loader2 size={18} className="animate-spin" />}
       {label}
