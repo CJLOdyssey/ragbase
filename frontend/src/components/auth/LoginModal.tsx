@@ -5,17 +5,16 @@ import { AuthTabs } from './AuthFormParts';
 import ForgotPasswordForm from './ForgotPasswordForm';
 import LoginPanel from './LoginPanel';
 import RegisterPanel from './RegisterPanel';
+import { useAuthDialog } from './useAuthDialog';
 
 interface Props {
   onClose: () => void;
 }
 
 /**
- * 黄金比例弹窗：φ ≈ 1.618
- *  · 间距级数（Fibonacci）8 / 13 / 21 / 34 / 55
- *  · 圆角 8 / 13 / 21，控件高 48，主字号 15 / 辅助 12
- *  · 登录/注册共用同一 600px 外壳与左栏扫码面板，仅右栏表单切换，宽度零跳变
- *    （大厂共识：同一 AuthForm 外壳 + mode 变体，避免异构布局造成撕裂）
+ * 认证弹窗：520px 单栏、φ 间距级数（8 / 13 / 21 / 34 / 55）、
+ * 圆角 8 / 13 / 21，控件高 48，主字号 15 / 辅助 12。
+ * 登录、注册共用同一外壳，仅内容与标题切换，宽度零跳变。
  */
 export default function LoginModal({ onClose }: Props) {
   const { t } = useTranslation();
@@ -25,6 +24,7 @@ export default function LoginModal({ onClose }: Props) {
     resetPassword,
     setLoginModalView: setView,
   } = useAuth();
+  const dialogRef = useAuthDialog(onClose, view);
 
   if (view === 'forgot' || view === 'reset') {
     return (
@@ -33,11 +33,20 @@ export default function LoginModal({ onClose }: Props) {
         onClick={onClose}
       >
         <div
-          className="relative flex w-full max-w-[460px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-xl"
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-reset-title"
+          tabIndex={-1}
+          className="relative flex max-h-[92vh] w-full max-w-[460px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-xl outline-none"
+          style={{ maxHeight: '92dvh' }}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-[34px] py-[21px]">
-            <h3 className="m-0 text-[18px] font-semibold text-[var(--color-text-primary)]">
+          <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border-subtle)] px-[34px] py-[21px]">
+            <h3
+              id="auth-reset-title"
+              className="m-0 text-[18px] font-semibold text-[var(--color-text-primary)]"
+            >
               {t('auth.resetPassword')}
             </h3>
             <button
@@ -48,7 +57,7 @@ export default function LoginModal({ onClose }: Props) {
               <X size={18} />
             </button>
           </div>
-          <div className="p-[34px]">
+          <div className="min-h-0 overflow-y-auto p-[34px] [scrollbar-width:thin]">
             <ForgotPasswordForm
               onSendCode={async (email) => {
                 await forgotPassword(email);
@@ -70,18 +79,26 @@ export default function LoginModal({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-[21px] backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-overlay)] p-[21px] backdrop-blur-sm max-[640px]:p-[12px]"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[89vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-xl"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        tabIndex={-1}
+        className="relative flex max-h-[92vh] w-full max-w-[520px] flex-col overflow-hidden rounded-[21px] bg-[var(--color-surface-elevated)] ring-1 ring-[var(--color-border-subtle)] shadow-xl outline-none"
         onClick={(e) => e.stopPropagation()}
-        style={{ animation: 'fadeIn 0.22s ease' }}
+        style={{
+          animation: 'authModalIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both',
+          maxHeight: '92dvh',
+        }}
       >
         <div className="pointer-events-none absolute right-[-55px] top-[-89px] h-[210px] w-[340px] rounded-full bg-[var(--color-accent)]/[0.09] blur-[89px]" />
 
-        <div className="relative flex-shrink-0 px-[34px] pt-[34px] pb-[21px]">
-          <div className="mb-[21px] flex items-center justify-between">
+        <div className="relative flex-shrink-0 px-[34px] pb-[21px] pt-[34px] max-[640px]:px-[21px] max-[640px]:pb-[18px] max-[640px]:pt-[24px]">
+          <div className="flex items-center justify-between">
             <span className="brand-wordmark text-[30px] leading-[1.2] text-[var(--color-text-primary)]">
               RagBase
             </span>
@@ -93,15 +110,25 @@ export default function LoginModal({ onClose }: Props) {
               <X size={18} />
             </button>
           </div>
-          <AuthTabs
-            view={isRegister ? 'register' : 'login'}
-            onChange={setView}
-            loginLabel={t('auth.login')}
-            registerLabel={t('auth.register')}
-          />
+
+          <h2
+            id="auth-modal-title"
+            className="mt-[16px] text-[20px] font-[650] leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] max-[640px]:text-[19px]"
+          >
+            {isRegister ? t('auth.registerTitle') : t('auth.loginTitle')}
+          </h2>
+
+          <div className="mt-[18px] max-[640px]:mt-[16px]">
+            <AuthTabs
+              view={isRegister ? 'register' : 'login'}
+              onChange={setView}
+              loginLabel={t('auth.login')}
+              registerLabel={t('auth.register')}
+            />
+          </div>
         </div>
 
-        <div className="relative px-[34px] pb-[34px]">
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-[34px] pb-[30px] max-[640px]:px-[21px] max-[640px]:pb-[24px] [scrollbar-width:thin]">
           {isRegister ? <RegisterPanel /> : <LoginPanel />}
         </div>
       </div>

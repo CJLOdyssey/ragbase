@@ -51,7 +51,7 @@ describe('LoginModal', { tags: ['unit'] }, () => {
 
   it('shows close button', () => {
     render(<LoginModal onClose={onClose} />);
-    const closeBtn = screen.getByRole('button', { name: '' });
+    const closeBtn = screen.getByRole('button', { name: '关闭' });
     expect(closeBtn).toBeInTheDocument();
   });
 
@@ -151,11 +151,33 @@ describe('LoginModal', { tags: ['unit'] }, () => {
     expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
-  it('shows wechat qr placeholder in login view', () => {
+  it('renders single-column login view with title', () => {
     render(<LoginModal onClose={onClose} />);
-    expect(screen.getByText('微信扫码登录')).toBeInTheDocument();
-    expect(screen.getByText('即将支持')).toBeInTheDocument();
-    expect(screen.getByText('邮箱登录')).toBeInTheDocument();
+    expect(screen.getByText('登录以继续')).toBeInTheDocument();
+    expect(screen.queryByText('微信扫码登录')).not.toBeInTheDocument();
+    expect(screen.queryByText('邮箱登录')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('form')).toHaveLength(1);
+  });
+
+  it('marks the auth modal as a dialog', () => {
+    render(<LoginModal onClose={onClose} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog).toHaveAttribute('aria-labelledby', 'auth-modal-title');
+  });
+
+  it('shows an inline error after blurring an invalid email', async () => {
+    render(<LoginModal onClose={onClose} />);
+    const emailInput = screen.getByPlaceholderText('邮箱地址');
+    fireEvent.change(emailInput, { target: { value: 'not-an-email' } });
+    fireEvent.blur(emailInput);
+    expect(await screen.findByText('请输入有效的邮箱地址')).toBeInTheDocument();
+  });
+
+  it('closes on Escape', () => {
+    render(<LoginModal onClose={onClose} />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('renders forgot/reset view with ForgotPasswordForm', () => {
@@ -168,23 +190,16 @@ describe('LoginModal', { tags: ['unit'] }, () => {
   });
 
   describe('无障碍访问', () => {
-    const a11yOptions = {
-      rules: {
-        // TODO(DEBT)：.modal-close 和 password-toggle 按钮缺少 aria-label —— 已在 JIRA A11Y-105 跟踪
-        'button-name': { enabled: false },
-      },
-    };
-
     it('should have no axe violations on login view', async () => {
       const { container } = render(<LoginModal onClose={onClose} />);
-      const results = await axe(container, a11yOptions);
+      const results = await axe(container);
       expect(results).toHaveNoViolations();
     });
 
     it('should have no axe violations on forgot password view', async () => {
       mockUseAuth.loginModalView = 'forgot';
       const { container } = render(<LoginModal onClose={onClose} />);
-      const results = await axe(container, a11yOptions);
+      const results = await axe(container);
       expect(results).toHaveNoViolations();
     });
   });
