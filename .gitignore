@@ -70,8 +70,9 @@ frontend/coverage/
 # ── Docker ──────────────────────────────────────────────────────────────────
 .docker/
 
-# ── 本机专用启动脚本（写死本机路径，不入库；通用版见 scripts/dev/start-dev.ps1）
-/start-dev.ps1
+# ── 运维类非核心文件（说明文档、配置模板、本机启动脚本，不入库）──────────
+# 目录内容见 ops/：启动指南、Git 规范、本机脚本等，仅本地使用
+/ops/
 
 # ── Testing Tools ──────────────────────────────────────────────────────────
 .playwright-mcp/
@@ -133,9 +134,6 @@ scripts/test_tools_verified.py
 # Internal docs (not for public repo)
 docs/
 AGENTS.md
-
-# 本机启动文档（写死本机路径，仅本地使用，不入库）
-/DEV-START.md
 
 # Development process artifacts (never commit — source-code repos only)
 PROJECT_STATUS.md

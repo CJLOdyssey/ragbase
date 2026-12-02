@@ -1,23 +1,29 @@
-# <type>: <简短描述（50 字以内）>
+# <type>(<scope>): <简短描述（50 字以内）>
+# 可省略 scope：<type>: <简短描述>
 #
-# ## 类型
-# feat:    新功能
-# fix:     修复 Bug
-# refactor:重构
-# docs:    文档变更
-# test:    测试相关
-# chore:   构建/工具链
-# perf:    性能优化
-# security:安全修复
+# ## 类型（与 ops/GIT-CONVENTIONS.md 保持一致）
+# feat:     新功能
+# fix:      修复缺陷
+# docs:     文档变更
+# style:    格式调整（不改逻辑）
+# refactor: 重构（不改行为）
+# perf:     性能优化
+# test:     测试相关
+# build:    构建与依赖
+# ci:       持续集成
+# chore:    杂项（配置/脚本/清理）
+# revert:   回滚提交
 #
 # ## 示例
-# feat: 添加 Agent 批量删除功能
-# fix: 修复 WebSocket 断连后重连失败
-# docs: 更新 API 使用示例
-# test: 补齐 useGenericCrud 单测
+# feat(chat): 知识库选择器首页常驻
+# fix(api): 修复跨用户会话写入
+# refactor(repo): 拆分 session 查询逻辑
+# build(deps): 升级 vite 到 6.x
+# chore: 新增 ops 运维目录并整体忽略
 #
 # ## 关联
-# 关联 Issue: #123
+# Closes #123
 # 关联 ADR: adr/005-dynamic-team-graph.md
 #
+# 破坏性变更请在正文后追加：BREAKING CHANGE: 说明不兼容点与迁移方式
 # 如果变更需要更新 CHANGELOG，请在 CHANGELOG.md [未发布] 区块添加对应条目。
