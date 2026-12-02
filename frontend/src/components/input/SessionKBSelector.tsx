@@ -61,8 +61,7 @@ export default function SessionKBSelector({
     [knowledgeBaseIds, sessionId, onChange],
   );
 
-  if (!sessionId) return null;
-
+  // 首页（尚无会话）也常驻显示：勾选先作为草稿，首问时随 run 创建一并落库。
   return (
     <div className="relative inline-flex items-center" ref={ref}>
       <button

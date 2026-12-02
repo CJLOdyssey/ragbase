@@ -28,6 +28,7 @@ export async function submitRequirement(
   parent_run_id?: string | null,
   attachment_ids?: string[],
   attachmentInfo?: AttachmentInfo[],
+  knowledge_base_ids?: string[],
 ) {
   const s = useChatStore.getState();
   const effectiveSessionId = session_id || s.currentSessionId || undefined;
@@ -88,7 +89,7 @@ export async function submitRequirement(
 
   try {
     Logger.info('[chat] submitRequirement — session_id=%s', effectiveSessionId);
-    const resp = await submitRequirementExternal(
+    const submitArgs: Parameters<typeof submitRequirementExternal> = [
       effectiveRequirement,
       effectiveSessionId,
       keyId,
@@ -96,7 +97,10 @@ export async function submitRequirement(
       effectiveParentRunId,
       attachment_ids,
       readSelectedPromptId(),
-    );
+    ];
+    // 仅在首问/会话内显式选择了知识库时追加，保持既有调用签名不变。
+    if (knowledge_base_ids?.length) submitArgs.push(knowledge_base_ids);
+    const resp = await submitRequirementExternal(...submitArgs);
     const run_id = resp.run_id;
     const returnedSessionId = resp.session_id || effectiveSessionId || null;
     useChatStore.setState({

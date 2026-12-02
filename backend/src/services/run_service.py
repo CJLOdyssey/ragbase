@@ -25,6 +25,7 @@ from repository import (
     get_session,
     save_message,
     update_run_status,
+    update_session_kbs,
     update_session_title,
 )
 
@@ -72,6 +73,7 @@ class RunService:
         parent_run_id: str | None = None,
         attachment_ids: list[str] | None = None,
         prompt_id: str | None = None,
+        knowledge_base_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         """创建 run、解析凭据、订阅缓冲区并派发流水线。
 
@@ -84,19 +86,30 @@ class RunService:
 
         # ── Session ─────────────────────────────────────────────────
         if session_id is None:
-            sess = await create_session(title=requirement[:64], user_id=user_id, kind="normal")
+            sess = await create_session(
+                title=requirement[:64],
+                user_id=user_id,
+                kind="normal",
+                knowledge_base_ids=knowledge_base_ids,
+            )
             session_id = sess.id
         else:
             existing_sess = await get_session(session_id)
             if existing_sess is None:
                 logger.warning("session_id=%s not found, creating new session", session_id)
                 sess = await create_session(
-                    title=requirement[:64], user_id=user_id, kind="normal"
+                    title=requirement[:64],
+                    user_id=user_id,
+                    kind="normal",
+                    knowledge_base_ids=knowledge_base_ids,
                 )
                 session_id = sess.id
             elif existing_sess.user_id != user_id:
                 # 归属校验：禁止向他人会话追加 run（跨用户写）。
                 raise ValueError("无权访问该对话")
+            elif knowledge_base_ids is not None:
+                # 会话内切换知识库后立即提问：先落库再检索，避免本轮仍用旧范围。
+                await update_session_kbs(session_id, knowledge_base_ids)
 
         # ── 密钥解析 ──────────────────────────────────────────
         effective_model = model or config.model

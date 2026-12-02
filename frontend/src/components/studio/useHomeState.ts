@@ -89,6 +89,11 @@ export function useHomeState() {
   const pendingTempIdRef = useRef<string | null>(null);
   const currentSessionId = useChatStore((s) => s.currentSessionId);
 
+  // 首页草稿：回到首页（无会话）时清空上一会话的勾选，避免旧范围带入新会话。
+  useEffect(() => {
+    if (!activeConvId) setSessionKBIds([]);
+  }, [activeConvId]);
+
   // 跨端实时同步：其他端会话增删改 → 刷新本地会话列表（DB 权威最终一致；
   // WS 重连也触发全量对齐）。当前会话被其他端删除 → 回首页。
   useUserEvents(
@@ -300,10 +305,11 @@ export function useHomeState() {
         files
           ?.filter((f) => f.attachmentId)
           .map((f) => ({ id: f.attachmentId as string, filename: f.name })),
+        sessionKBIds.length ? sessionKBIds : undefined,
       );
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
     },
-    [currentSessionId, effectiveModel, queryClient, setCachedSessions],
+    [currentSessionId, effectiveModel, queryClient, setCachedSessions, sessionKBIds],
   );
 
   const handleModelChange = useCallback((id: string) => {

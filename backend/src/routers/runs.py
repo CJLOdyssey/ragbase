@@ -47,6 +47,10 @@ class RunRequest(BaseModel):
     model: str | None = None
     parent_run_id: str | None = None
     attachment_ids: list[str] | None = None
+    knowledge_base_ids: list[str] | None = Field(
+        default=None,
+        description="新会话首问时一并绑定的知识库 ID 列表（已有会话则覆盖其绑定）",
+    )
     prompt_id: str | None = Field(
         default=None,
         description="启用(active)提示词 ID — 作为对话人设注入；草稿不生效",
@@ -86,6 +90,7 @@ async def create_run(req: RunRequest, request: Request) -> Any:
             parent_run_id=req.parent_run_id,
             attachment_ids=req.attachment_ids,
             prompt_id=req.prompt_id,
+            knowledge_base_ids=req.knowledge_base_ids,
         )
         return RunResponse(**result)
     except ValueError as e:

@@ -13,6 +13,7 @@ logger = get_logger(__name__)
 async def create_session(
     title: str = "新对话", user_id: str = "default",
     kind: str = "normal",
+    knowledge_base_ids: list[str] | None = None,
 ) -> SessionDB:
     """创建新的对话会话并返回持久化后的行。
 
@@ -32,6 +33,7 @@ async def create_session(
             title=title,
             user_id=user_id,
             kind=kind,
+            knowledge_base_ids=knowledge_base_ids or [],
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
         )
