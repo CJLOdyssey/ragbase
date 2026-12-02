@@ -134,6 +134,9 @@ scripts/test_tools_verified.py
 docs/
 AGENTS.md
 
+# 本机启动文档（写死本机路径，仅本地使用，不入库）
+/DEV-START.md
+
 # Development process artifacts (never commit — source-code repos only)
 PROJECT_STATUS.md
 **/tasks/**/progress.md
