@@ -41,7 +41,7 @@
   --kbw-text: var(--color-text-primary);
   --kbw-text-soft: var(--color-text-secondary);
   --kbw-muted: var(--color-text-muted);
-  --kbw-muted-2: var(--color-text-dim);
+  --kbw-muted-2: var(--color-text-subtle);
   --kbw-border: var(--color-border);
   --kbw-border-subtle: var(--color-border-subtle);
   --kbw-header: var(--color-surface-hover);
@@ -108,8 +108,12 @@
   color: var(--kbw-muted);
   font-size: 14px;
   white-space: nowrap;
+  /* 面板左缘 → 面包屑内容左缘：nav 左内边距 16 + 面包屑左内边距 8。
+     侧栏收起按钮据此把 32px 落进这段留白里（见 sidebar-toggle.css）。 */
+  --sidebar-toggle-inset: 24px;
 }
-.kb-workbench-crumbs button {
+/* 排除侧栏开关：它自带尺寸与悬停底色，别被面包屑链接的样式吃掉。 */
+.kb-workbench-crumbs button:not(.sidebar-toggle) {
   overflow: hidden;
   max-width: 240px;
   border: 0;
@@ -121,7 +125,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kb-workbench-crumbs button:hover {
+.kb-workbench-crumbs button:not(.sidebar-toggle):hover {
   color: var(--kbw-primary);
 }
 .kb-workbench-crumbs button,
@@ -240,7 +244,8 @@
 }
 .kb-ds-search input:focus {
   border-color: var(--kbw-primary);
-  box-shadow: 0 0 0 2.4px color-mix(in srgb, var(--kbw-primary) 15%, transparent);
+  box-shadow: 0 0 0 2.4px
+    color-mix(in srgb, var(--kbw-primary) 15%, transparent);
 }
 .kb-ds-spacer {
   min-width: 0;
@@ -1057,7 +1062,8 @@
 }
 .kb-workbench-page .kb-search-test__query:focus-within {
   border-color: var(--kbw-primary);
-  box-shadow: 0 0 0 2.4px color-mix(in srgb, var(--kbw-primary) 12%, transparent);
+  box-shadow: 0 0 0 2.4px
+    color-mix(in srgb, var(--kbw-primary) 12%, transparent);
 }
 /* antd Input.TextArea 自带尺寸/边框/内边距，这里要它铺满容器且无边框，
    必须用 !important 覆盖组件默认样式。 */

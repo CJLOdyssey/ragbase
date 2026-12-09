@@ -417,7 +417,7 @@ const ConversationsList = memo(function ConversationsList({
           item.type === 'group' ? (
             <div
               data-ai="session.group"
-              className={`shrink-0 px-2 pb-0.5 text-xs font-medium leading-[1.4] tracking-[0.03em] text-[var(--color-text-dim)] ${
+              className={`shrink-0 px-2 pb-0.5 text-xs font-medium leading-[1.4] tracking-[0.03em] text-[var(--color-text-subtle)] ${
                 index === 0 ? 'pt-0.5' : 'pt-2.5'
               }`}
             >

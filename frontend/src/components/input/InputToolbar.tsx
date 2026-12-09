@@ -309,7 +309,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
           )}
 
           <UiTextarea
-            className="w-full bg-transparent border-none px-5 py-5 md:px-6 min-h-[calc(var(--da-input-height)+40px)] max-h-[200px] resize-none text-base md:text-lg font-normal text-[var(--color-text-primary)] leading-[1.5] box-border placeholder:text-[var(--color-text-dim)] placeholder:font-normal"
+            className="w-full bg-transparent border-none px-5 py-5 md:px-6 min-h-[calc(var(--da-input-height)+40px)] max-h-[200px] resize-none text-base md:text-lg font-normal text-[var(--color-text-primary)] leading-[1.5] box-border placeholder:text-[var(--color-text-subtle)] placeholder:font-normal"
             style={{ outline: 'none' }}
             placeholder={placeholder ?? t('home.placeholder')}
             value={composer.value}

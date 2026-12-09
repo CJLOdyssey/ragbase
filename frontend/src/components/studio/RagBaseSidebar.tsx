@@ -278,7 +278,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
         {/* 可滚动内容 */}
         <div className="flex-1 pt-7 px-4 flex flex-col">
           <div className="flex flex-col min-h-0 flex-1 -mr-4">
-            <div className="px-2 py-0.5 text-sm font-medium leading-[22px] text-[var(--color-text-dim)] shrink-0">
+            <div className="px-2 py-0.5 text-sm font-medium leading-[22px] text-[var(--color-text-subtle)] shrink-0">
               {t('sidebar.recentConversations')}
             </div>
             <ConversationsList

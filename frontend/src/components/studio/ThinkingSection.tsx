@@ -31,7 +31,7 @@ function ThinkingBody({
       style={{ gridTemplateRows: animate ? undefined : '1fr' }}
     >
       <div
-        className="relative max-h-[420px] overflow-y-auto overflow-hidden text-base text-[var(--color-text-dim)] leading-[1.65]"
+        className="relative max-h-[420px] overflow-y-auto overflow-hidden text-base text-[var(--color-text-subtle)] leading-[1.65]"
         ref={bodyRef}
       >
         <div className="relative pl-4">
@@ -92,7 +92,7 @@ export function ThinkingSection({
   if (state === 'stopped') {
     return (
       <div className="mb-3">
-        <div className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-default text-xs font-medium text-[var(--color-text-dim)] transition-colors duration-150 hover:text-[var(--color-text-primary)]">
+        <div className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-default text-xs font-medium text-[var(--color-text-subtle)] transition-colors duration-150 hover:text-[var(--color-text-primary)]">
           <StateIcon size={14} className={color} />
           <span>{t(labelKey)}</span>
         </div>
@@ -104,7 +104,7 @@ export function ThinkingSection({
   return (
     <div className="mb-3">
       <UiButton
-        className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-pointer text-xs font-medium text-[var(--color-text-dim)] transition-colors duration-150 hover:text-[var(--color-text-primary)]"
+        className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-pointer text-xs font-medium text-[var(--color-text-subtle)] transition-colors duration-150 hover:text-[var(--color-text-primary)]"
         onClick={toggle}
         aria-expanded={isExpanded}
       >
@@ -114,12 +114,12 @@ export function ThinkingSection({
         />
         <span>{t(labelKey)}</span>
         {state === 'done' && (
-          <span className="text-xs text-[var(--color-text-dim)] ml-1">
+          <span className="text-xs text-[var(--color-text-subtle)] ml-1">
             {Math.max(1, Math.round(thinking.length / 50))}
             {t('teamMessage.seconds')}
           </span>
         )}
-        <span className="text-xs text-[var(--color-text-dim)]">
+        <span className="text-xs text-[var(--color-text-subtle)]">
           {isExpanded ? t('teamMessage.collapse') : t('teamMessage.expand')}
         </span>
         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}

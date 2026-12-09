@@ -7,7 +7,7 @@ import UiInput from '@/ui/input';
 
 /** 控件高 48px，主字号 15px；圆角由形状参数决定。左右内边距由各字段显式给定。 */
 const authInputBase =
-  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-dim)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-base';
+  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-subtle)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-base';
 
 type FieldShape = 'rounded' | 'pill';
 
@@ -210,7 +210,7 @@ function InlineCodeField({
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent text-base tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-dim)] max-[640px]:text-base"
+          className="h-full min-w-0 flex-1 bg-transparent text-base tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-subtle)] max-[640px]:text-base"
         />
         <span
           aria-hidden="true"
