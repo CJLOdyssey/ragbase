@@ -64,7 +64,10 @@ const tsxMetrics = walk(root, (file) => file.endsWith('.tsx')).map((file) => ({
 const largeTsx = tsxMetrics.filter((item) => item.lines > 500);
 
 const budgets = {
-  cssTotal: 10800,
+  // ratchet：10800 → 10750（工作区实测 10608）。
+  // model-center-core.css 还挂着在途功能改动，未纳入本次提交，
+  // 那部分提交后可按实际值再收紧到 10650。
+  cssTotal: 10750,
   cssMaxFile: 3000,
   cssImportant: 66,
   largeTsxCount: 0,

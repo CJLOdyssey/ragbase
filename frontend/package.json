@@ -24,6 +24,8 @@
     "test:ui": "vitest run src/ui",
     "tokens:build": "node scripts/build-tokens.mjs",
     "tokens:check": "node scripts/check-tokens.mjs",
+    "css:inventory": "node scripts/css-inventory.mjs",
+    "css:merge": "node scripts/css-merge.mjs",
     "ui:guard": "node scripts/check_ui_guardrails.mjs && node scripts/check-tokens.mjs",
     "test:e2e": "playwright test --headed --debug",
     "test:e2e:run": "playwright test",

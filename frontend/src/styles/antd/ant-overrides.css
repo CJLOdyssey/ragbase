@@ -159,9 +159,7 @@
 .ant-select-dropdown .ant-select-item-option.ant-select-item-option {
   color: var(--color-text-secondary);
 }
-.ant-select-dropdown .ant-select-item-option.ant-select-item-option:hover {
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-}
+.ant-select-dropdown .ant-select-item-option.ant-select-item-option:hover,
 .ant-select-dropdown .ant-select-item-option.ant-select-item-option-active {
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }

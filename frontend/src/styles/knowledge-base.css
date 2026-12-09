@@ -74,7 +74,8 @@
   padding: 0 6px;
   color: var(--color-text-muted);
 }
-.kb-text-button:hover {
+.kb-text-button:hover,
+.kb-detail-breadcrumb button:hover {
   color: var(--color-text-primary);
 }
 .kb-detail-tabs {
@@ -115,9 +116,6 @@
   color: var(--color-text-muted);
   cursor: pointer;
   font-size: 12px;
-}
-.kb-detail-breadcrumb button:hover {
-  color: var(--color-text-primary);
 }
 .kb-detail-breadcrumb span {
   overflow: hidden;
@@ -209,13 +207,7 @@
   flex-direction: column;
   overflow: hidden;
 }
-.kb-dataset-tab {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  overflow: hidden;
-}
+.kb-dataset-tab,
 .kb-dataset-tab__workspace {
   display: flex;
   min-height: 0;
@@ -1008,7 +1000,8 @@
   font-size: 13px;
   outline: none;
 }
-.kb-cfg__number:focus {
+.kb-cfg__number:focus,
+.kb-cfg__text-field input[type='text']:focus {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
@@ -1032,10 +1025,6 @@
   color: var(--color-text-primary);
   font-size: 13px;
   outline: none;
-}
-.kb-cfg__text-field input[type='text']:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 .kb-cfg__optimize p {
   margin: 0 0 20px;

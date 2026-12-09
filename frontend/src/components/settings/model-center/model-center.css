@@ -191,12 +191,11 @@
   font-weight: 600;
   color: var(--color-text-primary);
 }
-.mc7-root .v7-stat-item.is-ok svg {
+.mc7-root .v7-stat-item.is-ok svg,
+.mc7-root .v7-stage.is-ok .v7-stage-ico {
   color: #4ade80;
 }
-.mc7-root .v7-stat-item.is-warn {
-  color: #fbbf24;
-}
+.mc7-root .v7-stat-item.is-warn,
 .mc7-root .v7-stat-item.is-warn svg {
   color: #fbbf24;
 }
@@ -466,9 +465,6 @@
   justify-content: center;
   flex: none;
 }
-.mc7-root .v7-stage.is-ok .v7-stage-ico {
-  color: #4ade80;
-}
 .mc7-root .v7-stage.is-bad .v7-stage-ico {
   color: #f87171;
 }
@@ -555,12 +551,8 @@
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-surface-card);
 }
-.mc7-root .v7-cols > span:nth-child(3) {
-  text-align: center;
-}
-.mc7-root .v7-cols > span:nth-child(4) {
-  text-align: center;
-}
+.mc7-root .v7-cols > span:nth-child(3),
+.mc7-root .v7-cols > span:nth-child(4),
 .mc7-root .v7-cols > span:nth-child(5) {
   text-align: center;
 }
@@ -756,10 +748,7 @@
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   color: #3730a3;
 }
-.mc7-root .v7-filter-label {
-  color: var(--color-text-primary);
-  font-weight: 400;
-}
+.mc7-root .v7-filter-label,
 .mc7-root .v7-filter-value {
   color: var(--color-text-primary);
   font-weight: 400;
@@ -863,10 +852,7 @@
   height: 16px;
   border-radius: 4px;
 }
-.mc7-root .v7-filter-mark .v6-mark .v7-brand {
-  width: 11px;
-  height: 11px;
-}
+.mc7-root .v7-filter-mark .v6-mark .v7-brand,
 .mc7-root .v7-filter-check {
   width: 11px;
   height: 11px;
@@ -1009,7 +995,8 @@
   font-size: 12px;
   cursor: pointer;
 }
-.mc7-root .v7-usepick-btn.is-on {
+.mc7-root .v7-usepick-btn.is-on,
+.mc7-root .v7-ua-radio-btn.is-on {
   color: #fff;
   background: var(--color-accent);
 }
@@ -1239,7 +1226,8 @@
   padding: 0 16px 8px;
   gap: 10px;
 }
-.mc7-root .v7-usediv {
+.mc7-root .v7-usediv,
+.mc7-root .v7-ua-div {
   width: 1px;
   height: 10px;
   background: var(--color-border-subtle);
@@ -1351,11 +1339,6 @@
   color: var(--color-text-primary);
   font-weight: 600;
 }
-.mc7-root .v7-ua-div {
-  width: 1px;
-  height: 10px;
-  background: var(--color-border-subtle);
-}
 .mc7-root .v7-ua-card {
   display: flex;
   gap: 24px;
@@ -1400,10 +1383,6 @@
   color: var(--color-text-secondary);
   font-size: 12px;
   cursor: pointer;
-}
-.mc7-root .v7-ua-radio-btn.is-on {
-  color: #fff;
-  background: var(--color-accent);
 }
 .mc7-root .v7-ua-cardbody {
   display: flex;
@@ -2211,7 +2190,8 @@
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
-.mc7-root .v7-ua-dmi.is-on {
+.mc7-root .v7-ua-dmi.is-on,
+.mc7-root .v7-ua-dqbtn.is-on {
   background: rgba(255, 255, 255, 0.06);
   color: var(--color-text-primary);
 }
@@ -2252,16 +2232,13 @@
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
-.mc7-root .v7-ua-dqbtn.is-on {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--color-text-primary);
-}
 .mc7-root .v7-ua-dcals {
   display: flex;
   align-items: flex-start;
   gap: 2px;
 }
-.mc7-root .v7-ua-grid {
+.mc7-root .v7-ua-grid,
+.mc7-root .v7-ua-datepop.is-menu .v7-ua-grid {
   gap: 0;
 }
 .mc7-root .v7-ua-day {
@@ -2272,10 +2249,12 @@
   background: rgba(255, 255, 255, 0.075);
   color: var(--color-text-primary);
 }
-.mc7-root .v7-ua-day.is-in.row-s {
+.mc7-root .v7-ua-day.is-in.row-s,
+.mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-in.row-s {
   border-radius: 6px 0 0 6px;
 }
-.mc7-root .v7-ua-day.is-in.row-e {
+.mc7-root .v7-ua-day.is-in.row-e,
+.mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-in.row-e {
   border-radius: 0 6px 6px 0;
 }
 .mc7-root .v7-ua-day.is-sel,
@@ -2684,9 +2663,7 @@
 .mc7-root .v7-ua-empty,
 .mc7-root .v7-ua-week,
 .mc7-root .v7-ua-tip-r,
-.mc7-root .mc7-date-title {
-  font-size: var(--text-xs);
-}
+.mc7-root .mc7-date-title,
 .mc7-root .v7-filter-name .v6-mark {
   font-size: var(--text-xs);
 }
@@ -2796,9 +2773,6 @@
   font-size: 10.5px;
   color: var(--color-text-muted);
 }
-.mc7-root .v7-ua-datepop.is-menu .v7-ua-grid {
-  gap: 0;
-}
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day {
   display: block;
   width: 100%;
@@ -2833,12 +2807,6 @@
   border-radius: 0;
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   color: var(--color-text-primary);
-}
-.mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-in.row-s {
-  border-radius: 6px 0 0 6px;
-}
-.mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-in.row-e {
-  border-radius: 0 6px 6px 0;
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-sel,
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-sel:hover {
@@ -2947,7 +2915,8 @@
   }
 }
 /* 品牌图标槽位：透明底；彩色 Logo 保留自身 fill，Mono/兜底才继承文字颜色。 */
-.mc7-root .v6-mark[class*='v6-mark-'] {
+.mc7-root .v6-mark[class*='v6-mark-'],
+.mc7-root .v7-filter-name .v6-mark[class*='v6-mark-'] {
   border-color: transparent;
   background: transparent;
   color: var(--color-text-primary);
@@ -2974,11 +2943,6 @@
 .mc7-root .v6-mark-txt {
   font-size: var(--text-xs);
   line-height: 1;
-}
-.mc7-root .v7-filter-name .v6-mark[class*='v6-mark-'] {
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-text-primary);
 }
 .mc7-root .v7-filter-name .v6-mark .v7-brand {
   width: 14px;

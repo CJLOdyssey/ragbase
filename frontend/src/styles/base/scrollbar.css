@@ -10,7 +10,8 @@
   width: var(--scrollbar-size, 8px);
   height: var(--scrollbar-size, 8px);
 }
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
 /* 拇指：2px 透明描边 + background-clip 做出内缩胶囊，视觉宽度约 4px */
@@ -29,9 +30,6 @@
   display: none;
   width: 0;
   height: 0;
-  background: transparent;
-}
-::-webkit-scrollbar-corner {
   background: transparent;
 }
 /* Chromium 一旦设置 scrollbar-width/scrollbar-color（非 auto）会忽略全部

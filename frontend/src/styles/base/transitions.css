@@ -1,16 +1,7 @@
-/* ── 主题过渡（背景、颜色、边框） ── */
-.ragbase-app,
-.ragbase-sidebar,
-.ragbase-global-header,
-.ragbase-main,
-.ragbase-home,
-.ragbase-messages,
-.ragbase-modal {
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
+/* ── 主题过渡（背景、颜色、边框） ──
+   原先挂在一组 .ragbase-* 布局类上，但这些类在 TSX 中已不存在
+   （布局改由 page-shell / studio 自己的类承担），规则等于空转，故删除。
+   需要过渡的元素各自声明 transition，避免全局 * 过渡带来的性能与副作用。 */
 /* ── 设置项「减少动效」：与系统偏好同效，作用于全站 ── */
 html.reduce-motion *,
 html.reduce-motion *::before,
@@ -36,7 +27,6 @@ html.reduce-motion *::after {
 /* ── 降低透明度（无障碍） ──
    有意使用 !important：用户的透明度偏好必须覆盖组件样式。 */
 @media (prefers-reduced-transparency: reduce) {
-  .ragbase-modal-overlay,
   .backdrop-blur-\[4px\] {
     backdrop-filter: none !important;
     background: rgba(0, 0, 0, 0.85) !important;

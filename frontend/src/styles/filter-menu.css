@@ -45,10 +45,7 @@
   min-width: 148px;
 }
 
-.ui-filter-menu.mc-type-filter .ui-filter-btn {
-  min-width: 112px;
-}
-
+.ui-filter-menu.mc-type-filter .ui-filter-btn,
 .ui-filter-menu.mc-status-filter .ui-filter-btn {
   min-width: 112px;
 }
@@ -79,14 +76,16 @@
 }
 
 .ui-filter-label,
-.ui-filter-value {
+.ui-filter-value,
+.ui-filter-menu .ui-filter-name > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ui-filter-label {
+.ui-filter-label,
+.ui-filter-value.is-solo {
   color: var(--color-text-primary);
 }
 
@@ -95,9 +94,6 @@
 }
 
 /* 不显示筛选项名称时，当前值作为按钮主文字使用主文本色。 */
-.ui-filter-value.is-solo {
-  color: var(--color-text-primary);
-}
 
 .ui-filter-icon {
   flex: none;
@@ -119,13 +115,6 @@
 /* 选项名过长时省略，hover 由 title 展示全名（供应商名含全角括号时尤其需要）。 */
 .ui-filter-menu .ui-filter-name {
   flex: 1 1 auto;
-}
-
-.ui-filter-menu .ui-filter-name > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-filter-name .v6-mark,
