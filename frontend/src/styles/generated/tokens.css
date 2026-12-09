@@ -1,0 +1,142 @@
+/* ─────────────────────────────────────────────────────────────
+ * 自动生成，请勿手改。
+ * 源：design/tokens.json v1.0.0
+ * 重新生成：npm run tokens:build    校验：npm run tokens:check
+ * ───────────────────────────────────────────────────────────── */
+
+/* Layer 1 · reference：唯一色阶。tone = 实测 CIE L*，越大越亮。 */
+@theme {
+  --ref-neutral-100: #ffffff; /* 亮色基础面 / 卡片 / 弹窗 */
+  --ref-neutral-98: #f7f8fa; /* 亮色侧栏 / 控件底 */
+  --ref-neutral-96: #f1f3f5; /* 亮色画布 / 悬停 */
+  --ref-neutral-95: #f1f1f1; /* 暗色主文字 */
+  --ref-neutral-93: #e9ecef; /* 亮色按下 */
+  --ref-neutral-82: #c7ccd6; /* 暗色次级文字 */
+  --ref-neutral-66: #9aa1ad; /* 暗色弱化文字 */
+  --ref-neutral-58: #858c9a; /* 暗色最弱文字 */
+  --ref-neutral-45: #666c79; /* 亮色最弱文字（原 #6b7280 在白卡达标、在画布仅 4.35，重标至全表面 ≥4.7） */
+  --ref-neutral-43: #5f6673; /* 亮色弱化文字 */
+  --ref-neutral-36: #4b5563; /* 亮色次级文字 */
+  --ref-neutral-18: #2a2c34; /* 暗色弹窗底 */
+  --ref-neutral-15: #24252d; /* 暗色卡片 / 浮层 */
+  --ref-neutral-11: #1c1e24; /* 暗色控件底 */
+  --ref-neutral-10: #1a1a2e; /* 亮色主文字 */
+  --ref-neutral-6: #111318; /* 暗色侧栏 */
+  --ref-neutral-5: #0f1117; /* 暗色画布 / 最底层 */
+}
+
+/* Layer 0 · 品牌与语义基色（不随主题变化） */
+@theme {
+  --color-accent: #2b5fd9;
+  --color-accent-hover: #1e4fc4;
+  --color-accent-soft: #5b8def;
+  --color-accent-muted: #9db9f2;
+  --color-text-on-accent: #ffffff;
+
+  --color-danger: #ff4444;
+  --color-danger-strong: #b42318;
+  --color-success: #34d399;
+  --color-warning: #f59e0b;
+}
+
+/* Layer 2 · 系统角色：此处只注册 Tailwind 工具类，值由下方 :root 提供 */
+@theme {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-card: var(--color-surface-card);
+  --color-surface-low: var(--color-surface-low);
+  --color-surface-sidebar: var(--color-surface-sidebar);
+  --color-surface-overlay: var(--color-surface-overlay);
+  --color-surface-elevated: var(--color-surface-elevated);
+  --color-surface-high: var(--color-surface-high);
+  --color-surface-pressed: var(--color-surface-pressed);
+  --color-text: var(--color-text);
+  --color-text-variant: var(--color-text-variant);
+  --color-text-muted: var(--color-text-muted);
+  --color-text-subtle: var(--color-text-subtle);
+  --color-border: var(--color-border);
+  --color-border-subtle: var(--color-border-subtle);
+  --color-border-strong: var(--color-border-strong);
+  --color-border-light: var(--color-border-light);
+  --color-overlay: var(--color-overlay);
+  --color-scrim-drawer: var(--color-scrim-drawer);
+  --color-canvas: var(--color-canvas);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-surface-hover: var(--color-surface-hover);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-tertiary: var(--color-text-tertiary);
+  --color-text-dim: var(--color-text-dim);
+}
+
+:root {
+  color-scheme: dark;
+
+  /* 系统角色（引用色阶） */
+  --color-bg: var(--ref-neutral-5);
+  --color-surface: var(--ref-neutral-5);
+  --color-surface-card: var(--ref-neutral-15);
+  --color-surface-low: var(--ref-neutral-11);
+  --color-surface-sidebar: var(--ref-neutral-6);
+  --color-surface-overlay: var(--ref-neutral-15);
+  --color-surface-elevated: var(--ref-neutral-18);
+  --color-surface-high: rgba(255, 255, 255, 0.08);
+  --color-surface-pressed: rgba(255, 255, 255, 0.08);
+  --color-text: var(--ref-neutral-95);
+  --color-text-variant: var(--ref-neutral-82);
+  --color-text-muted: var(--ref-neutral-66);
+  --color-text-subtle: var(--ref-neutral-58);
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.2);
+  --color-border-light: rgba(0, 0, 0, 0.08);
+  --color-overlay: rgba(0, 0, 0, 0.65);
+  --color-scrim-drawer: rgba(0, 0, 0, 0.32);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.2);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
+
+  /* 过渡别名：旧名 → 角色，新代码禁用，2027-Q1 移除 */
+  --color-canvas: var(--color-bg);
+  --color-surface-raised: var(--color-surface-low);
+  --color-surface-hover: var(--color-surface-high);
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-variant);
+  --color-text-tertiary: var(--color-text-subtle);
+  --color-text-dim: var(--color-text-subtle);
+}
+
+:root:not(.dark) {
+  color-scheme: light;
+
+  /* 系统角色（引用色阶） */
+  --color-bg: var(--ref-neutral-96);
+  --color-surface: var(--ref-neutral-100);
+  --color-surface-card: var(--ref-neutral-100);
+  --color-surface-low: var(--ref-neutral-98);
+  --color-surface-sidebar: var(--ref-neutral-98);
+  --color-surface-overlay: var(--ref-neutral-100);
+  --color-surface-elevated: var(--ref-neutral-100);
+  --color-surface-high: var(--ref-neutral-96);
+  --color-surface-pressed: var(--ref-neutral-93);
+  --color-text: var(--ref-neutral-10);
+  --color-text-variant: var(--ref-neutral-36);
+  --color-text-muted: var(--ref-neutral-43);
+  --color-text-subtle: var(--ref-neutral-45);
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-subtle: rgba(0, 0, 0, 0.05);
+  --color-border-strong: rgba(0, 0, 0, 0.12);
+  --color-border-light: rgba(0, 0, 0, 0.04);
+  --color-overlay: rgba(0, 0, 0, 0.35);
+  --color-scrim-drawer: rgba(0, 0, 0, 0.32);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
+
+  /* 过渡别名：旧名 → 角色，新代码禁用，2027-Q1 移除 */
+  --color-canvas: var(--color-bg);
+  --color-surface-raised: var(--color-surface-low);
+  --color-surface-hover: var(--color-surface-high);
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-variant);
+  --color-text-tertiary: var(--color-text-subtle);
+  --color-text-dim: var(--color-text-subtle);
+}

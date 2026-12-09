@@ -1,0 +1,10 @@
+dist
+dist-cascade-check
+coverage
+node_modules
+playwright-report
+test-results
+
+# 生成物：由 scripts/build-tokens.mjs 产出，格式化会与生成源不一致
+src/styles/generated
+src/theme/palette.generated.ts
