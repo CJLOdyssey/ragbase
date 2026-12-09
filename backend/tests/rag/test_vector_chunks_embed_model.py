@@ -58,7 +58,7 @@ async def test_add_writes_embed_model_column():
         run_id=None,
         tags=[],
         embedding=[0.1] * 1024,
-        metadata={"asset_id": "a1", "embed_model": "bge-m3"},
+        metadata={"knowledge_item_id": "a1", "embed_model": "bge-m3"},
     )
     # schema 初始化属于 PostgreSQL 环境；本用例只验证实际写入 SQL 与批量参数。
     with _patch_db(session):

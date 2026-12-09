@@ -13,22 +13,19 @@ from tests.conftest import Api
 
 
 def _clear_limits():
-    # 与 e2e/conftest 对齐：后端 REDIS_URL=redis://localhost:6380/1，
-    # 限流/验证码 key 都在 db 1（auth:* 命名空间）；历史只清 db 0 或
-    # ratelimit:* 导致旧 key 残留 → 登录永久 429。
-    import subprocess
-
+    """直连后端实际使用的 Redis（db0）清限流键，不依赖 docker 容器。"""
     try:
-        out = subprocess.run(
-            ["docker", "exec", "ragbase-redis", "redis-cli", "-n", "1", "KEYS", "*"],
-            capture_output=True, text=True, timeout=5,
+        import redis
+
+        url = (
+            os.environ.get("RAGBASE_TEST_REDIS_URL")
+            or os.environ.get("REDIS_URL")
+            or "redis://127.0.0.1:6380/0"
         )
-        if out.stdout.strip():
-            keys = out.stdout.strip().split("\n")
-            subprocess.run(
-                ["docker", "exec", "ragbase-redis", "redis-cli", "-n", "1", "DEL"] + keys,
-                capture_output=True, timeout=5,
-            )
+        client = redis.Redis.from_url(url, socket_timeout=3)
+        for pattern in ("ratelimit:*", "auth:*"):
+            for key in client.scan_iter(pattern):
+                client.delete(key)
     except Exception:
         pass
 

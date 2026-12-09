@@ -25,7 +25,7 @@ class TestCreateFeedback:
     @pytest.mark.asyncio
     async def test_creates_row_with_snapshot(self):
         session = AsyncMock()
-        snapshot = ("问题?", "回答。", [{"asset_id": "a1", "text": "…", "similarity": 0.9}])
+        snapshot = ("问题?", "回答。", [{"knowledge_item_id": "a1", "text": "…", "similarity": 0.9}])
         with _patch_db(session), patch(
             "repository.feedback._snapshot_for_run", new_callable=AsyncMock, return_value=snapshot
         ):
@@ -34,7 +34,7 @@ class TestCreateFeedback:
         assert result["run_id"] == "run-1"
         assert result["query"] == "问题?"
         assert result["answer"] == "回答。"
-        assert result["sources"][0]["asset_id"] == "a1"
+        assert result["sources"][0]["knowledge_item_id"] == "a1"
         session.add.assert_called_once()
         session.commit.assert_awaited_once()
 
@@ -69,13 +69,13 @@ class TestSnapshotForRun:
             return_value=[
                 MagicMock(role="user", content="问题?"),
                 MagicMock(role="agent", content="回答。", sources=None),
-                MagicMock(role="agent", content="最终回答", sources='[{"asset_id": "a1"}]'),
+                MagicMock(role="agent", content="最终回答", sources='[{"knowledge_item_id": "a1"}]'),
             ],
         ):
             query, answer, sources = await _snapshot_for_run("run-1")
         assert query == "问题?"
         assert answer == "最终回答"
-        assert sources == [{"asset_id": "a1"}]
+        assert sources == [{"knowledge_item_id": "a1"}]
 
     @pytest.mark.asyncio
     async def test_handles_malformed_sources_json(self):

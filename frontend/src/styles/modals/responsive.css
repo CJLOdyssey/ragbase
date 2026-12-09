@@ -5,7 +5,6 @@
  *   .mobile-sheet      — L2 中量任务：底部圆角 Sheet，上限 85dvh，可下滑关闭（组件手势）
  *   L1 轻确认弹窗不挂本类，保持 antd 居中 dialog 默认行为。
  */
-
 /* 移动端弹窗转场：transform-only（不含 opacity——见下方 .ant-modal 兜底说明） */
 @keyframes mobileModalSlideUp {
   from {
@@ -15,7 +14,6 @@
     transform: translateY(0);
   }
 }
-
 @keyframes mobileSheetSlideUp {
   from {
     transform: translateY(100%);
@@ -24,7 +22,6 @@
     transform: translateY(0);
   }
 }
-
 @media (max-width: 767px) {
   /* ── 弹窗容器（wrap）对齐方案 ──
    * antd v6 centered 用 ::before + inline-block + vertical-align: middle
@@ -37,11 +34,23 @@
     align-items: center;
     justify-content: center;
   }
-
+  /* 关闭后的 wrap 由 antd 写入 inline display:none；上面的 flex !important
+   * 会把它重新显示成一层透明全屏遮罩，导致页面点不动。这里显式让位。 */
+  .ant-modal-wrap[style*='display: none'] {
+    display: none !important;
+  }
   .ant-modal-wrap::before {
     display: none;
   }
-
+  /* 顶部对齐的轻量表单（如重命名）：避免被统一 flex 居中推到页面中部。 */
+  .mobile-align-top-wrap {
+    align-items: flex-start !important;
+    padding-top: 56px;
+  }
+  .mobile-align-top-wrap .ant-modal {
+    top: 0 !important;
+    margin: 0 auto;
+  }
   /* ── 弹窗可见性兜底（WebKit/Safari 关键） ──
    * antd 的 zoom 动画状态机（.ant-zoom-appear → -active → animationend
    * → 清类）无超时兜底（rc-dialog 未传 onAppearEnd/motionDeadline），
@@ -54,7 +63,6 @@
     opacity: 1 !important;
     transform: none !important;
   }
-
   /* ── 全屏弹窗（L3） ── */
   .mobile-fullscreen {
     width: 100vw !important;
@@ -67,7 +75,6 @@
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
-
   /* 三段式骨架：container 纵向分配，body 弹性滚动，footer 吸底。
    * container 加 !important：弹窗 styles.container 的内联 height（桌面固定
    * 高度如 600px）会压过 CSS，移动端全屏必须强制撑满。
@@ -80,13 +87,11 @@
     overflow: hidden;
     animation: mobileModalSlideUp 0.22s var(--ease-out-quint);
   }
-
   .mobile-fullscreen .ant-modal-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
   }
-
   .mobile-fullscreen .ant-modal-footer {
     flex-shrink: 0;
     display: flex;
@@ -95,7 +100,6 @@
     padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--color-border-subtle);
   }
-
   /* ── 底部 Sheet（L2） ──
    * 贴底对齐需要操作 antd wrap（modal 的父容器）：
    * MobileModal 通过 classNames.wrapper 注入 mobile-sheet-wrap 类。
@@ -105,11 +109,9 @@
     align-items: flex-end;
     justify-content: center;
   }
-
   .mobile-sheet-wrap .ant-modal {
     top: 0;
   }
-
   .mobile-sheet {
     width: 100vw !important;
     max-width: 100vw !important;
@@ -118,7 +120,6 @@
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-
   .mobile-sheet .ant-modal-container {
     display: flex;
     flex-direction: column;
@@ -126,13 +127,11 @@
     overflow: hidden;
     animation: mobileSheetSlideUp 0.24s var(--ease-spring);
   }
-
   .mobile-sheet .ant-modal-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
   }
-
   .mobile-sheet .ant-modal-footer {
     flex-shrink: 0;
     display: flex;
@@ -141,7 +140,6 @@
     padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--color-border-subtle);
   }
-
   /* 关闭按钮 44px 热区（WCAG 2.5.8） */
   .mobile-fullscreen .ant-modal-close,
   .mobile-sheet .ant-modal-close {
@@ -152,7 +150,6 @@
     justify-content: center;
   }
 }
-
 @media (min-width: 768px) and (max-width: 1024px) {
   .api-modal,
   .mobile-fullscreen {

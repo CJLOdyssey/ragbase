@@ -1,0 +1,45 @@
+{
+  "loggedIn": true,
+  "kb": {
+    "hasSummaryTotal": false,
+    "hasIndexedRate": false,
+    "countText": "知识库 检索记录 质量监控 用户管理 最近对话 置顶 如何申请年假? 3 天内 你是什么 模型 7 天内 你好 新对话 RagBase 的检索流程是怎样的？ 本月 部署要准备什么环境？请简短回答 请用一句话说明 RAG 是什么。 请用一句话说明 RAG 是什么。 ping A adm*****in@example.co",
+    "hasCreate": false
+  },
+  "logs": {
+    "hasKBColumn": true,
+    "firstRow": "如何申请年假? 3 天内 你是什么 模型 7 天内 你好 新对话 RagBase 的检索流程是怎样的？ 本月 部署要准备",
+    "hasExport": false,
+    "hasSearch": false
+  },
+  "monitoringDefault": {
+    "empty": false,
+    "windowText": null
+  },
+  "monitoringAll": {
+    "score": "健康分 综合健康分 66 检索 35 · 30% 延迟 73 · 30% 满意度 83 · 40% 近 7 天快照 分数 = 错误预算剩余 · 权重 检索30 ",
+    "warns": "告警规则 空召回率 22.4% 超过阈值 15.0% 综合健康分 综合健康分 66 检索 35 · 30% 延迟 73 · 30% 满意度 83 · 40% 近 7 天快照 分数 = 错误预算剩余 · 权重 检索30 延迟30 满意度40 ",
+    "emptyRate": "空召回率 22.4% 超过阈值 15.0% 综合健康分 综合健康分 66 检索 35 · 30% 延迟 73 · 30% 满意度 83 · 40% 近 7 天快照 分数 = 错误预算剩余 · 权重 检"
+  },
+  "usersPage1": {
+    "kpi": "答 请用一句话说明 RAG 是什么。 请用一句话说明 RAG 是什么。 ping A adm*****in@example.com 用户管理 邀请用户 182 总用户 0 管理员 · 0% 20 普通成员 · 11% 用户 角色 状态 创建时间 操作 L login_ffc login_ffc@test.com member 活跃 2026/12/6 L login_bcb login_bcb@test.com member 活跃 2026/12/6 L login_daf",
+    "pagination": "1 / 10 下一页"
+  },
+  "usersPage2": {
+    "kpi": "答 请用一句话说明 RAG 是什么。 请用一句话说明 RAG 是什么。 ping A adm*****in@example.com 用户管理 邀请用户 182 总用户 0 管理员 · 0% 20 普通成员 · 11% 用户 角色 状态 创建时间 操作 D dup2_fbdbd dup2_fbdbd@test.com member 活跃 2026/12/6 L login_dfc login_dfc@test.com member 活跃 2026/12/6 L login_f",
+    "pagination": "2 / 10 下一页"
+  },
+  "settings": {
+    "hasTabs": true,
+    "text": "设置 通用 对话 外观 安全 关于 通用 语言 界面显示语言 中文 English 减少动效 关闭过渡与动画，降低干扰 取消 保存"
+  },
+  "modelCenter": {
+    "hasAdd": true,
+    "hasDefaultLabel": false,
+    "text": "模型中心 模型中心 模型 用量 模型提供商 全部 模型类型 全部 状态 全部 添加模型 模型 供应商 模型类型 状态 操作 deepseek-flash 深度求索 语言模型 已启用 deepseek-v4-pro 深度求索 语言模型 已启用 deepseek-ai/DeepSeek-V4.1-Flash 硅基流动 语言模型 已启用 zai-org/GLM-5.3-Flash 硅基流动 语言模型 已启用 tencent/Hy4-preview 硅基流动 语言模型 已启用 zai-org/GLM-5.3 硅基流动 语言模型 已启用 deepseek-ai/DeepSeek-V4-Flash 硅基流动 语言模型 已启用 meituan-longcat/LongCat-2.0 硅基流动 语言模型 已启用 zai-org/GLM-5.2 硅基流动 语言模型 已启用 XingChenAGI/Xing4"
+  },
+  "modelUsage": {
+    "hasTokens": false,
+    "text": "用量 时间维度 近 30 天 API Key 全部 模型 全部 清除筛选条件 调用次数 62 6 3 0 11-09 11-19 11-28 12-08"
+  }
+}

@@ -1,132 +1,328 @@
-import { STATUS_COLORS } from '../shared/statusColors';
-import { Box, Database, Pencil, Search, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Check,
+  Clock3,
+  Download,
+  FileText,
+  Link2,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
-import type { KnowledgeBase } from '../../api/client/knowledgeBases';
+import type { KnowledgeBase } from '@/data/knowledge_bases';
+import KbAvatar from './KbAvatar';
+import UiButton from '@/ui/button';
 
-export const KB_ACCENTS = [
-  'var(--color-accent)',
-  'var(--color-accent)',
-  STATUS_COLORS.blue,
-  STATUS_COLORS.green,
-  STATUS_COLORS.cyan,
-  STATUS_COLORS.amber,
-];
+const CARD_ACCENTS = ['var(--color-accent)'];
 
-export interface KbCardProps {
-  kb: KnowledgeBase;
-  accent: string;
-  assetCount: number;
-  indexedCount: number;
-  indexRate: number;
-  onTest: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+function accentFor(id: string): string {
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return CARD_ACCENTS[hash % CARD_ACCENTS.length];
 }
 
-export function formatKbDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+function minuteLabel(
+  iso: string,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return '—';
+  const diff = Math.max(0, Date.now() - ts);
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+
+  if (diff < hour) {
+    return t('kb.list.time.minutes', {
+      count: Math.max(1, Math.round(diff / minute)),
+    });
+  }
+  if (diff < day) {
+    return t('kb.list.time.hours', { count: Math.floor(diff / hour) });
+  }
+  if (diff < 2 * day) return t('kb.list.time.yesterday');
+  if (diff < 7 * day) {
+    return t('kb.list.time.days', { count: Math.floor(diff / day) });
+  }
+  if (diff < 30 * day) {
+    return t('kb.list.time.weeks', { count: Math.floor(diff / (7 * day)) });
+  }
+  if (diff < 365 * day) {
+    return t('kb.list.time.months', { count: Math.floor(diff / (30 * day)) });
+  }
+  return t('kb.list.time.years', { count: Math.floor(diff / (365 * day)) });
 }
 
-export default function KbCard({
-  kb,
-  accent,
-  assetCount,
+function CardMenuItem({
+  icon,
+  label,
+  danger,
+  onSelect,
+}: {
+  icon: ReactNode;
+  label: string;
+  danger?: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <UiButton
+      type="button"
+      role="menuitem"
+      className={`flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm leading-5 transition-colors ${
+        danger
+          ? 'text-[var(--color-danger)] hover:bg-[color-mix(in_srgb,var(--color-danger)_10%,transparent)]'
+          : 'text-[var(--kb-muted)] hover:bg-[var(--kb-tag-bg)]'
+      }`}
+      onClick={onSelect}
+    >
+      <span
+        className={`flex w-4 shrink-0 items-center justify-center ${
+          danger ? 'text-[var(--color-danger)]' : 'text-[var(--kb-muted)] opacity-75'
+        }`}
+      >
+        {icon}
+      </span>
+      <span className="whitespace-nowrap">{label}</span>
+    </UiButton>
+  );
+}
+
+/** 卡片底部元信息：关联数、索引健康度、更新时间。 */
+function KbCardMeta({
+  knowledgeItemCount,
   indexedCount,
-  indexRate,
-  onTest,
-  onEdit,
-  onDelete,
-}: KbCardProps) {
+  timeLabel,
+}: {
+  knowledgeItemCount: number;
+  indexedCount: number;
+  timeLabel: string;
+}) {
   const { t } = useTranslation();
   return (
-    <div className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(0,0,0,0.35)]">
-      <div
-        className="h-[3px] w-full"
-        style={{
-          background: `linear-gradient(90deg, ${accent}, color-mix(in_srgb, ${accent} 0%, transparent))`,
-        }}
-      />
+    <div className="mt-auto flex h-5 items-center justify-between gap-2 pt-1 text-xs text-[var(--kb-muted)]">
+      <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap">
+        <Link2 size={12} />
+        {t('kb.list.related', { count: knowledgeItemCount })}
+        {knowledgeItemCount > 0 && (
+          <span className="text-[var(--kb-muted)] opacity-80">
+            ·{' '}
+            {t('kb.list.indexedOf', {
+              indexed: indexedCount,
+              total: knowledgeItemCount,
+              defaultValue: '已索引 {{indexed}} / {{total}}',
+            })}
+          </span>
+        )}
+      </span>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="mb-3 flex items-start gap-3">
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border"
-            style={{
-              color: accent,
-              background: `color-mix(in_srgb, ${accent} 12%, transparent)`,
-              borderColor: `color-mix(in_srgb, ${accent} 25%, transparent)`,
-            }}
-          >
-            <Database size={18} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[15px] font-semibold text-[var(--color-text-primary)]">
-              {kb.name}
-            </div>
-            <div className="mt-0.5 line-clamp-1 text-xs text-[var(--color-text-secondary)]">
-              {kb.description || t('kb.noDescription')}
-            </div>
-            <div className="mt-1 flex items-center gap-1 font-mono text-[10px] uppercase tracking-wide text-[var(--color-text-muted)]">
-              <Box size={10} className="shrink-0" />
-              <span className="truncate">
-                {kb.embedModel || t('kb.autoModel')}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-3 grid grid-cols-3 gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5">
-          <Stat label={t('kb.statAssets')} value={assetCount} />
-          <Stat label={t('kb.statIndexed')} value={indexedCount} />
-          <Stat
-            label={t('kb.statIndexRate')}
-            value={assetCount ? `${indexRate}%` : '—'}
-          />
-        </div>
-
-        <div className="mb-3 font-mono text-[11px] text-[var(--color-text-muted)]">
-          {t('kb.updatedAt')} {formatKbDate(kb.updatedAt)}
-        </div>
-
-        <div className="mt-auto flex flex-wrap gap-1.5 border-t border-[var(--color-border)] pt-3">
-          <button
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-            onClick={onTest}
-          >
-            <Search size={12} />
-            {t('ragTest.button')}
-          </button>
-          <button
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-            onClick={onEdit}
-          >
-            <Pencil size={12} />
-            {t('kb.edit')}
-          </button>
-          <button
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--color-danger)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)]"
-            onClick={onDelete}
-          >
-            <Trash2 size={12} />
-            {t('confirm.delete')}
-          </button>
-        </div>
-      </div>
+      <span className="kb-time items-center gap-1 whitespace-nowrap">
+        <Clock3 size={12} />
+        {timeLabel}
+      </span>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number | string }) {
+export interface KbCardProps {
+  kb: KnowledgeBase;
+  knowledgeItemCount: number;
+  indexedCount?: number;
+  batchMode: boolean;
+  selected: boolean;
+  onOpen: () => void;
+  onEdit: () => void;
+  onExport: () => void;
+  onDelete: () => void;
+  onToggleSelect: () => void;
+}
+
+export default function KbCard({
+  kb,
+  knowledgeItemCount,
+  indexedCount = 0,
+  batchMode,
+  selected,
+  onOpen,
+  onEdit,
+  onExport,
+  onDelete,
+  onToggleSelect,
+}: KbCardProps) {
+  const { t } = useTranslation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const accent = accentFor(kb.id);
+  const timeLabel = minuteLabel(kb.updatedAt || kb.createdAt, t);
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setMenuPos(null);
+  };
+
+  const openMenu = () => {
+    const anchor = moreRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const menuWidth = 180;
+    const menuHeight = 3 * 36 + 9 + 12;
+    const gap = 6;
+
+    let top = rect.bottom + gap;
+    if (top + menuHeight > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - menuHeight - gap);
+    }
+    const left = Math.min(
+      Math.max(8, rect.right - menuWidth),
+      window.innerWidth - menuWidth - 8,
+    );
+    setMenuPos({ top, left });
+    setMenuOpen(true);
+  };
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => closeMenu();
+    const id = window.setTimeout(() => document.addEventListener('click', close), 0);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener('click', close);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [menuOpen]);
+
+  const activate = () => {
+    if (batchMode) onToggleSelect();
+    else onOpen();
+  };
+
   return (
-    <div className="text-center">
-      <div className="text-[15px] font-bold leading-none tracking-tight text-[var(--color-text-primary)]">
-        {value}
+    <article
+      className={`kb-list-card group relative flex min-h-[118px] cursor-pointer flex-col rounded-lg border p-3.5 pb-2.5 shadow-[0_1px_2px_rgba(19,51,107,0.04)] transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] hover:shadow-[0_4px_10px_rgba(19,51,107,0.08)] ${
+        selected ? 'ring-2 ring-[var(--color-accent)] ring-inset' : ''
+      }`}
+      role="button"
+      tabIndex={0}
+      aria-label={t('kb.detail.open', { name: kb.name })}
+      aria-pressed={batchMode ? selected : undefined}
+      onClick={activate}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          activate();
+        }
+      }}
+    >
+      {batchMode && (
+        <span
+          aria-hidden="true"
+          className={`absolute right-3 top-3 flex h-4 w-4 items-center justify-center rounded border-2 ${
+            selected
+              ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+              : 'border-[var(--kb-muted)] bg-[var(--kb-card-bg)]'
+          }`}
+        >
+          {selected && <Check size={11} strokeWidth={3} />}
+        </span>
+      )}
+
+      <div className="flex min-w-0 items-center gap-2.5">
+        <KbAvatar
+          avatar={kb.parserConfig?.avatar}
+          size={30}
+          radius={7}
+          background={accent}
+          fallback={<FileText size={16} strokeWidth={2} />}
+        />
+        <h3
+          className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-[22px] text-[var(--kb-text)]"
+          title={`${kb.name} · ${kb.id.slice(0, 8)}`}
+        >
+          {kb.name}
+        </h3>
+        {!batchMode && (
+          <>
+            <UiButton
+              ref={moreRef}
+              type="button"
+              className="kb-more relative h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--kb-muted)] before:absolute before:-inset-1.5 before:content-[''] hover:bg-[var(--kb-tag-bg)] hover:text-[var(--kb-text)]"
+              aria-label={t('kb.list.more')}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (menuOpen) closeMenu();
+                else openMenu();
+              }}
+            >
+              <MoreHorizontal size={16} />
+            </UiButton>
+            {menuOpen &&
+              menuPos &&
+              createPortal(
+                <div
+                  role="menu"
+                  aria-label={t('kb.list.more')}
+                  className="fixed z-[120] w-[180px] origin-top-right animate-[kb-menu-in_0.12s_ease-out] rounded-[10px] border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] p-1.5 shadow-[0_8px_24px_rgba(19,51,107,0.16)]"
+                  style={{ top: menuPos.top, left: menuPos.left }}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <CardMenuItem
+                    icon={<Pencil size={16} strokeWidth={1.8} />}
+                    label={t('kb.list.editInfo', { defaultValue: '编辑信息' })}
+                    onSelect={() => {
+                      closeMenu();
+                      onEdit();
+                    }}
+                  />
+                  <CardMenuItem
+                    icon={<Download size={16} strokeWidth={1.8} />}
+                    label={t('kb.list.export', { defaultValue: '导出元数据' })}
+                    onSelect={() => {
+                      closeMenu();
+                      onExport();
+                    }}
+                  />
+                  <div
+                    role="separator"
+                    className="mx-1.5 my-1 h-px bg-[var(--kb-card-border)]"
+                  />
+                  <CardMenuItem
+                    danger
+                    icon={<Trash2 size={16} strokeWidth={1.8} />}
+                    label={t('confirm.delete')}
+                    onSelect={() => {
+                      closeMenu();
+                      onDelete();
+                    }}
+                  />
+                </div>,
+                (moreRef.current?.closest('.kb-list-page') as HTMLElement | null) ??
+                  document.body,
+              )}
+          </>
+        )}
       </div>
-      <div className="mt-1 font-mono text-[10px] uppercase tracking-wide text-[var(--color-text-muted)]">
-        {label}
-      </div>
-    </div>
+
+      <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-[18px] text-[var(--kb-muted)]">
+        {kb.description || t('kb.noDescription')}
+      </p>
+
+      <KbCardMeta
+        knowledgeItemCount={knowledgeItemCount}
+        indexedCount={indexedCount}
+        timeLabel={timeLabel}
+      />
+    </article>
   );
 }

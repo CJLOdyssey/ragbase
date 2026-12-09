@@ -1,14 +1,12 @@
 import client from './instance';
 
 type ProviderCapability =
-  | 'chat'
-  | 'vector'
+  | 'llm'
+  | 'embedding'
   | 'tool'
-  | 'image'
   | 'rerank'
   | 'speech2text'
-  | 'tts'
-  | 'moderation';
+  | 'tts';
 
 interface ProviderInfo {
   name: string;

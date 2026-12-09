@@ -11,8 +11,8 @@ from sqlalchemy import func, select
 @pytest.mark.asyncio
 async def test_create_shadow_log_persists_all_fields(db_engine):
     sources = [
-        {"asset_id": "a-1", "asset_name": "spec.md", "similarity": 0.92, "extra": "ignored"},
-        {"asset_id": "a-2", "asset_name": "runbook.md", "similarity": 0.81},
+        {"knowledge_item_id": "a-1", "knowledge_item_name": "spec.md", "similarity": 0.92, "extra": "ignored"},
+        {"knowledge_item_id": "a-2", "knowledge_item_name": "runbook.md", "similarity": 0.81},
     ]
     await create_shadow_log(
         user_id="u-1",
@@ -63,10 +63,10 @@ def test_sources_json_none_and_empty():
 
 
 def test_sources_json_serializes_fields():
-    raw = sources_to_json([{"asset_id": "a", "asset_name": "名.md", "similarity": 0.5}])
+    raw = sources_to_json([{"knowledge_item_id": "a", "knowledge_item_name": "名.md", "similarity": 0.5}])
     assert raw is not None
-    assert '"asset_id": "a"' in raw
-    assert '"asset_name": "名.md"' in raw
+    assert '"knowledge_item_id": "a"' in raw
+    assert '"knowledge_item_name": "名.md"' in raw
     assert '"similarity": 0.5' in raw
 
 

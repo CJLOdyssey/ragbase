@@ -1,8 +1,4 @@
-import {
-  SettingsProvider,
-  useNotificationSound,
-  useSettings,
-} from '@/contexts/SettingsContext';
+import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -18,10 +14,6 @@ function TestConsumer({
       <span data-testid="theme">{settings.settings.theme}</span>
       <span data-testid="fontSize">{settings.settings.fontSize}</span>
       <span data-testid="sendMode">{settings.settings.sendMode}</span>
-      <span data-testid="autoSave">{String(settings.settings.autoSave)}</span>
-      <span data-testid="streamOutput">
-        {String(settings.settings.streamOutput)}
-      </span>
     </div>
   );
 }
@@ -30,7 +22,8 @@ describe('SettingsContext', { tags: ['unit'] }, () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.classList.remove('dark');
-    document.documentElement.style.removeProperty('--body-font-size');
+    document.documentElement.style.removeProperty('--fs-scale');
+    document.documentElement.classList.remove('reduce-motion');
   });
 
   it('renders with default settings', () => {
@@ -40,10 +33,8 @@ describe('SettingsContext', { tags: ['unit'] }, () => {
       </SettingsProvider>,
     );
     expect(screen.getByTestId('theme').textContent).toBe('dark');
-    expect(screen.getByTestId('fontSize').textContent).toBe('16');
+    expect(screen.getByTestId('fontSize').textContent).toBe('14');
     expect(screen.getByTestId('sendMode').textContent).toBe('enter');
-    expect(screen.getByTestId('autoSave').textContent).toBe('true');
-    expect(screen.getByTestId('streamOutput').textContent).toBe('true');
   });
 
   it('applies dark theme class on mount', () => {
@@ -55,15 +46,78 @@ describe('SettingsContext', { tags: ['unit'] }, () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
-  it('sets font size CSS variable on mount', () => {
+  it('sets the type scale variable on mount', () => {
     render(
       <SettingsProvider>
         <TestConsumer />
       </SettingsProvider>,
     );
+    expect(document.documentElement.style.getPropertyValue('--fs-scale')).toBe(
+      '1',
+    );
+  });
+
+  it('keeps draft changes in memory until committed', () => {
+    let settings!: ReturnType<typeof useSettings>;
+    render(
+      <SettingsProvider>
+        <TestConsumer
+          onRender={(s) => {
+            settings = s;
+          }}
+        />
+      </SettingsProvider>,
+    );
+    act(() => {
+      settings.beginDraft();
+    });
+    act(() => {
+      settings.patchDraft({ fontSize: 20 });
+    });
+    // 生效值走草稿，基线不变、也不落盘
+    expect(document.documentElement.style.getPropertyValue('--fs-scale')).toBe(
+      '1.4286',
+    );
+    expect(screen.getByTestId('fontSize').textContent).toBe('14');
     expect(
-      document.documentElement.style.getPropertyValue('--body-font-size'),
-    ).toBe('16px');
+      JSON.parse(localStorage.getItem('ragbase-settings') || '{}').fontSize,
+    ).toBe(14);
+
+    act(() => {
+      settings.commitDraft();
+    });
+    expect(screen.getByTestId('fontSize').textContent).toBe('20');
+    expect(
+      JSON.parse(localStorage.getItem('ragbase-settings') || '{}').fontSize,
+    ).toBe(20);
+  });
+
+  it('discarding a draft restores the committed baseline', () => {
+    let settings!: ReturnType<typeof useSettings>;
+    render(
+      <SettingsProvider>
+        <TestConsumer
+          onRender={(s) => {
+            settings = s;
+          }}
+        />
+      </SettingsProvider>,
+    );
+    act(() => {
+      settings.beginDraft();
+    });
+    act(() => {
+      settings.patchDraft({ accent: 'rose', reduceMotion: true });
+    });
+    expect(document.documentElement.classList.contains('reduce-motion')).toBe(
+      true,
+    );
+    act(() => {
+      settings.discardDraft();
+    });
+    expect(document.documentElement.classList.contains('reduce-motion')).toBe(
+      false,
+    );
   });
 
   it('loads settings from localStorage', () => {
@@ -111,6 +165,41 @@ describe('SettingsContext', { tags: ['unit'] }, () => {
     expect(screen.getByTestId('theme').textContent).toBe('dark');
   });
 
+  it('sanitizes out-of-range values from localStorage', () => {
+    localStorage.setItem(
+      'ragbase-settings',
+      JSON.stringify({
+        theme: 'purple',
+        fontSize: 999,
+        sendMode: 'space',
+        accent: 'neon',
+        reduceMotion: 'yes',
+      }),
+    );
+    render(
+      <SettingsProvider>
+        <TestConsumer />
+      </SettingsProvider>,
+    );
+    // 枚举回默认、字号夹到上限，避免坏值把 --fs-scale 放大成畸形比例
+    expect(screen.getByTestId('theme').textContent).toBe('dark');
+    expect(screen.getByTestId('fontSize').textContent).toBe('20');
+    expect(screen.getByTestId('sendMode').textContent).toBe('enter');
+    expect(document.documentElement.style.getPropertyValue('--fs-scale')).toBe(
+      '1.4286',
+    );
+  });
+
+  it('stamps the storage payload with a version', () => {
+    render(
+      <SettingsProvider>
+        <TestConsumer />
+      </SettingsProvider>,
+    );
+    const saved = JSON.parse(localStorage.getItem('ragbase-settings') || '{}');
+    expect(saved.version).toBe(1);
+  });
+
   it('switches theme from dark to light', () => {
     let settings!: ReturnType<typeof useSettings>;
     render(
@@ -144,36 +233,6 @@ describe('SettingsContext', { tags: ['unit'] }, () => {
       settings.updateSettings({ theme: 'system' });
     });
     expect(screen.getByTestId('theme').textContent).toBe('system');
-  });
-
-  describe('useNotificationSound', () => {
-    it('returns a function', () => {
-      function SoundConsumer() {
-        const play = useNotificationSound();
-        return <span data-testid="play-type">{typeof play}</span>;
-      }
-      render(
-        <SettingsProvider>
-          <SoundConsumer />
-        </SettingsProvider>,
-      );
-      expect(screen.getByTestId('play-type').textContent).toBe('function');
-    });
-
-    it('does not throw when called', () => {
-      function SoundConsumer() {
-        const play = useNotificationSound();
-        return <button onClick={() => play()}>Beep</button>;
-      }
-      render(
-        <SettingsProvider>
-          <SoundConsumer />
-        </SettingsProvider>,
-      );
-      act(() => {
-        screen.getByText('Beep').click();
-      });
-    });
   });
 
   describe('useSettings error boundary', () => {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Modal as AntdModal } from 'antd';
-import { AlertTriangle, OctagonX } from 'lucide-react';
+import { AlertTriangle, OctagonX } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
+import MobileModal, { ModalFooter } from './MobileModal';
 
 interface ConfirmDialogProps {
   title: string | ReactNode;
@@ -46,42 +46,31 @@ export default function ConfirmDialog({
     ));
 
   return (
-    <AntdModal
-      title={title}
-      open={true}
-      onCancel={onCancel}
-      centered
+    <MobileModal
+      open
+      onClose={onCancel}
+      size="sm"
       width={width}
+      title={title}
       footer={
-        <>
-          <button
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-            onClick={onCancel}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            className={`inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 ${
-              danger
-                ? 'bg-[color-mix(in_srgb,var(--color-danger)_15%,transparent)] text-[var(--color-danger)] hover:bg-[color-mix(in_srgb,var(--color-danger)_25%,transparent)]'
-                : 'bg-[var(--color-surface-hover)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]'
-            }`}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </>
+        <ModalFooter
+          cancelLabel={cancelLabel}
+          confirmLabel={confirmLabel}
+          onCancel={onCancel}
+          onConfirm={onConfirm}
+          danger={danger}
+        />
       }
     >
       <div className="flex items-start gap-4">
         {Icon}
         <div>
-          <p style={{ fontWeight: 600, marginBottom: 4 }}>
+          <p className="mb-1 font-semibold">
             {danger ? t('confirm.danger') : t('confirm.info')}
           </p>
           <p>{message}</p>
         </div>
       </div>
-    </AntdModal>
+    </MobileModal>
   );
 }

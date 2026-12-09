@@ -19,8 +19,11 @@ function renderList(conversations: Conversation[]) {
   );
 }
 
-describe('ConversationsList reply status', () => {
-  it('shows replied when session has runs (runCount > 0, no messages loaded)', () => {
+// 待回复在行内只留圆点，可读文案挂在 aria-label 上
+const pendingDot = () => screen.queryByRole('img', { name: '等待回复' });
+
+describe('ConversationsList 回复状态点', () => {
+  it('有运行记录（runCount > 0，消息未加载）时不显示待回复点', () => {
     // 会话列表来自后端 sessions：messages 恒为空，回复状态由 run_count 判定。
     const conv: Conversation = {
       id: 'c1',
@@ -31,11 +34,11 @@ describe('ConversationsList reply status', () => {
       runCount: 3,
     };
     renderList([conv]);
-    expect(screen.getByText(/已回复/)).toBeInTheDocument();
-    expect(screen.queryByText(/等待回复/)).not.toBeInTheDocument();
+    expect(pendingDot()).toBeNull();
+    expect(screen.getByText('会话A')).toBeInTheDocument();
   });
 
-  it('shows pending when session has no runs and no messages', () => {
+  it('无运行记录且无消息时显示待回复点', () => {
     const conv: Conversation = {
       id: 'c2',
       title: '会话B',
@@ -45,10 +48,10 @@ describe('ConversationsList reply status', () => {
       runCount: 0,
     };
     renderList([conv]);
-    expect(screen.getByText(/等待回复/)).toBeInTheDocument();
+    expect(pendingDot()).not.toBeNull();
   });
 
-  it('shows replied when messages contain agent reply', () => {
+  it('已有助手回复时不显示待回复点', () => {
     const conv: Conversation = {
       id: 'c3',
       title: '会话C',
@@ -60,6 +63,19 @@ describe('ConversationsList reply status', () => {
       updatedAt: new Date().toISOString(),
     };
     renderList([conv]);
-    expect(screen.getByText(/已回复/)).toBeInTheDocument();
+    expect(pendingDot()).toBeNull();
+  });
+
+  it('标题超长交给 CSS 截断，全文留在 data 属性上供自定义提示读取', () => {
+    const conv: Conversation = {
+      id: 'c4',
+      title: '这是一个非常长的会话标题'.repeat(4),
+      messages: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      runCount: 1,
+    };
+    renderList([conv]);
+    expect(screen.getByText(conv.title)).toHaveAttribute('data-session-title');
   });
 });

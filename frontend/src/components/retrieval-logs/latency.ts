@@ -4,10 +4,18 @@ export const LATENCY_GREEN = STATUS_COLORS.green;
 export const LATENCY_AMBER = STATUS_COLORS.amber;
 export const LATENCY_RED = STATUS_COLORS.red;
 
+/**
+ * “慢”只保留一套定义：2s 起预警、8s 起越界。
+ * 8s 与质量监控默认 P95 SLO（max_p95_latency_ms=8000）对齐，
+ * 避免同一系统在检索记录与质量监控里给出相反结论。
+ */
+export const LATENCY_SLOW_MS = 2000;
+export const LATENCY_SLO_MS = 8000;
+
 export function latencyColor(ms: number): string {
-  if (ms < 150) return STATUS_COLORS.green;
-  if (ms < 300) return STATUS_COLORS.amber;
-  return STATUS_COLORS.red;
+  if (ms < LATENCY_SLOW_MS) return LATENCY_GREEN;
+  if (ms < LATENCY_SLO_MS) return LATENCY_AMBER;
+  return LATENCY_RED;
 }
 
 export function percentile(values: number[], p: number): number {

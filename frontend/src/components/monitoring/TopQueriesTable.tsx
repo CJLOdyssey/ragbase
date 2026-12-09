@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { fetchTopQueries } from '../../api/client/monitoring';
+import { fetchTopQueries } from '@/data/monitoring';
 import type { TimeRangeQuery, TopQueryKind } from '../../types/monitoring';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
+import UiButton from '@/ui/button';
 
 interface Props {
   timeQuery: TimeRangeQuery;
@@ -23,7 +24,7 @@ const KINDS: Array<{ kind: TopQueryKind; key: string }> = [
 export default function TopQueriesTable({ timeQuery }: Props) {
   const { t } = useTranslation();
   const [kind, setKind] = useState<TopQueryKind>('empty');
-  const rangeKey = timeQuery.since ? `${timeQuery.since}-${timeQuery.until}` : timeQuery.window_hours;
+  const rangeKey = JSON.stringify(timeQuery);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['monitoring-top-queries', rangeKey, kind],
@@ -32,22 +33,30 @@ export default function TopQueriesTable({ timeQuery }: Props) {
         window_hours: timeQuery.window_hours,
         since: timeQuery.since,
         until: timeQuery.until,
+        scope: timeQuery.scope,
+        knowledge_base_id: timeQuery.knowledge_base_id,
         kind,
         limit: 10,
       }),
   });
 
   // 下钻契约：预设窗口带 hours 过滤；自定义范围不带（检索记录页暂无区间参数）。
-  // 拼参必须按 base 是否已含 '?' 决定分隔符，否则 & 落入路径段 → 404。
-  const drillBase = timeQuery.since
-    ? '/retrieval-logs'
-    : `/retrieval-logs?hours=${timeQuery.window_hours}`;
-  const drillHref = (kind: TopQueryKind) =>
-    kind === 'empty'
-      ? drillBase.includes('?')
-        ? `${drillBase}&empty=1`
-        : `${drillBase}?empty=1`
-      : drillBase;
+  // 命中行额外带 q（定位同一条查询）与 scope（管理员全站视角不落回个人）。
+  const drillHref = (kind: TopQueryKind, query: string) => {
+    const base = timeQuery.since
+      ? '/retrieval-logs'
+      : `/retrieval-logs?hours=${timeQuery.window_hours}`;
+    const params = new URLSearchParams(
+      base.includes('?') ? base.slice(base.indexOf('?') + 1) : '',
+    );
+    if (kind === 'empty') params.set('empty', '1');
+    if (query.trim()) params.set('q', query.slice(0, 200));
+    if (timeQuery.scope === 'all') params.set('scope', 'all');
+    else if (timeQuery.scope === 'me') params.set('scope', 'mine');
+    const path = base.split('?')[0];
+    const qs = params.toString();
+    return qs ? `${path}?${qs}` : path;
+  };
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
@@ -57,7 +66,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
         </h3>
         <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
           {KINDS.map((k) => (
-            <button
+            <UiButton
               key={k.kind}
               type="button"
               className={`px-2.5 py-1 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 ${
@@ -69,7 +78,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
               data-testid={`topq-tab-${k.kind}`}
             >
               {t(k.key)}
-            </button>
+            </UiButton>
           ))}
         </div>
       </div>
@@ -78,13 +87,13 @@ export default function TopQueriesTable({ timeQuery }: Props) {
         <EmptyState
           title={t('monitoring.loadFailed')}
           action={
-            <button
+            <UiButton
               type="button"
               className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               onClick={() => void refetch()}
             >
               {t('common.retry')}
-            </button>
+            </UiButton>
           }
           centered
         />
@@ -113,7 +122,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
           {data.items.map((item, idx) => (
             <Link
               key={`${item.query}-${idx}`}
-              to={drillHref(kind)}
+              to={drillHref(kind, item.query)}
               className="flex items-center gap-3 px-2 py-2 rounded-md no-underline hover:bg-[var(--color-surface-hover)] transition-colors duration-150"
               data-testid={`topq-row-${idx}`}
             >

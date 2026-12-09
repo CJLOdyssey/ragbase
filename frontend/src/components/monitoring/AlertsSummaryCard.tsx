@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from '@/components/icons/modules';
 import { STATUS_COLORS, statusColor, withAlpha } from '../shared/statusColors';
 import type { QualityAlert } from '../../types/monitoring';
 import { formatAlertValue } from './formatters';
@@ -62,6 +62,15 @@ export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }
           ))}
         </ul>
       )}
+      <p
+        className="m-0 mt-3 font-mono text-[9px] leading-relaxed text-[var(--color-text-muted)]"
+        data-testid="alerts-scope-note"
+      >
+        {t('monitoring.alerts.explain', {
+          defaultValue:
+            '告警按单维度阈值或燃烧率触发，不设综合分告警；总分变化请看健康分因子。',
+        })}
+      </p>
     </div>
   );
 }

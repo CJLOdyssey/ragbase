@@ -90,6 +90,19 @@ async def mark_user_verified(user_id: str) -> None:
             await session.commit()
 
 
+async def touch_last_active(user_id: str) -> None:
+    """记录用户的最近活跃时间（登录、刷新或节流后的受保护请求）。
+
+    仅更新 ``last_active_at``，不触碰其它字段；失败由调用方决定是否忽略。
+    """
+    factory = get_session_factory()
+    async with factory() as session:
+        user = await session.get(UserDB, user_id)
+        if user:
+            user.last_active_at = datetime.now(UTC)
+            await session.commit()
+
+
 async def update_password(user_id: str, new_hash: str) -> None:
     """更新用户的密码哈希并重置登录计数器。"""
     factory = get_session_factory()

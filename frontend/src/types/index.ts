@@ -94,8 +94,8 @@ export interface AttachmentInfo {
 
 /** RAG 引用来源（结构化 citation，服务端检索结果） */
 export interface RagSource {
-  asset_id?: string | null;
-  asset_name?: string | null;
+  knowledge_item_id?: string | null;
+  knowledge_item_name?: string | null;
   text: string;
   similarity?: number;
 }

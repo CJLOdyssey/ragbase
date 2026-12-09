@@ -3,8 +3,16 @@ import { vi } from 'vitest';
 
 // 测试环境全局变量
 declare const __APP_VERSION__: string;
+declare const __GIT_SHA__: string;
+declare const __BUILD_TIME__: string;
 if (typeof (globalThis as any).__APP_VERSION__ === 'undefined') {
   (globalThis as any).__APP_VERSION__ = 'test';
+}
+if (typeof (globalThis as any).__GIT_SHA__ === 'undefined') {
+  (globalThis as any).__GIT_SHA__ = 'test-sha';
+}
+if (typeof (globalThis as any).__BUILD_TIME__ === 'undefined') {
+  (globalThis as any).__BUILD_TIME__ = '2026-01-01T00:00:00.000Z';
 }
 
 // react-syntax-highlighter

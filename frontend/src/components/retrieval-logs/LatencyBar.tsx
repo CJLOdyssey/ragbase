@@ -1,20 +1,30 @@
 import { useMemo } from 'react';
 import EChart, { type EChartsOption } from '../shared/EChartLazy';
 import { useTranslation } from 'react-i18next';
-import type { RetrievalLogItem } from '../../api/client/retrievalLogs';
+import type {
+  LatencyPercentiles,
+  RetrievalLogItem,
+} from '@/data/retrieval_logs';
 import { axisLabelBase, axisLineBase, axisUnitName } from './chartAxis';
 import { latencyColor, percentile } from './latency';
 
 interface LatencyBarProps {
   items: RetrievalLogItem[];
+  /** 窗口级分位（后端统计）；缺失时退回当前页估算。 */
+  percentiles?: LatencyPercentiles | null;
 }
 
-export default function LatencyBar({ items }: LatencyBarProps) {
+/**
+ * 当前页逐条延迟柱 + 窗口分位摘要。
+ * 柱只代表本页 20 条，分位数字来自统计接口的全窗口口径，两者不混为一谈。
+ */
+export default function LatencyBar({ items, percentiles }: LatencyBarProps) {
   const { t } = useTranslation();
   const latencies = items.map((i) => i.latencyMs);
-  const p50 = percentile(latencies, 0.5);
-  const p90 = percentile(latencies, 0.9);
-  const max = latencies.length ? Math.max(...latencies) : 0;
+  const p50 = percentiles?.p50 ?? percentile(latencies, 0.5);
+  const p90 = percentiles?.p90 ?? percentile(latencies, 0.9);
+  const max =
+    percentiles?.max ?? (latencies.length ? Math.max(...latencies) : 0);
 
   const option: EChartsOption = useMemo(() => {
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -70,24 +80,29 @@ export default function LatencyBar({ items }: LatencyBarProps) {
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-3 gap-3">
         <span className="text-[13px] font-medium text-[var(--color-text-primary)]">
-          {t('retrievalLogs.latencyTrend')}
+          {t('retrievalLogs.pageLatency', { count: items.length })}
         </span>
-        <div className="flex gap-5">
-          {stats.map((s) => (
-            <div key={s.label} className="text-center">
-              <div
-                className="text-[13px] font-bold font-mono"
-                style={{ color: s.color }}
-              >
-                {s.value}
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-[var(--color-text-muted)] tracking-wide">
+            {t('retrievalLogs.windowPercentiles')}
+          </span>
+          <div className="flex gap-4">
+            {stats.map((s) => (
+              <div key={s.label} className="text-center">
+                <div
+                  className="text-[13px] font-bold font-mono"
+                  style={{ color: s.color }}
+                >
+                  {s.value}
+                </div>
+                <div className="text-[10px] text-[var(--color-text-muted)] tracking-wide">
+                  {s.label}
+                </div>
               </div>
-              <div className="text-[10px] text-[var(--color-text-muted)] tracking-wide">
-                {s.label}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
       {latencies.length === 0 ? (
@@ -98,7 +113,7 @@ export default function LatencyBar({ items }: LatencyBarProps) {
         <EChart
           option={option}
           height={140}
-          ariaLabel={t('retrievalLogs.latencyTrend')}
+          ariaLabel={t('retrievalLogs.pageLatency', { count: items.length })}
           testId="latency-trend-chart"
         />
       )}

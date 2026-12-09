@@ -143,8 +143,8 @@ def test_b3_router_concurrent_requests_keep_own_model(
 
     async def _both() -> Any:
         return await asyncio.gather(
-            rag_test.test_retrieval(payload, _Req("user-a")),
-            rag_test.test_retrieval(payload, _Req("user-b")),
+            rag_test.run_retrieval_test(payload, _Req("user-a")),
+            rag_test.run_retrieval_test(payload, _Req("user-b")),
         )
 
     out_a, out_b = asyncio.run(_both())
@@ -168,3 +168,4 @@ def test_b3_user_without_config_degrades_instead_of_borrowing(
 
     assert out == []
     assert records == []
+

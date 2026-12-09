@@ -15,13 +15,13 @@ def _no_inflight():
         yield
 
 
-def _asset(asset_id: str, user_id: str, path: str, indexed: bool, updated_at: datetime):
+def _knowledge_item(knowledge_item_id: str, user_id: str, path: str, indexed: bool, updated_at: datetime):
     a = MagicMock()
-    a.id = asset_id
+    a.id = knowledge_item_id
     a.user_id = user_id
     a.storage_path = path
     a.indexed = indexed
-    # 真实扫描只处理已绑定知识库的资产。
+    # 真实扫描只处理已绑定知识库的知识条目。
     a.knowledge_base_id = "kb1"
     a.updated_at = updated_at
     a.created_at = updated_at
@@ -30,16 +30,16 @@ def _asset(asset_id: str, user_id: str, path: str, indexed: bool, updated_at: da
 
 class TestReindexSweep:
     @pytest.mark.asyncio
-    async def test_skips_inflight_asset(self, tmp_path):
-        """并发防重：索引任务在飞的资产不入队（手动触发与 sweep 竞争时）。"""
+    async def test_skips_inflight_knowledge_item(self, tmp_path):
+        """并发防重：索引任务在飞的知识条目不入队（手动触发与 sweep 竞争时）。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
-        asset = _asset("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
+        knowledge_item = _knowledge_item("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
 
-        session = _session_with_assets([asset])
+        session = _session_with_knowledge_items([knowledge_item])
         with (
             patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
-            patch("tasks.registry.index_asset") as task,
+            patch("tasks.registry.index_knowledge_item") as task,
             patch("tasks.reindex_sweep.is_index_in_flight", new=AsyncMock(return_value=True)),
         ):
             result = await _reindex_sweep()
@@ -55,12 +55,12 @@ class TestReindexSweep:
         # 模拟外部替换：文件比数据库记录更新。
         future = datetime.now(UTC) + timedelta(minutes=5)
         os.utime(f, (future.timestamp(), future.timestamp()))
-        asset = _asset("a1", "u1", str(f), indexed=True, updated_at=datetime.now(UTC))
+        knowledge_item = _knowledge_item("a1", "u1", str(f), indexed=True, updated_at=datetime.now(UTC))
 
-        session = _session_with_assets([asset])
+        session = _session_with_knowledge_items([knowledge_item])
         with (
             patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
-            patch("tasks.registry.index_asset") as task,
+            patch("tasks.registry.index_knowledge_item") as task,
         ):
             result = await _reindex_sweep()
 
@@ -74,12 +74,12 @@ class TestReindexSweep:
         # 固定 mtime，避免文件系统时间精度使“刚写入”的文件被误判为更新。
         mtime = datetime.now(UTC) - timedelta(minutes=10)
         os.utime(f, (mtime.timestamp(), mtime.timestamp()))
-        asset = _asset("a1", "u1", str(f), indexed=True, updated_at=mtime)
+        knowledge_item = _knowledge_item("a1", "u1", str(f), indexed=True, updated_at=mtime)
 
-        session = _session_with_assets([asset])
+        session = _session_with_knowledge_items([knowledge_item])
         with (
             patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
-            patch("tasks.registry.index_asset") as task,
+            patch("tasks.registry.index_knowledge_item") as task,
         ):
             result = await _reindex_sweep()
         assert result == {"queued": 0}
@@ -90,12 +90,12 @@ class TestReindexSweep:
         """首次索引失败（indexed=False）会被重试。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
-        asset = _asset("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
+        knowledge_item = _knowledge_item("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
 
-        session = _session_with_assets([asset])
+        session = _session_with_knowledge_items([knowledge_item])
         with (
             patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
-            patch("tasks.registry.index_asset") as task,
+            patch("tasks.registry.index_knowledge_item") as task,
         ):
             result = await _reindex_sweep()
         assert result == {"queued": 1}
@@ -103,11 +103,11 @@ class TestReindexSweep:
 
     @pytest.mark.asyncio
     async def test_skips_missing_file(self, tmp_path):
-        asset = _asset("a1", "u1", str(tmp_path / "gone.md"), indexed=False, updated_at=datetime.now(UTC))
-        session = _session_with_assets([asset])
+        knowledge_item = _knowledge_item("a1", "u1", str(tmp_path / "gone.md"), indexed=False, updated_at=datetime.now(UTC))
+        session = _session_with_knowledge_items([knowledge_item])
         with (
             patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
-            patch("tasks.registry.index_asset") as task,
+            patch("tasks.registry.index_knowledge_item") as task,
         ):
             result = await _reindex_sweep()
         assert result == {"queued": 0}
@@ -119,13 +119,13 @@ class TestReindexSweep:
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
         past = datetime.now(UTC) - timedelta(minutes=10)
-        asset = _asset("a1", "u1", str(f), indexed=True, updated_at=None)
-        asset.created_at = past
+        knowledge_item = _knowledge_item("a1", "u1", str(f), indexed=True, updated_at=None)
+        knowledge_item.created_at = past
 
-        session = _session_with_assets([asset])
+        session = _session_with_knowledge_items([knowledge_item])
         with (
             patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
-            patch("tasks.registry.index_asset") as task,
+            patch("tasks.registry.index_knowledge_item") as task,
         ):
             result = await _reindex_sweep()
         assert result == {"queued": 1}  # 文件时间（当前）晚于 created_at（10 分钟前）-> 触发重建索引
@@ -135,12 +135,12 @@ class TestReindexSweep:
         """同步入口委托给异步扫描。"""
         f = tmp_path / "doc.md"
         f.write_text("v1", encoding="utf-8")
-        asset = _asset("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
+        knowledge_item = _knowledge_item("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
 
-        session = _session_with_assets([asset])
+        session = _session_with_knowledge_items([knowledge_item])
         with (
             patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
-            patch("tasks.registry.index_asset") as task,
+            patch("tasks.registry.index_knowledge_item") as task,
         ):
             from tasks.reindex_sweep import run_reindex_sweep
 
@@ -150,14 +150,14 @@ class TestReindexSweep:
 
 
 
-def _session_with_assets(assets):
+def _session_with_knowledge_items(knowledge_items):
     """execute -> .all() 链条同步返回投影行的 Session。
 
     该扫描选取显式列，因此返回的是类 Row 对象；
-    用 MagicMock 资产代替它们（仅支持属性访问）。
+    用 MagicMock 知识条目代替它们（仅支持属性访问）。
     """
     result_mock = MagicMock()
-    result_mock.all.return_value = assets
+    result_mock.all.return_value = knowledge_items
     session = AsyncMock()
     session.execute.return_value = result_mock
     return session

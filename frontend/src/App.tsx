@@ -116,15 +116,17 @@ function subscribeToAccent(onStoreChange: () => void) {
 }
 
 function ThemedApp() {
-  const { settings } = useSettings();
+  const { effective } = useSettings();
   const { t } = useTranslation();
-  const isDark = useResolvedIsDark(settings.theme);
+  // 主题预览期间 antd 必须跟随草稿（effective），否则 DOM 已切浅色、
+  // antd 还是深色算法，弹窗正文与背景对比度不达标。
+  const isDark = useResolvedIsDark(effective.theme);
   const colors = palette[isDark ? 'dark' : 'light'];
   // CSS 变量是外部样式状态；订阅 DOM 变化，避免 effect 同步回写 state。
   const accentColor = useSyncExternalStore(
     subscribeToAccent,
-    () => getCssVar(CSS_VARS.accent) || '#6366f1',
-    () => '#6366f1',
+    () => getCssVar(CSS_VARS.accent) || '#2b5fd9',
+    () => '#2b5fd9',
   );
 
   // cssinjs 运行时支持 { name, dependencies } 对象（useStyleRegister 读取
@@ -148,6 +150,9 @@ return (
             colorTextSecondary: colors.textSecondary,
             colorBorder: colors.border,
             colorBgTextHover: colors.surfaceHover,
+            // tooltip / 反色浮层底：暗色沿用 antd 中性灰；浅色不用纯黑（#000/85%
+            // 叠白得 #262626，OLED 上发死黑），改 #1F1F1F/92% 的反色表面
+            colorBgSpotlight: isDark ? '#424242' : 'rgba(31, 31, 31, 0.92)',
             borderRadius: 6,
             fontSize: 14,
           },
@@ -160,6 +165,11 @@ return (
               itemBg: 'transparent',
               itemActiveBg: accentColor,
               itemInputBg: 'transparent',
+            },
+            // 全站 tooltip 统一：最大宽 280、层级与 --z-tooltip 对齐
+            Tooltip: {
+              maxWidth: 280,
+              zIndexPopup: 600,
             },
           },
         }}
@@ -202,6 +212,10 @@ return (
                       <Route path="/" element={<RagBaseWorkstation />} />
                       <Route
                         path="/chat/:sessionId"
+                        element={<RagBaseWorkstation />}
+                      />
+                      <Route
+                        path="/knowledge-bases/:kbId"
                         element={<RagBaseWorkstation />}
                       />
                       <Route path="*" element={<RagBaseWorkstation />} />

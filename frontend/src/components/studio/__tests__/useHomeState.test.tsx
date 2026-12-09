@@ -119,6 +119,7 @@ describe('useHomeState', { tags: ['integration'] }, () => {
       undefined,
       undefined,
       undefined,
+      undefined,
     );
 
     await act(async () => {
@@ -149,6 +150,7 @@ describe('useHomeState', { tags: ['integration'] }, () => {
       undefined,
       ['att-1'],
       [{ id: 'att-1', filename: 'a.pdf' }],
+      undefined,
     );
   });
 

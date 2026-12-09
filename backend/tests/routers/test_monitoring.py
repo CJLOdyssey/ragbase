@@ -14,7 +14,9 @@ from datetime import UTC, datetime, timedelta
 from core.infra.database import (
     FeedbackLog,
     FeedbackReviewDB,
+    ProjectRun,
     RetrievalLogDB,
+    SessionDB,
     get_session_factory,
 )
 
@@ -98,6 +100,74 @@ async def _seed_bad_with_review(
                     root_cause=root_cause,
                     created_at=now,
                     updated_at=now,
+                )
+            )
+        await session.commit()
+
+
+async def _seed_session_retrieval(
+    user_id: str,
+    knowledge_base_ids: list[str] | None,
+    query: str = "kb-q",
+) -> str:
+    factory = get_session_factory()
+    async with factory() as session:
+        sess = SessionDB(user_id=user_id, knowledge_base_ids=knowledge_base_ids)
+        session.add(sess)
+        await session.flush()
+        session.add(
+            RetrievalLogDB(
+                user_id=user_id,
+                session_id=sess.id,
+                query=query,
+                latency_ms=100,
+                hit_count=1,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        return sess.id
+
+
+async def _grant_role(user_id: str, role_name: str) -> None:
+    from core.infra.database import RoleDB, UserRoleDB
+    from sqlalchemy import select
+
+    factory = get_session_factory()
+    async with factory() as session:
+        role = (
+            await session.execute(select(RoleDB).where(RoleDB.name == role_name))
+        ).scalar_one_or_none()
+        if role is not None:
+            session.add(UserRoleDB(user_id=user_id, role_id=role.id))
+            await session.commit()
+
+
+async def _seed_run_with_feedback(
+    user_id: str,
+    ratings: list[str],
+    *,
+    status: str = "converged",
+) -> None:
+    factory = get_session_factory()
+    async with factory() as session:
+        sess = SessionDB(user_id=user_id)
+        session.add(sess)
+        await session.flush()
+        run = ProjectRun(
+            session_id=sess.id,
+            requirement="funnel",
+            status=status,
+        )
+        session.add(run)
+        await session.flush()
+        for rating in ratings:
+            session.add(
+                FeedbackLog(
+                    run_id=run.id,
+                    user_id=user_id,
+                    rating=rating,
+                    created_at=datetime.now(UTC),
                 )
             )
         await session.commit()
@@ -512,3 +582,105 @@ class TestLatencyDistributionRoutes:
         assert tss == sorted(tss)  # ts 升序（最旧在前）
         assert data["points"][-1]["score"] == 70  # 最新快照
         assert 1 not in [p["score"] for p in data["points"]]  # 其他用户不泄漏
+
+    # ---- 视角 / 知识库维度 / 阈值 ----
+
+    def test_scope_all_lets_admin_see_other_users(self, client):
+        client.portal.call(_seed_row, OWNER, 100, 1)
+        client.portal.call(_seed_row, "second-login", 200, 1)
+
+        mine = client.get("/api/monitoring/summary", params={"scope": "me"}).json()
+        all_users = client.get(
+            "/api/monitoring/summary", params={"scope": "all"}
+        ).json()
+
+        assert mine["retrieval"]["total"] == 1
+        assert all_users["retrieval"]["total"] == 2
+        assert all_users["scope"] == "all"
+
+    def test_scope_all_denied_for_auditor(
+        self, client, other_user_headers
+    ):
+        client.portal.call(_grant_role, "second-login", "auditor")
+        resp = client.get(
+            "/api/monitoring/summary",
+            params={"scope": "all"},
+            headers=other_user_headers,
+        )
+        assert resp.status_code == 403
+
+    def test_knowledge_base_filter_uses_session_binding(self, client):
+        client.portal.call(_seed_session_retrieval, OWNER, ["kb-a"], "a")
+        client.portal.call(_seed_session_retrieval, OWNER, ["kb-b"], "b")
+
+        data = client.get(
+            "/api/monitoring/summary",
+            params={"knowledge_base_id": "kb-a"},
+        ).json()
+        assert data["retrieval"]["total"] == 1
+        assert data["knowledge_base_id"] == "kb-a"
+
+    def test_settings_get_put_and_summary_uses_thresholds(self, client):
+        initial = client.get("/api/monitoring/settings")
+        assert initial.status_code == 200
+        assert initial.json()["thresholds"] == {
+            "max_empty_recall_pct": 15.0,
+            "max_p95_latency_ms": 8000,
+            "min_good_ratio": 0.6,
+        }
+        assert initial.json()["can_edit"] is True
+
+        saved = client.put(
+            "/api/monitoring/settings",
+            json={
+                "max_empty_recall_pct": 50,
+                "max_p95_latency_ms": 12000,
+                "min_good_ratio": 0.7,
+            },
+        )
+        assert saved.status_code == 200
+        assert saved.json()["thresholds"]["max_empty_recall_pct"] == 50.0
+
+        reloaded = client.get("/api/monitoring/settings").json()
+        assert reloaded["thresholds"]["max_empty_recall_pct"] == 50.0
+        assert reloaded["thresholds"]["min_good_ratio"] == 0.7
+
+        # 50% 空召回：默认 15% 会告警；把阈值抬到 50% 后不应再告警。
+        client.portal.call(_seed_row, OWNER, 100, 0)
+        client.portal.call(_seed_row, OWNER, 100, 1)
+        summary = client.get("/api/monitoring/summary").json()
+        assert summary["thresholds"]["max_empty_recall_pct"] == 50.0
+        assert not any(
+            a["code"] == "empty_recall_high" for a in summary["alerts"]
+        )
+
+    def test_settings_admin_only(self, client, other_user_headers):
+        client.portal.call(_grant_role, "second-login", "auditor")
+        read = client.get(
+            "/api/monitoring/settings", headers=other_user_headers
+        )
+        assert read.status_code == 200
+        assert read.json()["can_edit"] is False
+
+        write = client.put(
+            "/api/monitoring/settings",
+            json={
+                "max_empty_recall_pct": 20,
+                "max_p95_latency_ms": 9000,
+                "min_good_ratio": 0.8,
+            },
+            headers=other_user_headers,
+        )
+        assert write.status_code == 403
+
+    def test_feedback_funnel_dedupes_runs(self, client):
+        client.portal.call(_seed_run_with_feedback, OWNER, ["good", "good"])
+        client.portal.call(_seed_run_with_feedback, OWNER, [])
+
+        data = client.get("/api/monitoring/summary").json()
+        funnel = data["funnel"]["feedback"]
+        assert data["feedback"]["total"] == 2  # 两条评价行
+        assert funnel["answered_runs"] == 2
+        assert funnel["rated_runs"] == 1  # 同一个 run 的两条评价只算一次
+        assert funnel["good_runs"] == 1
+        assert funnel["rated_runs"] <= funnel["answered_runs"]

@@ -61,6 +61,7 @@ class TestAuthLogin:
         """第 57-64 行：锁定已过期的被锁定账号。"""
         from routers.auth.schemas import AuthResponse, UserResponse
         mock_user = MagicMock()
+        mock_user.id = "u1"
         mock_user.email = "locked-exp@test.com"
         mock_user.password_hash = bcrypt.hashpw(b"pass", bcrypt.gensalt()).decode()
         mock_user.is_verified = True

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from pydantic.alias_generators import to_camel
 from rag.rag_pipeline import retrieve_sources
-from repository.assets import list_asset_ids_by_kb
+from repository.knowledge_items import list_knowledge_item_ids_by_kb
 
 from routers.query_strategies import rewrite_query
 
@@ -22,6 +22,7 @@ class RetrievalTestIn(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
     rerank: bool = False
     rewrite: bool = False
+    limit: int = Field(default=4000, ge=100, le=20000)
     knowledge_base_id: str | None = None
     retrieval_method: Literal["hybrid", "semantic", "lexical"] = "hybrid"
     tags: list[str] | None = None
@@ -29,8 +30,8 @@ class RetrievalTestIn(BaseModel):
 
 class RetrievalSourceOut(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    asset_id: str | None
-    asset_name: str | None
+    knowledge_item_id: str | None
+    knowledge_item_name: str | None
     text: str
     similarity: float
 
@@ -44,8 +45,33 @@ class RetrievalTestOut(BaseModel):
     sources: list[RetrievalSourceOut]
 
 
+def _limit_source_tokens(sources: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    """按引用上限截断召回内容。
+
+    检索层按 top_k 召回，这里的 limit 控制单次注入上下文的总量：
+    中文按 1 字 ≈ 1 token 估算，超出预算的片段会被截断或丢弃，
+    保证搜索测试看到的上下文与真实检索注入的上限一致。
+    """
+    if not sources or limit <= 0:
+        return sources
+    used = 0
+    trimmed: list[dict[str, Any]] = []
+    for source in sources:
+        text = str(source.get("text") or "")
+        cost = max(1, len(text))
+        remaining = limit - used
+        if cost <= remaining:
+            trimmed.append(source)
+            used += cost
+            continue
+        if remaining >= 20:
+            trimmed.append({**source, "text": text[:remaining]})
+        break
+    return trimmed
+
+
 @router.post("/api/rag/test-retrieval", response_model=RetrievalTestOut)
-async def test_retrieval(
+async def run_retrieval_test(
     req: RetrievalTestIn,
     request: Request,
     _audit: Any = Depends(require_role("admin", "auditor")),
@@ -77,24 +103,25 @@ async def test_retrieval(
     if req.rewrite:
         effective = rewrite_query(original, []) or original
 
-    asset_ids = None
+    knowledge_item_ids = None
     if req.knowledge_base_id:
-        asset_ids = await list_asset_ids_by_kb(req.knowledge_base_id, user_id)
+        knowledge_item_ids = await list_knowledge_item_ids_by_kb(req.knowledge_base_id, user_id)
 
     sources = await retrieve_sources(
         query=effective,
         user_id=user_id,
-        asset_ids=asset_ids,
+        knowledge_item_ids=knowledge_item_ids,
         top_k=req.top_k,
         rerank=req.rerank,
         tags=[t.strip().lower() for t in req.tags or [] if t.strip()],
         retrieval_method=req.retrieval_method,
         provider=provider,
     )
+    sources = _limit_source_tokens(sources, req.limit)
 
     logger.info(
-        "RAG test-retrieval | user=%s | kb=%s | query=%s | hits=%d",
-        user_id, req.knowledge_base_id, effective, len(sources),
+        "RAG test-retrieval | user=%s | kb=%s | query=%s | hits=%d | limit=%d",
+        user_id, req.knowledge_base_id, effective, len(sources), req.limit,
     )
 
     return RetrievalTestOut(

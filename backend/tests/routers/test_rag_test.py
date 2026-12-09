@@ -36,8 +36,8 @@ class TestRagTestRetrieval:
     async def test_returns_structured_sources(self, client):
         mock_sources = [
             {
-                "asset_id": "asset-1",
-                "asset_name": "产品手册.pdf",
+                "knowledge_item_id": "knowledge_item-1",
+                "knowledge_item_name": "产品手册.pdf",
                 "text": "支持私有化部署",
                 "similarity": 0.72,
             },
@@ -53,16 +53,16 @@ class TestRagTestRetrieval:
         assert response.status_code == 200
         data = response.json()
         assert data["hitCount"] == 1
-        assert data["sources"][0]["assetId"] == "asset-1"
-        assert data["sources"][0]["assetName"] == "产品手册.pdf"
+        assert data["sources"][0]["knowledgeItemId"] == "knowledge_item-1"
+        assert data["sources"][0]["knowledgeItemName"] == "产品手册.pdf"
         assert data["sources"][0]["similarity"] == 0.72
 
-    async def test_kb_scope_passes_asset_ids(self, client):
-        """knowledgeBaseId 解析为 asset id 列表并转发给 retrieve_sources。"""
+    async def test_kb_scope_passes_knowledge_item_ids(self, client):
+        """knowledgeBaseId 解析为 knowledge_item id 列表并转发给 retrieve_sources。"""
         with (
             patch(
-                "routers.rag_test.list_asset_ids_by_kb",
-                return_value=["asset-1", "asset-2"],
+                "routers.rag_test.list_knowledge_item_ids_by_kb",
+                return_value=["knowledge_item-1", "knowledge_item-2"],
             ) as mock_kb,
             patch(
                 "routers.rag_test.retrieve_sources",
@@ -78,7 +78,7 @@ class TestRagTestRetrieval:
         mock_rs.assert_awaited_once()
         kwargs = mock_rs.await_args_list[0].kwargs
         assert kwargs is not None
-        assert kwargs["asset_ids"] == ["asset-1", "asset-2"]
+        assert kwargs["knowledge_item_ids"] == ["knowledge_item-1", "knowledge_item-2"]
         assert kwargs["user_id"] == "admin-login"
 
     async def test_rewrite_applies(self, client):

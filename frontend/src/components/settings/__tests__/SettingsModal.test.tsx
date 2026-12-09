@@ -1,7 +1,8 @@
 import { changeLanguage } from '../../../i18n/index';
 import { TestProviders } from '../../../test/setup';
+import { STORAGE_KEYS } from '../../../utils/storage';
 import SettingsModal from '../SettingsModal';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', () => ({
@@ -16,12 +17,18 @@ vi.mock('../../../i18n/index', () => ({
   default: { t: (k: string) => k, language: 'zh-CN' },
 }));
 
-function renderModal() {
-  return render(
+function renderModal(onClose = vi.fn()) {
+  render(
     <TestProviders>
-      <SettingsModal onClose={vi.fn()} />
+      <SettingsModal onClose={onClose} />
     </TestProviders>,
   );
+  return onClose;
+}
+
+function storedSettings() {
+  const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+  return raw ? JSON.parse(raw) : null;
 }
 
 describe('SettingsModal', { tags: ['unit'] }, () => {
@@ -30,82 +37,158 @@ describe('SettingsModal', { tags: ['unit'] }, () => {
     vi.clearAllMocks();
   });
 
-  it('renders the general tab with language and appearance controls', () => {
+  it('renders the five tabs and the trimmed general panel', () => {
     renderModal();
-    expect(screen.getByText('settings.title')).toBeInTheDocument();
-    // tab 按钮 + 区块标题各出现一次
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.id)).toEqual([
+      'settings-tab-general',
+      'settings-tab-chat',
+      'settings-tab-appearance',
+      'settings-tab-security',
+      'settings-tab-about',
+    ]);
+    expect(screen.getByText('settings.language')).toBeInTheDocument();
+    expect(screen.getByText('settings.reduceMotion')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.chat' }));
+    expect(screen.getByText('settings.sendMode')).toBeInTheDocument();
+    // 已移除无消费方的设置项
+    expect(screen.queryByText('settings.autoSave')).toBeNull();
+    expect(screen.queryByText('settings.streamOutput')).toBeNull();
+    // 未改动时保存按钮禁用，页脚不显示脏值文案
     expect(
-      screen.getAllByText('settings.general').length,
-    ).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('settings.language')).toBeInTheDocument();
+      screen.getByRole('button', { name: 'settings.save' }),
+    ).toBeDisabled();
+    expect(screen.queryByText('settings.dirty')).toBeNull();
+  });
+
+  it('appearance tab exposes theme, accent and font size only', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.appearance' }));
     expect(screen.getByText('settings.theme')).toBeInTheDocument();
+    expect(screen.getByText('settings.accentColor')).toBeInTheDocument();
     expect(screen.getByText('settings.fontSize')).toBeInTheDocument();
-    expect(screen.getByText('16px')).toBeInTheDocument();
-    expect(screen.getByText('settings.autoSave')).toBeInTheDocument();
-    expect(screen.getByText('settings.streamOutput')).toBeInTheDocument();
+    expect(screen.queryByText('settings.density')).toBeNull();
+    expect(screen.getByText('14px')).toBeInTheDocument();
   });
 
-  it('switches to the about tab and back', () => {
+  it('about tab shows app identity, version and build metadata', () => {
     renderModal();
-    fireEvent.click(screen.getAllByText('settings.about')[0]);
-    expect(screen.getAllByText('settings.about').length).toBeGreaterThanOrEqual(
-      2,
-    );
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.about' }));
     expect(screen.getByText('RagBase')).toBeInTheDocument();
-    expect(screen.getByText('v 1.0.0')).toBeInTheDocument();
     expect(screen.getByText('MIT')).toBeInTheDocument();
-    fireEvent.click(screen.getAllByText('settings.general')[0]);
-    expect(screen.getByText('settings.language')).toBeInTheDocument();
+    expect(screen.getByText('settings.version')).toBeInTheDocument();
+    expect(screen.getByText('settings.buildNumber')).toBeInTheDocument();
+    expect(screen.getByText('settings.buildTime')).toBeInTheDocument();
   });
 
-  it('language select calls changeLanguage', () => {
+  it('language select switches language immediately', () => {
     renderModal();
-    const selects = screen.getAllByRole('combobox');
-    fireEvent.change(selects[0], { target: { value: 'en-US' } });
+    fireEvent.change(screen.getByLabelText('settings.language'), {
+      target: { value: 'en-US' },
+    });
     expect(changeLanguage).toHaveBeenCalledWith('en-US');
   });
 
-  it('theme select updates settings', () => {
+  it('editing a setting marks the modal dirty without persisting', () => {
     renderModal();
-    const selects = screen.getAllByRole('combobox');
-    fireEvent.change(selects[1], { target: { value: 'light' } });
-    expect(selects[1]).toHaveValue('light');
+    expect(screen.queryByText('settings.dirty')).toBeNull();
+    const toggle = screen.getByRole('switch');
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(screen.getByText('settings.dirty')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'settings.save' })).toBeEnabled();
+    // 草稿只在内存预览，未保存前不落盘
+    expect(storedSettings()?.reduceMotion ?? false).toBe(false);
   });
 
-  it('font size range updates the settings', () => {
+  it('font size slider previews immediately', () => {
     renderModal();
-    const range = screen.getByRole('slider');
-    fireEvent.change(range, { target: { value: '20' } });
-    expect(screen.getByText('20px')).toBeInTheDocument();
-  });
-
-  it('send mode select updates settings', () => {
-    renderModal();
-    const selects = screen.getAllByRole('combobox');
-    fireEvent.change(selects[2], { target: { value: 'ctrl-enter' } });
-    expect(selects[2]).toHaveValue('ctrl-enter');
-  });
-
-  it('autoSave and streamOutput toggles flip the switches', () => {
-    renderModal();
-    const toggles = screen.getAllByRole('checkbox');
-    expect(toggles).toHaveLength(2);
-    fireEvent.click(toggles[0]);
-    expect(toggles[0]).not.toBeChecked();
-    fireEvent.click(toggles[1]);
-    expect(toggles[1]).not.toBeChecked();
-  });
-
-  it('footer buttons close the modal', () => {
-    const onClose = vi.fn();
-    render(
-      <TestProviders>
-        <SettingsModal onClose={onClose} />
-      </TestProviders>,
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.appearance' }));
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '18' } });
+    expect(screen.getByText('18px')).toBeInTheDocument();
+    expect(document.documentElement.style.getPropertyValue('--fs-scale')).toBe(
+      '1.2857',
     );
-    fireEvent.click(screen.getByText('settings.cancel'));
+  });
+
+  it('cancel discards the draft', () => {
+    const onClose = renderModal();
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.appearance' }));
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'settings.cancel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByText('settings.save'));
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(storedSettings()?.fontSize ?? 14).toBe(14);
+  });
+
+  it('save commits the draft and closes', () => {
+    const onClose = renderModal();
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(screen.getByRole('button', { name: 'settings.save' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(storedSettings()?.reduceMotion).toBe(true);
+  });
+
+  it('row reset restores the default value', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.appearance' }));
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '18' } });
+    expect(screen.getByText('18px')).toBeInTheDocument();
+    const row = screen.getByText('settings.fontSize').closest('.settings-row')!;
+    fireEvent.click(within(row as HTMLElement).getByRole('button'));
+    expect(screen.getByText('14px')).toBeInTheDocument();
+  });
+
+  it('searches across tabs and jumps to the matched panel', () => {
+    renderModal();
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'settings.fontSize' } });
+    // 结果里带 Tab 归属，点击即跳到外观面板
+    fireEvent.click(screen.getByRole('button', { name: /settings\.fontSize/ }));
+    expect(
+      screen.getByRole('tab', { name: 'settings.appearance' }),
+    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('settings.theme')).toBeInTheDocument();
+  });
+
+  it('matches aliases that are not part of the visible label', () => {
+    renderModal();
+    // 「字号」不在标题「字体大小」里，靠搜索别名命中
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: '字号' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /settings\.fontSize/ }));
+    expect(
+      screen.getByRole('tab', { name: 'settings.appearance' }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('indexes immediate settings such as language', () => {
+    renderModal();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'settings.language' },
+    });
+    expect(
+      screen.getByRole('button', { name: /settings\.language/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('reset all restores defaults after confirmation', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.appearance' }));
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '18' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'settings.general' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'settings.data.resetAll' }),
+    );
+    expect(screen.getByText('settings.data.resetAllTitle')).toBeInTheDocument();
+    const resetButtons = screen.getAllByRole('button', {
+      name: 'settings.data.resetAll',
+    });
+    fireEvent.click(resetButtons[resetButtons.length - 1]);
+    // 草稿回到全部默认：保存按钮重新禁用、脏值文案消失
+    expect(screen.queryByText('settings.dirty')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'settings.save' }),
+    ).toBeDisabled();
   });
 });

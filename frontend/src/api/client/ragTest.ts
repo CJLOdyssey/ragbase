@@ -1,8 +1,8 @@
 import api from './instance';
 
 export interface RetrievalSource {
-  assetId: string | null;
-  assetName: string | null;
+  knowledgeItemId: string | null;
+  knowledgeItemName: string | null;
   text: string;
   similarity: number;
 }
@@ -22,6 +22,8 @@ export interface RetrievalTestParams {
   topK?: number;
   rerank?: boolean;
   rewrite?: boolean;
+  /** 单次检索注入上下文的最大 token 数。 */
+  limit?: number;
   knowledgeBaseId?: string | null;
   retrievalMethod?: RetrievalMethod;
   tags?: string[];

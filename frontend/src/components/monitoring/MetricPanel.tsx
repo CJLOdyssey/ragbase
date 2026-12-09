@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { TrendingDown, TrendingUp } from 'lucide-react';
+import { TrendingDown, TrendingUp } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { KpiDelta } from './chartOptions';

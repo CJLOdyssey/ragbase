@@ -1,4 +1,4 @@
-"""AuditLogDB、AttachmentDB、AssetDB、KnowledgeBaseDB 及日志 ORM 模型。"""
+"""AuditLogDB、AttachmentDB、KnowledgeItemDB、KnowledgeBaseDB 及日志 ORM 模型。"""
 
 
 from datetime import UTC, datetime
@@ -63,7 +63,7 @@ class AttachmentDB(Base):
 
 
 class KnowledgeBaseDB(Base):
-    """知识库 —— 资产的逻辑分组（多 KB 隔离）。"""
+    """知识库 —— 知识条目的逻辑分组（多 KB 隔离）。"""
 
     __tablename__ = "knowledge_bases"
 
@@ -93,15 +93,15 @@ class KnowledgeBaseDB(Base):
     )
 
 
-class AssetDB(Base):
-    """用户级资产库（区别于会话级附件）。"""
+class KnowledgeItemDB(Base):
+    """用户级知识条目库（区别于会话级附件）。"""
 
-    __tablename__ = "assets"
+    __tablename__ = "knowledge_items"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
-    asset_type: Mapped[str] = mapped_column(String(32), default="document")
+    knowledge_item_type: Mapped[str] = mapped_column(String(32), default="document")
     format: Mapped[str | None] = mapped_column(
         String(16), nullable=True, comment="File extension: pdf, docx, png, etc."
     )
@@ -219,7 +219,7 @@ class RetrievalLogDB(Base):
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     hit_count: Mapped[int] = mapped_column(Integer, default=0)
     sources: Mapped[str | None] = mapped_column(
-        Text, nullable=True, comment="JSON array of {asset_id, asset_name, similarity, text}"
+        Text, nullable=True, comment="JSON array of {knowledge_item_id, knowledge_item_name, similarity, text}"
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
@@ -276,7 +276,7 @@ class ShadowRetrievalLogDB(Base):
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     hit_count: Mapped[int] = mapped_column(Integer, default=0)
     sources: Mapped[str | None] = mapped_column(
-        Text, nullable=True, comment="JSON array of {asset_id, asset_name, similarity, text}"
+        Text, nullable=True, comment="JSON array of {knowledge_item_id, knowledge_item_name, similarity, text}"
     )
     variant: Mapped[str] = mapped_column(String(256), nullable=False)
     created_at: Mapped[datetime] = mapped_column(

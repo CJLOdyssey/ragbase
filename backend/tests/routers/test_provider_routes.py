@@ -14,9 +14,8 @@ class TestProviderRoutes:
         assert isinstance(data, dict)
         assert "openai" in data
         assert "deepseek" in data
-        assert "anthropic" in data
+        assert "anthropic" not in data  # 无 Anthropic 原生协议适配，不再登记
         assert "dashscope" in data
-        assert "custom_llm" in data
 
     def test_list_providers_has_capabilities(self, client):
         resp = client.get("/api/providers")
@@ -26,19 +25,19 @@ class TestProviderRoutes:
             assert "capabilities" in provider_info
             assert isinstance(provider_info["capabilities"], list)
 
-    def test_openai_has_chat_and_vector(self, client):
+    def test_openai_has_llm_and_embedding(self, client):
         resp = client.get("/api/providers")
         data = resp.json()
         caps = data["openai"]["capabilities"]
-        assert "chat" in caps
-        assert "vector" in caps
+        assert "llm" in caps
+        assert "embedding" in caps
 
-    def test_deepseek_only_chat(self, client):
+    def test_deepseek_only_llm(self, client):
         resp = client.get("/api/providers")
         data = resp.json()
         caps = data["deepseek"]["capabilities"]
-        assert "chat" in caps
-        assert "vector" not in caps
+        assert "llm" in caps
+        assert "embedding" not in caps
 
     def test_provider_has_base_url(self, client):
         resp = client.get("/api/providers")

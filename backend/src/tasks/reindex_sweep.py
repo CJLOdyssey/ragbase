@@ -9,34 +9,34 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .index_asset import is_index_in_flight
+from .index_knowledge_item import is_index_in_flight
 
 
 async def _reindex_sweep() -> dict[str, int]:
-    from core.infra.database import AssetDB, get_session_factory
+    from core.infra.database import KnowledgeItemDB, get_session_factory
     from sqlalchemy import select
 
     factory = get_session_factory()
     async with factory() as session:
         # Column projection only: the sweep touches seven fields of every row,
-        # never ORM mutations — loading full entities per asset is waste.
+        # never ORM mutations — loading full entities per knowledge_item is waste.
         rows = (
             await session.execute(
                 select(
-                    AssetDB.id,
-                    AssetDB.user_id,
-                    AssetDB.storage_path,
-                    AssetDB.indexed,
-                    AssetDB.knowledge_base_id,
-                    AssetDB.updated_at,
-                    AssetDB.created_at,
+                    KnowledgeItemDB.id,
+                    KnowledgeItemDB.user_id,
+                    KnowledgeItemDB.storage_path,
+                    KnowledgeItemDB.indexed,
+                    KnowledgeItemDB.knowledge_base_id,
+                    KnowledgeItemDB.updated_at,
+                    KnowledgeItemDB.created_at,
                 )
             )
         ).all()
 
     queued = 0
     for row in rows:
-        # 跳过未绑定知识库的素材——遵守向量写入不变量。
+        # 跳过未绑定知识库的知识条目——遵守向量写入不变量。
         if not row.knowledge_base_id:
             continue
         path = Path(row.storage_path)
@@ -47,12 +47,12 @@ async def _reindex_sweep() -> dict[str, int]:
         # 陈旧 = 从未索引（重试失败尝试）或文件在索引后
         # 被外部替换/编辑（mtime 晚于记录）。
         stale = not row.indexed or mtime > indexed_at
-        # 并发防重：已有索引任务在飞的资产不入队，避免重复 embedding。
+        # 并发防重：已有索引任务在飞的知识条目不入队，避免重复 embedding。
         if not stale or await is_index_in_flight(row.id):
             continue
-        from tasks.registry import index_asset
+        from tasks.registry import index_knowledge_item
 
-        index_asset.delay(row.id, row.user_id)
+        index_knowledge_item.delay(row.id, row.user_id)
         queued += 1
     return {"queued": queued}
 

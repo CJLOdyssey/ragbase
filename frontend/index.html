@@ -20,11 +20,26 @@
     <script>
       (function(){
         try {
-          var s = JSON.parse(localStorage.getItem('ragbase-settings'));
-          var theme = s && s.theme ? s.theme : 'dark';
+          var root = document.documentElement;
+          var s = JSON.parse(localStorage.getItem('ragbase-settings')) || {};
+          var theme = s.theme || 'dark';
           if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
+            root.classList.add('dark');
           }
+          // 与 SettingsContext 的 ACCENT_PRESETS 保持一致：刷新时先落自定义主色，
+          // 避免「默认蓝 → 用户色」的闪变。
+          var ACCENT = { indigo: ['#4f46e5', '#4338ca'], blue: ['#2b5fd9', '#1e4fc4'], teal: ['#0f766e', '#115e59'], violet: ['#7c3aed', '#6d28d9'], rose: ['#be123c', '#9f1239'] };
+          var accent = ACCENT[s.accent];
+          if (accent) {
+            root.style.setProperty('--color-accent', accent[0]);
+            root.style.setProperty('--color-accent-hover', accent[1]);
+          }
+          // 字号比例公式与 SettingsContext 一致（分母 14），提前落变量避免文字跳变。
+          var size = typeof s.fontSize === 'number' ? s.fontSize : 14;
+          if (size >= 12 && size <= 20) {
+            root.style.setProperty('--fs-scale', String(Number((size / 14).toFixed(4))));
+          }
+          if (s.reduceMotion === true) root.classList.add('reduce-motion');
         } catch(e){}
       })();
     </script>

@@ -1,8 +1,8 @@
-"""密钥能力枚举 —— 8 类型体系的唯一依据。
+"""密钥能力枚举 —— 5 类模型能力 + Tool 插件类别的唯一依据。
 
-对齐 Dify ModelType（llm/text-embedding/rerank/speech2text/tts/moderation），
-外加 Tool（Dify 插件类别）和独立的 Image 类别（图像生成
-提供商与工具提供商分开记录）。
+对齐 Dify 的 5 类模型：llm / text-embedding / rerank / speech2text / tts，
+另保留 Tool（Dify 插件类别）用于搜索类供应商；图像生成与内容审核
+类别已移除，不再作为可配置模型用途。
 """
 
 CAPABILITIES: tuple[str, ...] = (
@@ -11,22 +11,10 @@ CAPABILITIES: tuple[str, ...] = (
     "rerank",
     "speech2text",
     "tts",
-    "moderation",
-    "image",
     "tool",
 )
 
 VALID = frozenset(CAPABILITIES)
-
-# 旧版单值 usage_type → capabilities 映射（仅用于迁移）。
-USAGE_TYPE_TO_CAPABILITIES: dict[str, list[str]] = {
-    "chat": ["llm"],
-    "vector": ["embedding"],
-    "general": ["llm", "embedding"],
-    "image": ["image"],
-    "tool": ["tool"],
-    "audio": [],
-}
 
 
 def validate_capabilities(caps: list[str]) -> str | None:

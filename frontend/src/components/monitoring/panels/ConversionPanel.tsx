@@ -5,6 +5,7 @@ import { STATUS_COLORS } from '../../shared/statusColors';
 import { lineTrendOption, weightedDelta } from '../chartOptions';
 import DataGate from '../DataGate';
 import FeedbackComposition from '../FeedbackComposition';
+import FeedbackFunnel from '../FeedbackFunnel';
 import MetricPanel from '../MetricPanel';
 import RetrievalFunnel from '../RetrievalFunnel';
 import {
@@ -78,8 +79,9 @@ export default function ConversionPanel({ timeQuery }: Props) {
     >
       {data && ts ? (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
             <RetrievalFunnel summary={data} />
+            <FeedbackFunnel summary={data} />
             <MetricPanel
               title={t('monitoring.chartHitsTitle')}
               value={
@@ -94,7 +96,7 @@ export default function ConversionPanel({ timeQuery }: Props) {
             >
               <EChart
                 option={hitsChartOption}
-                height={240}
+                height={250}
                 ariaLabel={t('monitoring.chartHitsTitle')}
                 testId="chart-hits"
               />

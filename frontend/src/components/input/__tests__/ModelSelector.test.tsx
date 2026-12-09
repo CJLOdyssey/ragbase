@@ -50,6 +50,19 @@ describe('ModelSelector', { tags: ['unit'] }, () => {
     expect(screen.getByText('Model m1')).toBeInTheDocument();
   });
 
+  it('exposes aria-label without a native title tooltip', () => {
+    const models = [makeModel('m1')];
+    render(
+      <TestProviders>
+        <ModelSelector models={models} selectedModel="m1" onChange={onChange} />
+      </TestProviders>,
+    );
+    const trigger = document.querySelector('[data-ai="composer.model"]');
+    expect(trigger).not.toBeNull();
+    expect(trigger).not.toHaveAttribute('title');
+    expect(trigger).toHaveAttribute('aria-label');
+  });
+
   it('opens dropdown on click', () => {
     const models = [makeModel('m1'), makeModel('m2')];
     render(

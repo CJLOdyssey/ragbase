@@ -1,6 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Modal as AntdModal } from 'antd';
 import { useIsMobile } from '../../hooks/useMediaQuery';
+import UiButton from '@/ui/button';
+import LoadingState from './LoadingState';
 
 /**
  * MobileModal — 移动端弹窗抽象（桌面端完全回退 antd Modal 默认行为）。
@@ -21,17 +23,36 @@ import { useIsMobile } from '../../hooks/useMediaQuery';
  */
 
 type MobileModalMode = 'dialog' | 'sheet' | 'fullscreen';
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
 interface MobileModalProps {
   open: boolean;
   onClose: () => void;
   mode?: MobileModalMode;
+  /** 桌面弹窗宽度档位；显式 width 优先。 */
+  size?: ModalSize;
+  /** 桌面/移动 dialog 的垂直位置；顶部对齐用于重命名等轻表单。 */
+  align?: 'center' | 'top';
   title?: ReactNode;
   width?: number;
   footer?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** 透传 antd body 样式；Settings 等需要自定义 flex 布局的弹窗使用。 */
+  styles?: { body?: CSSProperties; container?: CSSProperties };
+  classNames?: { container?: string };
+  /** 提交中：禁止关闭并展示加载骨架。 */
+  loading?: boolean;
+  /** 提交失败：在内容区顶部展示统一错误条。 */
+  error?: ReactNode;
 }
+
+const MODAL_WIDTH: Record<ModalSize, number> = {
+  sm: 420,
+  md: 560,
+  lg: 720,
+  xl: 960,
+};
 
 const CLOSE_DURATION_MS = 180;
 const DRAG_RATIO = 0.3;
@@ -186,15 +207,58 @@ function SheetGrip() {
   );
 }
 
+/** 统一弹窗页脚：取消在左、确认在右；危险操作使用 danger 变体。 */
+export function ModalFooter({
+  cancelLabel,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+  danger = false,
+  loading = false,
+  confirmDisabled = false,
+}: {
+  cancelLabel: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+  danger?: boolean;
+  loading?: boolean;
+  confirmDisabled?: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <UiButton variant="ghost" size="md" onClick={onCancel} disabled={loading}>
+        {cancelLabel}
+      </UiButton>
+      <UiButton
+        variant={danger ? 'danger' : 'primary'}
+        size="md"
+        onClick={onConfirm}
+        loading={loading}
+        disabled={confirmDisabled}
+      >
+        {confirmLabel}
+      </UiButton>
+    </div>
+  );
+}
+
+// eslint-disable-next-line complexity -- 壳层集中承载 dialog/sheet/fullscreen × 拖拽/加载/错误分支
 export default function MobileModal({
   open,
   onClose,
   mode = 'dialog',
+  size = 'md',
+  align = 'center',
   title,
   width,
   footer,
   children,
   className,
+  styles,
+  classNames,
+  loading = false,
+  error,
 }: MobileModalProps) {
   const isMobile = useIsMobile();
   const isSheet = isMobile && mode === 'sheet';
@@ -228,17 +292,40 @@ export default function MobileModal({
   return (
     <AntdModal
       open={open}
-      onCancel={onClose}
-      centered
-      width={width}
+      onCancel={() => {
+        if (!loading) onClose();
+      }}
+      centered={align === 'center'}
+      style={align === 'top' ? { top: 56 } : undefined}
+      width={width ?? MODAL_WIDTH[size]}
       title={title}
       footer={footer}
+      closable={!loading}
+      mask={{ closable: !loading }}
       className={modalClassName || undefined}
-      classNames={{ wrapper: isSheet ? 'mobile-sheet-wrap' : undefined }}
-      styles={isFullscreen || isSheet ? mobileLayoutStyles : undefined}
+      classNames={{
+        wrapper: isSheet
+          ? 'mobile-sheet-wrap'
+          : align === 'top'
+            ? 'mobile-align-top-wrap'
+            : undefined,
+        ...classNames,
+      }}
+      styles={{
+        ...(isFullscreen || isSheet ? mobileLayoutStyles : {}),
+        ...styles,
+      }}
     >
       {isSheet && <SheetGrip />}
-      {children}
+      {error ? (
+        <div
+          role="alert"
+          className="mb-3 rounded-lg border border-[var(--color-danger)]/20 bg-[var(--color-danger)]/10 px-3 py-2 text-sm text-[var(--color-danger-strong)]"
+        >
+          {error}
+        </div>
+      ) : null}
+      {loading ? <LoadingState rows={2} /> : children}
     </AntdModal>
   );
 }

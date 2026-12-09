@@ -69,26 +69,35 @@ describe('RagBaseSidebar', () => {
     auth.user = null;
   });
 
-  it.each(['member'])('hides analytics navigation for %s', (role) => {
+  it.each(['member'])('hides audit and admin nav for %s', (role) => {
     auth.user = { userId: role, email: `${role}@test.com`, username: role, roles: [role] };
     renderSidebar();
+    // 四项导航平铺，无分组标题
     expect(screen.queryByText('sidebar.group.analytics')).not.toBeInTheDocument();
+    expect(screen.getByText('sidebar.nav.knowledgeBases')).toBeInTheDocument();
     expect(screen.queryByText('sidebar.nav.qualityReport')).not.toBeInTheDocument();
     expect(screen.queryByText('sidebar.nav.retrievalLogs')).not.toBeInTheDocument();
-    expect(screen.queryByText('sidebar.group.admin')).not.toBeInTheDocument();
+    expect(screen.queryByText('sidebar.nav.userManagement')).not.toBeInTheDocument();
   });
 
-  it.each(['auditor', 'admin'])('shows analytics navigation for %s', (role) => {
+  it.each(['auditor', 'admin'])('shows monitoring nav for %s', (role) => {
     auth.user = { userId: role, email: `${role}@test.com`, username: role, roles: [role] };
     renderSidebar();
-    fireEvent.click(screen.getByText('sidebar.group.analytics'));
     expect(screen.getByText('sidebar.nav.qualityReport')).toBeInTheDocument();
     expect(screen.getByText('sidebar.nav.retrievalLogs')).toBeInTheDocument();
     if (role === 'admin') {
-      expect(screen.getByText('sidebar.group.admin')).toBeInTheDocument();
+      expect(screen.getByText('sidebar.nav.userManagement')).toBeInTheDocument();
     } else {
-      expect(screen.queryByText('sidebar.group.admin')).not.toBeInTheDocument();
+      expect(screen.queryByText('sidebar.nav.userManagement')).not.toBeInTheDocument();
     }
+  });
+
+  it('exposes stable data-ai hooks for automation', () => {
+    auth.user = { userId: 'admin', email: 'admin@test.com', username: 'admin', roles: ['admin'] };
+    renderSidebar();
+    expect(document.querySelector('[data-ai="nav.knowledge"]')).not.toBeNull();
+    expect(document.querySelector('[data-ai="nav.monitoring"]')).not.toBeNull();
+    expect(document.querySelector('[data-ai="sidebar.newChat"]')).not.toBeNull();
   });
   it('renders brand, new chat button and conversation list', () => {
     renderSidebar();
@@ -155,5 +164,28 @@ describe('RagBaseSidebar', () => {
     const aside = document.querySelector('aside');
     expect(aside?.classList.contains('fixed')).toBe(true);
     expect(aside?.classList.contains('-translate-x-full')).toBe(true);
+  });
+
+  it('mobile drawer: locks body scroll while open and restores it after unmount', () => {
+    const { unmount } = renderSidebar({ isMobile: true });
+    expect(document.body.style.overflow).toBe('hidden');
+    unmount();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('mobile drawer: closes on Escape', () => {
+    const onCloseSidebar = vi.fn();
+    renderSidebar({ isMobile: true, onCloseSidebar });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onCloseSidebar).toHaveBeenCalled();
+  });
+
+  it('mobile drawer: closes after navigating to another view', () => {
+    const onNavigate = vi.fn();
+    const onCloseSidebar = vi.fn();
+    renderSidebar({ isMobile: true, onNavigate, onCloseSidebar });
+    fireEvent.click(screen.getByText('sidebar.nav.knowledgeBases'));
+    expect(onNavigate).toHaveBeenCalledWith('knowledge-bases');
+    expect(onCloseSidebar).toHaveBeenCalled();
   });
 });

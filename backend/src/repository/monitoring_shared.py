@@ -38,16 +38,24 @@ def resolve_window_lower(
 def window_conds(
     user_col: InstrumentedAttribute[Any],
     time_col: InstrumentedAttribute[datetime],
-    user_id: str,
+    user_id: str | None,
     lower: datetime | None,
     upper: datetime | None = None,
+    extra: tuple[ColumnElement[bool], ...] = (),
 ) -> list[ColumnElement[bool]]:
-    """通用 WHERE 条件：用户隔离 + 可选时间边界。"""
-    conds: list[ColumnElement[bool]] = [user_col == user_id]
+    """通用 WHERE 条件：用户隔离 + 可选时间边界 + 维度过滤。
+
+    ``user_id=None`` 表示全站视角（仅管理员），此时不施加用户条件；
+    其余调用方一律传入具体用户，维持“默认只读本人数据”的隔离语义。
+    """
+    conds: list[ColumnElement[bool]] = []
+    if user_id is not None:
+        conds.append(user_col == user_id)
     if lower is not None:
         conds.append(time_col >= lower)
     if upper is not None:
         conds.append(time_col <= upper)
+    conds.extend(extra)
     return conds
 
 

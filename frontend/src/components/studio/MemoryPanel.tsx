@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import EmptyState from '../shared/EmptyState';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Trash2 } from 'lucide-react';
+import { Download, Trash2 } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import {
   deleteMemory,
   exportSessionMemories,
   listSessionMemories,
   type MemoryItem,
-} from '../../api/client/sessions';
+} from '@/data/sessions';
 import Logger from '../../utils/logger';
 import { useToast } from '../../utils/useToast';
+import UiButton from '@/ui/button';
 
 interface Props {
   sessionId: string;
@@ -72,20 +73,20 @@ export default function MemoryPanel({ sessionId, onClose }: Props) {
           {t('memory.title')}
         </h2>
         <div className="flex items-center gap-1">
-          <button
+          <UiButton
             className="p-1.5 rounded bg-transparent border-none cursor-pointer text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors duration-150"
             onClick={() => handleExport('json')}
             title={t('memory.exportJson')}
           >
             <Download size={14} />
-          </button>
-          <button
+          </UiButton>
+          <UiButton
             className="p-1.5 rounded bg-transparent border-none cursor-pointer text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors duration-150"
             onClick={onClose}
             title={t('common.close')}
           >
             ✕
-          </button>
+          </UiButton>
         </div>
       </div>
 
@@ -125,13 +126,13 @@ export default function MemoryPanel({ sessionId, onClose }: Props) {
                     </span>
                   )}
                 </div>
-                <button
+                <UiButton
                   className="p-1 rounded bg-transparent border-none cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors duration-150 shrink-0"
                   onClick={() => setDeleteTarget(m)}
                   title={t('confirm.delete')}
                 >
                   <Trash2 size={13} />
-                </button>
+                </UiButton>
               </div>
             ))}
           </div>

@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo } from 'react';
-import { FileText, X } from 'lucide-react';
+import { FileText, X } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type { RagSource } from '../../types';
+import UiButton from '@/ui/button';
 
 interface Props {
   sources: RagSource[];
@@ -73,13 +74,13 @@ const RetrievalPanel = memo(function RetrievalPanel({
           <h2 className="text-sm font-semibold text-[var(--color-text-primary)] m-0">
             {t('retrievalPanel.title', { count: sources.length })}
           </h2>
-          <button
-            className="flex items-center justify-center w-7 h-7 bg-transparent border-none rounded-md text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+          <UiButton
+            className="flex items-center justify-center h-9 w-9 bg-transparent border-none rounded-md text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
             onClick={onClose}
             aria-label={t('common.close')}
           >
             <X size={16} />
-          </button>
+          </UiButton>
         </div>
 
         <div className="flex-1 overflow-y-auto min-h-0 p-4">
@@ -91,7 +92,7 @@ const RetrievalPanel = memo(function RetrievalPanel({
             <ul className="flex flex-col gap-3 m-0 p-0 list-none">
               {sortedSources.map((s, i) => (
                 <li
-                  key={`${s.asset_id ?? s.asset_name ?? 'src'}-${i}`}
+                  key={`${s.knowledge_item_id ?? s.knowledge_item_name ?? 'src'}-${i}`}
                   className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3"
                   data-testid="retrieval-source-card"
                 >
@@ -101,7 +102,7 @@ const RetrievalPanel = memo(function RetrievalPanel({
                       className="text-[var(--color-text-muted)] shrink-0"
                     />
                     <span className="flex-1 min-w-0 text-sm font-medium text-[var(--color-text-primary)] truncate">
-                      {s.asset_name || t('teamMessage.sourceAsset')}
+                      {s.knowledge_item_name || t('teamMessage.sourceKnowledgeItem')}
                     </span>
                     {typeof s.similarity === 'number' && (
                       <span
@@ -130,3 +131,4 @@ const RetrievalPanel = memo(function RetrievalPanel({
 });
 
 export default RetrievalPanel;
+

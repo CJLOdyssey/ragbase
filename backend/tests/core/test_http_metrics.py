@@ -105,8 +105,8 @@ async def test_unhandled_exception_counted_as_500():
 
 
 def test_endpoint_label_normalizes_dynamic_segments():
-    scope = _scope("/api/assets/123e4567-e89b-12d3-a456-426614174000/detail")
-    assert _endpoint_label(scope) == "/api/assets/*/detail"
+    scope = _scope("/api/knowledge-items/123e4567-e89b-12d3-a456-426614174000/detail")
+    assert _endpoint_label(scope) == "/api/knowledge-items/*/detail"
 
 
 def test_pool_metrics_sampled_on_checkout():

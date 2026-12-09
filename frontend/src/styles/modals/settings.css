@@ -1,9 +1,183 @@
-/* modals/settings.css —— 所有类已迁移到 Tailwind（第 5 阶段），.settings-section 除外 */
-
-/* settings-section —— SettingsModal 用于对可滚动内容进行分组。 */
-.settings-section h4 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin: 0 0 var(--sp-5);
+/* modals/settings.css —— 设置弹窗的交互态与响应式细节
+ * 静态外观走 Tailwind / 设计 token；这里只放 Tailwind 表达不了的部分：
+ * 行级 hover/重置按钮显隐、Tab 指示条、窄屏与矮屏折叠。
+ */
+.settings-modal .ant-modal-body {
+  /* 覆盖 responsive.css 里「整块 body 滚动」的默认，改为内容区独立滚动 */
+  display: flex;
+  overflow: hidden;
+}
+/* ── 左侧 Tab：选中态用 accent 指示条，而不是整块填充 ── */
+.settings-tab {
+  min-height: 38px;
+}
+@media (min-width: 768px) {
+  .settings-tab[aria-selected='true']::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 2px;
+    height: 18px;
+    transform: translateY(-50%);
+    border-radius: 2px;
+    background: var(--color-accent);
+  }
+}
+@media (max-width: 767px) {
+  /* 横排 Tab：指示条挪到底部 */
+  .settings-tab[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-accent);
+  }
+  .settings-tabs {
+    scrollbar-width: none;
+  }
+  .settings-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* ── 设置行：hover 显示「恢复默认」，已偏离默认值时保持可见 ── */
+.settings-row {
+  transition: background-color 0.14s ease;
+}
+.settings-row:hover {
+  background-color: var(--color-surface-hover);
+}
+.settings-reset {
+  opacity: 0;
+  transition:
+    opacity 0.14s ease,
+    color 0.14s ease,
+    background-color 0.14s ease;
+}
+.settings-row:hover .settings-reset,
+.settings-reset:focus-visible,
+.settings-reset.is-visible {
+  opacity: 1;
+}
+/* 触屏没有 hover：常驻可见，保证可发现性 */
+@media (hover: none) {
+  .settings-reset {
+    opacity: 0.5;
+  }
+}
+/* ── 页脚：桌面右侧对齐，移动端计数在上、按钮等宽 ── */
+/* 页脚不画分割线：用留白和按钮层级区分即可（提权压过 responsive.css 的移动端描边） */
+.settings-modal.ant-modal .ant-modal-footer {
+  border-top: 0;
+}
+.settings-footer {
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .settings-footer > div {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+  .settings-footer > div > button {
+    flex: 1;
+    height: 40px;
+  }
+}
+/* 极窄屏（≤400px）：Tab 与内边距再收一档，避免横向滚动。
+ * 加 .settings-modal 前缀提高优先级，压过 Tailwind 的 px-6 / gap-6 工具类。 */
+@media (max-width: 400px) {
+  .settings-modal .settings-tab {
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .settings-modal .settings-content {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  /* 窄屏：标签与控件保持同一行，只收窄控件，避免被挤成上下两行 */
+  .settings-modal .settings-row {
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+  .settings-modal .settings-row > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .settings-modal .settings-row > :last-child {
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+  .settings-modal .settings-row select {
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 6px;
+    max-width: 46vw;
+  }
+}
+/* ── 安全页：与设置面板的 40px 控件尺度对齐 ──
+ * 复用 auth 的 PasswordField / SubmitButton，它们按登录表单做成 48px；
+ * 这里只在设置弹窗内降一档，不改动共享组件本身。
+ * 选择器带 .settings-modal 前缀以压过 Tailwind 的 h-[48px] / rounded-[13px]。 */
+.settings-modal .settings-content input[type='password'],
+.settings-modal .settings-content input[type='text'] {
+  height: 40px;
+  padding-left: 12px;
+  padding-right: 40px;
+  border-radius: var(--radius-btn);
+  background-color: var(--color-surface);
+  font-size: 14px;
+}
+.settings-modal .settings-content form button[type='button'] {
+  right: 5px;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+}
+.settings-modal .settings-content form button[type='submit'] {
+  height: 40px;
+  border-radius: var(--radius-btn);
+  box-shadow: none;
+  background-color: var(--color-accent-hover);
+  font-size: 14px;
+  font-weight: 500;
+}
+.settings-modal .settings-content form button[type='submit']:hover {
+  filter: brightness(0.92);
+}
+/* 移动端输入字号保持 16px：低于 16 会触发 iOS 聚焦缩放 */
+@media (max-width: 640px) {
+  .settings-modal .settings-content input[type='password'],
+  .settings-modal .settings-content input[type='text'] {
+    font-size: 16px;
+  }
+}
+/* 矮屏（横屏手机）：压缩页头、Tab、行高，并限制弹窗高度，
+ * 否则桌面固定 600px 会在 390px 高的视口里溢出 */
+@media (max-height: 520px) and (max-width: 1024px) {
+  .settings-modal {
+    max-height: calc(100dvh - 24px);
+  }
+  .settings-modal .ant-modal-container {
+    height: calc(100dvh - 24px) !important;
+  }
+  .settings-tab {
+    min-height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .settings-row {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .settings-content {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
 }

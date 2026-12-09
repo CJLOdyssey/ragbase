@@ -158,7 +158,7 @@ class TestRunAgentPipeline:
         mock_agent_deps["get_session_memories"].return_value = []
         await _run_agent_pipeline(
             run_id="run-4",
-            requirement="基于素材写文案",
+            requirement="基于知识条目写文案",
             session_id="sess-2",
             user_id="user-1",
             api_key="sk-test",

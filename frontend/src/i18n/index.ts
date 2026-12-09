@@ -7,7 +7,7 @@ type Translation = Record<string, unknown>;
 
 const NAMESPACES = [
   'api',
-  'assets',
+  'knowledgeItems',
   'settings',
   'monitoring',
   'knowledge-base',
@@ -18,14 +18,14 @@ type Namespace = (typeof NAMESPACES)[number];
 
 const loaders: Record<string, () => Promise<{ default: Translation }>> = {
   'zh-CN/api': () => import('./locales/zh-CN/api.json'),
-  'zh-CN/assets': () => import('./locales/zh-CN/assets.json'),
+  'zh-CN/knowledgeItems': () => import('./locales/zh-CN/knowledgeItems.json'),
   'zh-CN/settings': () => import('./locales/zh-CN/settings.json'),
   'zh-CN/monitoring': () => import('./locales/zh-CN/monitoring.json'),
   'zh-CN/knowledge-base': () => import('./locales/zh-CN/knowledge-base.json'),
   'zh-CN/retrieval-logs': () => import('./locales/zh-CN/retrieval-logs.json'),
   'zh-CN/admin': () => import('./locales/zh-CN/admin.json'),
   'en-US/api': () => import('./locales/en-US/api.json'),
-  'en-US/assets': () => import('./locales/en-US/assets.json'),
+  'en-US/knowledgeItems': () => import('./locales/en-US/knowledgeItems.json'),
   'en-US/settings': () => import('./locales/en-US/settings.json'),
   'en-US/monitoring': () => import('./locales/en-US/monitoring.json'),
   'en-US/knowledge-base': () => import('./locales/en-US/knowledge-base.json'),
@@ -87,17 +87,26 @@ if (typeof document !== 'undefined') {
   document.documentElement.lang = LANG_TO_HTML[i18n.language] || i18n.language;
 }
 
+let switchSeq = 0;
+
 export function changeLanguage(lng: string) {
   try {
     localStorage.setItem('language', lng);
   } catch {
     // 存储不可用 —— 语言切换仅在当前会话生效
   }
-  void i18n.changeLanguage(lng);
-  void loadAllNamespaces(lng).catch(() => {});
   if (typeof document !== 'undefined') {
     document.documentElement.lang = LANG_TO_HTML[lng] || lng;
   }
+  // 先补齐目标语言的命名空间再切：若先切语言，languageChanged 会在资源到达前
+  // 触发，组件按 fallback 渲染成旧语言，而资源注入不会触发重渲染，界面会一直
+  // 停在旧语言直到刷新。
+  const seq = ++switchSeq;
+  void loadAllNamespaces(lng)
+    .catch(() => {})
+    .then(() => {
+      if (seq === switchSeq) void i18n.changeLanguage(lng);
+    });
 }
 
 export function getCurrentLanguage(): string {

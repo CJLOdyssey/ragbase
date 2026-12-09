@@ -1,7 +1,6 @@
 /* ============================================
    Modal Buttons — 弹窗操作栏 + 按钮
    ============================================ */
-
 .ragbase-modal-actions {
   display: flex;
   gap: 10px;
@@ -10,7 +9,6 @@
   justify-content: flex-end;
   border-top: 1px solid var(--color-border-subtle);
 }
-
 .ragbase-modal-btn {
   min-width: 68px;
   height: 36px;
@@ -28,17 +26,14 @@
   justify-content: center;
   white-space: nowrap;
 }
-
 .ragbase-modal-btn:hover {
   border-color: var(--color-accent);
   color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 4%, transparent);
 }
-
 .ragbase-modal-btn:active {
   transform: scale(0.97);
 }
-
 .ragbase-modal-btn.danger {
   background: var(--color-danger);
   border-color: var(--color-danger);
@@ -46,19 +41,16 @@
   font-weight: 500;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--color-danger) 15%, transparent);
 }
-
 .ragbase-modal-btn.danger:hover {
   background: color-mix(in srgb, var(--color-danger), #000000);
   border-color: color-mix(in srgb, var(--color-danger), #000000);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--color-danger) 25%, transparent);
   color: var(--color-text-on-accent);
 }
-
 .ragbase-modal-btn.danger:active {
   background: color-mix(in srgb, var(--color-danger), #000000);
   border-color: color-mix(in srgb, var(--color-danger), #000000);
 }
-
 .agent-config-list input[type='checkbox'] {
   accent-color: var(--color-accent);
 }

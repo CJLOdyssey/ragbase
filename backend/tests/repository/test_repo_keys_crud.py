@@ -116,6 +116,69 @@ async def test_get_api_keys_decrypt_failure_graceful(db_engine):
 
 
 @pytest.mark.asyncio
+async def test_set_model_enabled_persists_without_touching_siblings(db_engine):
+    from repository.keys_crud import create_api_key, get_api_key_for_use
+    from repository.keys_crud_core import set_model_enabled
+
+    key = await create_api_key(
+        "user1",
+        "openai",
+        plaintext_key="sk-status-test",
+        models=["gpt-4o", "gpt-4o-mini"],
+        advanced_config={
+            "gpt-4o": {
+                "caps": ["tools"],
+                "context": {"input": "128K", "output": "16K"},
+                "params": {"rpm": "600"},
+            },
+        },
+    )
+
+    result = await set_model_enabled(key.id, "user1", "gpt-4o", False)
+
+    assert result is not None
+    assert result["enabled"] is False
+    assert result["advanced_config"]["gpt-4o"]["enabled"] is False
+    assert "gpt-4o-mini" not in result["advanced_config"]
+
+    stored = await get_api_key_for_use(key.id, "user1")
+    assert stored is not None
+    assert stored["advanced_config"]["gpt-4o"]["enabled"] is False
+    assert stored["advanced_config"]["gpt-4o"]["caps"] == ["tools"]
+
+
+@pytest.mark.asyncio
+async def test_set_model_enabled_rejects_unknown_model(db_engine):
+    from repository.keys_crud import create_api_key
+    from repository.keys_crud_core import set_model_enabled
+
+    key = await create_api_key(
+        "user1",
+        "openai",
+        plaintext_key="sk-status-test-2",
+        models=["gpt-4o"],
+    )
+
+    assert await set_model_enabled(key.id, "user1", "missing", False) is None
+    assert await set_model_enabled(key.id, "other-user", "gpt-4o", False) is None
+
+
+@pytest.mark.asyncio
+async def test_get_api_key_for_model_skips_disabled(db_engine):
+    from repository.keys_crud import create_api_key, get_api_key_for_model
+
+    await create_api_key(
+        "user1",
+        "openai",
+        plaintext_key="sk-status-test-3",
+        models=["gpt-4o"],
+        advanced_config={"gpt-4o": {"enabled": False}},
+    )
+
+    assert await get_api_key_for_model("gpt-4o", "user1") is None
+
+
+@pytest.mark.asyncio
 async def test_get_api_key_for_use_found(db_engine):
     from repository.keys_crud import create_api_key, get_api_key_for_use
 
@@ -402,6 +465,26 @@ async def test_get_embedding_config_prefers_embedding_model_key(db_engine):
 
 
 @pytest.mark.asyncio
+async def test_get_embedding_config_preferred_disabled_refuses_fallback(db_engine):
+    """KB 绑定的嵌入模型被禁用时不得换用其他模型（会跨向量空间）。"""
+    from repository.keys_crud import create_api_key, get_embedding_config
+
+    await create_api_key(
+        "user1", "custom", capabilities=["embedding"],
+        plaintext_key="sk-silicon", base_url="https://api.siliconflow.cn/v1",
+        models=["BAAI/bge-m3"],
+        advanced_config={"BAAI/bge-m3": {"enabled": False}},
+    )
+    await create_api_key(
+        "user1", "custom", capabilities=["embedding"],
+        plaintext_key="sk-other", base_url="https://other.example/v1",
+        models=["other-embedding-v1"],
+    )
+
+    assert await get_embedding_config("user1", preferred_model="BAAI/bge-m3") is None
+
+
+@pytest.mark.asyncio
 async def test_get_embedding_config_falls_back_to_oldest(db_engine):
     """没有 embedding 命名的模型 → 最早的 key 胜出，保留其自身 endpoint 和环境变量模型。"""
     from rag.rag_embedding import EMBEDDING_MODEL
@@ -495,36 +578,6 @@ async def test_get_embedding_config_shared_demo_fallback(db_engine, monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_get_tool_api_key_matches_capabilities(db_engine):
-    """带有 tool 能力的 key 会为其 provider 提供服务。"""
-    from repository.keys_crud import create_api_key, get_tool_api_key
-
-    await create_api_key("user1", "tavily", capabilities=["tool"], plaintext_key="tavily-secret")
-    result = await get_tool_api_key("tavily")
-    assert result == "tavily-secret"
-
-
-@pytest.mark.asyncio
-async def test_get_tool_api_key_requires_tool_capability(db_engine):
-    """仅 provider 匹配还不够——key 必须带有 tool 能力。"""
-    from repository.keys_crud import create_api_key, get_tool_api_key
-
-    await create_api_key("user1", "tavily", plaintext_key="tavily-llm-only")
-    result = await get_tool_api_key("tavily")
-    assert result is None
-
-
-@pytest.mark.asyncio
-async def test_get_tool_api_key_provider_scope(db_engine):
-    """其他 provider 的具工具能力 key 不会被用于当前 provider。"""
-    from repository.keys_crud import create_api_key, get_tool_api_key
-
-    await create_api_key("user1", "openai", capabilities=["tool"], plaintext_key="openai-tool")
-    assert await get_tool_api_key("tavily") is None
-    assert await get_tool_api_key("openai") == "openai-tool"
-
-
-@pytest.mark.asyncio
 async def test_log_key_usage(db_engine):
     from repository.keys_crud import create_api_key, log_key_usage
 
@@ -559,54 +612,6 @@ async def test_log_key_usage_with_error(db_engine):
         log = result.scalar_one()
         assert log.status == "error"
         assert log.error_message == "timeout"
-
-
-@pytest.mark.asyncio
-async def test_get_key_usage_stats(db_engine):
-    from repository.keys_crud import create_api_key, get_key_usage_stats
-
-    k = await create_api_key("user1", "openai", plaintext_key="sk-stat")
-
-    from uuid import uuid4
-
-    from core.infra.database import KeyUsageLog, get_session_factory
-    factory = get_session_factory()
-    async with factory() as session:
-        log = KeyUsageLog(
-            id=str(uuid4()),
-            key_id=k.id,
-            user_id="user1",
-            run_id="r1",
-            provider="openai",
-            model="gpt-4",
-            tokens_prompt=50,
-            tokens_completion=50,
-            tokens_total=100,
-            status="success",
-        )
-        session.add(log)
-        await session.commit()
-
-    stats = await get_key_usage_stats("user1")
-    assert stats["today_requests"] >= 1
-    assert stats["today_tokens"] >= 100
-
-
-@pytest.mark.asyncio
-async def test_get_key_usage_stats_all_users(db_engine):
-    from repository.keys_crud import get_key_usage_stats
-
-    stats = await get_key_usage_stats()
-    assert "today_requests" in stats
-    assert "month_tokens" in stats
-
-
-@pytest.mark.asyncio
-async def test_get_key_usage_stats_anonymous(db_engine):
-    from repository.keys_crud import get_key_usage_stats
-
-    stats = await get_key_usage_stats("anonymous")
-    assert "today_requests" in stats
 
 
 @pytest.mark.asyncio
@@ -852,3 +857,93 @@ def test_mask_api_key_status_never_leaks_plaintext():
     broken_mask, broken_failed = mask_api_key_status("definitely-not-a-valid-ciphertext")
     assert broken_failed is True
     assert "解密失败" in broken_mask
+
+
+@pytest.mark.asyncio
+async def test_get_key_usage_daily_groups_days_and_filters(db_engine):
+    """按日聚合只统计成功调用，并支持 key/model 维度过滤。"""
+    from datetime import UTC, date, datetime
+
+    from core.infra.database import KeyUsageLog, get_session_factory
+    from repository.keys_crud import (
+        create_api_key,
+        get_key_usage_daily,
+    )
+
+    key_a = await create_api_key("usage-user", "openai", plaintext_key="sk-usage-a")
+    key_b = await create_api_key("usage-user", "deepseek", plaintext_key="sk-usage-b")
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add_all(
+            [
+                KeyUsageLog(
+                    key_id=key_a.id,
+                    user_id="usage-user",
+                    provider="openai",
+                    model="gpt-4",
+                    tokens_total=100,
+                    status="success",
+                    created_at=datetime(2026, 1, 1, 10, tzinfo=UTC),
+                ),
+                KeyUsageLog(
+                    key_id=key_a.id,
+                    user_id="usage-user",
+                    provider="openai",
+                    model="gpt-4",
+                    tokens_total=50,
+                    status="success",
+                    created_at=datetime(2026, 1, 1, 11, tzinfo=UTC),
+                ),
+                KeyUsageLog(
+                    key_id=key_b.id,
+                    user_id="usage-user",
+                    provider="deepseek",
+                    model="deepseek-chat",
+                    tokens_total=70,
+                    status="success",
+                    created_at=datetime(2026, 1, 2, 9, tzinfo=UTC),
+                ),
+                KeyUsageLog(
+                    key_id=key_b.id,
+                    user_id="usage-user",
+                    provider="deepseek",
+                    model="deepseek-chat",
+                    tokens_total=999,
+                    status="error",
+                    created_at=datetime(2026, 1, 2, 10, tzinfo=UTC),
+                ),
+                KeyUsageLog(
+                    key_id=key_a.id,
+                    user_id="other-user",
+                    provider="openai",
+                    model="gpt-4",
+                    tokens_total=888,
+                    status="success",
+                    created_at=datetime(2026, 1, 1, 12, tzinfo=UTC),
+                ),
+            ]
+        )
+        await session.commit()
+
+    result = await get_key_usage_daily(
+        "usage-user", from_date=date(2026, 1, 1), to_date=date(2026, 1, 3)
+    )
+    assert result["total_requests"] == 3
+    assert result["total_tokens"] == 220
+    assert result["days"] == [
+        {"date": "2026-01-01", "requests": 2, "tokens": 150},
+        {"date": "2026-01-02", "requests": 1, "tokens": 70},
+    ]
+
+    by_key = await get_key_usage_daily(
+        "usage-user", from_date=date(2026, 1, 1), to_date=date(2026, 1, 3), key_id=key_b.id
+    )
+    assert by_key["total_requests"] == 1
+    assert by_key["days"][0]["date"] == "2026-01-02"
+
+    by_model = await get_key_usage_daily(
+        "usage-user", from_date=date(2026, 1, 1), to_date=date(2026, 1, 3), model="gpt-4"
+    )
+    assert by_model["total_requests"] == 2
+    assert by_model["total_tokens"] == 150

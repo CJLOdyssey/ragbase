@@ -1,14 +1,20 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import MobileModal from '../shared/MobileModal';
-import { Alert, Form, Input, Select } from 'antd';
+import KbAvatar from './KbAvatar';
+import '../../styles/kb-create-modal.css';
+import { Box, HelpCircle, Server, Upload } from '@/components/icons/modules';
+import type { KnowledgeBase, ParserConfigForm } from '@/data/knowledge_bases';
+import type { ModelInfo } from '@/data/models';
+import UiButton from '@/ui/button';
+import UiInput from '@/ui/input';
 import { useTranslation } from 'react-i18next';
-import type {
-  KbParserConfig,
-  KnowledgeBase,
-  ParserConfigForm,
-} from '../../api/client/knowledgeBases';
-import type { ModelInfo } from '../../api/client/models';
-import ChunkingFields from './ChunkingFields';
+import { modelGlyph } from './detail/model_select';
+import {
+  AVATAR_PRESETS,
+  getInitialFields,
+  readAvatarFile,
+} from './kb_new_modal_fields';
+import ModelSelect, { modelOptions } from './kb_new_modal_model_select';
 
 /** 模型查询状态 — 集中管理加载/错误状态 */
 interface ModelsState {
@@ -22,8 +28,6 @@ export interface KbNewModalProps {
   mode: 'create' | 'edit';
   /** 编辑目标；创建模式下省略。 */
   kb?: KnowledgeBase | null;
-  /** 已建索引的资源数 —— 配置变更时触发重建警告。 */
-  indexedCount: number;
   modelsState: ModelsState;
   saving: boolean;
   onClose: () => void;
@@ -35,115 +39,52 @@ export interface KbNewModalProps {
   ) => void;
 }
 
-const DEFAULT_CHUNK_SIZE = 512;
-const DEFAULT_OVERLAP = 64;
-
-function parseConfig(pc: KbParserConfig | null | undefined): ParserConfigForm {
-  return {
-    chunkSize: pc?.chunk_size ?? DEFAULT_CHUNK_SIZE,
-    overlap: pc?.overlap ?? DEFAULT_OVERLAP,
-    contextualRetrieval: pc?.contextual_retrieval ?? false,
-  };
-}
-
-function getInitialFields(kb: KnowledgeBase | null): {
-  name: string;
-  description: string;
-  embedModel: string;
-  config: ParserConfigForm;
-} {
-  return {
-    name: kb?.name ?? '',
-    description: kb?.description ?? '',
-    embedModel: kb?.embedModel ?? '',
-    config: parseConfig(kb?.parserConfig),
-  };
-}
-
-interface FormValues {
-  name?: string;
-  description?: string;
-  embedModel?: string;
-  chunkSize?: number;
-  overlap?: number;
-  contextualRetrieval?: boolean;
-}
-
-/** 当绑定 KB 的模型或分块参数变化时，需要重建。 */
-function computeWillRebuild(
-  mode: KbNewModalProps['mode'],
-  indexedCount: number,
-  values: FormValues | null,
-  initialEmbedModel: string,
-  initialConfig: ParserConfigForm,
-): boolean {
-  const v = values ?? {};
-  if (mode !== 'edit' || indexedCount === 0) return false;
-  const modelChanged =
-    Boolean(v.embedModel) && v.embedModel !== initialEmbedModel;
-  const configChanged =
-    (v.chunkSize ?? initialConfig.chunkSize) !== initialConfig.chunkSize ||
-    (v.overlap ?? initialConfig.overlap) !== initialConfig.overlap ||
-    (v.contextualRetrieval ?? initialConfig.contextualRetrieval) !==
-      initialConfig.contextualRetrieval;
-  return modelChanged || configChanged;
-}
-
-function submitValues(
-  values: FormValues,
-  onSave: KbNewModalProps['onSave'],
-): void {
-  const name = values.name?.trim();
-  if (!name || !values.embedModel) return;
-  onSave(
-    name,
-    values.description?.trim() ?? '',
-    values.embedModel,
-    buildParserConfig(values),
-  );
-}
-
-/** 嵌入模型选择器 —— 仅 type==='embedding' 的模型可绑定。 */
-function EmbedModelFields({ modelsState }: { modelsState: ModelsState }) {
+/** 弹窗 footer 独立出来，减少主组件的条件分支。 */
+function KbNewModalFooter({
+  mode,
+  saving,
+  canSubmit,
+  onClose,
+  onSubmit,
+}: {
+  mode: 'create' | 'edit';
+  saving: boolean;
+  canSubmit: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+}) {
   const { t } = useTranslation();
-  const bindable = useMemo(
-    () => modelsState.models.filter((m) => m.type === 'embedding'),
-    [modelsState.models],
-  );
   return (
-    <Form.Item
-      name="embedModel"
-      required
-      extra={
-        <span className="text-[11px] text-[var(--color-text-muted)]">
-          {t('kb.embedModelHint')}
-        </span>
-      }
-      rules={[{ required: true, message: t('kb.embedModelRequired') }]}
-      className="!mb-0"
-    >
-      <Select
-        loading={modelsState.loading}
-        showSearch={false}
-        placeholder={
-          modelsState.error
-            ? t('kb.embedModelsLoadFailed')
-            : bindable.length === 0
-              ? t('kb.noEmbedModels')
-              : t('kb.embedModelPlaceholder')
+    <>
+      <UiButton
+        type="button"
+        className="kb-create__btn kb-create__btn--ghost"
+        onClick={onClose}
+        disabled={saving}
+      >
+        {t('kb.createModal.close', { defaultValue: '关闭' })}
+      </UiButton>
+      <UiButton
+        type="button"
+        className="kb-create__btn kb-create__btn--primary"
+        onClick={onSubmit}
+        disabled={saving || !canSubmit}
+        title={
+          canSubmit
+            ? undefined
+            : t('kb.createModal.embedModelRequired', {
+                defaultValue: '请先在「API 管理」中配置嵌入模型',
+              })
         }
-        notFoundContent={
-          modelsState.error
-            ? t('kb.embedModelsLoadFailed')
-            : t('kb.noEmbedModels')
-        }
-        options={bindable.map((m) => ({
-          value: m.id,
-          label: m.label || m.id,
-        }))}
-        className="!rounded-lg"
-      />
-    </Form.Item>
+      >
+        {saving && <span className="kb-create__spinner" aria-hidden="true" />}
+        {saving
+          ? t('confirm.saving', { defaultValue: '保存中…' })
+          : mode === 'create'
+            ? t('kb.createModal.create', { defaultValue: '创建' })
+            : t('confirm.confirm', { defaultValue: '确定' })}
+      </UiButton>
+    </>
   );
 }
 
@@ -151,159 +92,421 @@ export default function KbNewModal({
   open,
   mode,
   kb = null,
-  indexedCount,
   modelsState,
   saving,
   onClose,
   onSave,
 }: KbNewModalProps) {
   const { t } = useTranslation();
-  const [form] = Form.useForm();
-  const initial = getInitialFields(kb);
+  const initial = useMemo(() => getInitialFields(kb), [kb]);
 
-  // 打开时只填充空字段 —— 可重复渲染且
-  // 不会覆盖用户输入；embedModel 回退到第一个密钥模型。
-  const firstEmbeddingId = useMemo(
-    () =>
-      modelsState.models.filter((m) => m.type === 'embedding').find(Boolean)
-        ?.id,
+  const [name, setName] = useState('');
+  const [embedModel, setEmbedModel] = useState('');
+  const [textModel, setTextModel] = useState('');
+  const [imageModel, setImageModel] = useState('');
+  const [avatar, setAvatar] = useState<string | undefined>(undefined);
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
+  const [nameError, setNameError] = useState(false);
+  const [embedError, setEmbedError] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const avatarWrapRef = useRef<HTMLDivElement>(null);
+  const avatarPopRef = useRef<HTMLDivElement>(null);
+
+  const embeddingModels = useMemo(
+    () => modelsState.models.filter((model) => model.type === 'embedding'),
     [modelsState.models],
   );
+  const chatModels = useMemo(
+    () => modelsState.models.filter((model) => model.type === 'llm'),
+    [modelsState.models],
+  );
+  const firstEmbeddingId = embeddingModels[0]?.id ?? '';
 
   useEffect(() => {
     if (!open) return;
-    const cur = form.getFieldsValue([
-      'name',
-      'description',
-      'embedModel',
-      'chunkSize',
-      'overlap',
-      'contextualRetrieval',
-    ]) as FormValues;
-    const patch: Partial<FormValues> = {};
-    if (cur.chunkSize == null) patch.chunkSize = initial.config.chunkSize;
-    if (cur.overlap == null) patch.overlap = initial.config.overlap;
-    if (cur.contextualRetrieval == null)
-      patch.contextualRetrieval = initial.config.contextualRetrieval;
-    if (mode === 'edit') {
-      if (cur.name == null) patch.name = initial.name;
-      if (cur.description == null) patch.description = initial.description;
+    setName(initial.name);
+    setEmbedModel(initial.embedModel);
+    setTextModel(initial.textModel);
+    setImageModel(initial.imageModel);
+    setAvatar(initial.avatar);
+    setAvatarOpen(false);
+    setAvatarError('');
+    setNameError(false);
+    setEmbedError(false);
+  }, [open, initial]);
+
+  // 模型列表通常晚于弹窗打开返回：只填补空值，绝不覆盖用户已选值。
+  useEffect(() => {
+    if (!open) return;
+    if (firstEmbeddingId) {
+      setEmbedModel((current) => current || firstEmbeddingId);
     }
-    const modelFallback =
-      mode === 'edit'
-        ? initial.embedModel
-        : initial.embedModel || firstEmbeddingId;
-    if (modelFallback && !cur.embedModel) patch.embedModel = modelFallback;
-    if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
-  }, [open, mode, form, initial, firstEmbeddingId]);
+  }, [open, firstEmbeddingId]);
 
-  const watched = Form.useWatch((values: FormValues) => values, form);
+  useEffect(() => {
+    if (!avatarOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (
+        avatarWrapRef.current?.contains(target) ||
+        avatarPopRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setAvatarOpen(false);
+      setAvatarError('');
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () =>
+      document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [avatarOpen]);
 
-  function handleOk() {
-    void form
-      .validateFields()
-      .then((values) => submitValues(values as FormValues, onSave));
-  }
+  const handleAvatarFile = async (file: File | undefined) => {
+    if (!file) return;
+    setAvatarError('');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setAvatarError(
+        t('kb.createModal.avatarInvalid', {
+          defaultValue: '请选择 PNG、JPG 或 WebP 图片',
+        }),
+      );
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarError(
+        t('kb.createModal.avatarTooLarge', {
+          defaultValue: '图片不能超过 2MB',
+        }),
+      );
+      return;
+    }
+    try {
+      const dataUrl = await readAvatarFile(file);
+      setAvatar(dataUrl);
+      setAvatarOpen(false);
+    } catch {
+      setAvatarError(
+        t('kb.createModal.avatarInvalid', {
+          defaultValue: '请选择 PNG、JPG 或 WebP 图片',
+        }),
+      );
+    }
+  };
 
-  const willRebuild = computeWillRebuild(
-    mode,
-    indexedCount,
-    watched,
-    initial.embedModel,
-    initial.config,
-  );
+  const submit = () => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setNameError(true);
+      nameRef.current?.focus();
+      return;
+    }
+    if (!embedModel) {
+      setEmbedError(true);
+      return;
+    }
+    onSave(trimmed, kb?.description ?? '', embedModel, {
+      chunkSize: initial.config.chunkSize,
+      overlap: initial.config.overlap,
+      contextualRetrieval: initial.config.contextualRetrieval ?? false,
+      ...(textModel ? { textModel } : {}),
+      ...(imageModel ? { imageModel } : {}),
+      ...(avatar !== undefined ? { avatar: avatar || null } : {}),
+    });
+  };
+
+  const title =
+    mode === 'create'
+      ? t('kb.createGeneralTitle', { defaultValue: '创建知识库' })
+      : t('kb.editTitle', { defaultValue: '编辑知识库' });
 
   return (
     <MobileModal
       open={open}
       onClose={onClose}
       mode="sheet"
-      title={mode === 'create' ? t('kb.createTitle') : t('kb.editTitle')}
-      width={480}
+      title={title}
+      width={580}
+      className="kb-create-modal"
       footer={
-        <>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer border border-[var(--color-border)] transition-colors duration-150 bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-          >
-            {t('confirm.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={handleOk}
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer border-none transition-all duration-150 bg-[var(--color-accent)] text-white hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
-          >
-            {saving && (
-              <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            )}
-            {saving ? t('confirm.saving') : t('confirm.confirm')}
-          </button>
-        </>
+        <KbNewModalFooter
+          mode={mode}
+          saving={saving}
+          canSubmit={
+            mode === 'edit' ||
+            (embeddingModels.length > 0 && Boolean(embedModel))
+          }
+          onClose={onClose}
+          onSubmit={submit}
+        />
       }
     >
-      <Form form={form} layout="vertical" requiredMark={false} className="pt-2">
-        {/* 基本信息 */}
-        <div className="mb-4">
-          <h4 className="m-0 mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-            {t('kb.sectionBasic')}
-          </h4>
-          <div className="flex flex-col gap-1">
-            <Form.Item
-              name="name"
-              label={t('kb.name')}
-              rules={[{ required: true, message: t('kb.nameRequired') }]}
-              className="!mb-0"
-            >
-              <Input
-                placeholder={t('kb.namePlaceholder')}
-                className="!bg-[var(--color-surface)] !border-[var(--color-border)] !rounded-lg"
-              />
-            </Form.Item>
-
-            <Form.Item
-              name="description"
-              label={t('kb.description')}
-              className="!mb-0"
-            >
-              <Input.TextArea
-                rows={2}
-                placeholder={t('kb.descriptionPlaceholder')}
-                className="!bg-[var(--color-surface)] !border-[var(--color-border)] !rounded-lg resize-none"
-              />
-            </Form.Item>
+      <div className="kb-create">
+        <div className="kb-create__name-field">
+          <span className="kb-create__label">
+            {t('kb.createModal.avatarName', { defaultValue: '头像 & 名称' })}
+          </span>
+          <div className="kb-create__name-row">
+            <div className="kb-create__avatar-wrap" ref={avatarWrapRef}>
+              <UiButton
+                type="button"
+                className={`kb-create__avatar-trigger${
+                  avatarOpen ? ' is-open' : ''
+                }`}
+                aria-label={t('kb.createModal.avatarTip', {
+                  defaultValue: '点击设置头像',
+                })}
+                aria-haspopup="dialog"
+                aria-expanded={avatarOpen}
+                onClick={() => {
+                  setAvatarOpen((current) => !current);
+                  setAvatarError('');
+                }}
+              >
+                <KbAvatar
+                  avatar={avatar}
+                  size={32}
+                  radius={8}
+                  fallback={<Server size={16} strokeWidth={2.2} />}
+                />
+                <span className="kb-create__avatar-tip" role="tooltip">
+                  {t('kb.createModal.avatarTip', {
+                    defaultValue: '点击设置头像',
+                  })}
+                </span>
+              </UiButton>
+            </div>
+            <UiInput
+              ref={nameRef}
+              data-testid="kb-name-input"
+              value={name}
+              maxLength={30}
+              autoFocus
+              placeholder={t('kb.createModal.namePlaceholder', {
+                defaultValue: '给知识库取一个名字',
+              })}
+              aria-label={t('kb.name', { defaultValue: '名称' })}
+              aria-invalid={nameError}
+              onChange={(event) => {
+                setName(event.target.value);
+                if (nameError) setNameError(false);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') submit();
+              }}
+              className={`kb-create__name-input${nameError ? ' is-error' : ''}`}
+            />
           </div>
+
+          {avatarOpen && (
+            <div
+              ref={avatarPopRef}
+              className="kb-create__avatar-pop"
+              role="dialog"
+              aria-label={t('kb.createModal.avatarTitle', {
+                defaultValue: '设置头像',
+              })}
+            >
+              <div className="kb-create__avatar-title">
+                {t('kb.createModal.avatarTitle', {
+                  defaultValue: '设置头像',
+                })}
+              </div>
+              <div className="kb-create__avatar-grid">
+                {AVATAR_PRESETS.map((preset) => (
+                  <UiButton
+                    key={preset}
+                    type="button"
+                    className={`kb-create__avatar-option${
+                      avatar === preset ? ' is-active' : ''
+                    }`}
+                    aria-label={`${t('kb.createModal.avatarChoose', {
+                      defaultValue: '选择头像',
+                    })} ${preset}`}
+                    aria-pressed={avatar === preset}
+                    onClick={() => {
+                      setAvatar(preset);
+                      setAvatarOpen(false);
+                    }}
+                  >
+                    {preset}
+                  </UiButton>
+                ))}
+              </div>
+              <div className="kb-create__avatar-actions">
+                <label className="kb-create__avatar-upload">
+                  <Upload size={13} aria-hidden="true" />
+                  {t('kb.createModal.avatarUpload', {
+                    defaultValue: '上传图片',
+                  })}
+                  <UiInput
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="kb-create__avatar-file"
+                    onChange={(event) => {
+                      void handleAvatarFile(event.target.files?.[0]);
+                      event.target.value = '';
+                    }}
+                  />
+                </label>
+                {avatar !== undefined && (
+                  <UiButton
+                    type="button"
+                    className="kb-create__avatar-reset"
+                    onClick={() => {
+                      setAvatar(undefined);
+                      setAvatarOpen(false);
+                      setAvatarError('');
+                    }}
+                  >
+                    {t('kb.createModal.avatarReset', {
+                      defaultValue: '恢复默认',
+                    })}
+                  </UiButton>
+                )}
+              </div>
+              {avatarError && (
+                <p className="kb-create__avatar-error" role="alert">
+                  {avatarError}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* 嵌入模型 */}
-        <div className="mb-4">
-          <EmbedModelFields modelsState={modelsState} />
-        </div>
-
-        {/* 分块配置 */}
-        <div className="mb-2">
-          <ChunkingFields />
-        </div>
-
-        {willRebuild && (
-          <Alert
-            type="warning"
-            showIcon
-            message={t('kb.changeModelWarning', { count: indexedCount })}
-            className="!mt-4 !rounded-lg"
+        <div className="kb-create__row">
+          <span className="kb-create__row-label">
+            <span className="kb-create__req" aria-hidden="true">
+              *
+            </span>
+            {t('kb.createModal.indexModel', { defaultValue: '嵌入模型' })}
+            <span
+              className="kb-create__help"
+              title={t('kb.createModal.indexModelHelp', {
+                defaultValue: '用于生成知识库向量，决定检索的语义空间',
+              })}
+            >
+              <HelpCircle size={12} />
+            </span>
+          </span>
+          <ModelSelect
+            label={t('kb.createModal.indexModel', { defaultValue: '嵌入模型' })}
+            value={embedModel}
+            onChange={(value) => {
+              setEmbedModel(value);
+              if (embedError) setEmbedError(false);
+            }}
+            options={modelOptions(embeddingModels, embedModel)}
+            placeholder={
+              modelsState.loading
+                ? t('confirm.loading', { defaultValue: '加载中…' })
+                : modelsState.error
+                  ? t('kb.embedModelsLoadFailed', {
+                      defaultValue: '嵌入模型加载失败，请重试',
+                    })
+                  : t('kb.noEmbedModels', {
+                      defaultValue: '先在「API 管理」中配置嵌入模型',
+                    })
+            }
+            icon={modelGlyph(
+              modelsState.models,
+              embedModel,
+              <Box size={16} strokeWidth={2} />,
+            )}
+            invalid={embedError}
           />
-        )}
-      </Form>
+          {!modelsState.loading &&
+            !modelsState.error &&
+            embeddingModels.length === 0 && (
+              <p className="kb-create__embed-hint">
+                {t('kb.createModal.embedModelRequired', {
+                  defaultValue: '请先在「API 管理」中配置嵌入模型',
+                })}
+              </p>
+            )}
+        </div>
+
+        <div className="kb-create__row">
+          <span className="kb-create__row-label">
+            <span className="kb-create__req" aria-hidden="true">
+              *
+            </span>
+            {t('kb.createModal.textModel', { defaultValue: '语言模型' })}
+            <span
+              className="kb-create__help"
+              title={t('kb.createModal.textModelHelp', {
+                defaultValue: '用于文档理解、问答拆分与上下文生成',
+              })}
+            >
+              <HelpCircle size={12} />
+            </span>
+          </span>
+          <ModelSelect
+            label={t('kb.createModal.textModel', {
+              defaultValue: '语言模型',
+            })}
+            value={textModel}
+            onChange={setTextModel}
+            options={[
+              // 空值策略，不是模型：未选具体 LLM 时运行时跟随对话模型。
+              {
+                value: '',
+                label: t('kb.createModal.followChatModel', {
+                  defaultValue: '跟随对话模型',
+                }),
+              },
+              ...modelOptions(chatModels, textModel),
+            ]}
+            placeholder={
+              modelsState.loading
+                ? t('confirm.loading', { defaultValue: '加载中…' })
+                : t('kb.createModal.noTextModel', {
+                    defaultValue: '暂无可用的文本模型',
+                  })
+            }
+            icon={modelGlyph(
+              modelsState.models,
+              textModel,
+              <Box size={16} strokeWidth={2} />,
+            )}
+          />
+        </div>
+
+        <div className="kb-create__row kb-create__row--optional">
+          <span className="kb-create__row-label">
+            {t('kb.createModal.imageModel', { defaultValue: '图片理解模型' })}
+            <span
+              className="kb-create__help"
+              title={t('kb.createModal.imageModelHelp', {
+                defaultValue: '用于图片内容识别；未配置时图片仅按文件名索引',
+              })}
+            >
+              <HelpCircle size={12} />
+            </span>
+          </span>
+          <ModelSelect
+            label={t('kb.createModal.imageModel', {
+              defaultValue: '图片理解模型',
+            })}
+            value={imageModel}
+            onChange={setImageModel}
+            options={[
+              // 空值策略，不是模型：保持图片“仅存储”。
+              {
+                value: '',
+                label: t('kb.createModal.unset', { defaultValue: '未配置' }),
+              },
+              ...modelOptions(chatModels, imageModel),
+            ]}
+            placeholder={t('kb.createModal.unset', { defaultValue: '未配置' })}
+            icon={modelGlyph(
+              modelsState.models,
+              imageModel,
+              <Box size={16} strokeWidth={2} />,
+            )}
+          />
+        </div>
+      </div>
     </MobileModal>
   );
-}
-
-function buildParserConfig(v: FormValues): ParserConfigForm {
-  return {
-    chunkSize: v.chunkSize ?? DEFAULT_CHUNK_SIZE,
-    overlap: v.overlap ?? DEFAULT_OVERLAP,
-    contextualRetrieval: v.contextualRetrieval ?? false,
-  };
 }

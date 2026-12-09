@@ -42,7 +42,7 @@ celery_app.conf.update(
 
 celery_app.autodiscover_tasks(["tasks"])
 
-# 定期重建索引扫描：捕获索引建立后文件发生变化的素材。
+# 定期重建索引扫描：捕获索引建立后文件发生变化的知识条目。
 celery_app.conf.beat_schedule = {
     "reindex-sweep": {
         "task": "tasks.registry.reindex_sweep",
@@ -53,7 +53,7 @@ celery_app.conf.beat_schedule = {
         "task": "tasks.registry.health_snapshot",
         "schedule": 3600.0,
     },
-    # 每小时清理未绑定知识库的素材对应的向量分块。
+    # 每小时清理未绑定知识库的知识条目对应的向量分块。
     "purge-orphan-vectors": {
         "task": "tasks.registry.purge_orphan_vectors",
         "schedule": 3600.0,

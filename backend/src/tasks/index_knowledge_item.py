@@ -1,0 +1,200 @@
+"""异步资源索引 —— /api/knowledge-items/{id}/index 的 Celery worker 端。
+
+将分块/嵌入/存储从 HTTP 请求中移出。
+具备幂等性：写入前会清除该资源原有的分块，
+因此重建索引不会遗留过期片段（分块 ID 是内容哈希 ——
+否则文本变更会使旧数据行成为孤儿）。
+"""
+
+from typing import Any
+
+# 索引任务正在处理某个知识条目时会写入的阶段。
+# "done"/"failed" 属于终态，不得计入处理中（失败的索引
+# 仍须能被巡检任务重试）。
+_ACTIVE_INDEX_STAGES = frozenset({"parsing", "chunking", "contextual", "embedding", "storing"})
+
+
+async def is_index_in_flight(knowledge_item_id: str) -> bool:
+    """当该资源似乎已有另一个索引任务在运行时返回 True。
+
+    进度标记带有 10 分钟 TTL，因此崩溃的 worker 会自行释放标记；
+    在此之前，重复索引（手动触发与定期扫描竞争）会被检测到，
+    而不会造成重复嵌入。
+    """
+    from repository.index_progress import get_index_progress
+
+    progress = await get_index_progress(knowledge_item_id)
+    return progress is not None and progress.get("stage") in _ACTIVE_INDEX_STAGES
+
+
+async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[str, Any]:
+    from rag.rag_chunking import semantic_chunk
+    from rag.rag_embedding import EmbeddingProvider
+    from rag.rag_store import PgVectorStore
+    from repository.knowledge_items import get_knowledge_item, set_knowledge_item_index_result
+    from repository.index_progress import set_index_progress
+    from repository.keys import get_embedding_config
+    from repository.knowledge_bases import get_kb
+
+    knowledge_item = await get_knowledge_item(knowledge_item_id)
+    if knowledge_item is None or knowledge_item.user_id != user_id:
+        raise ValueError(f"knowledge_item {knowledge_item_id} not found or not owned by user")
+
+    # 并发去重：手动触发与重建索引扫描（或 beat
+    # 重叠）会清空并重写分块两次。进行中的 run 拥有该
+    # 知识条目——静默跳过；调用方 UI 继续跟踪该 run 的进度。
+    if await is_index_in_flight(knowledge_item_id):
+        return {"indexed": False, "skipped": "in-flight"}
+
+    # 不变量：向量写入必须归属知识库（rag_guard）。
+    from rag.rag_guard import require_kb_binding
+    kb_id = require_kb_binding(knowledge_item)
+
+    # 按知识库绑定：同一知识库内的向量共享一个嵌入空间。
+    kb = await get_kb(kb_id, user_id)
+    kb_embed_model: str | None = getattr(kb, "embed_model", None) if kb else None
+    kb_parser_config: dict[str, Any] | None = (getattr(kb, "parser_config", None) or None) if kb else None
+    contextual_enabled: bool = bool(kb_parser_config and kb_parser_config.get("contextual_retrieval"))
+
+    from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document
+    from rag.rag_parsing import extract_metadata, extract_text
+
+    try:
+        # OWASP LLM08 来源白名单：仅已知的接入通道可建索引。
+        if knowledge_item.source not in ALLOWED_INDEX_SOURCES:
+            raise ValueError(
+                f"knowledge_item source {knowledge_item.source!r} not allowed for indexing"
+            )
+
+        # 在慢速解析前写入进行中标记：关闭守卫窗口，避免
+        # 并发触发重复建索引，而是看到当前任务。
+        await set_index_progress(knowledge_item_id, "parsing", 10, "Extracting text...")
+
+        text = extract_text(knowledge_item.storage_path)
+        if not text.strip():
+            raise ValueError("knowledge_item has no text content — cannot index")
+
+        # 文档级元数据提取（作者、日期、标题）——存入
+        # 分块元数据，用于更丰富的引用与过滤。
+        doc_metadata = extract_metadata(knowledge_item.storage_path)
+
+        # OWASP LLM08：在进入向量库前拒绝投毒/隐藏指令文本——
+        # 被标记的知识条目不建索引，明确失败。
+        reasons = scan_document(text)
+        if reasons:
+            raise ValueError(
+                f"knowledge_item rejected by document guard: {'; '.join(reasons)}"
+            )
+
+        await set_index_progress(knowledge_item_id, "chunking", 30, "Chunking document...")
+
+        cfg = await get_embedding_config(
+            user_id=user_id, preferred_model=kb_embed_model
+        )
+        if cfg is None or cfg["api_key"] is None:
+            # 知识库绑定的嵌入模型被禁用/删除时，get_embedding_config 不再
+            # 跨向量空间回退；这里给出可直接展示给用户的中文原因。
+            raise RuntimeError(
+                f"嵌入模型「{kb_embed_model or '默认嵌入模型'}」不可用，请在模型管理中启用后重试"
+            )
+
+        # 按知识库配置分块参数（如实反映引擎：大小 + 词窗口重叠）。
+        chunk_size = 512
+        overlap = 64
+        if kb_parser_config:
+            raw_size = kb_parser_config.get("chunk_size")
+            raw_overlap = kb_parser_config.get("overlap")
+            if isinstance(raw_size, int):
+                chunk_size = max(50, min(2000, raw_size))
+            if isinstance(raw_overlap, int):
+                overlap = max(0, min(chunk_size - 1, raw_overlap))
+
+        chunks = semantic_chunk(
+            text,
+            session_id=f"knowledge_item:{knowledge_item.id}",
+            run_id=None,
+            chunk_size=chunk_size,
+            overlap=overlap,
+        )
+        # 用户维护的知识条目标签随每个分块保存，使检索能够
+        # 按标签过滤（存储的 tag_filter 腿）。
+        knowledge_item_tags = [t.strip().lower() for t in (getattr(knowledge_item, "tags", None) or []) if t.strip()]
+        if knowledge_item_tags:
+            for c in chunks:
+                c.tags = list(dict.fromkeys([*c.tags, *knowledge_item_tags]))
+
+        # 上下文检索：在嵌入前为每个分块前置文档级上下文前缀。
+        # 据 Anthropic 研究，检索准确率提升约 67%——
+        # 向量在分块内容之外还捕获文档级语义。
+        # 原始文本保存在元数据中，用于
+        # 展示和 LLM 上下文注入。
+        if contextual_enabled and chunks:
+            from rag.rag_contextual import apply_context_prefixes, generate_context_prefixes
+
+            await set_index_progress(knowledge_item_id, "chunking", 40, "Generating context prefixes...")
+            chunk_texts = [c.text for c in chunks]
+            # 复用嵌入 provider 的 API key + base_url——同一
+            # SiliconFlow/OpenAI 兼容端点同时提供嵌入
+            # 与对话补全服务。
+            prefixes = await generate_context_prefixes(
+                document_text=text,
+                chunk_texts=chunk_texts,
+                api_key=cfg["api_key"],
+                model=cfg["model"],
+                base_url=cfg["base_url"],
+            )
+            apply_context_prefixes(chunks, prefixes)
+
+        await set_index_progress(knowledge_item_id, "embedding", 50, "Generating embeddings...")
+
+        provider = EmbeddingProvider(
+            api_key=cfg["api_key"],
+            model=cfg["model"] or "text-embedding-v3",
+            base_url=cfg["base_url"],
+        )
+        embeddings = await provider.embed([c.text for c in chunks])
+        for chunk, emb in zip(chunks, embeddings, strict=False):
+            chunk.embedding = emb
+            # 记录产生该向量的模型——检索按模型分组，
+            # 使混合模型语料不会跨向量空间比较。
+            # 与已有元数据合并（apply_context_prefixes 可能已
+            # 写入 original_text / context_prefix）。
+            chunk.metadata = {
+                **(chunk.metadata or {}),
+                "knowledge_item_id": knowledge_item.id,
+                "knowledge_item_name": knowledge_item.name,
+                "embed_model": provider.model,
+                **{k: v for k, v in doc_metadata.items() if v},
+            }
+
+        # 并发重绑定的竞态防护：在慢速嵌入阶段，知识库绑定可能
+        # 已变化，因此这些向量可能属于
+        # 旧空间。与任务开始时的快照比较
+        # 无法发现变化——应重新读取实时绑定。
+        # 中止（明确失败）：失败终态使扫描任务使用新模型重试，
+        # 使知识条目最终收敛到单一向量空间。
+        if kb_id is not None and kb_embed_model is not None:
+            kb_now = await get_kb(kb_id, user_id)
+            live_model = getattr(kb_now, "embed_model", None) if kb_now else None
+            if live_model is not None and live_model != provider.model:
+                raise RuntimeError(
+                    f"KB embed model changed to {live_model!r} mid-indexing; "
+                    "discarding stale-space vectors"
+                )
+
+        await set_index_progress(knowledge_item_id, "storing", 80, "Storing vectors...")
+
+        store = PgVectorStore()
+        await store.clear_knowledge_item(knowledge_item.id)  # 幂等重建索引：不残留旧块
+        await store.add(chunks, user_id=user_id)
+        await set_knowledge_item_index_result(knowledge_item.id, True, None)
+
+        await set_index_progress(knowledge_item_id, "done", 100, "Indexing complete")
+        return {"indexed": True, "chunks": len(chunks)}
+    except Exception as exc:
+        # 持久化失败终态（Redis 进度仅有 10 分钟 TTL——
+        # 刷新后 UI 必须显示 "failed"，而不是
+        # 静默回退到 "未索引"）。
+        await set_knowledge_item_index_result(knowledge_item_id, False, str(exc))
+        await set_index_progress(knowledge_item_id, "failed", 0, str(exc))
+        raise

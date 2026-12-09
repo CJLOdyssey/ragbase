@@ -166,6 +166,22 @@ async def init_db() -> None:
         """
             )
         )
+        # 为 `users.last_active_at` 出现之前创建的旧库做临时补列处理
+        # （全新部署由 Alembic 迁移 p9g3n037 负责该字段）。
+        await conn.execute(
+            text(
+                """
+            DO $$ BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM information_schema.columns
+                    WHERE table_name = 'users' AND column_name = 'last_active_at'
+                ) THEN
+                    ALTER TABLE users ADD COLUMN last_active_at TIMESTAMPTZ;
+                END IF;
+            END $$;
+        """
+            )
+        )
 
     from core.seed import seed_default_roles_and_admin  # noqa: F401
     await seed_default_roles_and_admin()
@@ -181,7 +197,7 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 # 所有 ORM 模型已迁移到 backend.orm 包。
 # 这些导入保证 `from core.infra.database import XxxDB` 仍然可用。
 from orm import (  # noqa: F401
-    AssetDB,
+    KnowledgeItemDB,
     AttachmentDB,
     AuditLogDB,
     ChatMessage,
@@ -191,6 +207,7 @@ from orm import (  # noqa: F401
     KeyUsageLog,
     KnowledgeBaseDB,
     MemoryEntry,
+    MonitoringSettingsDB,
     ProjectRun,
     PromptDB,
     RefreshTokenDB,
@@ -204,11 +221,11 @@ from orm import (  # noqa: F401
 )
 
 __all__ = [
-    "AssetDB", "AttachmentDB", "AuditLogDB",
+    "KnowledgeItemDB", "AttachmentDB", "AuditLogDB",
     "FeedbackLog", "FeedbackReviewDB", "HealthScoreSnapshotDB",
     "ChatMessage", "KeyUsageLog",
     "KnowledgeBaseDB",
-    "MemoryEntry", "ProjectRun",
+    "MemoryEntry", "MonitoringSettingsDB", "ProjectRun",
     "PromptDB", "RefreshTokenDB", "RetrievalLogDB",
     "RoleDB", "SessionDB",
     "UserApiKey",

@@ -55,7 +55,6 @@ class GraphNodesMixin:
     base_url: str | None
     temperature: float
     max_tokens: int
-    image_model: bool
     llm: Any
 
     async def _raw_llm_stream(
@@ -118,8 +117,6 @@ class GraphNodesMixin:
 
     async def _agent_node(self, state: AgentState) -> dict[str, Any]:
         """LangGraph agent 节点 —— 构建消息、调用 LLM、返回 AIMessage。"""
-        if self.image_model:
-            return await self._image_node(state)
         messages = state.get("messages", [])
         system_prompt = state.get("system_prompt", "")
         session_context = state.get("session_context", "")
@@ -194,51 +191,6 @@ class GraphNodesMixin:
                 await self._stream_cb({"event": "on_node_end", "data": {}})
 
         return {"messages": [AIMessage(**kwargs)]}
-
-    async def _image_node(self, state: AgentState) -> dict[str, Any]:
-        """图像模型节点 —— 调用提供商的 /images/generations 端点。
-
-        非聊天模型（model_types == "image"，例如 Kwai-Kolors/Kolors）
-        无法消费聊天提示词：使用最后一条用户消息的文本作为提示词，
-        生成的图片 URL 以 markdown 形式返回，以便现有前端
-        markdown 渲染器内联显示。
-        """
-        messages = state.get("messages", [])
-        prompt = ""
-        for m in reversed(messages):
-            if getattr(m, "type", "") == "human":
-                prompt = str(m.content or "")
-                break
-        if not prompt.strip():
-            prompt = "请生成一张图片"
-
-        if self._stream_cb:
-            with contextlib.suppress(Exception):
-                await self._stream_cb({
-                    "event": "on_custom_thinking",
-                    "data": {"content": f"正在使用 {self.model} 生成图片…"},
-                })
-
-        from streaming.image_generation import generate_image
-
-        image_url = await generate_image(
-            self.api_key,
-            prompt,
-            model=self.model,
-            base_url=self.base_url,
-        )
-        content = f"![生成的图片]({image_url})"
-
-        if self._stream_cb:
-            with contextlib.suppress(Exception):
-                await self._stream_cb({
-                    "event": "on_custom_token",
-                    "data": {"content": content},
-                })
-            with contextlib.suppress(Exception):
-                await self._stream_cb({"event": "on_node_end", "data": {}})
-
-        return {"messages": [AIMessage(content=content)]}
 
     async def _tools_node(self, state: AgentState) -> dict[str, Any]:
         """LangGraph tools 节点 —— 对任何工具调用返回错误（未注册工具）。"""

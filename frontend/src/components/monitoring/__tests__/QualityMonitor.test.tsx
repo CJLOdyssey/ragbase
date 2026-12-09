@@ -22,10 +22,21 @@ const { mocks } = vi.hoisted(() => ({
     fetchTopQueries: vi.fn(),
     fetchBadFeedback: vi.fn(),
     reviewBadFeedback: vi.fn(),
+    fetchMonitoringSettings: vi.fn(),
+    updateMonitoringSettings: vi.fn(),
   },
 }));
 
 vi.mock('../../../api/client/monitoring', () => mocks);
+vi.mock('@/data/knowledge_bases', () => ({
+  listKnowledgeBases: vi.fn().mockResolvedValue([]),
+}));
+
+const THRESHOLDS = {
+  max_empty_recall_pct: 15,
+  max_p95_latency_ms: 8000,
+  min_good_ratio: 0.6,
+};
 
 const HEALTH_SCORE_OK = {
   score: 71,
@@ -47,6 +58,8 @@ const HEALTH_SCORE_NULL = {
 
 const EMPTY: MonitoringSummary = {
   window_hours: 24,
+  scope: 'me',
+  knowledge_base_id: null,
   retrieval: {
     total: 0,
     empty_recall_count: 0,
@@ -63,9 +76,24 @@ const EMPTY: MonitoringSummary = {
     bad_count: 0,
     good_ratio: null,
     answered_runs: 0,
+    rated_answered_runs: 0,
+    good_rated_runs: 0,
+    coverage_rate: null,
+  },
+  funnel: {
+    retrieval: { total: 0, hit: 0, empty: 0, unit: 'retrievals' },
+    feedback: {
+      answered_runs: 0,
+      rated_runs: 0,
+      good_runs: 0,
+      rated_feedback_total: 0,
+      unit: 'runs',
+    },
   },
   health_score: HEALTH_SCORE_NULL,
   alerts: [],
+  thresholds: THRESHOLDS,
+  latest_data_at: null,
 };
 
 const EMPTY_TS: MonitoringTimeseries = {
@@ -155,6 +183,8 @@ const TS_PREV_NO_FEEDBACK: MonitoringTimeseries = {
 
 const HEALTHY: MonitoringSummary = {
   window_hours: 24,
+  scope: 'me',
+  knowledge_base_id: null,
   retrieval: {
     total: 120,
     empty_recall_count: 4,
@@ -171,9 +201,24 @@ const HEALTHY: MonitoringSummary = {
     bad_count: 2,
     good_ratio: 0.9,
     answered_runs: 120,
+    rated_answered_runs: 20,
+    good_rated_runs: 18,
+    coverage_rate: 1 / 6,
+  },
+  funnel: {
+    retrieval: { total: 120, hit: 116, empty: 4, unit: 'retrievals' },
+    feedback: {
+      answered_runs: 120,
+      rated_runs: 20,
+      good_runs: 18,
+      rated_feedback_total: 20,
+      unit: 'runs',
+    },
   },
   health_score: HEALTH_SCORE_OK,
   alerts: [],
+  thresholds: THRESHOLDS,
+  latest_data_at: null,
 };
 
 const ALERTING: MonitoringSummary = {
@@ -292,13 +337,20 @@ beforeEach(() => {
   mocks.fetchRootCauses.mockResolvedValue(ROOT_CAUSES_EMPTY);
   mocks.fetchTopQueries.mockResolvedValue(TOPQ_EMPTY);
   mocks.fetchBadFeedback.mockResolvedValue(BAD_FEEDBACK_EMPTY);
+  mocks.fetchMonitoringSettings.mockResolvedValue({
+    thresholds: THRESHOLDS,
+    defaults: THRESHOLDS,
+    can_edit: true,
+  });
 });
 
 describe('QualityMonitor', { tags: ['unit'] }, () => {
   it('renders title and empty states when no data', async () => {
     renderPage();
     expect(await screen.findByText('质量监控')).toBeTruthy();
-    expect((await screen.findAllByText('—')).length).toBeGreaterThan(0);
+    expect(
+      await screen.findByText('当前时间范围暂无监控数据'),
+    ).toBeTruthy();
     expect(screen.getByText('当前无告警')).toBeTruthy();
   });
 
@@ -312,14 +364,15 @@ describe('QualityMonitor', { tags: ['unit'] }, () => {
 
   it('switches window and refetches both endpoints', async () => {
     renderPage();
-    const weekBtn = await screen.findByTestId('window-168');
-    fireEvent.click(weekBtn);
+    const dayBtn = await screen.findByTestId('window-24');
+    fireEvent.click(dayBtn);
     expect(mocks.fetchMonitoringSummary).toHaveBeenLastCalledWith({
-      window_hours: 168,
+      window_hours: 24,
+      scope: 'me',
     });
     // 预设窗口请求上期序列（真·环比基线 + ghost 虚线）。
     expect(mocks.fetchMonitoringTimeseries).toHaveBeenLastCalledWith(
-      { window_hours: 168 },
+      { window_hours: 24, scope: 'me' },
       true,
     );
   });
@@ -353,8 +406,9 @@ describe('QualityMonitor', { tags: ['unit'] }, () => {
     // 平均命中数来自后端聚合，不再是恒 "—" 占位（面板内含图表刻度，用文本包含断言）。
     const hitsPanel = screen.getByTestId('chart-hits-panel');
     expect(hitsPanel.textContent).toContain('3.5');
-    // 转化漏斗同屏：总览 → 有命中 → 已评价 → 好评。
-    expect(screen.getByText('检索转化漏斗')).toBeTruthy();
+    // 检索漏斗与反馈漏斗分屏呈现，单位不同不可拼成一条。
+    expect(screen.getByText('检索漏斗（次数）')).toBeTruthy();
+    expect(screen.getByText('反馈漏斗（回答 run）')).toBeTruthy();
   });
 
   it('shows feedback stats and review queue on feedback tab', async () => {
@@ -373,13 +427,13 @@ describe('QualityMonitor', { tags: ['unit'] }, () => {
     renderPage();
     expect(await screen.findByTestId('health-score-card')).toBeTruthy();
     // 总分位于仪表图的 accessible label，不能与因子文本混测。
-    // 图表经 EChartLazy 动态加载，全量并行跑时首次 import 可能超过默认 1s。
+    // 图表经 EChartLazy 动态加载，全量并行跑时首次 import 可能超过 5s。
     await waitFor(
       () =>
         expect(
           screen.getByTestId('health-gauge').getAttribute('aria-label'),
         ).toContain('71'),
-      { timeout: 5000 },
+      { timeout: 10000 },
     );
     expect(screen.getByTestId('health-factor-satisfaction')).toBeTruthy();
     expect(screen.getByTestId('health-factor-retrieval').textContent).toContain(
@@ -402,9 +456,11 @@ describe('QualityMonitor', { tags: ['unit'] }, () => {
     await openTab('diagnosis');
     fireEvent.click(await screen.findByTestId('topq-tab-slow'));
     expect(mocks.fetchTopQueries).toHaveBeenCalledWith({
-      window_hours: 24,
+      window_hours: 168,
       since: undefined,
       until: undefined,
+      scope: 'me',
+      knowledge_base_id: undefined,
       kind: 'slow',
       limit: 10,
     });

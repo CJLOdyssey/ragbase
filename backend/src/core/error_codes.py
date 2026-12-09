@@ -26,6 +26,7 @@ from starlette.status import (
     HTTP_423_LOCKED,
     HTTP_429_TOO_MANY_REQUESTS,
     HTTP_500_INTERNAL_SERVER_ERROR,
+    HTTP_502_BAD_GATEWAY,
     HTTP_503_SERVICE_UNAVAILABLE,
 )
 
@@ -68,9 +69,10 @@ class ErrorCode(StrEnum):
     # ── 密钥 ───────────────────────────────────────────────────────────
     KEY_NOT_FOUND = "KEY_001"
     KEY_INVALID = "KEY_002"
+    KEY_MODEL_DUPLICATE = "KEY_003"
 
-    # ── 资产 ───────────────────────────────────────────────────────────
-    ASSET_NOT_FOUND = "ASSET_001"
+    # ── 知识条目 ───────────────────────────────────────────────────────────
+    KNOWLEDGE_ITEM_NOT_FOUND = "KNOWLEDGE_ITEM_001"
 
     # ── 编排 ───────────────────────────────────────────────────────────
     TEMPLATE_NOT_FOUND = "COMPOSE_001"
@@ -111,6 +113,12 @@ class ErrorCode(StrEnum):
     AUTH_ACCOUNT_DISABLED = "AUTH_008"
     AUTH_PASSWORD_POLICY = "AUTH_009"
 
+    # ── 用户管理 ───────────────────────────────────────────────────────
+    USER_NOT_FOUND = "USER_001"
+    USER_LAST_ADMIN = "USER_002"
+    USER_SELF_ACTION = "USER_003"
+    USER_DELETE_BLOCKED = "USER_004"
+
     # ── 限流 ────────────────────────────────────────────────
     RATE_LIMITED = "RATE_001"
 
@@ -129,6 +137,13 @@ class ErrorCode(StrEnum):
     # ── RAG 分块 ───────────────────────────────────────────────────────
     CHUNK_NOT_FOUND = "CHUNK_001"
 
+    # ── 音频 ───────────────────────────────────────────────────────────
+    AUDIO_KEY_NOT_FOUND = "AUDIO_001"
+    AUDIO_MODEL_TYPE_INVALID = "AUDIO_002"
+    AUDIO_UPSTREAM_ERROR = "AUDIO_003"
+    AUDIO_FILE_TOO_LARGE = "AUDIO_004"
+    AUDIO_FILE_TYPE_INVALID = "AUDIO_005"
+
     # ── 通用 ───────────────────────────────────────────────────────────
     INTERNAL_ERROR = "GENERAL_001"
     INVALID_REQUEST = "GENERAL_002"
@@ -139,10 +154,13 @@ class ErrorCode(StrEnum):
 _STATUS_MAP: dict[ErrorCode, int] = {
     # 400
     ErrorCode.INVALID_REQUEST: HTTP_400_BAD_REQUEST,
+    ErrorCode.AUDIO_MODEL_TYPE_INVALID: HTTP_400_BAD_REQUEST,
     ErrorCode.AGENT_LAST_APPROVER: HTTP_400_BAD_REQUEST,
     ErrorCode.AGENT_LAST_ACTIVE: HTTP_400_BAD_REQUEST,
     ErrorCode.KEY_INVALID: HTTP_400_BAD_REQUEST,
     ErrorCode.AUTH_PASSWORD_POLICY: HTTP_400_BAD_REQUEST,
+    ErrorCode.USER_LAST_ADMIN: HTTP_400_BAD_REQUEST,
+    ErrorCode.USER_SELF_ACTION: HTTP_400_BAD_REQUEST,
     # 401
     ErrorCode.AUTH_UNAUTHORIZED: HTTP_401_UNAUTHORIZED,
     ErrorCode.AUTH_TOKEN_EXPIRED: HTTP_401_UNAUTHORIZED,
@@ -161,6 +179,7 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.TEAM_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.TEAM_MEMBER_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
+    ErrorCode.AUDIO_KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.SESSION_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.ATTACHMENT_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.VERSION_NOT_FOUND: HTTP_404_NOT_FOUND,
@@ -171,20 +190,27 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.REVIEW_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.MEMORY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.AUTH_USER_NOT_FOUND: HTTP_404_NOT_FOUND,
+    ErrorCode.USER_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.ASSET_NOT_FOUND: HTTP_404_NOT_FOUND,
+    ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.TEMPLATE_NOT_FOUND: HTTP_404_NOT_FOUND,
     # 409
     ErrorCode.TEAM_CONFLICT: HTTP_409_CONFLICT,
     ErrorCode.AGENT_DUPLICATE: HTTP_409_CONFLICT,
     ErrorCode.PROMPT_DUPLICATE: HTTP_409_CONFLICT,
     ErrorCode.AUTH_EMAIL_EXISTS: HTTP_409_CONFLICT,
+    ErrorCode.USER_DELETE_BLOCKED: HTTP_409_CONFLICT,
+    ErrorCode.KEY_MODEL_DUPLICATE: HTTP_409_CONFLICT,
     # 410
     ErrorCode.ATTACHMENT_FILE_MISSING: HTTP_410_GONE,
     # 413
     ErrorCode.ATTACHMENT_TOO_LARGE: HTTP_413_CONTENT_TOO_LARGE,
+    ErrorCode.AUDIO_FILE_TOO_LARGE: HTTP_413_CONTENT_TOO_LARGE,
     # 415
     ErrorCode.ATTACHMENT_TYPE_INVALID: HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    ErrorCode.AUDIO_FILE_TYPE_INVALID: HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    # 502
+    ErrorCode.AUDIO_UPSTREAM_ERROR: HTTP_502_BAD_GATEWAY,
     # 423
     ErrorCode.AUTH_ACCOUNT_LOCKED: HTTP_423_LOCKED,
     # 429
@@ -218,7 +244,13 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.TEAM_MEMBER_NOT_FOUND: "团队成员不存在",
     ErrorCode.KEY_NOT_FOUND: "密钥不存在或无权访问",
     ErrorCode.KEY_INVALID: "密钥无效",
-    ErrorCode.ASSET_NOT_FOUND: "资源不存在",
+    ErrorCode.KEY_MODEL_DUPLICATE: "该供应商下模型已存在",
+    ErrorCode.AUDIO_KEY_NOT_FOUND: "没有可用的语音模型密钥",
+    ErrorCode.AUDIO_MODEL_TYPE_INVALID: "该模型不是语音合成或语音识别模型",
+    ErrorCode.AUDIO_UPSTREAM_ERROR: "语音服务调用失败",
+    ErrorCode.AUDIO_FILE_TOO_LARGE: "音频文件超出大小限制",
+    ErrorCode.AUDIO_FILE_TYPE_INVALID: "不支持该音频格式",
+    ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND: "资源不存在",
     ErrorCode.TEMPLATE_NOT_FOUND: "模板不存在",
     ErrorCode.GENERATION_LIMIT: "生成次数已达上限",
     ErrorCode.SESSION_NOT_FOUND: "会话不存在",
@@ -240,6 +272,10 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.AUTH_EMAIL_NOT_VERIFIED: "邮箱尚未验证",
     ErrorCode.AUTH_ACCOUNT_DISABLED: "账户已被禁用",
     ErrorCode.AUTH_PASSWORD_POLICY: "密码不符合安全要求",
+    ErrorCode.USER_NOT_FOUND: "用户不存在",
+    ErrorCode.USER_LAST_ADMIN: "系统至少需要保留一名启用的管理员",
+    ErrorCode.USER_SELF_ACTION: "不能对当前登录账号执行该操作",
+    ErrorCode.USER_DELETE_BLOCKED: "该用户名下仍有数据，无法删除",
     ErrorCode.RATE_LIMITED: "请求过于频繁，请稍后再试",
     ErrorCode.EMAIL_SEND_FAILED: "邮件发送失败，请稍后重试",
     ErrorCode.MEMORY_NOT_FOUND: "记忆不存在",

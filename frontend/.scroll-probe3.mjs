@@ -1,0 +1,30 @@
+import { chromium } from "playwright";
+const BASE = "http://localhost:5174";
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+const p = await ctx.newPage();
+await p.request.post(`${BASE}/api/auth/login`, { data: { email: "admin@example.com", password: "admin123" } });
+await p.goto(BASE, { waitUntil: "networkidle" });
+await p.waitForTimeout(1500);
+const setup = await p.evaluate(() => {
+  const s = [...document.querySelectorAll("aside div")].find((d) => ["auto","scroll"].includes(getComputedStyle(d).overflowY));
+  window.__s = s; s.scrollTop = 160;
+  const box = s.getBoundingClientRect();
+  const rows = [...document.querySelectorAll('aside [data-ai="session.row"]')];
+  const inside = rows.filter((r) => { const b = r.getBoundingClientRect(); return b.top > box.top + 20 && b.bottom < box.bottom - 20; });
+  return { scrollTop: s.scrollTop, insideCount: inside.length, titles: inside.map((r) => r.querySelector("button")?.title) };
+});
+console.log("setup", JSON.stringify(setup));
+const res = await p.evaluate(() => {
+  const s = window.__s;
+  const box = s.getBoundingClientRect();
+  const rows = [...document.querySelectorAll('aside [data-ai="session.row"]')];
+  const target = rows.find((r) => { const b = r.getBoundingClientRect(); return b.top > box.top + 20 && b.bottom < box.bottom - 20; });
+  const title = target.querySelector("button")?.title;
+  target.querySelector("button").click();
+  return { clicked: title, scrollTopNow: Math.round(s.scrollTop) };
+});
+console.log("immediate", JSON.stringify(res));
+await p.waitForTimeout(900);
+console.log("later", JSON.stringify(await p.evaluate(() => ({ scrollTop: Math.round(window.__s.scrollTop), max: Math.round(window.__s.scrollHeight - window.__s.clientHeight), active: document.querySelector('aside [aria-current="true"]')?.title ?? null }))));
+await b.close();

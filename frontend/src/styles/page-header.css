@@ -1,0 +1,136 @@
+/* 一级页统一页头：标题 20/600、左边缘 40px（lg）、版心由页面容器控制。 */
+.page-header {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+/* 一级页内容列：与 PageHeader 同一版心，避免宽屏下标题与内容错位 */
+.page-content {
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+@media (min-width: 640px) {
+  .page-header {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .page-header {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+}
+.page-header--flush {
+  padding: 0;
+  border-bottom: 0;
+}
+.page-header__heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.page-header__titles {
+  min-width: 0;
+}
+.page-header__title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.page-header__description {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+.page-header__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.page-header__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.page-header__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+.page-header--inline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+@media (max-width: 1099px) {
+  .page-header--inline {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  /* 标题与主操作同排，筛选区独占下一行：移动端不再出现「标题→搜索→筛选→按钮」四行堆叠。 */
+  .page-header--inline .page-header__actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .page-header--inline .page-header__body {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 900px) {
+  .page-header--inline .page-header__body {
+    flex-wrap: wrap;
+  }
+}
+
+/* 用户管理：窄屏页头收紧 4px 上下内边距，给首屏列表多留一行。 */
+@media (max-width: 639px) {
+  .page-header--inline.admin-users-page-header {
+    padding-block: 12px;
+  }
+}
+
+/* 用户管理：≥1100px 也把筛选区独占一行，与内容左缘（40px）同轴；
+   标题与主操作留在第一行。解决宽屏下筛选区右移、与卡片左缘错位的问题。 */
+@media (min-width: 1100px) {
+  .page-header--inline.admin-users-page-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 12px;
+  }
+  /* 三行：标题 + 新建 / 读数带 / 筛选行。 */
+  .page-header--inline.admin-users-page-header .page-header__actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .page-header--inline.admin-users-page-header .page-header__extra {
+    grid-row: 2;
+  }
+  .page-header--inline.admin-users-page-header .page-header__body {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+/* 页头附加块（如读数带）：跨整行，位于标题与控制区之间，不参与标题行对齐。 */
+.page-header__extra {
+  grid-column: 1 / -1;
+  min-width: 0;
+}

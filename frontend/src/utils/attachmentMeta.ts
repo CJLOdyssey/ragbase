@@ -40,6 +40,8 @@ export const ICON_KEYS = {
   csv: 'csv',
   markdown: 'markdown',
   text: 'text',
+  slides: 'slides',
+  code: 'code',
   generic: 'generic',
 } as const;
 export type IconKey = (typeof ICON_KEYS)[keyof typeof ICON_KEYS];
@@ -57,6 +59,10 @@ const ICON_BY_CONTENT_TYPE: Record<string, IconKey> = {
   'text/csv': 'csv',
   'text/markdown': 'markdown',
   'text/plain': 'text',
+  'text/html': 'code',
+  'application/vnd.ms-powerpoint': 'slides',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation':
+    'slides',
 };
 
 const ICON_BY_EXT: Record<string, IconKey> = {
@@ -70,8 +76,14 @@ const ICON_BY_EXT: Record<string, IconKey> = {
   docx: 'word',
   json: 'json',
   csv: 'csv',
+  xls: 'csv',
+  xlsx: 'csv',
   md: 'markdown',
   txt: 'text',
+  ppt: 'slides',
+  pptx: 'slides',
+  html: 'code',
+  htm: 'code',
 };
 
 /** 返回文件类型图标键（数据），UI 层据此映射图标组件 —— 工具层不依赖 UI 库。 */

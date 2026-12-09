@@ -9,7 +9,7 @@ RERANK_PREFIXES = ("rerank", "bge-reranker")
 
 
 def infer_model_type(model: str, provider: str) -> str:
-    """将模型 id 归类为 embedding/rerank/speech2text/tts/moderation/tool/llm。"""
+    """将模型 id 归类为 embedding/rerank/speech2text/tts/tool/llm。"""
     m = model.lower()
     # Match on the basename (after org/namespace prefix like "BAAI/"), since
     # real model ids carry a prefix (e.g. "BAAI/bge-m3") that would otherwise
@@ -24,8 +24,6 @@ def infer_model_type(model: str, provider: str) -> str:
         return "speech2text"
     if base.startswith(("tts", "edge-tts")) or "voice" in m:
         return "tts"
-    if "moderation" in m:
-        return "moderation"
-    if provider in ("tavily", "stability"):
+    if provider == "tavily":
         return "tool"
     return "llm"

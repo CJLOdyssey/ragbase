@@ -59,15 +59,15 @@ def scan_document(text: str) -> list[str]:
 _REDACTION = "[已过滤]"
 
 
-def require_kb_binding(asset: Any) -> str:
+def require_kb_binding(knowledge_item: Any) -> str:
     """向量写入前置条件：资源必须已分配到某个知识库。
 
     不变式：任何向量写操作（索引、新增/编辑分块、QA 导入）都必须归属于某个 KB，
     以保证嵌入模型是确定的、向量位于可检索的同组中。未分配时抛出 ValueError。
     """
-    kb_id: str | None = getattr(asset, "knowledge_base_id", None)
+    kb_id: str | None = getattr(knowledge_item, "knowledge_base_id", None)
     if not kb_id:
-        raise ValueError("素材未分配到知识库，无法索引/写入向量")
+        raise ValueError("知识条目未分配到知识库，无法索引/写入向量")
     return kb_id
 
 

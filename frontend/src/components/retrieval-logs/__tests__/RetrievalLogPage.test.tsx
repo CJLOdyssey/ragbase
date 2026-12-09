@@ -1,6 +1,8 @@
 import {
+  exportRetrievalLogs,
   getRetrievalStats,
   listRetrievalLogs,
+  type RetrievalLogItem,
 } from '../../../api/client/retrievalLogs';
 import RetrievalLogPage from '../RetrievalLogPage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,6 +13,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../../api/client/retrievalLogs', () => ({
   listRetrievalLogs: vi.fn(),
   getRetrievalStats: vi.fn(),
+  exportRetrievalLogs: vi.fn(),
+}));
+
+// 页面按登录角色决定是否显示“全站 / 仅我”切换；测试固定为审计角色。
+vi.mock('../../auth/AuthContext', () => ({
+  useAuth: () => ({
+    user: { id: 'admin-login', username: 'admin-login', roles: ['admin'] },
+  }),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -22,6 +32,33 @@ vi.mock('react-i18next', () => ({
     },
   }),
 }));
+
+function makeLog(overrides: Partial<RetrievalLogItem> = {}): RetrievalLogItem {
+  return {
+    id: 'log-1',
+    query: '测试查询',
+    sessionId: null,
+    userId: 'admin-login',
+    userName: 'admin-login',
+    latencyMs: 150,
+    hitCount: 1,
+    topK: 5,
+    rerank: false,
+    minScore: null,
+    sources: [
+      {
+        knowledge_item_id: 'item-1',
+        knowledge_item_name: '请假与考勤制度.txt',
+        similarity: 0.95,
+        text: '年假原则上不跨年结转。',
+        knowledge_base_id: 'kb-1',
+        knowledge_base_name: '制度库',
+      },
+    ],
+    createdAt: '2024-01-01T00:00:00Z',
+    ...overrides,
+  };
+}
 
 describe('RetrievalLogPage', () => {
   let queryClient: QueryClient;
@@ -45,6 +82,7 @@ describe('RetrievalLogPage', () => {
       },
       volumeTrend: [],
       dailyActivity: [],
+      latencyPercentiles: { p50: 0, p90: 0, max: 0 },
     });
   });
 
@@ -64,7 +102,7 @@ describe('RetrievalLogPage', () => {
       items: [],
       total: 0,
       page: 1,
-      page_size: 20,
+      pageSize: 20,
     });
 
     renderWithClient(<RetrievalLogPage />);
@@ -74,12 +112,12 @@ describe('RetrievalLogPage', () => {
     });
   });
 
-  it('displays filter controls', async () => {
+  it('displays filter controls and data scope', async () => {
     vi.mocked(listRetrievalLogs).mockResolvedValue({
       items: [],
       total: 0,
       page: 1,
-      page_size: 20,
+      pageSize: 20,
     });
 
     renderWithClient(<RetrievalLogPage />);
@@ -87,6 +125,11 @@ describe('RetrievalLogPage', () => {
     await waitFor(() => {
       expect(screen.getByText('retrievalLogs.emptyOnly')).toBeInTheDocument();
       expect(screen.getByText('retrievalLogs.maxLatency')).toBeInTheDocument();
+      // 审计角色默认全站：页面明确说明数据范围，不再含糊。
+      expect(
+        screen.getByText('retrievalLogs.scopeAllHint'),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId('scope-all')).toBeInTheDocument();
     });
   });
 
@@ -95,7 +138,7 @@ describe('RetrievalLogPage', () => {
       items: [],
       total: 0,
       page: 1,
-      page_size: 20,
+      pageSize: 20,
     });
 
     renderWithClient(<RetrievalLogPage />);
@@ -105,37 +148,112 @@ describe('RetrievalLogPage', () => {
     });
   });
 
-  it('renders log items', async () => {
-    const mockLogs = {
-      items: [
-        {
-          id: 'log-1',
-          query: '测试查询',
-          sources: [
-            {
-              id: 'source-1',
-              content: '相关内容',
-              score: 0.95,
-              metadata: { title: '文档1' },
-            },
-          ],
-          latencyMs: 150,
-          createdAt: '2024-01-01T00:00:00Z',
-        },
-      ],
+  it('renders log items with knowledge base and hit count', async () => {
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: [makeLog()],
       total: 1,
       page: 1,
-      page_size: 20,
-    };
-
-    vi.mocked(listRetrievalLogs).mockResolvedValue(mockLogs);
+      pageSize: 20,
+    });
 
     renderWithClient(<RetrievalLogPage />);
 
     await waitFor(() => {
       expect(screen.getByText('测试查询')).toBeInTheDocument();
-      // LatencyBar 汇总与行内数值都会渲染 150ms，断言存在即可。
+      // 知识库列不再是素材名：显示解析后的 KB 名。
+      expect(screen.getByText('制度库')).toBeInTheDocument();
+      expect(
+        screen.getByText('retrievalLogs.hitCountTag'),
+      ).toBeInTheDocument();
       expect(screen.getAllByText('150ms').length).toBeGreaterThan(0);
+    });
+  });
+
+  it('marks hits whose similarity is below the relevance threshold', async () => {
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: [
+        makeLog({
+          sources: [
+            {
+              knowledge_item_id: 'item-1',
+              knowledge_item_name: '旧制度.txt',
+              similarity: 0.55,
+              text: '这是一段低相关正文。',
+              knowledge_base_name: '制度库',
+            },
+          ],
+        }),
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    });
+
+    renderWithClient(<RetrievalLogPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('retrievalLogs.lowRelevance')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('测试查询'));
+    await waitFor(() => {
+      expect(
+        screen.getByText('retrievalLogs.lowRelevanceHint'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('这是一段低相关正文。')).toBeInTheDocument();
+    });
+  });
+
+  it('shows empty-recall diagnostics with threshold and topK', async () => {
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: [
+        makeLog({ sources: [], hitCount: 0, minScore: 0.75, topK: 8 }),
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    });
+
+    renderWithClient(<RetrievalLogPage />);
+
+    fireEvent.click(await screen.findByText('测试查询'));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('retrievalLogs.emptyReasonTitle'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('retrievalLogs.emptyReasonWithThreshold'),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('toggles source list between first 3 and all chunks', async () => {
+    const sources = Array.from({ length: 5 }, (_, i) => ({
+      knowledge_item_id: `item-${i}`,
+      knowledge_item_name: `文档${i}.txt`,
+      similarity: 0.9,
+      text: `正文${i}`,
+    }));
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: [makeLog({ sources })],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    });
+
+    renderWithClient(<RetrievalLogPage />);
+    fireEvent.click(await screen.findByText('测试查询'));
+
+    await waitFor(() => {
+      expect(screen.getByText('正文2')).toBeInTheDocument();
+      expect(screen.queryByText('正文4')).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('retrievalLogs.expandSources'));
+    await waitFor(() => {
+      expect(screen.getByText('正文4')).toBeInTheDocument();
+      expect(screen.getByText('retrievalLogs.collapseSources')).toBeInTheDocument();
     });
   });
 
@@ -144,7 +262,7 @@ describe('RetrievalLogPage', () => {
       items: [],
       total: 0,
       page: 1,
-      page_size: 20,
+      pageSize: 20,
     });
 
     renderWithClient(<RetrievalLogPage />);
@@ -168,7 +286,7 @@ describe('RetrievalLogPage', () => {
       items: [],
       total: 0,
       page: 1,
-      page_size: 20,
+      pageSize: 20,
     });
 
     renderWithClient(<RetrievalLogPage />);
@@ -193,7 +311,7 @@ describe('RetrievalLogPage', () => {
       items: [],
       total: 0,
       page: 1,
-      page_size: 20,
+      pageSize: 20,
     });
 
     renderWithClient(<RetrievalLogPage />, {
@@ -213,41 +331,77 @@ describe('RetrievalLogPage', () => {
     });
   });
 
-  it('displays source details', async () => {
-    const mockLogs = {
-      items: [
-        {
-          id: 'log-1',
-          query: '测试查询',
-          sources: [
-            {
-              id: 'source-1',
-              content: '相关内容1',
-              score: 0.95,
-              metadata: { title: '文档1' },
-            },
-            {
-              id: 'source-2',
-              content: '相关内容2',
-              score: 0.85,
-              metadata: { title: '文档2' },
-            },
-          ],
-          latencyMs: 150,
-          createdAt: '2024-01-01T00:00:00Z',
-        },
-      ],
-      total: 1,
+  it('searches query content and syncs q to URL', async () => {
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: [],
+      total: 0,
       page: 1,
-      page_size: 20,
-    };
-
-    vi.mocked(listRetrievalLogs).mockResolvedValue(mockLogs);
+      pageSize: 20,
+    });
 
     renderWithClient(<RetrievalLogPage />);
 
+    const input = await screen.findByPlaceholderText(
+      'retrievalLogs.searchPlaceholder',
+    );
+    fireEvent.change(input, { target: { value: '年假' } });
+
+    // 防抖 350ms 后写入 URL 并触发请求。
+    await waitFor(
+      () => {
+        expect(listRetrievalLogs).toHaveBeenLastCalledWith(
+          expect.objectContaining({ q: '年假', page: 1 }),
+        );
+      },
+      { timeout: 2000 },
+    );
+  });
+
+  it('exports CSV with the active filters', async () => {
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: [makeLog()],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    });
+    vi.mocked(exportRetrievalLogs).mockResolvedValue();
+
+    renderWithClient(<RetrievalLogPage />, {
+      route: '/retrieval-logs?empty=1&max_latency=500&q=年假',
+    });
+
+    const exportButton = await screen.findByTestId('logs-export');
+    await waitFor(() => expect(exportButton).not.toBeDisabled());
+    fireEvent.click(exportButton);
+
     await waitFor(() => {
-      expect(screen.getByText('2 sources')).toBeInTheDocument();
+      expect(exportRetrievalLogs).toHaveBeenCalledWith(
+        expect.objectContaining({
+          empty_only: true,
+          max_latency_ms: 500,
+          q: '年假',
+          scope: 'all',
+        }),
+      );
+    });
+  });
+
+  it('switches data scope back to mine', async () => {
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+    });
+
+    renderWithClient(<RetrievalLogPage />);
+
+    fireEvent.click(await screen.findByTestId('scope-mine'));
+
+    await waitFor(() => {
+      expect(listRetrievalLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scope: 'mine' }),
+      );
     });
   });
 
@@ -294,20 +448,14 @@ describe('RetrievalLogPage', () => {
   });
 
   it('shows pagination when total > page_size', async () => {
-    const mockLogs = {
-      items: Array.from({ length: 20 }, (_, i) => ({
-        id: `log-${i}`,
-        query: `查询${i}`,
-        sources: [],
-        latencyMs: 100,
-        createdAt: '2024-01-01T00:00:00Z',
-      })),
+    vi.mocked(listRetrievalLogs).mockResolvedValue({
+      items: Array.from({ length: 20 }, (_, i) =>
+        makeLog({ id: `log-${i}`, query: `查询${i}`, sources: [] }),
+      ),
       total: 50,
       page: 1,
-      page_size: 20,
-    };
-
-    vi.mocked(listRetrievalLogs).mockResolvedValue(mockLogs);
+      pageSize: 20,
+    });
 
     renderWithClient(<RetrievalLogPage />);
 

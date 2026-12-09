@@ -42,7 +42,7 @@
   "user": {
     "onlineStatus": "在线状态",
     "loginToManage": "登录后可管理",
-    "loginRegister": "登录 / 注册",
+    "login": "登录",
     "guest": "游客",
     "notLoggedIn": "未登录"
   },
@@ -51,9 +51,26 @@
     "subtitle": "RAG 知识库问答"
   },
   "home": {
-    "placeholder": "输入消息…",
+    "placeholder": "向知识库提问，回答会标注来源片段…",
+    "tryAsking": "试试这样问",
+    "example1": "这个知识库支持哪些文档格式？",
+    "example2": "如何提升检索命中率？",
+    "example3": "帮我总结最近一次检索失败的原因",
     "send": "发送",
     "stop": "停止",
+    "kbLabelAll": "全部知识库",
+    "kbCount": "{{n}} 个知识库",
+    "kbMenuHead": "选择知识库",
+    "kbMenuFoot": "已选 {{selected}} / 共 {{total}}",
+    "modelFoot": "切换对话模型不影响已建索引：入库嵌入固定为 bge-m3",
+    "enhance": {
+      "tip": "用已选模型改写你的提问",
+      "busy": "改写中…",
+      "done": "已改写，可再次点击还原",
+      "undo": "还原原文",
+      "unavailable": "后端尚未接入改写接口，已保留原文",
+      "failed": "改写失败，已保留原文"
+    },
     "maxFiles": "最多附加 {{count}} 个文件",
     "fileTooLarge": "\"{{name}}\" 超过 50MB 限制",
     "fileTypeDenied": "\"{{name}}\" 格式不支持",
@@ -69,11 +86,6 @@
     "recent": "最近使用",
     "statusDeprecated": "已弃用",
     "statusSunset": "即将下线"
-  },
-  "promptSelect": {
-    "label": "提示词",
-    "none": "不使用",
-    "empty": "暂无启用的提示词"
   },
   "auth": {
     "login": "登录",
@@ -160,6 +172,9 @@
   },
   "sidebar": {
     "newChat": "新建对话",
+    "ariaLabel": "主导航",
+    "empty": "还没有对话，从一个问题开始",
+    "modelCenter": "模型中心",
     "recentConversations": "最近对话",
     "pinned": "置顶",
     "today": "今天",
@@ -177,17 +192,9 @@
     "rename": "重命名",
     "pin": "顶置",
     "unpin": "取消顶置",
-    "group": {
-      "resources": "资源",
-      "knowledge": "知识",
-      "analytics": "分析",
-      "admin": "管理"
-    },
     "nav": {
-      "prompts": "提示词",
-      "assets": "素材",
       "knowledgeBases": "知识库",
-      "qualityReport": "质量报告",
+      "qualityReport": "质量监控",
       "retrievalLogs": "检索记录",
       "userManagement": "用户管理"
     }
@@ -214,82 +221,12 @@
     "thinkingStopped": "思考已停止",
     "executeTask": "执行 {{count}} 个步骤",
     "sources": "引用来源 ({{count}})",
-    "sourceAsset": "素材"
+    "sourceKnowledgeItem": "知识条目"
   },
   "agent": {
     "welcome": "你好！我可以帮你解答知识库问题。",
     "startChat": "与 {{name}} 开始对话",
     "thinking": "{{name}} 正在思考..."
-  },
-  "providerEdit": {
-    "provider": "提供商",
-    "name": "名称",
-    "nameOptional": "选填",
-    "apiKey": "API Key",
-    "baseUrl": "Base URL",
-    "add": "添加",
-    "edit": "编辑",
-    "save": "保存",
-    "supportedModels": "支持模型",
-    "noModelsWithKey": "该 API Key 未返回模型",
-    "enterApiKeyToFetch": "输入 API Key 后获取模型",
-    "baseUrlPlaceholder": "https://api.example.com/v1",
-    "apiKeyPlaceholder": "输入 API Key",
-    "fetchFromApi": "从 API 获取模型",
-    "category": {
-      "llm": "LLM",
-      "embedding": "嵌入",
-      "rerank": "重排序",
-      "speech2text": "语音转文字",
-      "tts": "文字转语音",
-      "moderation": "内容审核",
-      "image": "图像",
-      "tool": "工具"
-    },
-    "badge": {
-      "llm": "LLM",
-      "embedding": "嵌入",
-      "rerank": "重排序",
-      "speech2text": "语音转文字",
-      "tts": "文字转语音",
-      "moderation": "内容审核",
-      "image": "图像",
-      "tool": "工具"
-    },
-    "filterAll": "全部",
-    "noModelsInGroup": "暂无可用模型",
-    "totalCount": "共 {{count}} 条",
-    "secret": "密钥",
-    "purpose": "用途",
-    "lastUsed": "上次使用",
-    "createdAt": "创建日期",
-    "status": "状态",
-    "test": "测试",
-    "keyManagement": "密钥管理",
-    "enable": "启用",
-    "disable": "禁用",
-    "addKey": "添加 Key",
-    "keyExists": "密钥已存在于「{{name}}」中，请勿重复添加",
-    "deleteKeysConfirm": "确定要删除选中的 {{count}} 个 API Key 吗？此操作不可撤销。",
-    "deleteKeyConfirm": "确定要删除此 API Key 吗？此操作不可撤销。",
-    "customLlm": "自定义大模型",
-    "customEmbedding": "自定义嵌入",
-    "customRerank": "自定义重排序",
-    "customSpeech2text": "自定义语音转文字",
-    "customTts": "自定义文字转语音",
-    "customModeration": "自定义内容审核",
-    "customImage": "自定义图像",
-    "customTool": "自定义工具",
-    "fetchFailed": "拉取模型失败",
-    "usageDetail": "各 Key 消耗明细",
-    "today": "今日",
-    "thisMonth": "本月",
-    "lastUsedAt": "最后使用",
-    "searchModel": "搜索模型名称...",
-    "noMatchingModel": "没有匹配的模型",
-    "modelTypeOf": "{{name}} 类型",
-    "pickerPrompt": "提示词管理",
-    "pickerOutput": "输出管理"
   },
   "fileAttach": {
     "attach": "附加文件",
@@ -298,18 +235,12 @@
   "history": {
     "loading": "加载中…"
   },
-  "features": {
-    "search": "语义检索",
-    "data": "多格式文档",
-    "document": "pdf/txt/md",
-    "image": "图片素材",
-    "more": "更多"
-  },
   "attachment": {
     "truncated": "…(内容过长，已截断)",
     "imageLoadFailed": "图片加载失败",
     "download": "下载文件",
     "previewLoadFailed": "预览加载失败",
+    "previewLoadFailedHint": "无法在线解析该文件，可下载原文件查看；若文件尚未索引，不影响后续建立索引。",
     "unsupportedType": "暂不支持预览该类型",
     "emptyPreview": "文件为空或无可预览内容",
     "failed": "失败",
@@ -361,7 +292,7 @@
     "list": {
       "empty": "暂无提示词",
       "emptyDesc": "点击上方按钮创建提示词",
-      "secureNote": "system 类=安全资产，仅管理员可编辑",
+      "secureNote": "system 类=安全知识条目，仅管理员可编辑",
       "edit": "编辑",
       "delete": "删除",
       "history": "历史"
@@ -476,13 +407,13 @@
     "create": "新建知识库",
     "name": "名称",
     "description": "描述",
-    "assetCount": "资产数量",
+    "knowledgeItemCount": "知识条目数量",
     "noKbs": "暂无知识库",
-    "createDesc": "创建知识库来组织你的文档资产",
-    "uncategorized": "未分类资产",
+    "createDesc": "创建知识库来组织你的知识条目",
+    "uncategorized": "未分类知识条目",
     "assignTo": "分配到...",
-    "noUncategorized": "所有资产已分类",
-    "deleteConfirm": "确认删除该知识库？其中的资产将变为未分类。",
+    "noUncategorized": "所有知识条目已分类",
+    "deleteConfirm": "确认删除该知识库？其中的知识条目将变为未分类。",
     "editTitle": "编辑知识库",
     "createTitle": "新建知识库"
   },
@@ -498,7 +429,7 @@
     "hits": "命中 {{count}} 条",
     "noHits": "无命中",
     "embeddingNotConfigured": "未配置 Embedding，无法检索",
-    "emptyHint": "无命中：可尝试开启「改写查询」，或在素材库补充文档",
+    "emptyHint": "无命中：可尝试开启「改写查询」，或在知识条目库补充文档",
     "similarity": "相似度",
     "source": "来源",
     "method": "检索方式",

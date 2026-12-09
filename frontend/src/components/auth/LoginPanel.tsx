@@ -7,6 +7,7 @@ import {
   PasswordField,
   SubmitButton,
 } from './AuthFormParts';
+import UiButton from '@/ui/button';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -114,13 +115,13 @@ export default function LoginPanel() {
           error={errors.password}
         />
         <div className="text-right">
-          <button
+          <UiButton
             type="button"
             onClick={() => setLoginModalView('forgot')}
             className="bg-transparent text-[12px] text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-accent)]"
           >
             {t('auth.forgotPassword')}
-          </button>
+          </UiButton>
         </div>
         <SubmitButton submitting={submitting} label={t('auth.login')} />
         <p className="text-center text-[11.5px] leading-[1.7] text-[var(--color-text-secondary)]">

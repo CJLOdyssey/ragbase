@@ -155,7 +155,7 @@ async def retrieve_context(
     user_id: str,
     session_id: str | None = None,
     tags: list[str] | None = None,
-    asset_ids: list[str] | None = None,
+    knowledge_item_ids: list[str] | None = None,
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
@@ -173,7 +173,7 @@ async def retrieve_context(
         user_id=user_id,
         session_id=session_id,
         tags=tags,
-        asset_ids=asset_ids,
+        knowledge_item_ids=knowledge_item_ids,
         top_k=top_k,
         rerank=rerank,
         min_score=min_score,
@@ -200,11 +200,11 @@ def _format_results(results: list[dict[str, Any]]) -> str:
     parts = []
     for r in results:
         tag_str = f" [{', '.join(r['tags'])}]" if r["tags"] else ""
-        asset_str = _asset_label(r["metadata"]) or ""
+        knowledge_item_str = _knowledge_item_label(r["metadata"]) or ""
         display = _display_text(r)
         # 混合检索下 similarity 可能是余弦也可能是词相似度，统一用融合分展示
         score = r.get("rrf_score", r["similarity"])
-        parts.append(f"--- [相关度: {score:.2f}]{asset_str}{tag_str} ---\n{display}")
+        parts.append(f"--- [相关度: {score:.2f}]{knowledge_item_str}{tag_str} ---\n{display}")
 
     context, dropped = join_within_budget(
         parts, total_limit=CONTEXT_TOTAL_CHARS, block_limit=CONTEXT_BLOCK_CHARS
@@ -219,7 +219,7 @@ async def retrieve_results_and_context(
     user_id: str,
     session_id: str | None = None,
     tags: list[str] | None = None,
-    asset_ids: list[str] | None = None,
+    knowledge_item_ids: list[str] | None = None,
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
@@ -231,7 +231,7 @@ async def retrieve_results_and_context(
         user_id=user_id,
         session_id=session_id,
         tags=tags,
-        asset_ids=asset_ids,
+        knowledge_item_ids=knowledge_item_ids,
         top_k=top_k,
         rerank=rerank,
         min_score=min_score,
@@ -239,8 +239,8 @@ async def retrieve_results_and_context(
     )
     sources = [
         {
-            "asset_id": r.get("asset_id"),
-            "asset_name": (r.get("metadata") or {}).get("asset_name"),
+            "knowledge_item_id": r.get("knowledge_item_id"),
+            "knowledge_item_name": (r.get("metadata") or {}).get("knowledge_item_name"),
             "text": _display_text(r),
             "similarity": r["similarity"],
         }
@@ -254,7 +254,7 @@ async def retrieve_sources(
     user_id: str,
     session_id: str | None = None,
     tags: list[str] | None = None,
-    asset_ids: list[str] | None = None,
+    knowledge_item_ids: list[str] | None = None,
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
@@ -263,7 +263,7 @@ async def retrieve_sources(
 ) -> list[dict[str, Any]]:
     """面向引用 UI 的结构化检索——与 retrieve_context 使用同一流水线。
 
-    返回按 RRF 分数排序的分块级来源：{asset_id, asset_name, text, similarity}。
+    返回按 RRF 分数排序的分块级来源：{knowledge_item_id, knowledge_item_name, text, similarity}。
     LLM 上下文仍是纯文本；本函数是与之对应的可审计版本
     （NVIDIA：“将响应与其引用一并记录”）。
     """
@@ -272,7 +272,7 @@ async def retrieve_sources(
         user_id=user_id,
         session_id=session_id,
         tags=tags,
-        asset_ids=asset_ids,
+        knowledge_item_ids=knowledge_item_ids,
         top_k=top_k,
         rerank=rerank,
         min_score=min_score,
@@ -281,8 +281,8 @@ async def retrieve_sources(
     )
     return [
         {
-            "asset_id": r.get("asset_id"),
-            "asset_name": (r.get("metadata") or {}).get("asset_name"),
+            "knowledge_item_id": r.get("knowledge_item_id"),
+            "knowledge_item_name": (r.get("metadata") or {}).get("knowledge_item_name"),
             "text": _display_text(r),
             "similarity": r["similarity"],
         }
@@ -295,7 +295,7 @@ async def _search_results(
     user_id: str,
     session_id: str | None = None,
     tags: list[str] | None = None,
-    asset_ids: list[str] | None = None,
+    knowledge_item_ids: list[str] | None = None,
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
@@ -320,7 +320,7 @@ async def _search_results(
     groups = await _timed_leg(
         "embed_model_groups",
         store.embed_model_groups(
-            user_id, session_id=session_id, tag_filter=tags, asset_ids=asset_ids
+            user_id, session_id=session_id, tag_filter=tags, knowledge_item_ids=knowledge_item_ids
         ),
     )
     if not groups:
@@ -354,7 +354,7 @@ async def _search_results(
                 user_id=user_id,
                 session_id=session_id,
                 tag_filter=tags,
-                asset_ids=asset_ids,
+                knowledge_item_ids=knowledge_item_ids,
                 top_k=candidate_k,
                 min_score=min_score,
                 method=retrieval_method,
@@ -416,7 +416,7 @@ async def _search_results(
                         user_id=user_id,
                         session_id=session_id,
                         tag_filter=tags,
-                        asset_ids=asset_ids,
+                        knowledge_item_ids=knowledge_item_ids,
                         top_k=candidate_k,
                         min_score=min_score,
                         embed_model=model,
@@ -478,7 +478,7 @@ async def retrieve_context_advanced(
     user_id: str,
     session_id: str | None = None,
     tags: list[str] | None = None,
-    asset_ids: list[str] | None = None,
+    knowledge_item_ids: list[str] | None = None,
     top_k: int = 5,
     rerank: bool = False,
     min_score: float | None = DEFAULT_MIN_SCORE,
@@ -504,7 +504,7 @@ async def retrieve_context_advanced(
             user_id,
             session_id,
             tags,
-            asset_ids,
+            knowledge_item_ids,
             top_k,
             rerank,
             min_score,
@@ -539,7 +539,7 @@ async def retrieve_context_advanced(
             user_id=user_id,
             session_id=session_id,
             tags=tags,
-            asset_ids=asset_ids,
+            knowledge_item_ids=knowledge_item_ids,
             top_k=kwargs.get("top_k", per_route_k),
             rerank=False,
             min_score=min_score,
@@ -568,7 +568,7 @@ async def retrieve_context_advanced(
             user_id=user_id,
             session_id=session_id,
             tags=tags,
-            asset_ids=asset_ids,
+            knowledge_item_ids=knowledge_item_ids,
             top_k=top_k,
             rerank=rerank,
             min_score=min_score,
@@ -581,7 +581,7 @@ async def retrieve_context_advanced(
     return _format_results(results)
 
 
-def _asset_label(metadata: dict[str, Any]) -> str:
-    """Format source trace: [素材: 名称] when the chunk came from an asset."""
-    name = (metadata or {}).get("asset_name")
-    return f" [素材: {name}]" if name else ""
+def _knowledge_item_label(metadata: dict[str, Any]) -> str:
+    """Format source trace: [知识条目: 名称] when the chunk came from an knowledge_item."""
+    name = (metadata or {}).get("knowledge_item_name")
+    return f" [知识条目: {name}]" if name else ""

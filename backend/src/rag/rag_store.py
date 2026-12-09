@@ -1,7 +1,7 @@
 """用于 RAG 流水线的 pgvector + pg_trgm 混合向量库。
 
 表结构（alembic p9g3n006）：vector_chunks (id, session_id, run_id, text, tags,
-embedding vector(1024), user_id, asset_id, metadata)。
+embedding vector(1024), user_id, knowledge_item_id, metadata)。
 
 检索为混合式：HNSW 余弦分支（pgvector）‖ pg_trgm 词相似度分支（GIN），
 通过倒数排名融合（Reciprocal Rank Fusion，k=60）合并——来自 pgvector 官方
@@ -89,7 +89,7 @@ async def _bootstrap_schema() -> None:
                     tags TEXT[] DEFAULT '{{}}',
                     embedding vector({EMBEDDING_DIM}),
                     user_id TEXT NOT NULL DEFAULT '',
-                    asset_id TEXT,
+                    knowledge_item_id TEXT,
                     metadata JSONB,
                     embed_model TEXT,
                     enabled BOOLEAN NOT NULL DEFAULT TRUE
@@ -172,7 +172,7 @@ class PgVectorStore(CurationMixin):
                     "tags": chunk.tags or [],
                     "emb": _vector_literal(chunk.embedding),
                     "uid": user_id,
-                    "aid": metadata.get("asset_id"),
+                    "aid": metadata.get("knowledge_item_id"),
                     "meta": json.dumps(metadata, ensure_ascii=False),
                     "em": metadata.get("embed_model"),
                 }
@@ -186,7 +186,7 @@ class PgVectorStore(CurationMixin):
                     """
                     INSERT INTO vector_chunks
                         (id, session_id, run_id, text, tags, embedding,
-                         user_id, asset_id, metadata, embed_model)
+                         user_id, knowledge_item_id, metadata, embed_model)
                     VALUES (:id, :sid, :rid, :text, :tags,
                             CAST(:emb AS vector), :uid, :aid, CAST(:meta AS jsonb), :em)
                     ON CONFLICT (id) DO UPDATE
@@ -196,7 +196,7 @@ class PgVectorStore(CurationMixin):
                         tags = EXCLUDED.tags,
                         embedding = EXCLUDED.embedding,
                         user_id = EXCLUDED.user_id,
-                        asset_id = EXCLUDED.asset_id,
+                        knowledge_item_id = EXCLUDED.knowledge_item_id,
                         metadata = EXCLUDED.metadata,
                         embed_model = EXCLUDED.embed_model
                     """
@@ -213,7 +213,7 @@ class PgVectorStore(CurationMixin):
         user_id: str,
         session_id: str | None = None,
         tag_filter: list[str] | None = None,
-        asset_ids: list[str] | None = None,
+        knowledge_item_ids: list[str] | None = None,
         top_k: int = 5,
         min_score: float | None = None,
         embed_model: str | None = None,
@@ -230,7 +230,7 @@ class PgVectorStore(CurationMixin):
         进入 RRF 融合。词法分支已受 pg_trgm word_similarity_threshold (0.3) 限制。
         ``embed_model`` + ``embed_model_filter`` 将候选限制为单一嵌入组
         （NULL 匹配没有该标记的旧分块），确保查询向量只与同空间向量比较。
-        返回 {text, tags, session_id, run_id, asset_id, metadata, similarity, score}
+        返回 {text, tags, session_id, run_id, knowledge_item_id, metadata, similarity, score}
         列表，按 RRF 分数降序排列。
         """
         await self._ensure_table()
@@ -244,7 +244,7 @@ class PgVectorStore(CurationMixin):
                 params,
                 session_id=session_id,
                 tag_filter=tag_filter,
-                asset_ids=asset_ids,
+                knowledge_item_ids=knowledge_item_ids,
             )
             where_clauses += ["user_id = :uid", "enabled"]
 
@@ -276,7 +276,7 @@ class PgVectorStore(CurationMixin):
                 vec_rows = await session.execute(
                     text(
                         f"""
-                        SELECT id, text, tags, session_id, run_id, asset_id, metadata,
+                        SELECT id, text, tags, session_id, run_id, knowledge_item_id, metadata,
                                1 - (embedding <=> CAST(:emb AS vector)) AS similarity
                         FROM vector_chunks
                         WHERE {vec_where}
@@ -296,7 +296,7 @@ class PgVectorStore(CurationMixin):
                 lex_rows = await session.execute(
                     text(
                         f"""
-                        SELECT id, text, tags, session_id, run_id, asset_id, metadata,
+                        SELECT id, text, tags, session_id, run_id, knowledge_item_id, metadata,
                                word_similarity(:q, text) AS similarity
                         FROM vector_chunks
                         WHERE {where_sql} AND text <% :q
@@ -325,7 +325,7 @@ class PgVectorStore(CurationMixin):
         user_id: str,
         session_id: str | None = None,
         tag_filter: list[str] | None = None,
-        asset_ids: list[str] | None = None,
+        knowledge_item_ids: list[str] | None = None,
     ) -> list[str | None]:
         """候选范围内的不同嵌入模型组。
 
@@ -342,7 +342,7 @@ class PgVectorStore(CurationMixin):
                 params,
                 session_id=session_id,
                 tag_filter=tag_filter,
-                asset_ids=asset_ids,
+                knowledge_item_ids=knowledge_item_ids,
             )
             where_clauses += ["user_id = :uid", "enabled"]
             rows = await session.execute(
@@ -357,13 +357,13 @@ class PgVectorStore(CurationMixin):
             )
             return [r[0] for r in rows.fetchall()]
 
-    async def clear_asset(self, asset_id: str) -> None:
+    async def clear_knowledge_item(self, knowledge_item_id: str) -> None:
         """删除某个资源的所有分块——用于资源删除与重建索引。"""
-        await self.clear_assets([asset_id])
+        await self.clear_knowledge_items([knowledge_item_id])
 
-    async def clear_assets(self, asset_ids: list[str]) -> None:
+    async def clear_knowledge_items(self, knowledge_item_ids: list[str]) -> None:
         """批量删除多个资源的分块（如 KB 范围重绑定的清理）。"""
-        if not asset_ids:
+        if not knowledge_item_ids:
             return
         await self._ensure_table()
         from core.infra.database import get_session_factory
@@ -371,14 +371,14 @@ class PgVectorStore(CurationMixin):
         factory = get_session_factory()
         async with factory() as session:
             await session.execute(
-                text("DELETE FROM vector_chunks WHERE asset_id = ANY(:aids)"),
-                {"aids": asset_ids},
+                text("DELETE FROM vector_chunks WHERE knowledge_item_id = ANY(:aids)"),
+                {"aids": knowledge_item_ids},
             )
             await session.commit()
 
-    async def list_asset_chunks(
+    async def list_knowledge_item_chunks(
         self,
-        asset_id: str,
+        knowledge_item_id: str,
         user_id: str,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
@@ -393,12 +393,12 @@ class PgVectorStore(CurationMixin):
                     """
                     SELECT id, text, tags, metadata, enabled
                     FROM vector_chunks
-                    WHERE asset_id = :aid AND user_id = :uid
+                    WHERE knowledge_item_id = :aid AND user_id = :uid
                     ORDER BY id
                     LIMIT :lim
                     """
                 ),
-                {"aid": asset_id, "uid": user_id, "lim": limit},
+                {"aid": knowledge_item_id, "uid": user_id, "lim": limit},
             )
             return [
                 {
@@ -428,11 +428,11 @@ def _scope_filters(
     params: dict[str, Any],
     session_id: str | None,
     tag_filter: list[str] | None,
-    asset_ids: list[str] | None,
+    knowledge_item_ids: list[str] | None,
 ) -> list[str]:
     """用于限定范围的分块查询的共享 WHERE 片段；绑定 SQL 参数。
 
-    ``asset_ids`` 采用三态语义：None = 不过滤，[] = 不匹配任何项，
+    ``knowledge_item_ids`` 采用三态语义：None = 不过滤，[] = 不匹配任何项，
     非空 = 限定集合。调用方追加 ``user_id = :uid``。
     """
     clauses: list[str] = []
@@ -448,12 +448,12 @@ def _scope_filters(
             params[param_name] = tag.lower()
         clauses.append("(" + " OR ".join(tag_conditions) + ")")
 
-    if asset_ids is not None:
-        if not asset_ids:
+    if knowledge_item_ids is not None:
+        if not knowledge_item_ids:
             clauses.append("FALSE")
         else:
-            clauses.append("asset_id = ANY(:aids)")
-            params["aids"] = asset_ids
+            clauses.append("knowledge_item_id = ANY(:aids)")
+            params["aids"] = knowledge_item_ids
     return clauses
 
 
@@ -465,7 +465,7 @@ def _rows_to_dicts(rows: Sequence[Any]) -> list[dict[str, Any]]:
             "tags": row[2] if row[2] else [],
             "session_id": row[3],
             "run_id": row[4],
-            "asset_id": row[5],
+            "knowledge_item_id": row[5],
             "metadata": row[6] if row[6] else {},
             "similarity": round(float(row[7]), 4),
         }

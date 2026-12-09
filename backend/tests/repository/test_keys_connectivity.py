@@ -131,6 +131,51 @@ class TestTestConnectionSync:
             call_url = mock_open.call_args.args[1]
             assert "api.openai.com" in call_url
 
+    def test_model_scope_returns_only_requested_model(self):
+        with unittest.mock.patch(
+            "repository.keys_connectivity._classify_models",
+            return_value=(
+                True,
+                ["gpt-4o", "gpt-4o-mini"],
+                {"gpt-4o": "llm", "gpt-4o-mini": "llm"},
+                "连接成功",
+            ),
+        ), unittest.mock.patch(
+            "repository.keys_connectivity._probe_model",
+            return_value={
+                "success": True,
+                "message": "模型「gpt-4o」推理正常",
+                "latency_ms": 12,
+            },
+        ):
+            result = _test_connection_sync(
+                {"api_key": "sk-test", "provider": "openai", "base_url": ""},
+                "gpt-4o",
+            )
+        assert result["success"] is True
+        assert result["models"] == ["gpt-4o"]
+        assert result["types"] == {"gpt-4o": "llm"}
+        assert "gpt-4o" in result["message"]
+        assert "gpt-4o-mini" not in result["models"]
+
+    def test_model_scope_rejects_model_not_in_key(self):
+        with unittest.mock.patch(
+            "repository.keys_connectivity._classify_models",
+            return_value=(
+                True,
+                ["gpt-4o"],
+                {"gpt-4o": "llm"},
+                "连接成功",
+            ),
+        ):
+            result = _test_connection_sync(
+                {"api_key": "sk-test", "provider": "openai", "base_url": ""},
+                "gpt-4o-mini",
+            )
+        assert result["success"] is False
+        assert result["models"] == []
+        assert "不在该密钥" in result["message"]
+
     def test_http_non_200(self):
         with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
             mock_resp = unittest.mock.MagicMock()
@@ -218,9 +263,6 @@ class TestClassifyModels:
             "chat": ["sf/chat-1"],
             "embedding": ["sf/embed-1"],
             "reranker": ["sf/rerank-1"],
-            "text-to-image": ["sf/tti-1"],
-            "image-to-image": ["sf/iti-1"],
-            "text-to-video": ["sf/ttv-1"],
             "speech-to-text": ["sf/stt-1"],
         }
         with unittest.mock.patch("repository.keys_connectivity.safe_request", side_effect=_urlopen_side_effect(buckets)):
@@ -233,9 +275,6 @@ class TestClassifyModels:
             "sf/chat-1": "llm",
             "sf/embed-1": "embedding",
             "sf/rerank-1": "rerank",
-            "sf/tti-1": "image",
-            "sf/iti-1": "image",
-            "sf/ttv-1": "image",
             "sf/stt-1": "speech2text",
         }
 

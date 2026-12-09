@@ -1,18 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { useTranslation } from 'react-i18next';
-import { changePassword } from '../../api/client/auth';
-import { useToast } from '../../utils/useToast';
 import {
   ErrorBanner,
   PasswordField,
   SubmitButton,
   SuccessBanner,
 } from '../auth/AuthFormParts';
+import { changePassword } from '@/data/auth';
+import { useTranslation } from 'react-i18next';
 import {
   checkPassword,
   passwordRuleFromError,
   passwordRuleKey,
 } from '../../utils/passwordPolicy';
+import { useToast } from '../../utils/useToast';
 
 interface FieldErrors {
   oldPassword?: string;
@@ -20,10 +20,19 @@ interface FieldErrors {
   confirmPassword?: string;
 }
 
-const labelClass =
-  'text-sm font-medium text-[var(--color-text-primary)]';
+const labelClass = 'text-sm font-medium text-[var(--color-text-primary)]';
 
-export default function ChangePasswordForm() {
+interface ChangePasswordFormProps {
+  /**
+   * 改密成功回调。后端会吊销全部 refresh token，当前会话已失效，
+   * 由调用方关闭设置弹窗并主动登出，而不是停在「看起来还登录着」的状态。
+   */
+  onSuccess?: () => void;
+}
+
+export default function ChangePasswordForm({
+  onSuccess,
+}: ChangePasswordFormProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [oldPassword, setOldPassword] = useState('');
@@ -114,6 +123,8 @@ export default function ChangePasswordForm() {
       setErrors({});
       setSuccess(t('settings.changePassword.success'));
       toast(t('settings.changePassword.success'), 'success');
+      // 会话已在服务端吊销：交给调用方关闭弹窗并登出，避免下个请求才被 401 踢出。
+      onSuccess?.();
     } catch (err: unknown) {
       handleSubmitError(err);
     } finally {
@@ -124,7 +135,7 @@ export default function ChangePasswordForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex max-w-[420px] flex-col gap-[16px]"
+      className="flex max-w-[420px] flex-col gap-[10px]"
       noValidate
     >
       <p className="m-0 text-[12.5px] leading-[1.7] text-[var(--color-text-secondary)]">
@@ -134,7 +145,7 @@ export default function ChangePasswordForm() {
       {formError && <ErrorBanner message={formError} />}
       {success && <SuccessBanner message={success} />}
 
-      <div className="flex flex-col gap-[6px]">
+      <div className="flex flex-col gap-[4px]">
         <label htmlFor="change-old-password" className={labelClass}>
           {t('settings.changePassword.oldPassword')}
         </label>
@@ -151,12 +162,11 @@ export default function ChangePasswordForm() {
           }}
           visible={visibleOld}
           onToggleVisible={() => setVisibleOld((value) => !value)}
-          showToggle={false}
           error={errors.oldPassword}
         />
       </div>
 
-      <div className="flex flex-col gap-[6px]">
+      <div className="flex flex-col gap-[4px]">
         <label htmlFor="change-new-password" className={labelClass}>
           {t('settings.changePassword.newPassword')}
         </label>
@@ -174,7 +184,6 @@ export default function ChangePasswordForm() {
           onBlur={handleNewBlur}
           visible={visibleNew}
           onToggleVisible={() => setVisibleNew((value) => !value)}
-          showToggle={false}
           error={errors.newPassword}
         />
         <p className="text-[11.5px] leading-[1.5] text-[var(--color-text-secondary)]">
@@ -182,7 +191,7 @@ export default function ChangePasswordForm() {
         </p>
       </div>
 
-      <div className="flex flex-col gap-[6px]">
+      <div className="flex flex-col gap-[4px]">
         <label htmlFor="change-confirm-password" className={labelClass}>
           {t('settings.changePassword.confirmPassword')}
         </label>
@@ -200,7 +209,6 @@ export default function ChangePasswordForm() {
           onBlur={handleConfirmBlur}
           visible={visibleConfirm}
           onToggleVisible={() => setVisibleConfirm((value) => !value)}
-          showToggle={false}
           error={errors.confirmPassword}
         />
       </div>

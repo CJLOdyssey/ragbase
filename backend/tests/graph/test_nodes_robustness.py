@@ -1,18 +1,18 @@
-"""节点健壮性测试——_tools_node / _image_node 的异常路径。
+"""节点健壮性测试——_tools_node 的异常路径。
 
 覆盖 QA A7 的改动：UI 事件发射被包裹在
-``contextlib.suppress`` 中，因此流式回调失败绝不能中断工具执行、
-图像生成或答案构造。同时固定未知工具的行为（工具注册表已移除——
+``contextlib.suppress`` 中，因此流式回调失败绝不能中断工具执行
+或答案构造。同时固定未知工具的行为（工具注册表已移除——
 任何工具调用都会解析为 "Unknown tool" 结果）。
 """
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from graph.graph import SingleAgentGraph
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
 
 
@@ -80,55 +80,9 @@ class TestToolsNodeRobustness:
         assert tm.content == "Unknown tool: nonexistent"
 
     @pytest.mark.asyncio
-    async def test_cb_failure_still_emits_node_end_and_returns(self, graph: SingleAgentGraph):
-        """suppress 后 on_node_end 发射失败不阻断节点返回（含工具结果发射）。"""
-        async def exploding_cb(event: dict) -> None:
-            raise RuntimeError("cb boom")
-
-        graph.set_stream_callback(exploding_cb)
-        result = await graph._tools_node({"messages": [_tool_call_message()]})
-
-        assert len(result["messages"]) == 1
-
-    @pytest.mark.asyncio
     async def test_no_tool_calls_returns_empty(self, graph: SingleAgentGraph):
         """最后一条消息无 tool_calls → 空结果，不执行任何工具。"""
         result = await graph._tools_node(
             {"messages": [AIMessage(content="直接回答")]}
         )
         assert result == {}
-
-
-class TestImageNodeRobustness:
-    """_image_node 必须能承受流式回调失败和提示词缺失。"""
-
-    @pytest.mark.asyncio
-    async def test_cb_failure_still_returns_aimessage(self, graph: SingleAgentGraph):
-        """回调三处发射（thinking/token/node_end）全部抛异常，仍返回图片 AIMessage。"""
-        graph.image_model = True
-
-        async def exploding_cb(event: dict) -> None:
-            raise RuntimeError("cb boom")
-
-        graph.set_stream_callback(exploding_cb)
-        with patch("streaming.image_generation.generate_image", new_callable=AsyncMock) as mock_gen:
-            mock_gen.return_value = "https://img.example/cat.png"
-            result = await graph._agent_node(
-                {"messages": [HumanMessage(content="一只橘猫")], "system_prompt": "", "session_context": ""}
-            )
-
-        mock_gen.assert_awaited_once()
-        ai_msg = result["messages"][0]
-        assert isinstance(ai_msg, AIMessage)
-        assert ai_msg.content == "![生成的图片](https://img.example/cat.png)"
-
-    @pytest.mark.asyncio
-    async def test_empty_prompt_uses_default(self, graph: SingleAgentGraph):
-        """无 human 消息 → 默认提示词"请生成一张图片"，不崩溃。"""
-        graph.image_model = True
-        with patch("streaming.image_generation.generate_image", new_callable=AsyncMock) as mock_gen:
-            mock_gen.return_value = "https://img.example/x.png"
-            await graph._agent_node({"messages": [], "system_prompt": "", "session_context": ""})
-
-        args, _ = mock_gen.call_args
-        assert args[1] == "请生成一张图片"

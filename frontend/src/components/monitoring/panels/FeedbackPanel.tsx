@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { MessageSquare, ThumbsUp } from 'lucide-react';
+import { MessageSquare, ThumbsUp } from '@/components/icons/modules';
 import { STATUS_COLORS } from '../../shared/statusColors';
 import type { TimeRangeQuery } from '../../../types/monitoring';
 import EmptyState from '../../shared/EmptyState';
@@ -59,7 +59,8 @@ export default function FeedbackPanel({ timeQuery }: Props) {
               />
               {t('monitoring.feedbackSectionTitle')}
             </h2>
-            {data.feedback.total === 0 ? (
+            {data.feedback.total === 0 &&
+            data.feedback.answered_runs === 0 ? (
               <EmptyState
                 icon={<ThumbsUp size={24} />}
                 title={t('monitoring.feedbackEmptyTitle')}
@@ -80,12 +81,13 @@ export default function FeedbackPanel({ timeQuery }: Props) {
                     color={STATUS_COLORS.red}
                   />
                   <StatBox
-                    label={t('monitoring.feedback.unrated')}
+                    label={t('monitoring.feedback.unratedRuns', {
+                      defaultValue: '未评价回答',
+                    })}
                     value={formatCount(
                       Math.max(
-                        data.feedback.total -
-                          data.feedback.good_count -
-                          data.feedback.bad_count,
+                        data.feedback.answered_runs -
+                          data.feedback.rated_answered_runs,
                         0,
                       ),
                     )}
@@ -95,6 +97,13 @@ export default function FeedbackPanel({ timeQuery }: Props) {
                 <div className="font-mono text-[11px] text-[var(--color-text-muted)]">
                   {t('monitoring.feedback.title')}{' '}
                   {formatPct(data.feedback.good_ratio)}
+                  {data.feedback.answered_runs > 0
+                    ? ` · ${t('monitoring.feedback.coverage', {
+                        defaultValue: '评价覆盖',
+                      })} ${data.feedback.rated_answered_runs}/${
+                        data.feedback.answered_runs
+                      }`
+                    : ''}
                 </div>
               </>
             )}

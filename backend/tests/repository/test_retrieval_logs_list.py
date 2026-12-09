@@ -19,7 +19,7 @@ class TestCreateRetrievalLog:
             query="测试查询",
             latency_ms=100,
             hit_count=3,
-            sources=[{"asset_id": "a1", "asset_name": "test.md", "similarity": 0.9}],
+            sources=[{"knowledge_item_id": "a1", "knowledge_item_name": "test.md", "similarity": 0.9}],
         )
 
         # 通过查询数据库验证
@@ -187,3 +187,54 @@ class TestListRetrievalLogs:
         )
         assert total == 1
         assert logs[0].latency_ms == 50
+
+    async def test_list_keyword_search(self):
+        """q 应做大小写不敏感的查询内容模糊匹配。"""
+        await create_retrieval_log(
+            user_id="test_user",
+            query="年假可以跨年吗",
+            latency_ms=100,
+            hit_count=2,
+        )
+        await create_retrieval_log(
+            user_id="test_user",
+            query="部署手册在哪里",
+            latency_ms=100,
+            hit_count=2,
+        )
+
+        logs, total = await list_retrieval_logs(user_id="test_user", q="年假")
+        assert total == 1
+        assert logs[0].query == "年假可以跨年吗"
+
+    async def test_keyword_search_escapes_wildcards(self):
+        """% / _ 按普通字符处理，不扩大命中范围。"""
+        await create_retrieval_log(
+            user_id="test_user",
+            query="普通查询",
+            latency_ms=100,
+            hit_count=1,
+        )
+
+        logs, total = await list_retrieval_logs(user_id="test_user", q="%")
+        assert total == 0
+        assert logs == []
+
+    async def test_list_all_users_scope(self):
+        """all_users=True 时不加 user_id 条件（供审计角色跨用户查看）。"""
+        await create_retrieval_log(
+            user_id="alice",
+            query="a",
+            latency_ms=100,
+            hit_count=1,
+        )
+        await create_retrieval_log(
+            user_id="bob",
+            query="b",
+            latency_ms=100,
+            hit_count=1,
+        )
+
+        logs, total = await list_retrieval_logs(user_id="alice", all_users=True)
+        assert total == 2
+        assert {log.user_id for log in logs} == {"alice", "bob"}

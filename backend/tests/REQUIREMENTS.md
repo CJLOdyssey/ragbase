@@ -74,16 +74,16 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 | REQ-PROMPT-002 | Prompt 版本管理 | `tests/repository/test_versions.py`、`tests/routers/test_routers_versions.py` | ✅ |
 | REQ-PROMPT-003 | Prompt 模板变量 | `tests/repository/test_prompts.py`（模板渲染用例） | ✅ |
 
-## 知识库 (RAG / Assets)
+## 知识库 (RAG / KnowledgeItems)
 
 | 需求 ID | 需求描述 | 自动化测试用例 | 状态 |
 |---------|---------|---------------|------|
-| REQ-RAG-001 | 文档资产 CRUD 与用户级隔离 | `tests/repository/test_assets_repo.py::test_asset_crud_roundtrip`、`::test_get_asset_for_user_scoped` | ✅ |
+| REQ-RAG-001 | 知识条目 CRUD 与用户级隔离 | `tests/repository/test_knowledge_items_repo.py::test_knowledge_item_crud_roundtrip`、`::test_get_knowledge_item_for_user_scoped` | ✅ |
 | REQ-RAG-002 | 语义切块 | `tests/rag/test_rag_basic.py`（semantic_chunk 系列用例） | ✅ |
 | REQ-RAG-003 | 向量化存储 | `tests/rag/test_rag_store.py`、`tests/rag/test_rag_embedding.py` | ✅ |
 | REQ-RAG-004 | 相似性搜索 | `tests/rag/test_rag_store.py::test_search` | ✅ |
 | REQ-RAG-005 | 检索增强生成管线 | `tests/rag/test_rag_pipeline.py`、`tests/rag/test_rag_init.py` | ✅ |
-| REQ-RAG-006 | 上传/建索引 API（`POST /api/assets`、`POST /api/assets/{id}/index`） | —（routers/assets.py 缺专门路由测试，待补） | 📝 |
+| REQ-RAG-006 | 上传/建索引 API（`POST /api/knowledge-items`、`POST /api/knowledge-items/{id}/index`） | —（routers/knowledge_items.py 缺专门路由测试，待补） | 📝 |
 
 ## 监控与可观测性 (Observability)
 
@@ -115,6 +115,7 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 2. **REQ-SES-006**: 会话分页 — 需要补充分页参数的 API 测试
 3. **REQ-SES-007**: 会话搜索 — 需要补充关键词搜索的 API 测试
 4. **REQ-RUN-007**: 并发运行控制 — 需要多实例基础设施，暂不阻塞
-5. **REQ-RAG-006**: assets 上传/索引 API 路由测试 — routers/assets.py 为 ragbase 核心，优先补充
+5. **REQ-RAG-006**: knowledge_items 上传/索引 API 路由测试 — routers/knowledge_items.py 为 ragbase 核心，优先补充
 
 > 注：历史矩阵（2026-08 前）曾引用不存在的函数名（如 `test_document_upload`/`test_rag_generation`）与已裁剪模块（agents/tools/workflows）需求，已全部按真实测试重写。
+

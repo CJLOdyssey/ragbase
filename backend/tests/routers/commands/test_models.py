@@ -34,6 +34,20 @@ class TestModels:
             data = resp.json()
             assert len(data) == 1
 
+    def test_models_skip_disabled_model(self, client):
+        with patch("routers.models.get_api_keys", new_callable=AsyncMock) as mock_keys:
+            mock_keys.return_value = [
+                {
+                    "is_active": True,
+                    "provider": "openai",
+                    "models": ["gpt-4", "gpt-4-disabled"],
+                    "advanced_config": {"gpt-4-disabled": {"enabled": False}},
+                },
+            ]
+            resp = client.get("/api/models")
+        ids = [m["id"] for m in resp.json()]
+        assert ids == ["gpt-4"]
+
     def test_models_error(self, client):
         with patch("routers.models.get_api_keys", new_callable=AsyncMock, side_effect=Exception("error")):
             resp = client.get("/api/models")

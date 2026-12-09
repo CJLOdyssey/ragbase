@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, X } from '@/components/icons/modules';
+import UiButton from '@/ui/button';
 
 export default function BrowserFrame() {
   const [img, setImg] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export default function BrowserFrame() {
           {url ? <ExternalLink size={12} className="inline mr-1" /> : null}
           {url || 'Browser screenshot'}
         </div>
-        <button
+        <UiButton
           className="p-1 rounded hover:bg-[var(--color-surface-raised)]"
           onClick={() => {
             setImg(null);
@@ -48,7 +49,7 @@ export default function BrowserFrame() {
           }}
         >
           <X size={14} />
-        </button>
+        </UiButton>
       </div>
       {img && (
         <img src={`data:image/png;base64,${img}`} alt="" className="w-full" />

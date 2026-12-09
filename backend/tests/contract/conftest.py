@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 import pytest
+from tests.conftest import _USE_REAL_DB, _clear_rate_limits
 
 #: ragbase 后端实际监听端口（systemd，见 AGENTS.md 端口表）。
 BASE_URL = os.environ.get("E2E_BASE_URL", "http://localhost:8081")
@@ -27,6 +28,8 @@ async def contract_user_key():
     契约环境没有真实密钥，创建 run 会因为"未配置 API Key"返回 400；
     这里直接写入一条本地加密的占位记录，让创建流程能走到 201 契约。
     """
+    if not _USE_REAL_DB:
+        pytest.skip("契约写库用例需 RAGBASE_TEST_REAL_DB=1 并连接真实数据库")
     from core.infra.database import UserApiKey, get_session_factory
     from core.infra.key_vault import encrypt_api_key
     from orm.auth import UserDB
@@ -65,6 +68,12 @@ async def contract_user_key():
             delete(UserApiKey).where(UserApiKey.id == CONTRACT_KEY_ID)
         )
         await session.commit()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limit() -> None:
+    """每个契约用例前清限流键，避免多 worker 并发把 60/min 配额打满。"""
+    _clear_rate_limits()
 
 
 @pytest.fixture

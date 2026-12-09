@@ -1,8 +1,6 @@
 @layer theme, base, antd, components, utilities;
-
 @import 'tailwindcss';
 @import './base/index.css' layer(base);
-
 /* ── Geist 字体（可变字体） ── */
 @font-face {
   font-family: 'Geist';
@@ -20,31 +18,32 @@
   font-style: italic;
   font-display: swap;
 }
-
 /* ── 静态设计 token（不随主题切换） ── */
 @theme {
   /* ── 品牌强调色（固定） ── */
-  --color-accent: #6366f1;
-  --color-accent-hover: #4f46e5;
-  --color-accent-soft: #818cf8;
-  --color-accent-muted: #a5b4fc;
-
+  --color-accent: #2b5fd9;
+  --color-accent-hover: #1e4fc4;
+  --color-accent-soft: #5b8def;
+  --color-accent-muted: #9db9f2;
   /* ── 语义色（固定） ── */
   --color-danger: #ff4444;
+  --color-danger-strong: #b42318;
   --color-success: #34d399;
   --color-warning: #f59e0b;
   --color-text-on-accent: #ffffff;
-
-  /* ── 字号阶梯 (rem，随 html font-size 缩放) ── */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 1.875rem; /* 展示标题 */
-  --text-4xl: 2.25rem; /* 页面大标题 */
-
+  /* ── 字号阶梯（随 --fs-scale 缩放；rem 基准固定，布局不受字号影响） ── */
+  --text-xs: calc(0.75rem * var(--fs-scale, 1));
+  --text-xs--line-height: calc(1rem * var(--fs-scale, 1));
+  --text-sm: calc(0.875rem * var(--fs-scale, 1));
+  --text-sm--line-height: calc(1.25rem * var(--fs-scale, 1));
+  --text-base: calc(1rem * var(--fs-scale, 1));
+  --text-base--line-height: calc(1.5rem * var(--fs-scale, 1));
+  --text-lg: calc(1.125rem * var(--fs-scale, 1));
+  --text-lg--line-height: calc(1.75rem * var(--fs-scale, 1));
+  --text-xl: calc(1.25rem * var(--fs-scale, 1));
+  --text-2xl: calc(1.5rem * var(--fs-scale, 1));
+  --text-3xl: calc(1.875rem * var(--fs-scale, 1)); /* 展示标题 */
+  --text-4xl: calc(2.25rem * var(--fs-scale, 1)); /* 页面大标题 */
   /* ── 圆角阶梯 ── */
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -52,12 +51,11 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;
-
   /* ── 语义圆角（F §1.5 规范） ── */
   --radius-btn: 8px; /* 按钮 */
   --radius-card: 12px; /* 卡片/弹窗 */
   --radius-sheet: 16px; /* Sheet 顶角 */
-
+  --radius-modal: 20px; /* 弹窗与悬浮菜单：比卡片再圆一档 */
   /* ── 表面色（通过 :root 变量引用） ── */
   --color-surface: var(--color-surface);
   --color-surface-raised: var(--color-surface-raised);
@@ -67,53 +65,45 @@
   --color-surface-card: var(--color-surface-card);
   --color-surface-sidebar: var(--color-surface-sidebar);
   --color-surface-pressed: var(--color-surface-pressed);
-
   /* ── 文字色 ── */
   --color-text-primary: var(--color-text-primary);
   --color-text-secondary: var(--color-text-secondary);
   --color-text-muted: var(--color-text-muted);
   --color-text-tertiary: var(--color-text-tertiary);
-
   /* ── 边框色 ── */
   --color-border: var(--color-border);
   --color-border-subtle: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
   --color-border-light: var(--color-border-light);
-
   /* ── 阴影预设 ── */
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
-
   /* ── Elevation 5 档阴影（F §1.3 规范） ── */
   --shadow-surface: none;
   --shadow-card: var(--shadow-sm);
   --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.12);
   --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.16);
   --shadow-top: 0 12px 40px rgba(0, 0, 0, 0.2);
-
   /* ── 断点语义（F §1.1 规范） ── */
   --breakpoint-tablet: 1024px;
-
   /* ── 动效曲线（浮层/弹窗，对应 ease-out-quint / ease-spring 工具类） ── */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.32, 1.25, 0.38, 1);
 }
-
 /* ── 触控目标（WCAG 2.5.8 建议 44px；视觉元素可小于 44px，热区用本类补齐） ── */
 @utility tap-target {
   min-width: 44px;
   min-height: 44px;
 }
-
 /* ── 主题相关颜色（运行时切换） ── */
-
 /* 暗色主题（默认） */
 :root {
   color-scheme: dark;
-
-  --body-font-size: 16px;
+  --fs-scale: 1;
   --color-surface: #0f1117;
+  /* 页面画布：比内容卡片低一层。暗色下用最暗的 surface，亮色下用 raised。 */
+  --color-canvas: var(--color-surface);
   --color-surface-sidebar: #111318;
   --color-surface-raised: #1c1e24;
   --color-surface-overlay: #24252d;
@@ -121,19 +111,23 @@
   --color-surface-hover: rgba(255, 255, 255, 0.08);
   --color-surface-pressed: rgba(255, 255, 255, 0.08);
   --color-surface-card: #24252d;
-
   --color-text-primary: #f1f1f1;
-  --color-text-secondary: #a0a5b0;
-  --color-text-muted: #8b97a6;
-  --color-text-tertiary: #9ca3af;
-
+  /* 文字层级：三级均通过 WCAG AA（暗色 11.71 / 7.26 / 4.89:1） */
+  --color-text-secondary: #c7ccd6;
+  --color-text-muted: #9aa1ad;
+  --color-text-tertiary: #858c9a;
+  --color-text-dim: #a0a5b0;
   --color-border: rgba(255, 255, 255, 0.12);
   --color-border-subtle: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.2);
   --color-border-light: rgba(0, 0, 0, 0.08);
-
+  /* ── 滚动条（全局统一，见 base/scrollbar.css） ── */
+  --scrollbar-size: 12px;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.2);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
   --color-overlay: rgba(0, 0, 0, 0.65);
-
+  /* 抽屉遮罩（移动端侧栏）：比弹窗轻一档，保留主区上下文。取值对齐 Material 3 scrim #000/32% */
+  --color-scrim-drawer: rgba(0, 0, 0, 0.32);
   /* ── Z-index ── */
   --z-base: 1;
   --z-dropdown: 100;
@@ -143,21 +137,18 @@
   --z-modal-backdrop: 300;
   --z-toast: 500;
   --z-tooltip: 600;
-
   /* ── 布局尺寸 ── */
-  --da-sidebar-width: clamp(17.5rem, 18vw, 20rem);
-  --da-sidebar-min: 17.5rem;
-  --da-sidebar-max: 20rem;
+  --da-sidebar-width: clamp(260px, 18vw, 300px);
+  --da-sidebar-min: 260px;
+  --da-sidebar-max: 300px;
   --da-input-height: 56px;
   --da-input-radius: 16px;
   --da-toolbar-height: 48px;
-
   /* ── 弹窗尺寸 ── */
   --modal-sm: 420px;
   --modal-m: 560px;
   --modal-l: 1100px;
   --modal-height: min(700px, 85vh);
-
   /* ── 间距 ── */
   --sp-1: 4px;
   --sp-2: 8px;
@@ -169,24 +160,20 @@
   --sp-10: 40px;
   --sp-12: 48px;
   --sp-16: 64px;
-
   /* ── 字体 ── */
   --font-sans:
     'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-
   /* ── 语法高亮 ── */
   --syntax-blue-300: #888888;
   --syntax-blue-400: #666666;
   --syntax-cyan-200: #999999;
   --syntax-red: #ff4444;
-
   /* ── 阴影 ── */
   --shadow-sm: 0 1px 2px rgba(255, 255, 255, 0.1);
   --shadow-md: 0 4px 8px -2px rgba(255, 255, 255, 0.15);
   --shadow-lg: 0 8px 24px -4px rgba(0, 0, 0, 0.55);
-
   /* ── Logo 5色 ── */
   --logo-bg-1: #0f172a;
   --logo-bg-2: #1e293b;
@@ -207,12 +194,12 @@
   --logo-glass-stroke: rgba(255, 255, 255, 0.08);
   --logo-shadow: rgba(0, 0, 0, 0.3);
 }
-
 /* 亮色主题（当 .dark class 不存在时） */
 :root:not(.dark) {
   color-scheme: light;
-
   --color-surface: #ffffff;
+  /* 亮色画布是浅灰，内容卡片用 --color-surface-card（白），层级方向与暗色一致。 */
+  --color-canvas: var(--color-surface-raised);
   --color-surface-raised: #f7f8fa;
   --color-surface-overlay: #ffffff;
   --color-surface-elevated: #ffffff;
@@ -220,25 +207,25 @@
   --color-surface-pressed: #e9ecef;
   --color-surface-card: #ffffff;
   --color-surface-sidebar: #f7f8fa;
-
   --color-text-primary: #1a1a2e;
-  --color-text-secondary: #81858c;
-  --color-text-muted: #81858c;
-  --color-text-tertiary: #81858c;
-
-  --color-text-on-accent: #1a1a2e;
-
+  /* 文字层级：三级均通过 WCAG AA（亮色 7.56 / 5.78 / 4.83:1） */
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #5f6673;
+  --color-text-tertiary: #6b7280;
+  --color-text-dim: #6f7683;
   --color-border: rgba(0, 0, 0, 0.08);
   --color-border-subtle: rgba(0, 0, 0, 0.05);
   --color-border-strong: rgba(0, 0, 0, 0.12);
+  /* ── 滚动条（亮色：同尺寸，拇指改半透明黑） ── */
+  --scrollbar-size: 12px;
+  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
   --color-border-light: rgba(0, 0, 0, 0.04);
-
   --color-overlay: rgba(0, 0, 0, 0.35);
-
+  --color-scrim-drawer: rgba(0, 0, 0, 0.32);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 2px 8px -1px rgba(0, 0, 0, 0.07);
   --shadow-lg: 0 8px 16px -3px rgba(0, 0, 0, 0.1);
-
   /* ── Logo 5色（浅色模式） ── */
   --logo-bg-1: #f8fafc;
   --logo-bg-2: #e2e8f0;
@@ -259,7 +246,6 @@
   --logo-glass-stroke: rgba(0, 0, 0, 0.06);
   --logo-shadow: rgba(0, 0, 0, 0.06);
 }
-
 /* ── 原生下拉主题跟随 ───────────────────────────────────────────────
  * select 一旦被作者样式化（如 bg-transparent + 自定文字色），
  * Chromium 弹层不再继承 color-scheme，option 回退白底。
@@ -268,7 +254,6 @@ select option {
   background-color: var(--color-surface-raised);
   color: var(--color-text-primary);
 }
-
 /* ── 移动端（<768px，Tailwind md 断点）──────────────────────────────
  * contain：阻止 overscroll 传播到浏览器（iOS 回退手势/下拉刷新），
  * 但保留容器内橡皮筋效果——比 none 更温和，不影响页面内滚动体验。 */
@@ -277,13 +262,11 @@ select option {
   body {
     overscroll-behavior-y: contain;
   }
-
   /* 消息列表区域：允许垂直滚动但阻止水平/缩放 */
   [data-testid='messages-panel'],
   .messages-container {
     touch-action: pan-y;
   }
-
   /* 输入框区域：避免 300ms 点击延迟 */
   textarea,
   input[type='text'],
@@ -292,7 +275,6 @@ select option {
   input[type='password'] {
     touch-action: manipulation;
   }
-
   /* 按钮和可点击元素：避免 300ms 点击延迟 */
   button,
   a,

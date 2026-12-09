@@ -10,8 +10,7 @@ import type { ManageView } from './RagBaseWorkstation';
  */
 const VIEW_PATH_MAP: Record<ManageView, string> = {
   chat: '/',
-  prompts: '/prompts',
-  assets: '/assets',
+  knowledgeItems: '/knowledge-items',
   monitoring: '/monitoring',
   'retrieval-logs': '/retrieval-logs',
   'admin-users': '/admin-users',
@@ -32,6 +31,9 @@ export function pathToView(pathname: string): ManageView {
 
   // /chat/:sessionId → 聊天页
   if (pathname.startsWith('/chat/')) return 'chat';
+
+  // /knowledge-bases/:kbId → 知识库详情（仍归属知识库管理视图）
+  if (pathname.startsWith('/knowledge-bases/')) return 'knowledge-bases';
 
   return 'chat';
 }

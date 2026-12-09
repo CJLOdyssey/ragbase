@@ -1,7 +1,7 @@
 """API 契约测试——验证 schema、状态码和响应结构。
 
 覆盖 ragbase 路由集合（auth/keys/models/providers/prompts/sessions/
-runs/versions/assets/attachments + observability）。路由标记为
+runs/versions/knowledge-items/attachments + observability）。路由标记为
 integration：针对真实后端运行，不可达时跳过。
 """
 
@@ -23,7 +23,7 @@ EXPECTED_PREFIXES = [
     "/api/sessions",
     "/api/runs",
     "/api/attachments",
-    "/api/assets",
+    "/api/knowledge-items",
     "/api/auth",
     "/api/debug",
     "/api/monitoring",
@@ -113,8 +113,8 @@ class TestListEndpoints:
         assert r.status_code == 200
         assert isinstance(r.json(), dict)
 
-    async def test_assets_returns_paginated_object(self, contract_client):
-        r = await contract_client.get("/api/assets")
+    async def test_knowledge_items_returns_paginated_object(self, contract_client):
+        r = await contract_client.get("/api/knowledge-items")
         assert r.status_code == 200
         body = r.json()
         assert isinstance(body, dict)

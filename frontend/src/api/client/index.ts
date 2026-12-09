@@ -6,7 +6,6 @@ export {
   updateKey,
   deleteKey,
   testKeyConnection,
-  getKeyUsage,
   isKeyUsable,
 } from './keys';
 export type { KeyItem } from './keys';
@@ -22,16 +21,18 @@ export {
 } from './sessions';
 export { listModels } from './models';
 export {
-  listAssets,
-  uploadAsset,
-  renameAsset,
-  deleteAsset,
-  indexAsset,
-} from './assets';
-export type { AssetItem, AssetIndexResult } from '../../types/assets';
+  listKnowledgeItems,
+  uploadKnowledgeItem,
+  renameKnowledgeItem,
+  deleteKnowledgeItem,
+  indexKnowledgeItem,
+} from './knowledgeItems';
+export type { KnowledgeItem, KnowledgeItemIndexResult } from '../../types/knowledgeItems';
 export { listVersions, getVersionDetail } from './versions';
 export type { VersionItem } from './versions';
 export { createFeedback } from './feedback';
 export { rewriteQuery } from './query';
 export type { RewriteRequest, RewriteResponse } from './query';
+export { enhancePrompt } from './enhance';
+export type { EnhanceRequest, EnhanceResponse } from './enhance';
 export { default } from './instance';

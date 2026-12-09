@@ -1,6 +1,6 @@
 """密钥模型/加密工具测试：请求校验、Fernet 加解密、掩码、ORM 默认值。"""
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -93,6 +93,50 @@ class TestKeysModels:
         assert req.api_key is None
         assert req.is_active is None
 
+    def test_advanced_params_reject_out_of_range(self):
+        """高级配置参数必须落在边界内，避免 0 并发/温度 2.1 落库。"""
+        from routers.keys import KeyCreateRequest
+
+        for params in (
+            {"rpm": "0"},
+            {"tpm": "0"},
+            {"timeout": "0"},
+            {"retry": "-1"},
+            {"retry": "1.5"},
+            {"temperature": "2.1"},
+            {"max_tokens": "0"},
+            {"speed": "0"},
+        ):
+            with pytest.raises(ValidationError):
+                KeyCreateRequest(
+                    provider="custom",
+                    label="test",
+                    api_key="sk-test",
+                    advanced_config={"m": {"params": params}},
+                )
+
+    def test_advanced_params_accept_boundaries(self):
+        from routers.keys import KeyCreateRequest
+
+        req = KeyCreateRequest(
+            provider="custom",
+            label="test",
+            api_key="sk-test",
+            advanced_config={
+                "m": {
+                    "params": {
+                        "rpm": "1",
+                        "tpm": "100000000",
+                        "timeout": "3600",
+                        "retry": "0",
+                        "temperature": "2",
+                        "max_tokens": "1",
+                    }
+                }
+            },
+        )
+        assert req.advanced_config["m"].params["temperature"] == "2"
+
     def test_key_update_request_invalid_capability(self):
         from routers.keys import KeyUpdateRequest
 
@@ -181,6 +225,43 @@ class TestKeysModels:
         )
         assert resp.model_types == {"gpt-4o": "embedding"}
 
+    def test_advanced_config_schema(self):
+        from routers.keys import KeyCreateRequest
+
+        req = KeyCreateRequest(
+            provider="custom",
+            label="advanced",
+            api_key="sk-test",
+            models=["gpt-4o"],
+            advanced_config={
+                "gpt-4o": {
+                    "caps": ["tools", "vision"],
+                    "context": {"input": "256K", "output": "32K"},
+                    "params": {"rpm": "120", "retry": "3"},
+                }
+            },
+        )
+        assert req.advanced_config is not None
+        assert req.advanced_config["gpt-4o"].caps == ["tools", "vision"]
+        assert req.advanced_config["gpt-4o"].context["input"] == "256K"
+
+    def test_advanced_config_rejects_unknown_cap(self):
+        from routers.keys import KeyCreateRequest
+
+        with pytest.raises(ValidationError):
+            KeyCreateRequest(
+                provider="custom",
+                label="advanced",
+                api_key="sk-test",
+                advanced_config={
+                    "gpt-4o": {
+                        "caps": ["unknown"],
+                        "context": {"input": "128K", "output": "16K"},
+                        "params": {},
+                    }
+                },
+            )
+
 
 # ── /api/keys HTTP 往返测试 ───────────────────────────────────────────────
 
@@ -223,6 +304,169 @@ def test_add_key_rejects_unknown_model_type_value(client):
         },
     )
     assert resp.status_code == 422
+
+
+def test_advanced_config_roundtrip_create_and_update(client):
+    config = {
+        "gpt-4o": {
+            "caps": ["tools", "vision"],
+            "context": {"input": "256K", "output": "32K"},
+            "params": {"rpm": "120", "timeout": "45", "retry": "3"},
+            "enabled": True,
+        }
+    }
+    created = client.post(
+        "/api/keys",
+        json={
+            "provider": "custom",
+            "capabilities": ["embedding"],
+            "label": "advanced-roundtrip",
+            "api_key": "sk-test",
+            "models": ["gpt-4o"],
+            "model_types": {"gpt-4o": "embedding"},
+            "advanced_config": config,
+            "is_default": False,
+        },
+    )
+    assert created.status_code == 201
+    assert created.json()["advanced_config"] == config
+
+    updated_config = {
+        "gpt-4o": {
+            "caps": ["reasoning"],
+            "context": {"input": "64K", "output": "8K"},
+            "params": {"rpm": "90"},
+            "enabled": True,
+        }
+    }
+    updated = client.put(
+        f"/api/keys/{created.json()['id']}",
+        json={"advanced_config": updated_config},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["advanced_config"] == updated_config
+
+    listed = client.get("/api/keys")
+    row = next(item for item in listed.json() if item["id"] == created.json()["id"])
+    assert row["advanced_config"] == updated_config
+
+
+def test_duplicate_provider_model_is_rejected(client):
+    first = client.post(
+        "/api/keys",
+        json={
+            "provider": "deepseek",
+            "capabilities": ["llm"],
+            "label": "first",
+            "api_key": "sk-test-a",
+            "models": ["deepseek-chat"],
+        },
+    )
+    assert first.status_code == 201
+
+    duplicate = client.post(
+        "/api/keys",
+        json={
+            "provider": "deepseek",
+            "capabilities": ["llm"],
+            "label": "second",
+            "api_key": "sk-test-b",
+            "models": ["deepseek-chat"],
+        },
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"]["error"]["code"] == "KEY_003"
+    assert "deepseek-chat" in duplicate.json()["detail"]["error"]["message"]
+
+    different_model = client.post(
+        "/api/keys",
+        json={
+            "provider": "deepseek",
+            "capabilities": ["llm"],
+            "label": "reasoner",
+            "api_key": "sk-test-c",
+            "models": ["deepseek-reasoner"],
+        },
+    )
+    assert different_model.status_code == 201
+
+    different_provider = client.post(
+        "/api/keys",
+        json={
+            "provider": "openai",
+            "capabilities": ["llm"],
+            "label": "openai-chat",
+            "api_key": "sk-test-d",
+            "models": ["deepseek-chat"],
+        },
+    )
+    assert different_provider.status_code == 201
+
+
+def test_update_key_allows_self_and_rejects_other_key_model(client):
+    first = client.post(
+        "/api/keys",
+        json={
+            "provider": "deepseek",
+            "capabilities": ["llm"],
+            "label": "first",
+            "api_key": "sk-test-a",
+            "models": ["deepseek-chat"],
+        },
+    )
+    second = client.post(
+        "/api/keys",
+        json={
+            "provider": "deepseek",
+            "capabilities": ["llm"],
+            "label": "second",
+            "api_key": "sk-test-b",
+            "models": ["deepseek-reasoner"],
+        },
+    )
+    assert first.status_code == 201
+    assert second.status_code == 201
+
+    self_update = client.put(
+        f"/api/keys/{first.json()['id']}",
+        json={"models": ["deepseek-chat"]},
+    )
+    assert self_update.status_code == 200
+
+    conflict = client.put(
+        f"/api/keys/{second.json()['id']}",
+        json={"models": ["deepseek-reasoner", "deepseek-chat"]},
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["detail"]["error"]["code"] == "KEY_003"
+
+    listed = client.get("/api/keys").json()
+    second_row = next(item for item in listed if item["id"] == second.json()["id"])
+    assert second_row["models"] == ["deepseek-reasoner"]
+
+
+def test_create_key_does_not_fetch_or_overwrite_models(client):
+    with patch(
+        "routers.keys.test_api_key_connection",
+        new=AsyncMock(return_value={"success": True, "models": ["a", "b"]}),
+    ) as connection_mock:
+        created = client.post(
+            "/api/keys",
+            json={
+                "provider": "custom",
+                "capabilities": ["llm"],
+                "label": "selected-only",
+                "api_key": "sk-test",
+                "models": ["selected-model"],
+            },
+        )
+
+    assert created.status_code == 201
+    assert created.json()["models"] == ["selected-model"]
+    connection_mock.assert_not_awaited()
+
+    listed = client.get("/api/keys").json()
+    assert listed[0]["models"] == ["selected-model"]
 
 
 def test_encrypt_decrypt_roundtrip():
@@ -273,6 +517,7 @@ def test_user_api_key_model_columns():
     assert "capabilities" in cols
     assert "is_default" in cols
     assert "is_active" in cols
+    assert "advanced_config" in cols
 
 
 def test_user_api_key_defaults():

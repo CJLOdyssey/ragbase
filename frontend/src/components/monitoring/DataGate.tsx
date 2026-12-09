@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '@/components/icons/modules';
 import LoadingState from '../shared/LoadingState';
+import UiButton from '@/ui/button';
 
 interface Props {
   loading: boolean;
@@ -31,14 +32,14 @@ export default function DataGate({
         <span className="text-sm text-[var(--color-text-secondary)]">
           {t('monitoring.loadFailed')}
         </span>
-        <button
+        <UiButton
           type="button"
           className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           onClick={onRetry}
           data-testid="monitoring-retry"
         >
           {t('common.retry')}
-        </button>
+        </UiButton>
       </div>
     );
   }

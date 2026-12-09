@@ -15,8 +15,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from core.infra.database import RetrievalLogDB, get_session_factory
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 
+from repository.monitoring_filter import MonitoringFilter
 from repository.monitoring_shared import (
     resolve_window_lower,
     window_conds,
@@ -50,6 +51,7 @@ async def latency_heatmap(
     *,
     since: datetime | None = None,
     until: datetime | None = None,
+    filt: MonitoringFilter | None = None,
 ) -> dict[str, Any]:
     """Retrieval counts on a time-bucket × latency-bin aligned grid.
 
@@ -58,10 +60,16 @@ async def latency_heatmap(
     (see LATENCY_BIN_EDGES_MS); the last bin is open-ended (≥8s).
     """
     lower_eff = resolve_window_lower(window_hours, since)
+    scope = filt or MonitoringFilter(user_id)
+    kb_extra: tuple[ColumnElement[bool], ...] = ()
+    if scope.session_ids is not None:
+        kb_extra = (RetrievalLogDB.session_id.in_(scope.session_ids),)
     factory = get_session_factory()
     async with factory() as session:
         upper = until if until is not None else datetime.now(UTC)
-        anchor, span_h = await resolve_grid_anchor(session, user_id, lower_eff, upper)
+        anchor, span_h = await resolve_grid_anchor(
+            session, scope.user_id, lower_eff, upper, scope.session_ids
+        )
         bucket = bucket_hours(span_h)
         n_points = int(min(max(-(-span_h // bucket), 1), MAX_BUCKETS))
         start = upper - timedelta(hours=bucket * n_points)
@@ -72,9 +80,10 @@ async def latency_heatmap(
                     *window_conds(
                         RetrievalLogDB.user_id,
                         RetrievalLogDB.created_at,
-                        user_id,
+                        scope.user_id,
                         start,
                         upper,
+                        kb_extra,
                     )
                 )
             )
@@ -108,6 +117,7 @@ async def latency_scatter(
     limit: int = 1000,
     since: datetime | None = None,
     until: datetime | None = None,
+    filt: MonitoringFilter | None = None,
 ) -> dict[str, Any]:
     """Bounded sample of individual retrievals (newest-first capped).
 
@@ -115,14 +125,19 @@ async def latency_scatter(
     order, so the frontend can flag truncation honestly.
     """
     lower_eff = resolve_window_lower(window_hours, since)
+    scope = filt or MonitoringFilter(user_id)
+    kb_extra: tuple[ColumnElement[bool], ...] = ()
+    if scope.session_ids is not None:
+        kb_extra = (RetrievalLogDB.session_id.in_(scope.session_ids),)
     factory = get_session_factory()
     async with factory() as session:
         conds = window_conds(
             RetrievalLogDB.user_id,
             RetrievalLogDB.created_at,
-            user_id,
+            scope.user_id,
             lower_eff,
             until,
+            kb_extra,
         )
         total = int(
             (

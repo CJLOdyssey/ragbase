@@ -1,0 +1,843 @@
+"""资源库 API 路由——SPEC §3.3 资源 CRUD + 索引。"""
+
+import os
+import urllib.parse
+import uuid
+from pathlib import Path
+from typing import Any
+
+from auth import get_user_id
+from core.error_codes import ErrorCode, error_response
+from core.infra.logging_config import get_logger
+from core.infra.safe_http import safe_async_request
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse
+from httpx import Timeout
+from pydantic import BaseModel, Field
+from pydantic.alias_generators import to_camel
+from repository.knowledge_items import (
+    create_knowledge_item,
+    delete_knowledge_item,
+    get_knowledge_item_for_user,
+    increment_knowledge_item_usage,
+    list_knowledge_items_page_by_user,
+    list_owned_knowledge_item_ids,
+    update_knowledge_item_name,
+)
+
+logger = get_logger(__name__)
+router = APIRouter(tags=["knowledge_items"])
+
+KNOWLEDGE_ITEM_DIR = Path(os.environ.get("UPLOAD_DIR", str(Path(__file__).resolve().parents[1] / "uploads"))) / "knowledge_items"
+KNOWLEDGE_ITEM_DIR.mkdir(parents=True, exist_ok=True)
+
+_MAX_IMAGE_MB = 10
+_MAX_DOC_MB = 20
+_IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"}
+_DATA_TYPES = {
+    "text/csv",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+_DOC_TYPES = {
+    "application/pdf",
+    "text/plain",
+    "text/markdown",
+    "text/html",
+    "application/msword",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+
+
+def _extract_format(filename: str) -> str:
+    """从文件名中提取文件扩展名（格式），小写且不带点。"""
+    suffix = Path(filename).suffix.lower()
+    return suffix.lstrip(".") if suffix else "unknown"
+
+
+class KnowledgeItem(BaseModel):
+    model_config = {"alias_generator": to_camel, "populate_by_name": True}
+    id: str
+    name: str
+    knowledge_item_type: str
+    format: str | None = None
+    size_bytes: int
+    usage_count: int
+    indexed: bool
+    index_error: str | None = None
+    knowledge_base_id: str | None = None
+    source: str = "upload"
+    source_ref: str | None = None
+    tags: list[str] = []
+    created_at: Any | None = None
+    updated_at: Any | None = None
+    chunk_count: int | None = None
+
+
+class KnowledgeItemListOut(BaseModel):
+    items: list[KnowledgeItem]
+    total: int
+    page: int
+    page_size: int
+
+
+class KnowledgeItemTagsIn(BaseModel):
+    tags: list[str] = Field(default_factory=list, max_length=20)
+
+
+class KnowledgeItemChunkOut(BaseModel):
+    model_config = {"alias_generator": to_camel, "populate_by_name": True}
+    id: str | None = None
+    enabled: bool = True
+    text: str
+    tags: list[str] = []
+    metadata: dict[str, Any] = {}
+
+
+class ChunkTextIn(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+
+
+class ChunkToggleIn(BaseModel):
+    enabled: bool
+
+
+class ChunkQAPairIn(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    answer: str = Field(min_length=1, max_length=4000)
+
+
+class ChunkBatchQAIn(BaseModel):
+    pairs: list[ChunkQAPairIn] = Field(min_length=1, max_length=50)
+
+
+async def _embed_for_knowledge_item(
+    knowledge_item: Any, texts: list[str]
+) -> tuple[list[list[float]], str | None]:
+    """使用资源所绑定 KB 的配置（模型 + 分块组）嵌入文本。
+
+    未配置嵌入密钥时抛出 RuntimeError——精选操作必须显式失败，
+    而不能写入来自未知空间的向量。
+    """
+    from rag.rag_embedding import EmbeddingProvider
+    from rag.rag_guard import require_kb_binding
+    from repository.keys import get_embedding_config
+    from repository.knowledge_bases import get_kb
+
+    require_kb_binding(knowledge_item)
+    kb = await get_kb(knowledge_item.knowledge_base_id, knowledge_item.user_id)
+    kb_embed_model: str | None = getattr(kb, "embed_model", None) if kb else None
+    cfg = await get_embedding_config(
+        user_id=knowledge_item.user_id, preferred_model=kb_embed_model
+    )
+    if cfg is None or cfg["api_key"] is None:
+        raise RuntimeError(
+            f"嵌入模型「{kb_embed_model or '默认嵌入模型'}」不可用，请在模型管理中启用后重试"
+        )
+    provider = EmbeddingProvider(
+        api_key=cfg["api_key"],
+        model=cfg["model"] or "text-embedding-v3",
+        base_url=cfg["base_url"],
+    )
+    embeddings = await provider.embed(texts)
+    return embeddings, provider.model
+
+
+def _validate(content_type: str, size: int) -> str:
+    if content_type in _IMAGE_TYPES:
+        limit = _MAX_IMAGE_MB * 1024 * 1024
+        knowledge_item_type = "image"
+    elif content_type in _DATA_TYPES:
+        limit = _MAX_DOC_MB * 1024 * 1024
+        knowledge_item_type = "data"
+    elif content_type in _DOC_TYPES:
+        limit = _MAX_DOC_MB * 1024 * 1024
+        knowledge_item_type = "document"
+    else:
+        raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail=f"不支持的文件类型: {content_type}")
+    if size > limit:
+        raise error_response(ErrorCode.ATTACHMENT_TOO_LARGE, detail="文件超过大小限制")
+    return knowledge_item_type
+
+
+def _to_item(knowledge_item: Any, chunk_count: int | None = None) -> KnowledgeItem:
+    kb_id = getattr(knowledge_item, "knowledge_base_id", None)
+    updated = getattr(knowledge_item, "updated_at", None)
+    raw_index_error = getattr(knowledge_item, "index_error", None)
+    return KnowledgeItem(
+        id=knowledge_item.id,
+        name=knowledge_item.name,
+        knowledge_item_type=knowledge_item.knowledge_item_type,
+        format=getattr(knowledge_item, "format", None),
+        size_bytes=knowledge_item.size_bytes,
+        usage_count=knowledge_item.usage_count,
+        indexed=knowledge_item.indexed,
+        index_error=raw_index_error if isinstance(raw_index_error, str) else None,
+        knowledge_base_id=kb_id if isinstance(kb_id, str) else None,
+        source=knowledge_item.source,
+        source_ref=knowledge_item.source_ref,
+        tags=list(getattr(knowledge_item, "tags", None) or []),
+        created_at=getattr(knowledge_item, "created_at", None),
+        updated_at=updated,
+        chunk_count=chunk_count,
+    )
+
+
+async def _chunk_counts_for(knowledge_item_ids: list[str]) -> dict[str, int]:
+    if not knowledge_item_ids:
+        return {}
+    try:
+        from core.infra.database import get_session_factory
+        from sqlalchemy import text
+
+        factory = get_session_factory()
+        async with factory() as session:
+            rows = await session.execute(
+                text("SELECT knowledge_item_id, COUNT(*) FROM vector_chunks WHERE knowledge_item_id = ANY(:aids) GROUP BY knowledge_item_id"),
+                {"aids": knowledge_item_ids},
+            )
+            return {r[0]: int(r[1]) for r in rows.fetchall()}
+    except Exception:
+        return {}
+
+
+@router.get("/api/knowledge-items", response_model=KnowledgeItemListOut)
+async def list_knowledge_items(
+    request: Request,
+    sort_by: str | None = None,
+    order: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
+    knowledge_base_id: str | None = Query(None, alias="knowledge_base_id"),
+) -> Any:
+    """列出当前用户的知识条目。
+
+    默认按点击排序（点击次数 + 最近一次点击 均 desc，见 repository）。
+    支持 ?sort_by=usage_count|updated_at|name|size&order=asc|desc
+    支持 ?knowledge_base_id=... 按知识库过滤（详情页数据集视图使用）。
+    """
+    user_id = get_user_id(request)
+    knowledge_items, total = await list_knowledge_items_page_by_user(
+        user_id,
+        sort_by=sort_by,
+        order=order,
+        page=page,
+        page_size=page_size,
+        knowledge_base_id=knowledge_base_id,
+    )
+    ids = [a.id for a in knowledge_items]
+    counts = await _chunk_counts_for(ids)
+    return KnowledgeItemListOut(
+        items=[_to_item(a, counts.get(a.id, 0 if a.indexed else 0)) for a in knowledge_items],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.post("/api/knowledge-items", response_model=KnowledgeItem, status_code=201)
+async def upload_knowledge_item(
+    request: Request,
+    file: UploadFile = File(...),  # noqa: B008
+    name: str | None = Form(None),
+) -> Any:
+    """上传文件作为资源，校验类型与大小限制。"""
+    user_id = get_user_id(request)
+    content_type = file.content_type or "application/octet-stream"
+    # 浏览器/ curl 对 csv/doc 等可能误报 octet-stream，退化按扩展名推断
+    if content_type == "application/octet-stream" and file.filename:
+        import mimetypes
+
+        guessed, _ = mimetypes.guess_type(file.filename)
+        if guessed:
+            content_type = guessed
+        else:
+            ext = Path(file.filename).suffix.lower()
+            ext_fallback = {
+                ".csv": "text/csv",
+                ".html": "text/html",
+                ".htm": "text/html",
+                ".doc": "application/msword",
+                ".xls": "application/vnd.ms-excel",
+                ".ppt": "application/vnd.ms-powerpoint",
+                ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                ".md": "text/markdown",
+                ".txt": "text/plain",
+            }
+            content_type = ext_fallback.get(ext, content_type)
+    content = await file.read()
+    knowledge_item_type = _validate(content_type, len(content))
+
+    safe_name = Path(file.filename or "knowledge_item").name
+    filename = f"{user_id}-{uuid.uuid4().hex[:8]}-{safe_name}"
+    storage_path = str(KNOWLEDGE_ITEM_DIR / filename)
+    Path(storage_path).write_bytes(content)
+
+    try:
+        knowledge_item = await create_knowledge_item(
+            user_id=user_id,
+            name=(name or file.filename or filename)[:256],
+            knowledge_item_type=knowledge_item_type,
+            format=_extract_format(safe_name),
+            size_bytes=len(content),
+            storage_path=storage_path,
+        )
+    except Exception:
+        Path(storage_path).unlink(missing_ok=True)
+        raise
+    logger.info("KnowledgeItem uploaded | user=%s | %s", user_id, storage_path)
+    return _to_item(knowledge_item, 0)
+
+
+class UrlImportIn(BaseModel):
+    url: str
+    name: str | None = None
+
+
+def _candidate_import_urls(url: str) -> list[str]:
+    """Google Workspace 友好：自动将分享链接转为可直接下载的 export 链接."""
+    import re
+
+    candidates: list[str] = []
+    # 文档
+    m = re.search(r"docs\.google\.com/document/d/([a-zA-Z0-9-_]+)", url)
+    if m:
+        candidates.append(f"https://docs.google.com/document/d/{m.group(1)}/export?format=docx")
+        candidates.append(f"https://docs.google.com/document/d/{m.group(1)}/export?format=pdf")
+    # 表格
+    m = re.search(r"docs\.google\.com/spreadsheets/d/([a-zA-Z0-9-_]+)", url)
+    if m:
+        candidates.append(f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=xlsx")
+        candidates.append(f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=pdf")
+    # 幻灯片
+    m = re.search(r"docs\.google\.com/presentation/d/([a-zA-Z0-9-_]+)", url)
+    if m:
+        candidates.append(f"https://docs.google.com/presentation/d/{m.group(1)}/export?format=pptx")
+        candidates.append(f"https://docs.google.com/presentation/d/{m.group(1)}/export?format=pdf")
+    # 云盘文件
+    m = re.search(r"drive\.google\.com/file/d/([a-zA-Z0-9-_]+)", url)
+    if m:
+        candidates.append(f"https://drive.google.com/uc?export=download&id={m.group(1)}")
+    # 原链接兜底
+    candidates.append(url)
+    # 去重保序
+    seen: set[str] = set()
+    uniq: list[str] = []
+    for c in candidates:
+        if c not in seen:
+            seen.add(c)
+            uniq.append(c)
+    return uniq
+
+
+@router.post("/api/knowledge-items/import-url", response_model=KnowledgeItem, status_code=201)
+async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> Any:
+    """多来源 A：从 URL 导入公开文档，然后按常规建立索引。
+
+    SSRF 防护：仅允许 http/https，绝不访问 RFC1918/回环/链路本地目标。
+    B/C（SharePoint/S3/DB/目录连接器）通过 source 字段扩展此能力。
+    """
+    user_id = get_user_id(request)
+
+    # Google 文档私有会导致长时间重定向到登录页，需快速失败并给出可操作提示
+    is_google = "docs.google.com" in req.url or "drive.google.com" in req.url
+    timeout = Timeout(15.0 if is_google else 30.0)
+    last_exc: Exception | None = None
+    content: bytes | None = None
+    content_type = ""
+    last_url = req.url
+    for cand in _candidate_import_urls(req.url):
+        try:
+            logger.info("URL import try cand=%s", cand)
+            c, ct = await _fetch_public(cand, timeout)
+            logger.info("URL import cand ok ct=%s len=%d", ct, len(c))
+            # 检测 Google 私有文档的登录页（text/html 且含登录特征）
+            if is_google and ct.startswith("text/html"):
+                try:
+                    html = c[:4096].decode("utf-8", errors="ignore").lower()
+                except Exception:
+                    html = ""
+                if "accounts.google.com" in html or "servicelogin" in html or "signin" in html or "登录" in html:
+                    logger.warning("URL import cand private html %s", cand)
+                    last_exc = RuntimeError("google_private")
+                    continue
+            content, content_type = c, ct
+            last_url = cand
+            break
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.warning("URL import cand failed %s err=%s type=%s", cand, e, type(e).__name__)
+            last_exc = e
+            continue
+    if content is None:
+        if isinstance(last_exc, RuntimeError) and str(last_exc) == "google_private":
+            raise error_response(
+                ErrorCode.ATTACHMENT_TYPE_INVALID,
+                detail="该 Google 文档未公开：请先设为“任何拥有链接的人可查看”，或下载为 .docx 后上传",
+            ) from last_exc
+        raise error_response(
+            ErrorCode.ATTACHMENT_TYPE_INVALID,
+            detail="下载链接失败，请检查链接是否可公开访问",
+        ) from last_exc
+
+    # 兜底：仍为登录页
+    if is_google and content_type.startswith("text/html"):
+        try:
+            html = content[:4096].decode("utf-8", errors="ignore").lower()
+            if "accounts.google.com" in html or "servicelogin" in html:
+                raise error_response(
+                    ErrorCode.ATTACHMENT_TYPE_INVALID,
+                    detail="该 Google 文档未公开：请先设为“任何拥有链接的人可查看”，或下载为 .docx 后上传",
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
+    try:
+        knowledge_item_type = _validate(content_type, len(content))
+    except HTTPException as e:
+        logger.warning(
+            "URL import validate failed ct=%s len=%d err=%s", content_type, len(content) if content else 0, e
+        )
+        raise
+
+    safe_name = Path(urllib.parse.urlparse(last_url).path or "knowledge_item").name or "knowledge_item"
+    # export 链接的 path 为 /export，无文件名，需回退到原始 URL 的文件名或按类型补后缀
+    if safe_name == "export" or not Path(safe_name).suffix:
+        orig_name = Path(urllib.parse.urlparse(req.url).path or "").name or "document"
+        # 若原始链接也无后缀，按 content_type 补一个
+        if not Path(safe_name).suffix and Path(orig_name).suffix:
+            safe_name = orig_name
+        elif content_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+            safe_name = (Path(orig_name).stem or "document") + ".docx"
+        elif content_type == "application/pdf":
+            safe_name = (Path(orig_name).stem or "document") + ".pdf"
+        elif content_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+            safe_name = (Path(orig_name).stem or "spreadsheet") + ".xlsx"
+        elif content_type == "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+            safe_name = (Path(orig_name).stem or "presentation") + ".pptx"
+    filename = f"{user_id}-{uuid.uuid4().hex[:8]}-{safe_name}"
+    storage_path = str(KNOWLEDGE_ITEM_DIR / filename)
+    Path(storage_path).write_bytes(content)
+
+    try:
+        knowledge_item = await create_knowledge_item(
+            user_id=user_id,
+            name=(req.name or safe_name)[:256],
+            knowledge_item_type=knowledge_item_type,
+            format=_extract_format(safe_name),
+            size_bytes=len(content),
+            storage_path=storage_path,
+            source="url",
+            source_ref=req.url,
+        )
+    except Exception:
+        Path(storage_path).unlink(missing_ok=True)
+        raise
+    logger.info("KnowledgeItem imported from url | user=%s | %s", user_id, req.url)
+    return _to_item(knowledge_item, 0)
+
+
+async def _fetch_public(url: str, timeout: Any) -> tuple[bytes, str]:
+    """通过统一安全边界拉取公开文件，并逐跳复检重定向。"""
+    try:
+        response = await safe_async_request(
+            "GET",
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (compatible; RagBase/1.0)",
+                "Accept": "*/*",
+            },
+            timeout=timeout,
+        )
+    except ValueError as exc:
+        raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail=str(exc)) from exc
+    content_type = response.headers.get("content-type", "").split(";")[0].strip()
+    if not content_type:
+        ext = Path(str(response.url).split("?", 1)[0]).suffix.lower()
+        if ext == ".docx":
+            content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        elif ext == ".pdf":
+            content_type = "application/pdf"
+    return response.content, content_type
+
+
+@router.put("/api/knowledge-items/{knowledge_item_id}", response_model=KnowledgeItem)
+async def rename_knowledge_item(knowledge_item_id: str, request: Request, name: str) -> Any:
+    """Rename an knowledge_item owned by the current user（扩展名不可变，后端权威兜底）."""
+    user_id = get_user_id(request)
+    existing = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if existing is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    raw = name.strip()[:256]
+    if not raw:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="文件名不能为空")
+    # 扩展名守恒：仅允许修改 basename
+    orig_name: str = existing.name
+    idx = orig_name.rfind('.')
+    orig_ext = orig_name[idx:] if idx > 0 else ''
+    if orig_ext:
+        # 去除用户可能误带的扩展或路径
+        base = raw.split('.')[0].split('/')[0].split('\\')[0].strip()
+        if not base:
+            raise error_response(ErrorCode.INVALID_REQUEST, detail="文件名不能为空")
+        # 保留原始扩展（大小写按原始）
+        if not raw.lower().endswith(orig_ext.lower()):
+            raw = base + orig_ext
+        # 长度再截断
+        raw = raw[:256]
+    knowledge_item = await update_knowledge_item_name(knowledge_item_id, user_id, raw)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    counts = await _chunk_counts_for([knowledge_item.id])
+    return _to_item(knowledge_item, counts.get(knowledge_item.id, 0))
+
+
+def _sanitize_tags(raw: list[str]) -> list[str]:
+    """规范化用户标签：去空格/转小写/去重/限制长度——最多 20 个。"""
+    out: list[str] = []
+    for t in raw:
+        clean = t.strip().lower()[:32]
+        if clean and clean not in out:
+            out.append(clean)
+    return out[:20]
+
+
+@router.put("/api/knowledge-items/{knowledge_item_id}/tags", response_model=KnowledgeItem)
+async def set_knowledge_item_tags(knowledge_item_id: str, req: KnowledgeItemTagsIn, request: Request) -> Any:
+    """替换资源的人工精选标签（限定所有者）。
+
+    标签在（重新）建立索引时注入资源的分块，并可用作检索过滤条件。
+    """
+    from repository.knowledge_items import update_knowledge_item_tags
+
+    user_id = get_user_id(request)
+    existing = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if existing is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    knowledge_item = await update_knowledge_item_tags(knowledge_item_id, user_id, _sanitize_tags(req.tags))
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    counts = await _chunk_counts_for([knowledge_item.id])
+    logger.info("KnowledgeItem tags set | user=%s | knowledge_item=%s | n=%d", user_id, knowledge_item_id, len(knowledge_item.tags))
+    return _to_item(knowledge_item, counts.get(knowledge_item.id, 0))
+
+
+@router.delete("/api/knowledge-items/{knowledge_item_id}")
+async def remove_knowledge_item(knowledge_item_id: str, request: Request) -> Any:
+    """删除资源并从存储中清除其向量分块。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    storage_path = await delete_knowledge_item(knowledge_item_id)
+    if storage_path is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    Path(storage_path).unlink(missing_ok=True)
+    # 级联：清除该知识条目的向量分块，避免已删除文档再次出现。
+    from rag.rag_store import PgVectorStore
+
+    await PgVectorStore().clear_knowledge_item(knowledge_item_id)
+    return {"deleted": True}
+
+
+@router.post("/api/knowledge-items/{knowledge_item_id}/index")
+async def index_knowledge_item(knowledge_item_id: str, request: Request) -> Any:
+    """在 Celery 中排队对文档资源进行异步索引。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    if knowledge_item.knowledge_item_type != "document":
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="仅文档类知识条目可索引")
+    if not knowledge_item.knowledge_base_id:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="请先将知识条目分配到知识库")
+
+    # 异步且幂等（重建索引会先清空旧分块）；HTTP 请求立即返回——
+    # 重活由 Celery worker 执行。
+    from tasks.registry import index_knowledge_item as index_knowledge_item_task
+
+    index_knowledge_item_task.delay(knowledge_item_id, user_id)
+    return {"indexing": True}
+
+
+@router.get("/api/knowledge-items/progress/batch")
+async def get_knowledge_item_progress_batch(
+    request: Request,
+    ids: str = Query(default="", description="逗号分隔的知识条目编号"),
+) -> Any:
+    """一次返回多个知识条目的索引进度，只含当前用户拥有的知识条目。"""
+    knowledge_item_ids = list(dict.fromkeys(item for item in ids.split(",") if item))[:100]
+    if not knowledge_item_ids:
+        return {"progress": {}}
+    user_id = get_user_id(request)
+    owned = set(await list_owned_knowledge_item_ids(user_id, knowledge_item_ids))
+    if not owned:
+        return {"progress": {}}
+    from repository.index_progress import get_index_progress_batch
+
+    stored = await get_index_progress_batch(
+        [knowledge_item_id for knowledge_item_id in knowledge_item_ids if knowledge_item_id in owned]
+    )
+    return {
+        "progress": {
+            knowledge_item_id: stored.get(knowledge_item_id, {"stage": None})
+            for knowledge_item_id in knowledge_item_ids
+            if knowledge_item_id in owned
+        }
+    }
+
+
+@router.get("/api/knowledge-items/{knowledge_item_id}/progress")
+async def get_knowledge_item_progress(knowledge_item_id: str, request: Request) -> Any:
+    """获取资源的索引进度。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from repository.index_progress import get_index_progress
+
+    progress = await get_index_progress(knowledge_item_id)
+    if progress is None:
+        return {"stage": None}
+    return progress
+
+
+@router.get("/api/knowledge-items/{knowledge_item_id}/chunks", response_model=list[KnowledgeItemChunkOut])
+async def get_knowledge_item_chunks(knowledge_item_id: str, request: Request) -> Any:
+    """列出资源的向量分块以供预览（限定所有者）。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from rag.rag_store import PgVectorStore
+
+    return await PgVectorStore().list_knowledge_item_chunks(knowledge_item_id, user_id)
+
+
+@router.post("/api/knowledge-items/{knowledge_item_id}/chunks", response_model=KnowledgeItemChunkOut, status_code=201)
+async def add_knowledge_item_chunk(knowledge_item_id: str, req: ChunkTextIn, request: Request) -> Any:
+    """手动追加人工精选分块（使用 KB 绑定的模型嵌入）。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from rag.rag_store import PgVectorStore
+
+    try:
+        embeddings, model = await _embed_for_knowledge_item(knowledge_item, [req.text.strip()])
+    except (RuntimeError, ValueError) as e:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail=str(e)) from e
+    store: PgVectorStore = PgVectorStore()
+    chunk_id = await store.add_manual_chunk(
+        knowledge_item_id,
+        user_id,
+        req.text.strip(),
+        embeddings[0],
+        model,
+        knowledge_item_name=knowledge_item.name,
+    )
+    logger.info(
+        "Manual chunk added | user=%s | knowledge_item=%s | chunk=%s", user_id, knowledge_item_id, chunk_id
+    )
+    return KnowledgeItemChunkOut(
+        id=chunk_id, enabled=True, text=req.text.strip(), metadata={"manual": True}
+    )
+
+
+@router.patch(
+    "/api/knowledge-items/{knowledge_item_id}/chunks/{chunk_id}", response_model=KnowledgeItemChunkOut
+)
+async def edit_knowledge_item_chunk(
+    knowledge_item_id: str, chunk_id: str, req: ChunkTextIn, request: Request
+) -> Any:
+    """就地改写分块文本并重新嵌入。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from rag.rag_store import PgVectorStore
+
+    try:
+        embeddings, model = await _embed_for_knowledge_item(knowledge_item, [req.text.strip()])
+    except (RuntimeError, ValueError) as e:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail=str(e)) from e
+    new_id = await PgVectorStore().update_chunk_text(
+        chunk_id, knowledge_item_id, user_id, req.text.strip(), embeddings[0], model
+    )
+    if new_id is None:
+        raise error_response(ErrorCode.CHUNK_NOT_FOUND, detail="chunk 不存在")
+    logger.info(
+        "Chunk edited | user=%s | knowledge_item=%s | chunk=%s -> %s",
+        user_id, knowledge_item_id, chunk_id, new_id,
+    )
+    return KnowledgeItemChunkOut(id=new_id, text=req.text.strip(), metadata={})
+
+
+@router.delete("/api/knowledge-items/{knowledge_item_id}/chunks/{chunk_id}")
+async def delete_knowledge_item_chunk(
+    knowledge_item_id: str, chunk_id: str, request: Request
+) -> Any:
+    """硬删除单个精选分块。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from rag.rag_store import PgVectorStore
+
+    ok = await PgVectorStore().delete_chunk(chunk_id, knowledge_item_id, user_id)
+    if not ok:
+        raise error_response(ErrorCode.CHUNK_NOT_FOUND, detail="chunk 不存在")
+    return {"deleted": True}
+
+
+@router.post("/api/knowledge-items/{knowledge_item_id}/chunks/{chunk_id}/toggle")
+async def toggle_knowledge_item_chunk(
+    knowledge_item_id: str, chunk_id: str, req: ChunkToggleIn, request: Request
+) -> Any:
+    """软禁用/启用单个分块（禁用后不参与检索）。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from rag.rag_store import PgVectorStore
+
+    ok = await PgVectorStore().set_chunk_enabled(
+        chunk_id, knowledge_item_id, user_id, req.enabled
+    )
+    if not ok:
+        raise error_response(ErrorCode.CHUNK_NOT_FOUND, detail="chunk 不存在")
+    return {"enabled": req.enabled}
+
+
+@router.get("/api/knowledge-items/{knowledge_item_id}/content")
+async def get_knowledge_item_content(knowledge_item_id: str, request: Request) -> Any:
+    """返回原始文件内容以供预览（限定所有者，已截断）。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    storage_path = getattr(knowledge_item, "storage_path", None)
+    if not storage_path or not Path(storage_path).exists():
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="文件不存在")
+    # 图片走 /file 直显，不在此提取文本；避免二进制按 utf-8 误读为乱码
+    if knowledge_item.knowledge_item_type == "image":
+        return {"content": "", "truncated": False, "knowledgeItemType": knowledge_item.knowledge_item_type}
+    try:
+        from rag.rag_parsing import extract_text
+
+        text = extract_text(storage_path)
+        truncated = False
+        if len(text) > 20000:
+            text = text[:20000]
+            truncated = True
+        return {"content": text, "truncated": truncated, "knowledgeItemType": knowledge_item.knowledge_item_type}
+    except Exception as e:
+        logger.warning("extract failed for %s: %s", knowledge_item_id, e)
+        raise error_response(ErrorCode.INTERNAL_ERROR, detail="文件解析失败") from e
+
+
+@router.get("/api/knowledge-items/{knowledge_item_id}/file")
+async def get_knowledge_item_file(knowledge_item_id: str, request: Request) -> Any:
+    """提供原始资源文件以供预览/下载（限定所有者）。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    storage_path = getattr(knowledge_item, "storage_path", None)
+    if not storage_path or not Path(storage_path).exists():
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="文件不存在")
+    import mimetypes
+
+    media_type, _ = mimetypes.guess_type(knowledge_item.name)
+    media_type = media_type or "application/octet-stream"
+    return FileResponse(storage_path, filename=knowledge_item.name, media_type=media_type)
+
+
+@router.post("/api/knowledge-items/{knowledge_item_id}/touch", response_model=KnowledgeItem)
+async def touch_knowledge_item(knowledge_item_id: str, request: Request) -> Any:
+    """显式点击埋点：增加次数并刷新最近点击，返回更新后知识条目（供前端乐观对账）."""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    await increment_knowledge_item_usage(knowledge_item_id)
+    # 重新读取以拿到最新的 updated_at/usage_count
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    counts = await _chunk_counts_for([knowledge_item.id])
+    return _to_item(knowledge_item, counts.get(knowledge_item.id, 0 if knowledge_item.indexed else 0))
+
+
+@router.post("/api/knowledge-items/{knowledge_item_id}/retry-index")
+async def retry_index_knowledge_item(knowledge_item_id: str, request: Request) -> Any:
+    """通过重置 indexed 标志并重新排队来重试失败资源的索引。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    if knowledge_item.knowledge_item_type != "document":
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="仅文档类知识条目可索引")
+    if not knowledge_item.knowledge_base_id:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="请先将知识条目分配到知识库")
+
+    from repository.knowledge_items import set_knowledge_item_index_result
+    from tasks.registry import index_knowledge_item as index_knowledge_item_task
+
+    # 预先清除过期的失败原因：重试期间知识条目
+    # 显示处理中/待处理——而不是之前的错误。
+    await set_knowledge_item_index_result(knowledge_item_id, False, None)
+    index_knowledge_item_task.delay(knowledge_item_id, user_id)
+
+    logger.info("KnowledgeItem re-index retry queued | user=%s | knowledge_item=%s", user_id, knowledge_item_id)
+    return {"retrying": True}
+
+
+@router.post("/api/knowledge-items/{knowledge_item_id}/chunks/batch-qa", status_code=201)
+async def add_qa_chunks(knowledge_item_id: str, req: ChunkBatchQAIn, request: Request) -> Any:
+    """批量导入人工精选的问答对作为分块（每对一个分块）。
+
+    问题存放在 metadata 中用于结构化展示；文本按 "question\nanswer" 嵌入，
+    使查询能匹配任一侧。适用于未建立索引的资源——QA 摄取不依赖文档解析。
+    """
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from rag.rag_store import PgVectorStore
+
+    texts = [f"{p.question.strip()}\n{p.answer.strip()}" for p in req.pairs]
+    try:
+        embeddings, model = await _embed_for_knowledge_item(knowledge_item, texts)
+    except (RuntimeError, ValueError) as e:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail=str(e)) from e
+
+    store: PgVectorStore = PgVectorStore()
+    ids = []
+    for pair, emb in zip(req.pairs, embeddings, strict=True):
+        cid = await store.add_manual_chunk(
+            knowledge_item_id,
+            user_id,
+            f"{pair.question.strip()}\n{pair.answer.strip()}",
+            emb,
+            model,
+            knowledge_item_name=knowledge_item.name,
+            extra_metadata={"qa": True, "question": pair.question.strip()},
+        )
+        ids.append(cid)
+    logger.info(
+        "QA chunks imported | user=%s | knowledge_item=%s | n=%d", user_id, knowledge_item_id, len(ids)
+    )
+    return {"created": len(ids)}

@@ -19,6 +19,25 @@ export default tseslint.config(
     },
   },
   {
+    // 图标统一从 components/icons 分类出口导入；仅 modules 内部直连 lucide。
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/components/icons/modules/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'lucide-react',
+              message:
+                '请从 @/components/icons/modules 导入模块图标，保持尺寸、描边和未来替换入口统一。',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Test files: any/unused-vars relaxed (mocks & test patterns)
     files: ['src/**/__tests__/**', 'src/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/*.spec.ts', 'src/**/*.spec.tsx'],
     rules: {

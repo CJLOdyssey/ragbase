@@ -13,6 +13,25 @@
     "windowWeek": "近 7 天",
     "windowMonth": "近 30 天",
     "windowAll": "全部",
+    "scopeLabel": "数据范围",
+    "scopeMe": "本人",
+    "scopeAll": "全站",
+    "scopeSelfOnly": "数据范围：仅本人",
+    "kbAll": "全部知识库",
+    "thresholds": "阈值",
+    "settingsTitle": "质量阈值设置",
+    "settingsDesc": "阈值会同时驱动健康分、告警与图表阈值线；只影响展示口径，不重写历史日志。",
+    "settingsInvalid": "请填写合法范围：空召回 0–100%、P95 1–60000ms、好评率 0–100%。",
+    "settingsClose": "关闭",
+    "settingsReset": "恢复默认",
+    "settingsDefaultHint": "默认 {{value}}%",
+    "settingsDefaultP95": "默认 {{value}}ms（8s）",
+    "settingsDefaultGood": "默认 {{value}}%",
+    "settingsReadOnly": "当前账号为审计角色，只能查看阈值，修改请联系管理员。",
+    "settingsSaveFailed": "保存失败，请稍后重试。",
+    "thresholdEmptyPct": "空召回率上限（%）",
+    "thresholdP95": "P95 延迟 SLO（毫秒）",
+    "thresholdGoodPct": "最低好评率（%）",
     "retrieval": {
       "title": "检索质量",
       "requests": "检索请求数",
@@ -27,6 +46,8 @@
       "good": "好评",
       "bad": "差评",
       "unrated": "未评价",
+      "unratedRuns": "未评价回答",
+      "coverage": "评价覆盖",
       "noSamples": "暂无反馈"
     },
     "alerts": {
@@ -41,7 +62,8 @@
       "satisfaction_burn_fast": "满意度预算快速燃烧 {{current}}（阈值 {{threshold}}）——短窗确认持续",
       "retrieval_burn_slow": "检索预算慢速燃烧 {{current}}（阈值 {{threshold}}）",
       "latency_burn_slow": "延迟预算慢速燃烧 {{current}}（阈值 {{threshold}}）",
-      "satisfaction_burn_slow": "满意度预算慢速燃烧 {{current}}（阈值 {{threshold}}）"
+      "satisfaction_burn_slow": "满意度预算慢速燃烧 {{current}}（阈值 {{threshold}}）",
+      "explain": "告警按单维度阈值或燃烧率触发，不设综合分告警；总分变化请看健康分因子。"
     },
     "health": {
       "title": "综合健康分",
@@ -49,21 +71,33 @@
       "factorLatency": "延迟",
       "factorSatisfaction": "满意度",
       "trendTitle": "近 7 天快照",
-      "budgetHint": "分数 = 错误预算剩余 · 权重 检索{{w1}} 延迟{{w2}} 满意度{{w3}}"
+      "budgetHint": "分数 = 错误预算剩余 · 权重 检索{{w1}} 延迟{{w2}} 满意度{{w3}}",
+      "dragging": "拖低总分",
+      "scoreFormula": "总分 = Σ 因子分×权重；低于 70 表示至少一维预算耗尽。告警按单维度阈值/燃烧率触发，不对综合分告警。",
+      "thresholdsLine": "当前阈值：空召回 ≤{{empty}}% · P95 ≤{{p95}}ms · 好评率 ≥{{good}}%"
     },
     "funnel": {
       "title": "检索转化漏斗",
+      "retrievalTitle": "检索漏斗（次数）",
+      "feedbackTitle": "反馈漏斗（回答 run）",
       "queries": "总检索",
       "hit": "有命中",
-      "rated": "已评价",
+      "answered": "回答 run",
+      "rated": "已评价 run",
       "good": "好评",
-      "emptyDesc": "产生检索记录后将在此显示各级转化"
+      "goodRuns": "好评 run",
+      "retrievalUnit": "单位：检索次数（分母为窗口内全部检索）",
+      "feedbackUnit": "单位：回答 run（按 run 去重）",
+      "emptyDesc": "产生检索记录后将在此显示各级转化",
+      "noAnsweredDesc": "窗口内没有成功完成的回答 run；若评价条数不为 0，说明这些评价来自窗口外的回答。",
+      "feedbackDelta": "另有 {{count}} 条评价来自窗口外回答或同一 run 的重复评价"
     },
     "pareto": {
       "title": "差评根因帕累托",
       "count": "差评数",
       "cum": "累计占比",
-      "emptyDesc": "标记差评根因后，将按类别汇总展示"
+      "emptyDesc": "标记差评根因后，将按类别汇总展示",
+      "drillHint": "查看该根因下的差评清单"
     },
     "topQueries": {
       "title": "问题查询 Top 10",
@@ -108,7 +142,13 @@
       "causeOther": "其他",
       "resolve": "标记解决",
       "dismiss": "忽略",
-      "notePlaceholder": "备注（可选）"
+      "notePlaceholder": "复核备注（可选，最多 500 字）",
+      "noteLabel": "复核备注",
+      "causeFilterLabel": "根因筛选",
+      "filteredByCause": "当前仅显示根因",
+      "sourcesLabel": "引用来源",
+      "unknownSource": "未知条目",
+      "relatedKb": "知识库"
     },
     "alertsSectionTitle": "告警规则",
     "deltaBaseline": "较上一同等周期",
@@ -116,6 +156,11 @@
     "rangeStart": "开始时间",
     "rangeEnd": "结束时间",
     "noData": "暂无数据",
+    "noDataTitle": "当前时间范围暂无监控数据",
+    "noDataDesc": "调整时间范围，或等待检索流量产生后再查看趋势。",
+    "noDataLatest": "最近一次数据在 {{time}}，可切换到更长的窗口查看。",
+    "viewRecent30d": "查看近 30 天",
+    "viewAllTime": "查看全部时间",
     "loading": "加载中…",
     "loadFailed": "监控数据加载失败",
     "chartCompositionTitle": "反馈构成趋势",
@@ -124,7 +169,7 @@
     "chartHeatmapDesc": "颜色越深 = 该时段该延迟区间的检索越多",
     "times": "次",
     "chartScatterTitle": "延迟与命中相关性",
-    "chartScatterDesc": "每个点是一次检索；红线为 8s SLO，红点为超限请求",
+    "chartScatterDesc": "每个点是一次检索；红线为当前 P95 SLO 阈值，红点为超限请求",
     "scatter": {
       "normal": "≤SLO",
       "slow": "超 SLO",

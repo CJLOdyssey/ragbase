@@ -6,8 +6,9 @@ import {
   FileText,
   FileType,
   Image,
+  Presentation,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/icons/modules';
 import type { AttachmentInfo } from '../../types';
 import {
   fileIconKey,
@@ -25,6 +26,8 @@ const ICONS: Record<IconKey, LucideIcon> = {
   csv: FileSpreadsheet,
   markdown: FileCode2,
   text: FileType,
+  slides: Presentation,
+  code: FileCode2,
   generic: File,
 };
 

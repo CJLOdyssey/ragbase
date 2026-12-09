@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import UiButton from '@/ui/button';
 
 interface Props {
   page: number;
@@ -34,23 +35,23 @@ export default function LogsPagination({
       <span className="text-sm text-[var(--color-text-muted)]">
         {t('retrievalLogs.totalCount', { total })}
       </span>
-      <button
+      <UiButton
         className={btn}
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
         {t('common.prev')}
-      </button>
+      </UiButton>
       <span className="text-sm text-[var(--color-text-muted)]">
         {page} / {totalPages}
       </span>
-      <button
+      <UiButton
         className={btn}
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >
         {t('common.next')}
-      </button>
+      </UiButton>
     </div>
   );
 }

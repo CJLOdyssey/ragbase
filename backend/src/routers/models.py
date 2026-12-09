@@ -13,6 +13,7 @@ from domain.model_types import infer_model_type
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 from repository import get_api_keys
+from repository.keys_policy import is_model_enabled
 
 from routers.providers import PROVIDERS
 
@@ -46,7 +47,10 @@ async def _get_models_from_keys(user_id: str) -> list[ModelInfo]:
             PROVIDERS.get(provider, {}).get("name") or provider.title()
         )
         types_map = k.get("model_types") or {}
+        advanced_config = k.get("advanced_config") or {}
         for model_id in k.get("models", []):
+            if not is_model_enabled(advanced_config, model_id):
+                continue
             if model_id in seen:
                 continue
             seen.add(model_id)

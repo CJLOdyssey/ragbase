@@ -2,11 +2,9 @@
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/700.css';
-
-/* Great Vibes — 品牌手写体，自托管 */
-@import '@fontsource/great-vibes/400.css';
-
+/* 品牌字标与侧栏共用同一无衬线体系，不再单独加载手写体 */
 .brand-wordmark {
-  font-family: 'Great Vibes', cursive;
-  font-weight: 400;
+  font-family: var(--font-sans), sans-serif;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }

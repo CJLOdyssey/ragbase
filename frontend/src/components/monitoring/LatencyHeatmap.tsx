@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { TimeRangeQuery } from '../../types/monitoring';
 import { latencyHeatmapOption } from './chartOptions';
 import { useLatencyHeatmapQuery } from './useMonitoringQueries';
+import UiButton from '@/ui/button';
 
 interface Props {
   timeQuery: TimeRangeQuery;
@@ -34,13 +35,13 @@ export default function LatencyHeatmap({ timeQuery }: Props) {
       <EmptyState
         title={t('monitoring.loadFailed')}
         action={
-          <button
+          <UiButton
             type="button"
             className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             onClick={() => void refetch()}
           >
             {t('common.retry')}
-          </button>
+          </UiButton>
         }
         centered
       />

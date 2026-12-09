@@ -1,23 +1,29 @@
 import { useState } from 'react';
-import ActionSheet, { type ActionSheetItem } from '../shared/ActionSheet';
 import { DataTable, type DataTableColumn } from '../shared/list';
-import { StatusPill as SharedStatusPill } from '../shared/list/badges';
-import { STATUS_COLORS } from '../shared/statusColors';
-import { Avatar, Tag } from 'antd';
-import {
-  Eye,
-  KeyRound,
-  MoreHorizontal,
-  Pencil,
-  Power,
-  Trash2,
-} from 'lucide-react';
+import { MoreHorizontal } from '@/components/icons/modules';
+import type { AdminUser } from '@/data/admin_users';
+import UiButton from '@/ui/button';
+import { Avatar, Checkbox } from 'antd';
 import { useTranslation } from 'react-i18next';
-import type { AdminUser } from '../../api/client/adminUsers';
-import { useIsMobile } from '../../hooks/useMediaQuery';
+import UserActionSheet from './UserActionSheet';
+import { RoleBadge, UserStatusPill } from './UserBadges';
+import {
+  formatUserActivity,
+  formatUserDate,
+  formatUserTimestamp,
+  getUserDisplayIdentity,
+} from './userFormat';
+import UserMobileList from './UserMobileList';
+import { useIsMobile, useMediaQuery } from '../../hooks/useMediaQuery';
 
 export interface UserTableProps {
   users: AdminUser[];
+  selectedIds: Set<string>;
+  sortField: 'createdAt' | 'lastActive';
+  sortDir: 'asc' | 'desc';
+  onSort: (field: string) => void;
+  onToggleSelect: (userId: string, checked: boolean) => void;
+  onToggleSelectAll: (checked: boolean) => void;
   onEditRole: (user: AdminUser) => void;
   onToggleStatus: (user: AdminUser) => void;
   onResetPassword: (user: AdminUser) => void;
@@ -25,141 +31,111 @@ export interface UserTableProps {
   onDelete: (user: AdminUser) => void;
 }
 
-type StatusKind = 'active' | 'inactive' | 'inviting';
-
-function getStatusKind(user: AdminUser): StatusKind {
-  if (!user.isActive) return 'inactive';
-  return 'active';
-}
-
-const STATUS_COLOR: Record<StatusKind, string> = {
-  active: STATUS_COLORS.green,
-  inactive: STATUS_COLORS.gray,
-  inviting: STATUS_COLORS.amber,
-};
-
-/** 基于共享 capsule pill 的领域适配器（DIP）。 */
-function StatusPill({ kind }: { kind: StatusKind }) {
-  const { t } = useTranslation();
-  return (
-    <SharedStatusPill
-      label={
-        kind === 'inactive'
-          ? t('admin.users.inactive')
-          : kind === 'inviting'
-            ? t('admin.users.inviting')
-            : t('admin.users.active')
-      }
-      color={STATUS_COLOR[kind]}
-      dot
-    />
-  );
-}
-
-function RoleBadge({ role }: { role: string }) {
-  const isAdmin = role === 'admin';
-  const color = isAdmin ? STATUS_COLORS.violet : 'var(--color-accent)';
-  return (
-    <Tag
-      bordered={false}
-      style={{
-        color,
-        background: `color-mix(in srgb, ${color} 12%, transparent)`,
-        fontSize: 11,
-        marginInlineEnd: 0,
-      }}
-    >
-      {role}
-    </Tag>
-  );
-}
-
-/** 居中单元格容器，与 assets 的视觉基线保持一致。 */
 function CellCenter({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-center text-center min-w-0">
+    <div className="flex min-w-0 items-center justify-center text-center">
       {children}
     </div>
   );
 }
 
-export default function UserTable({
-  users,
-  onEditRole,
-  onToggleStatus,
-  onResetPassword,
-  onView,
-  onDelete,
-}: UserTableProps) {
-  const { t } = useTranslation();
+export default function UserTable(props: UserTableProps) {
+  const {
+    users,
+    selectedIds,
+    sortField,
+    sortDir,
+    onSort,
+    onToggleSelect,
+    onToggleSelectAll,
+    onEditRole,
+    onToggleStatus,
+    onResetPassword,
+    onView,
+    onDelete,
+  } = props;
+  const { t, i18n } = useTranslation();
   const isMobile = useIsMobile();
-  const [actionUser, setActionUser] = useState<AdminUser | null>(null);
+  const isCompact = useMediaQuery('(max-width: 1199px)');
+  const locale = i18n.language;
+  // 同时记住触发按钮的矩形，桌面端菜单要贴着这一行的「⋯」弹出。
+  const [actionTarget, setActionTarget] = useState<{
+    user: AdminUser;
+    anchor: DOMRect;
+  } | null>(null);
 
-  const actionItems: ActionSheetItem[] = actionUser
-    ? [
-        {
-          key: 'edit',
-          icon: <Pencil size={16} />,
-          label: t('admin.users.role'),
-          onClick: () => onEditRole(actionUser),
-        },
-        {
-          key: 'toggle',
-          icon: <Power size={16} />,
-          label: actionUser.isActive
-            ? t('admin.users.disable')
-            : t('admin.users.enable'),
-          onClick: () => onToggleStatus(actionUser),
-        },
-        {
-          key: 'reset',
-          icon: <KeyRound size={16} />,
-          label: t('admin.users.resetPassword'),
-          onClick: () => onResetPassword(actionUser),
-        },
-        {
-          key: 'view',
-          icon: <Eye size={16} />,
-          label: t('admin.users.viewDetails'),
-          onClick: () => onView(actionUser),
-        },
-        {
-          key: 'delete',
-          icon: <Trash2 size={16} />,
-          label: t('admin.users.delete'),
-          danger: true,
-          onClick: () => onDelete(actionUser),
-        },
-      ]
-    : [];
+  // 平板与窄桌面也不横向挤压 7 列表格：同一份数据、同一组回调，改为单卡列表。
+  if (isMobile || isCompact) {
+    return (
+      <UserMobileList
+        users={users}
+        selectedIds={selectedIds}
+        sortField={sortField}
+        sortDir={sortDir}
+        onSort={onSort}
+        onToggleSelect={onToggleSelect}
+        onToggleSelectAll={onToggleSelectAll}
+        onEditRole={onEditRole}
+        onToggleStatus={onToggleStatus}
+        onResetPassword={onResetPassword}
+        onView={onView}
+        onDelete={onDelete}
+      />
+    );
+  }
 
+  const allSelected =
+    users.length > 0 && users.every((user) => selectedIds.has(user.userId));
+  const someSelected = users.some((user) => selectedIds.has(user.userId));
+
+  // 列宽用百分比满铺：固定像素宽度会让浏览器把剩余空间按比例二次摊薄，
+  // 结果“操作”列被撑到 140px 而 32px 按钮居中留白，角色/状态列反而过窄。
   const columns: DataTableColumn[] = [
-    { key: 'user', header: t('admin.users.user'), width: '2.5fr' },
+    {
+      key: 'select',
+      header: (
+        <Checkbox
+          checked={allSelected}
+          indeterminate={!allSelected && someSelected}
+          onChange={(event) => onToggleSelectAll(event.target.checked)}
+          aria-label={t('admin.users.selectAll')}
+        />
+      ),
+      width: '6%',
+      center: true,
+    },
+    {
+      key: 'user',
+      header: t('admin.users.user'),
+      width: '36%',
+    },
     {
       key: 'role',
       header: t('admin.users.role'),
-      width: 'minmax(76px,1fr)',
-      center: true,
+      width: '11%',
     },
     {
       key: 'status',
       header: t('admin.users.status'),
-      width: 'minmax(72px,1fr)',
-      center: true,
+      width: '11%',
     },
-    // 后端仅返回 created_at（无 last_active 字段）——列名与数据语义对齐，
-    // 避免「最近活跃」显示注册时间造成误导。
     {
       key: 'lastActive',
+      header: t('admin.users.lastActive'),
+      width: '13%',
+      sortable: true,
+    },
+    {
+      key: 'createdAt',
       header: t('admin.users.createdAt'),
-      width: 'minmax(116px,1.1fr)',
-      center: true,
+      width: '13%',
+      sortable: true,
     },
     {
       key: 'actions',
       header: t('admin.users.actions'),
-      width: 'minmax(72px,1fr)',
-      center: true,
+      width: '10%',
+      align: 'right',
     },
   ];
 
@@ -168,82 +144,88 @@ export default function UserTable({
     col: DataTableColumn,
   ): React.ReactNode => {
     switch (col.key) {
-      case 'user': {
-        const initial = (user.name || user.email || '?')
-          .trim()
-          .charAt(0)
-          .toUpperCase();
+      case 'select':
         return (
-          <div className="flex min-w-0 items-center gap-[11px] pr-3">
+          <CellCenter>
+            <Checkbox
+              checked={selectedIds.has(user.userId)}
+              onChange={(event) =>
+                onToggleSelect(user.userId, event.target.checked)
+              }
+              aria-label={t('admin.users.selectUser', { name: user.email })}
+            />
+          </CellCenter>
+        );
+      case 'user': {
+        const identity = getUserDisplayIdentity(user.name, user.email);
+        return (
+          <div className="flex min-w-0 items-center gap-3 pr-3">
             <Avatar
               size={32}
               style={{
-                background: `linear-gradient(135deg,var(--color-accent),${STATUS_COLORS.violet})`,
-                color: '#fff',
+                background: 'var(--color-surface-hover)',
+                border: '1px solid var(--color-border-subtle)',
+                color: 'var(--color-text-primary)',
                 fontWeight: 700,
                 flexShrink: 0,
               }}
             >
-              {initial}
+              {identity.initial}
             </Avatar>
-            <div className="min-w-0">
-              <div className="truncate text-[13.5px] font-medium text-[var(--color-text-primary)]">
-                {user.name || user.email}
+            <div className="min-w-0" title={user.email}>
+              <div
+                className={`truncate text-[13.5px] font-medium text-[var(--color-text-primary)] ${
+                  identity.derived ? 'font-mono text-[12.5px]' : ''
+                }`}
+              >
+                {identity.primary}
               </div>
-              <div className="truncate text-[11.5px] text-[var(--color-text-muted)] font-mono">
-                {user.email}
+              <div className="truncate font-mono text-[11.5px] text-[var(--color-text-muted)]">
+                {identity.secondary}
               </div>
             </div>
           </div>
         );
       }
       case 'role':
-        return (
-          <CellCenter>
-            <RoleBadge role={user.role} />
-          </CellCenter>
-        );
+        return <RoleBadge role={user.role} />;
       case 'status':
-        return (
-          <CellCenter>
-            <StatusPill kind={getStatusKind(user)} />
-          </CellCenter>
-        );
+        return <UserStatusPill isActive={user.isActive} />;
       case 'lastActive':
+        return user.lastActiveAt ? (
+          <span
+            className="font-mono text-[12px] text-[var(--color-text-secondary)]"
+            title={formatUserTimestamp(user.lastActiveAt, locale)}
+          >
+            {formatUserActivity(user.lastActiveAt, locale)}
+          </span>
+        ) : (
+          <span className="text-[12px] text-[var(--color-text-muted)]">
+            {t('admin.users.neverActive')}
+          </span>
+        );
+      case 'createdAt':
         return (
-          <CellCenter>
-            <span className="text-[12px] font-mono text-[var(--color-text-muted)]">
-              {new Date(user.createdAt).toLocaleDateString()}
-            </span>
-          </CellCenter>
+          <span className="font-mono text-[12px] text-[var(--color-text-secondary)]">
+            {formatUserDate(user.createdAt, locale)}
+          </span>
         );
       case 'actions':
         return (
-          <div className="flex justify-center">
-            {isMobile ? (
-              <>
-                <button
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-                  aria-label={t('admin.users.moreActions')}
-                  onClick={() => setActionUser(user)}
-                >
-                  <MoreHorizontal size={15} />
-                </button>
-                <ActionSheet
-                  open={actionUser?.userId === user.userId}
-                  onClose={() => setActionUser(null)}
-                  items={actionItems}
-                />
-              </>
-            ) : (
-              <button
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-                aria-label={t('admin.users.moreActions')}
-                onClick={() => setActionUser(user)}
-              >
-                <MoreHorizontal size={15} />
-              </button>
-            )}
+          <div className="flex justify-end">
+            <UiButton
+              type="button"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+              aria-label={t('admin.users.moreActions')}
+              onClick={(event) =>
+                setActionTarget({
+                  user,
+                  anchor: event.currentTarget.getBoundingClientRect(),
+                })
+              }
+            >
+              <MoreHorizontal size={15} />
+            </UiButton>
           </div>
         );
       default:
@@ -252,11 +234,28 @@ export default function UserTable({
   };
 
   return (
-    <DataTable<AdminUser>
-      rows={users}
-      columns={columns}
-      rowKey={(u) => u.userId}
-      renderCell={(row, col) => renderCell(row, col)}
-    />
+    <>
+      <DataTable<AdminUser>
+        rows={users}
+        columns={columns}
+        rowKey={(user) => user.userId}
+        renderCell={(row, col) => renderCell(row, col)}
+        sortField={sortField}
+        sortDir={sortDir}
+        onSort={onSort}
+        className="admin-users-table"
+        minWidth="880px"
+      />
+      <UserActionSheet
+        user={actionTarget?.user ?? null}
+        anchor={actionTarget?.anchor ?? null}
+        onClose={() => setActionTarget(null)}
+        onEditRole={onEditRole}
+        onToggleStatus={onToggleStatus}
+        onResetPassword={onResetPassword}
+        onView={onView}
+        onDelete={onDelete}
+      />
+    </>
   );
 }

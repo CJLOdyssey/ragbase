@@ -17,7 +17,7 @@ from core.infra.logging_config import get_logger
 from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from repository.keys_policy import shared_demo_enabled
+from repository.keys_policy import is_model_enabled, shared_demo_enabled
 
 logger = get_logger(__name__)
 
@@ -52,9 +52,9 @@ async def _resolve_key_row(session: AsyncSession, user_id: str) -> UserApiKey | 
     return None
 
 
-async def _match_model_in_session(
+async def _match_models_in_session(
     session: AsyncSession, user_id: str, model: str
-) -> UserApiKey | None:
+) -> list[UserApiKey]:
     stmt = (
         select(UserApiKey)
         .where(
@@ -63,10 +63,9 @@ async def _match_model_in_session(
             func.concat(",", UserApiKey.models, ",").like(f"%,{model},%"),
         )
         .order_by(UserApiKey.created_at)
-        .limit(1)
     )
     result = await session.execute(stmt)
-    return result.scalar_one_or_none()
+    return list(result.scalars().all())
 
 
 async def get_api_key_for_model(model: str, user_id: str) -> dict[str, Any] | None:
@@ -75,29 +74,52 @@ async def get_api_key_for_model(model: str, user_id: str) -> dict[str, Any] | No
     优先使用用户自己的密钥，回退到 ``anonymous`` 密钥。模型按条目精确匹配——
     拒绝子串匹配，确保 ``deepseek-v4-flash`` 的密钥永远不会服务
     ``deepseek-v4-flash-x`` 请求。
+
+    密钥轮换后历史密文可能无法用当前 secret 解密；此时跳过该条继续尝试
+    下一条有效密钥，避免一把损坏的历史密钥让整个生成请求 500。
     """
     if not model:
         return None
 
     factory = get_session_factory()
     async with factory() as session:
-        row = await _match_model_in_session(session, user_id, model)
-        if row is None and user_id != "anonymous":
-            row = await _match_model_in_session(session, "anonymous", model)
-        if not row:
-            return None
+        rows = await _match_models_in_session(session, user_id, model)
+        if not rows and user_id != "anonymous":
+            rows = await _match_models_in_session(session, "anonymous", model)
 
-        row.last_used_at = datetime.now(UTC)
-        await session.commit()
-        return {
-            "id": row.id,
-            "provider": row.provider,
-            "capabilities": list(row.capabilities or []),
-            "model_types": row.model_types,
-            "api_key": decrypt_api_key(row.encrypted_key),
-            "base_url": row.base_url,
-            "models": _split_models(row.models),
-        }
+        for row in rows:
+            if not is_model_enabled(row.advanced_config, model):
+                logger.info(
+                    "Skipping disabled model | key=%s | user=%s | model=%s",
+                    row.id,
+                    row.user_id,
+                    model,
+                )
+                continue
+            api_key = try_decrypt_api_key(row.encrypted_key)
+            if api_key is None:
+                logger.warning(
+                    "Skipping undecryptable API key | key=%s | user=%s | model=%s",
+                    row.id,
+                    row.user_id,
+                    model,
+                )
+                continue
+
+            row.last_used_at = datetime.now(UTC)
+            await session.commit()
+            return {
+                "id": row.id,
+                "provider": row.provider,
+                "capabilities": list(row.capabilities or []),
+                "model_types": row.model_types,
+                "advanced_config": row.advanced_config,
+                "api_key": api_key,
+                "base_url": row.base_url,
+                "models": _split_models(row.models),
+            }
+
+        return None
 
 
 async def get_default_api_key(user_id: str) -> dict[str, Any] | None:
@@ -128,11 +150,15 @@ async def get_default_api_key(user_id: str) -> dict[str, Any] | None:
             "provider": row.provider,
             "api_key": api_key,
             "base_url": row.base_url,
+            "advanced_config": row.advanced_config,
             "models": _split_models(row.models),
         }
 
 
-def _pick_embedding_model(models: str) -> str | None:
+def _pick_embedding_model(
+    models: str,
+    advanced_config: dict[str, Any] | None = None,
+) -> str | None:
     """从密钥以逗号连接的 models 列表中挑选一个支持嵌入的模型。
 
     无论列表顺序如何，优先选择 bge-m3（输出确定性的 1024 维向量），
@@ -140,33 +166,48 @@ def _pick_embedding_model(models: str) -> str | None:
     """
     candidates = _split_models(models)
     for m in candidates:
-        if "bge-m3" in m.lower():
+        if is_model_enabled(advanced_config, m) and "bge-m3" in m.lower():
             return m
     for m in candidates:
+        if not is_model_enabled(advanced_config, m):
+            continue
         lowered = m.lower()
         if "embedding" in lowered or "bge-" in lowered:
             return m
     return None
 
 
-def _pick_rerank_model(models: str) -> str | None:
+def _pick_rerank_model(
+    models: str,
+    advanced_config: dict[str, Any] | None = None,
+) -> str | None:
     """从密钥以逗号连接的 models 列表中挑选一个重排模型。
 
     优先选择 bge-reranker-v2-m3，而非其他名称含 rerank 的模型。
     """
     candidates = _split_models(models)
     for m in candidates:
-        if "bge-reranker-v2-m3" in m.lower():
+        if (
+            is_model_enabled(advanced_config, m)
+            and "bge-reranker-v2-m3" in m.lower()
+        ):
             return m
     for m in candidates:
+        if not is_model_enabled(advanced_config, m):
+            continue
         if "rerank" in m.lower():
             return m
     return None
 
 
-def _pick_llm_model(models: str) -> str | None:
+def _pick_llm_model(
+    models: str,
+    advanced_config: dict[str, Any] | None = None,
+) -> str | None:
     """从密钥声明的模型中挑一个用于对话补全的 LLM 模型。"""
     for model in _split_models(models):
+        if not is_model_enabled(advanced_config, model):
+            continue
         lowered = model.lower()
         if any(marker in lowered for marker in ("embedding", "rerank", "bge-")):
             continue
@@ -225,7 +266,7 @@ async def get_rerank_config(user_id: str) -> dict[str, str] | None:
     None（重排保持禁用）。
     """
     for row in await _usable_key_rows(user_id, "rerank"):
-        model = _pick_rerank_model(row.models)
+        model = _pick_rerank_model(row.models, row.advanced_config)
         if model and row.base_url:
             logger.info(
                 "rerank config resolved | user=%s | model=%s | key=%s",
@@ -248,7 +289,7 @@ async def get_llm_config(user_id: str) -> dict[str, str] | None:
     回落到 anonymous。没有任何可用密钥时返回 None，由调用方决定降级。
     """
     for row in await _usable_key_rows(user_id, "llm"):
-        model = _pick_llm_model(row.models)
+        model = _pick_llm_model(row.models, row.advanced_config)
         api_key = try_decrypt_api_key(row.encrypted_key)
         if api_key is None:
             logger.warning(
@@ -288,6 +329,14 @@ async def get_embedding_config(
         for row in rows:
             declared = _split_models(row.models)
             if preferred_model in declared:
+                if not is_model_enabled(row.advanced_config, preferred_model):
+                    logger.info(
+                        "Skipping disabled preferred embedding model | key=%s | user=%s | model=%s",
+                        row.id,
+                        row.user_id,
+                        preferred_model,
+                    )
+                    continue
                 # 密文解不开（密钥轮换后的历史密文）时跳过这把 key，
                 # 不能让一个坏 key 阻断整次检索。
                 api_key = try_decrypt_api_key(row.encrypted_key)
@@ -310,16 +359,21 @@ async def get_embedding_config(
                     "model": preferred_model,
                 }
         logger.warning(
-            "Preferred embedding model %r not declared on user %s's "
-            "embedding-capability keys — falling back to heuristic pick",
+            "Preferred embedding model %r is disabled or no longer declared for user %s — "
+            "refusing cross-space fallback",
             preferred_model,
             user_id,
         )
+        # 知识库的向量必须固定在同一嵌入空间：绑定的模型被禁用/删除后，
+        # 不能悄悄换成另一把 Key 上的其他模型或全局默认模型，否则查询向量
+        # 与库内向量不同空间，检索结果会静默失真。明确返回 None，由调用方
+        # 给出可读提示（索引失败 / 检索降级为词法）。
+        return None
 
     if not rows:
         return None
     for row in rows:
-        model = _pick_embedding_model(row.models)
+        model = _pick_embedding_model(row.models, row.advanced_config)
         if model:
             logger.info(
                 "embedding config resolved | user=%s | model=%s | key=%s",
@@ -359,26 +413,6 @@ async def get_embedding_api_key(user_id: str) -> str | None:
     """获取某用户用于嵌入的解密后 API key（向后兼容垫片）。"""
     cfg = await get_embedding_config(user_id)
     return cfg["api_key"] if cfg else None
-
-
-async def get_tool_api_key(provider: str) -> str | None:
-    """获取某工具提供方（如 'tavily'）的解密后 API key。"""
-    factory = get_session_factory()
-    async with factory() as session:
-        stmt = (
-            select(UserApiKey)
-            .where(
-                UserApiKey.provider == provider,
-                UserApiKey.is_active.is_(True),
-                _capabilities_contains(session, "tool"),
-            )
-            .order_by(UserApiKey.created_at)
-            .limit(1)
-        )
-        row = (await session.execute(stmt)).scalar_one_or_none()
-        if row is None:
-            return None
-        return decrypt_api_key(row.encrypted_key)
 
 
 def _capabilities_contains(session: AsyncSession, capability: str) -> ColumnElement[bool]:

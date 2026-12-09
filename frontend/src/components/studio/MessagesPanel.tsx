@@ -1,4 +1,4 @@
-import { RefObject, useCallback } from 'react';
+import { MutableRefObject, RefObject, useCallback } from 'react';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import type { Message } from '../../types/studio';
 import {
@@ -17,6 +17,8 @@ interface Props {
   messagesEndRef: RefObject<HTMLDivElement>;
   onSwitchBranch: (runId: string) => void;
   virtuosoRef?: RefObject<VirtuosoHandle>;
+  /** 消息区滚动容器；自动跟底只操作它，避免误滚侧栏列表 */
+  scrollerRef?: MutableRefObject<HTMLElement | null>;
 }
 
 export default function MessagesPanel({
@@ -25,6 +27,7 @@ export default function MessagesPanel({
   messagesEndRef,
   onSwitchBranch,
   virtuosoRef,
+  scrollerRef,
 }: Props) {
   const interruptedMessageId = useChatStore((s) => s.interruptedMessageId);
   const continuingId = useChatStore((s) => s.continuingId);
@@ -70,6 +73,9 @@ export default function MessagesPanel({
       <div className="flex flex-col flex-1 min-h-0" aria-live="polite">
         <Virtuoso
           ref={virtuosoRef}
+          scrollerRef={(el) => {
+            if (scrollerRef) scrollerRef.current = (el as HTMLElement) ?? null;
+          }}
           style={{ flex: 1 }}
           totalCount={displayMessages.length}
           computeItemKey={(index) => displayMessages[index].id}

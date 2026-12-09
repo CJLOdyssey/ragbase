@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -15,9 +16,6 @@ _SUB_TYPE_TO_MODEL_TYPE: dict[str, str] = {
     "chat": "llm",
     "embedding": "embedding",
     "reranker": "rerank",
-    "text-to-image": "image",
-    "image-to-image": "image",
-    "text-to-video": "image",
     "speech-to-text": "speech2text",
 }
 
@@ -29,9 +27,13 @@ _TTS_NAME_MARKERS = ("tts", "voice", "speech", "cosyvoice", "edge-tts", "moss")
 _FETCH_TIMEOUT = 8
 
 
-async def test_api_key_connection(key_id: str, user_id: str) -> dict[str, Any]:
+async def test_api_key_connection(
+    key_id: str, user_id: str, model: str | None = None
+) -> dict[str, Any]:
     """测试已存储密钥的连通性。不会返回密钥本身。
 
+    传入 ``model`` 时只校验该模型是否在当前密钥的可用列表中，
+    不返回也不校验同密钥下的其他模型。
     在线程池中运行阻塞式 HTTP 调用，避免阻塞事件循环。
     """
     key_cfg = await get_api_key_for_use(key_id, user_id)
@@ -42,7 +44,7 @@ async def test_api_key_connection(key_id: str, user_id: str) -> dict[str, Any]:
             "reason": "unavailable",
         }
 
-    return await asyncio.to_thread(_test_connection_sync, key_cfg)
+    return await asyncio.to_thread(_test_connection_sync, key_cfg, model)
 
 
 async def fetch_models_for_provider(
@@ -61,12 +63,13 @@ async def fetch_models_for_provider(
     )
 
 
-def _test_connection_sync(key_cfg: dict[str, Any]) -> dict[str, Any]:
+def _test_connection_sync(
+    key_cfg: dict[str, Any], model: str | None = None
+) -> dict[str, Any]:
     """在线程池中通过 HTTP 同步测试 API key 连通性。"""
     endpoints = {
         "openai": "https://api.openai.com/v1/models",
         "deepseek": "https://api.deepseek.com/v1/models",
-        "anthropic": "https://api.anthropic.com/v1/models",
     }
 
     base_url = (key_cfg.get("base_url") or "").rstrip("/")
@@ -87,7 +90,98 @@ def _test_connection_sync(key_cfg: dict[str, Any]) -> dict[str, Any]:
     success, models, types, message = _classify_models(
         test_url, key_cfg["api_key"], key_cfg["provider"]
     )
-    return {"success": success, "message": message, "models": models, "types": types}
+    if not success or not model:
+        return {"success": success, "message": message, "models": models, "types": types}
+
+    if model not in models:
+        return {
+            "success": False,
+            "message": f"模型「{model}」不在该密钥的可用列表中",
+            "models": [],
+            "types": {},
+        }
+
+    model_type = types.get(model) or infer_model_type(model, key_cfg["provider"])
+    root = test_url[:-len("/models")] if test_url.endswith("/models") else test_url
+    probe = _probe_model(root, key_cfg["api_key"], model, model_type)
+    probe["models"] = [model]
+    probe["types"] = {model: model_type}
+    return probe
+
+
+def _probe_model(
+    root: str,
+    api_key: str,
+    model: str,
+    model_type: str,
+) -> dict[str, Any]:
+    """发一次最小推理请求，返回是否可用、延迟与错误原因。
+
+    ``/models`` 只能证明密钥能列模型；这里补一次真实调用，
+    避免“列表可用但推理 401/404”被当成连接成功。
+    """
+    payloads = {
+        "llm": (
+            "/chat/completions",
+            {
+                "model": model,
+                "messages": [{"role": "user", "content": "ping"}],
+                "max_tokens": 1,
+                "temperature": 0,
+                "stream": False,
+            },
+            "模型「{model}」推理正常",
+        ),
+        "embedding": (
+            "/embeddings",
+            {"model": model, "input": "ping"},
+            "嵌入模型「{model}」推理正常",
+        ),
+        "rerank": (
+            "/rerank",
+            {"model": model, "query": "ping", "documents": ["ping"], "top_n": 1},
+            "重排模型「{model}」推理正常",
+        ),
+    }
+    entry = payloads.get(model_type)
+    if entry is None:
+        return {
+            "success": True,
+            "message": f"模型「{model}」在可用列表中（该类型未做推理探测）",
+            "latency_ms": None,
+        }
+    path, payload, ok_message = entry
+    started = time.monotonic()
+    try:
+        response = safe_request(
+            "POST",
+            root + path,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={**payload, "model": model},
+            timeout=20.0,
+        )
+        latency = int((time.monotonic() - started) * 1000)
+        if response.status_code != 200:
+            return {
+                "success": False,
+                "message": f"推理探测失败：服务返回 HTTP {response.status_code}",
+                "latency_ms": latency,
+            }
+        return {
+            "success": True,
+            "message": ok_message.format(model=model),
+            "latency_ms": latency,
+        }
+    except Exception as exc:
+        latency = int((time.monotonic() - started) * 1000)
+        return {
+            "success": False,
+            "message": f"推理探测失败：{exc}",
+            "latency_ms": latency,
+        }
 
 
 def _parse_models_from_response(resp: Any) -> list[str]:

@@ -42,7 +42,7 @@
   "user": {
     "onlineStatus": "Online",
     "loginToManage": "Log in to manage",
-    "loginRegister": "Log in / Sign up",
+    "login": "Log in",
     "guest": "Guest",
     "notLoggedIn": "Not logged in"
   },
@@ -51,9 +51,26 @@
     "subtitle": "RAG Knowledge Q&A"
   },
   "home": {
-    "placeholder": "Type a message…",
+    "placeholder": "Ask the knowledge base — answers cite their sources…",
+    "tryAsking": "Try asking",
+    "example1": "Which document formats are supported?",
+    "example2": "How can I improve retrieval hit rate?",
+    "example3": "Summarize why the last retrieval failed",
     "send": "Send",
     "stop": "Stop",
+    "kbLabelAll": "All knowledge bases",
+    "kbCount": "{{n}} knowledge bases",
+    "kbMenuHead": "Select knowledge bases",
+    "kbMenuFoot": "{{selected}} selected / {{total}} total",
+    "modelFoot": "Switching the chat model does not affect built indexes: ingestion embeddings are fixed to bge-m3",
+    "enhance": {
+      "tip": "Rewrite your question with the selected model",
+      "busy": "Rewriting…",
+      "done": "Rewritten — click again to undo",
+      "undo": "Restore original",
+      "unavailable": "Rewrite endpoint is not available yet; original text kept",
+      "failed": "Rewrite failed; original text kept"
+    },
     "maxFiles": "You can attach up to {{count}} files",
     "fileTooLarge": "\"{{name}}\" exceeds the 50MB limit",
     "fileTypeDenied": "File type not supported: \"{{name}}\"",
@@ -69,11 +86,6 @@
     "recent": "Recent",
     "statusDeprecated": "Deprecated",
     "statusSunset": "Sunsetting"
-  },
-  "promptSelect": {
-    "label": "Prompt",
-    "none": "None",
-    "empty": "No active prompts"
   },
   "auth": {
     "login": "Log in",
@@ -160,6 +172,9 @@
   },
   "sidebar": {
     "newChat": "New chat",
+    "ariaLabel": "Primary navigation",
+    "empty": "No conversations yet — start with a question",
+    "modelCenter": "Model center",
     "recentConversations": "Recent conversations",
     "pinned": "Pinned",
     "today": "Today",
@@ -177,17 +192,9 @@
     "rename": "Rename",
     "pin": "Pin",
     "unpin": "Unpin",
-    "group": {
-      "resources": "Resources",
-      "knowledge": "Knowledge",
-      "analytics": "Analytics",
-      "admin": "Admin"
-    },
     "nav": {
-      "prompts": "Prompts",
-      "assets": "Assets",
       "knowledgeBases": "Knowledge Bases",
-      "qualityReport": "Quality Report",
+      "qualityReport": "Quality Monitoring",
       "retrievalLogs": "Retrieval Logs",
       "userManagement": "User Management"
     }
@@ -214,82 +221,12 @@
     "thinkingStopped": "Thinking stopped",
     "executeTask": "Execute {{count}} steps",
     "sources": "Sources ({{count}})",
-    "sourceAsset": "Asset"
+    "sourceKnowledge item": "Knowledge item"
   },
   "agent": {
     "welcome": "Hi! I can help answer questions from your knowledge base.",
     "startChat": "Start a chat with {{name}}",
     "thinking": "{{name}} is thinking..."
-  },
-  "providerEdit": {
-    "provider": "Provider",
-    "name": "Name",
-    "nameOptional": "optional",
-    "apiKey": "API Key",
-    "baseUrl": "Base URL",
-    "add": "Add",
-    "edit": "Edit",
-    "save": "Save",
-    "supportedModels": "Supported models",
-    "noModelsWithKey": "No models returned for this API key",
-    "enterApiKeyToFetch": "Enter an API key to fetch models",
-    "baseUrlPlaceholder": "https://api.example.com/v1",
-    "apiKeyPlaceholder": "Enter API Key",
-    "fetchFromApi": "Fetch models from API",
-    "category": {
-      "llm": "LLM",
-      "embedding": "Text Embedding",
-      "rerank": "Rerank",
-      "speech2text": "Speech2text",
-      "tts": "TTS",
-      "moderation": "Moderation",
-      "image": "Image",
-      "tool": "Tool"
-    },
-    "badge": {
-      "llm": "LLM Chat",
-      "embedding": "Embedding",
-      "rerank": "Rerank",
-      "speech2text": "Speech2text",
-      "tts": "TTS",
-      "moderation": "Moderation",
-      "image": "Image",
-      "tool": "Tools"
-    },
-    "filterAll": "All",
-    "noModelsInGroup": "No models yet",
-    "totalCount": "{{count}} total",
-    "secret": "Secret",
-    "purpose": "Purpose",
-    "lastUsed": "Last used",
-    "createdAt": "Created",
-    "status": "Status",
-    "test": "Test",
-    "keyManagement": "Key management",
-    "enable": "Enable",
-    "disable": "Disable",
-    "addKey": "Add Key",
-    "keyExists": "Key already exists in \"{{name}}\", please do not add duplicates",
-    "deleteKeysConfirm": "Delete the selected {{count}} API keys? This cannot be undone.",
-    "deleteKeyConfirm": "Delete this API key? This cannot be undone.",
-    "customLlm": "Custom LLM",
-    "customEmbedding": "Custom Embedding",
-    "customRerank": "Custom Rerank",
-    "customSpeech2text": "Custom Speech2text",
-    "customTts": "Custom TTS",
-    "customModeration": "Custom Moderation",
-    "customImage": "Custom Image",
-    "customTool": "Custom Tool",
-    "fetchFailed": "Failed to fetch models",
-    "usageDetail": "Usage details per key",
-    "today": "Today",
-    "thisMonth": "This month",
-    "lastUsedAt": "Last used",
-    "searchModel": "Search model name...",
-    "noMatchingModel": "No matching models",
-    "modelTypeOf": "{{name}} type",
-    "pickerPrompt": "Prompt management",
-    "pickerOutput": "Output management"
   },
   "fileAttach": {
     "attach": "Attach files",
@@ -298,18 +235,12 @@
   "history": {
     "loading": "Loading…"
   },
-  "features": {
-    "search": "Semantic search",
-    "data": "Multi-format docs",
-    "document": "pdf/txt/md",
-    "image": "Image assets",
-    "more": "More"
-  },
   "attachment": {
     "truncated": "…(content too long, truncated)",
     "imageLoadFailed": "Failed to load image",
     "download": "Download file",
     "previewLoadFailed": "Failed to load preview",
+    "previewLoadFailedHint": "This file cannot be parsed online. Download it to inspect the original; if it is not indexed yet, indexing is unaffected.",
     "unsupportedType": "Preview not supported for this type",
     "emptyPreview": "File is empty or no previewable content",
     "failed": "Failed",
@@ -361,7 +292,7 @@
     "list": {
       "empty": "No prompts yet",
       "emptyDesc": "Click the button above to create a prompt",
-      "secureNote": "System = security asset; admin only",
+      "secureNote": "System = security knowledge item; admin only",
       "edit": "Edit",
       "delete": "Delete",
       "history": "History"
@@ -476,13 +407,13 @@
     "create": "New Knowledge Base",
     "name": "Name",
     "description": "Description",
-    "assetCount": "Asset count",
+    "knowledgeItemCount": "Knowledge item count",
     "noKbs": "No knowledge bases yet",
-    "createDesc": "Create a knowledge base to organize your document assets",
-    "uncategorized": "Uncategorized Assets",
+    "createDesc": "Create a knowledge base to organize your knowledge items",
+    "uncategorized": "Uncategorized knowledge items",
     "assignTo": "Assign to...",
-    "noUncategorized": "All assets are categorized",
-    "deleteConfirm": "Delete this knowledge base? Assets in it will become uncategorized.",
+    "noUncategorized": "All knowledge items are categorized",
+    "deleteConfirm": "Delete this knowledge base? Knowledge items in it will become uncategorized.",
     "editTitle": "Edit Knowledge Base",
     "createTitle": "New Knowledge Base"
   },
@@ -498,7 +429,7 @@
     "hits": "{{count}} hits",
     "noHits": "No hits",
     "embeddingNotConfigured": "Embedding not configured",
-    "emptyHint": "No hits: try enabling \"rewrite\", or add documents in Assets",
+    "emptyHint": "No hits: try enabling \"rewrite\", or add documents in Knowledge items",
     "similarity": "Similarity",
     "source": "Source",
     "method": "Retrieval method",

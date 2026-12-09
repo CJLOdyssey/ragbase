@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { fetchRootCauses } from '../../api/client/monitoring';
+import { useSearchParams } from 'react-router-dom';
+import { fetchRootCauses } from '@/data/monitoring';
 import type { ReviewRootCause, TimeRangeQuery } from '../../types/monitoring';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
 import EChart, { type EChartsOption } from '../shared/EChartLazy';
 import { rootCauseParetoOption } from './chartOptions';
+import UiButton from '@/ui/button';
 
 interface Props {
   timeQuery: TimeRangeQuery;
@@ -25,7 +27,8 @@ const CAUSE_I18N_KEY: Record<ReviewRootCause, string> = {
  */
 export default function RootCausePareto({ timeQuery }: Props) {
   const { t } = useTranslation();
-  const rangeKey = timeQuery.since ? `${timeQuery.since}-${timeQuery.until}` : timeQuery.window_hours;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rangeKey = JSON.stringify(timeQuery);
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['monitoring-root-causes', rangeKey],
     queryFn: () => fetchRootCauses(timeQuery),
@@ -37,6 +40,7 @@ export default function RootCausePareto({ timeQuery }: Props) {
     const total = sorted.reduce((sum, c) => sum + c.count, 0);
     let running = 0;
     return {
+      causes: sorted,
       categories: sorted.map((c) => t(CAUSE_I18N_KEY[c.cause])),
       counts: sorted.map((c) => c.count),
       cumulativePct: sorted.map((c) => {
@@ -46,6 +50,14 @@ export default function RootCausePareto({ timeQuery }: Props) {
       total,
     };
   }, [data, t]);
+
+  /** 根因 → 差评审查：把“哪类问题最多”直接落到可处理的清单。 */
+  const drillInto = (cause: ReviewRootCause) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', 'feedback');
+    next.set('cause', cause);
+    setSearchParams(next, { replace: true });
+  };
 
   const option: EChartsOption | null = useMemo(() => {
     if (!pareto) return null;
@@ -81,13 +93,13 @@ export default function RootCausePareto({ timeQuery }: Props) {
         <EmptyState
           title={t('monitoring.loadFailed')}
           action={
-            <button
+            <UiButton
               type="button"
               className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               onClick={() => void refetch()}
             >
               {t('common.retry')}
-            </button>
+            </UiButton>
           }
           centered
         />
@@ -100,12 +112,32 @@ export default function RootCausePareto({ timeQuery }: Props) {
           centered
         />
       ) : (
-        <EChart
-          option={option}
-          height={280}
-          ariaLabel={t('monitoring.pareto.title')}
-          testId="chart-pareto"
-        />
+        <>
+          <EChart
+            option={option}
+            height={280}
+            ariaLabel={t('monitoring.pareto.title')}
+            testId="chart-pareto"
+          />
+          <div
+            className="mt-2 flex flex-wrap gap-1.5"
+            data-testid="pareto-drill"
+          >
+            {pareto!.causes.map((cause) => (
+              <UiButton
+                key={cause.cause}
+                type="button"
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[10px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                onClick={() => drillInto(cause.cause)}
+                title={t('monitoring.pareto.drillHint', {
+                  defaultValue: '查看该根因下的差评清单',
+                })}
+              >
+                {t(CAUSE_I18N_KEY[cause.cause])} · {cause.count} →
+              </UiButton>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

@@ -148,29 +148,21 @@ class TestAuthSchemas:
             ("ChangePasswordRequest", "new_password"),
         ],
     )
-    def test_new_password_reuses_runtime_policy(self, model_name, password_field):
-        from auth.password_policy import policy
+    def test_new_password_schema_defers_strength_policy_to_route(
+        self, model_name, password_field
+    ):
+        """密码强度由路由层执行（返回 400 + AUTH_009），schema 只接收原始值。
+
+        路由层覆盖见 test_register_weak_password / test_change_password_weak_new_password
+        / test_reset_password_weak_new_password；schema 若提前拒绝会变成 422，
+        破坏既有 API 契约。
+        """
         from routers.auth import schemas
 
         model = getattr(schemas, model_name)
         fields = {"email": "a@b.com", "code": "123456", "old_password": "legacy-password"}
-        for invalid in (
-            "",
-            "Aa1!",
-            "Aa1!" + "x" * (policy.max_length - 3),
-            "password1",
-            "alllower1!",
-            "ALLUPPER1!",
-            "NoDigits!",
-            "NoSpecial1",
-        ):
-            with pytest.raises(ValidationError):
-                model(**fields, **{password_field: invalid})
-
-        minimum = "Aa1!" + "x" * (policy.min_length - 4)
-        maximum = "Aa1!" + "x" * (policy.max_length - 4)
-        for valid in (minimum, maximum):
-            assert getattr(model(**fields, **{password_field: valid}), password_field) == valid
+        for raw in ("", "Aa1!", "password1", "alllower1!", "NoSpecial1"):
+            assert getattr(model(**fields, **{password_field: raw}), password_field) == raw
 
     @pytest.mark.parametrize(
         ("model_name", "password_field"),

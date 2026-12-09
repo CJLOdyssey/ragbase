@@ -107,34 +107,34 @@ class TestRunAgentTask:
         assert "run-1" in caplog.text
 
 
-class TestIndexAssetTask:
+class TestIndexKnowledgeItemTask:
 
     @patch("tasks.registry._run_async")
     def test_success_returns_chunk_count(self, mock_run_async):
         mock_run_async.return_value = {"indexed": True, "chunks": 7}
-        from tasks.registry import index_asset
+        from tasks.registry import index_knowledge_item
 
-        result = index_asset.run(asset_id="a1", user_id="u1")
+        result = index_knowledge_item.run(knowledge_item_id="a1", user_id="u1")
         assert result == {"indexed": True, "chunks": 7}
 
     @patch("tasks.registry._run_async", side_effect=Exception("embed 503"))
     def test_failure_retries(self, mock_run_async):
         """声明了 max_retries=2 就必须真的重试（瞬时故障恢复），而非直接失败。"""
-        from tasks.registry import index_asset
+        from tasks.registry import index_knowledge_item
 
-        with patch.object(index_asset, "retry", side_effect=Retry) as mock_retry:
+        with patch.object(index_knowledge_item, "retry", side_effect=Retry) as mock_retry:
             with pytest.raises(Retry):
-                index_asset.run(asset_id="a1", user_id="u1")
+                index_knowledge_item.run(knowledge_item_id="a1", user_id="u1")
         mock_retry.assert_called_once()
 
 
 def test_task_names_unique():
     """Celery 任务名全局唯一（重复注册会互相覆盖）。"""
-    from tasks.registry import complete_agent, health_snapshot, index_asset, reindex_sweep, run_agent
+    from tasks.registry import complete_agent, health_snapshot, index_knowledge_item, reindex_sweep, run_agent
 
     names = [
         t.name
-        for t in (run_agent, index_asset, reindex_sweep, health_snapshot, complete_agent)
+        for t in (run_agent, index_knowledge_item, reindex_sweep, health_snapshot, complete_agent)
     ]
     assert len(names) == len(set(names))
 

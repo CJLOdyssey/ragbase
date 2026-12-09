@@ -29,6 +29,13 @@ Sentry.init({
 
 installGlobalErrorHandlers();
 
+// 提示词选择器已下线：清理历史遗留的选择，避免旧值继续影响 /runs 请求。
+try {
+  localStorage.removeItem('ragbase-selected-prompt');
+} catch {
+  // 存储不可用时忽略
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker

@@ -243,7 +243,7 @@ function ToolCallCard({
           }
         }}
       >
-        <div className="text-base leading-[1.65] text-[var(--color-text-secondary)]">
+        <div className="text-base leading-[1.65] text-[var(--color-text-dim)]">
           <span>[{callParsed.prefix}]</span>{' '}
           <code className="text-[0.85em] font-[var(--font-mono)] break-all">
             {linkify(callParsed.rest)}
@@ -252,8 +252,8 @@ function ToolCallCard({
       </div>
 
       {expanded && (
-        <div className="mt-1 flex gap-1.5 text-base leading-[1.65] text-[var(--color-text-muted)]">
-          <span className="flex-none select-none text-[var(--color-text-tertiary)]">
+        <div className="mt-1 flex gap-1.5 text-base leading-[1.65] text-[var(--color-text-dim)]">
+          <span className="flex-none select-none text-[var(--color-text-dim)]">
             ⟶
           </span>
           <div className="flex-1 min-w-0">
@@ -267,7 +267,7 @@ function ToolCallCard({
 
 function ThinkingNodeDot() {
   return (
-    <div className="absolute -left-3 top-[6px] w-2 h-2 rounded-full bg-[var(--color-text-muted)] border-2 border-[var(--color-surface)] z-[1]" />
+    <div className="absolute -left-3 top-[6px] w-2 h-2 rounded-full bg-[var(--color-text-dim)] border-2 border-[var(--color-surface)] z-[1]" />
   );
 }
 
@@ -297,9 +297,9 @@ export function ThinkingNodeItem({
   return (
     <div className="relative mb-2.5 last:mb-0 leading-[1.65] pl-3">
       <ThinkingNodeDot />
-      <div className="text-[var(--color-text-muted)]">
+      <div className="text-[var(--color-text-dim)]">
         {isInfo && (
-          <span className="text-[var(--color-text-tertiary)]">[info] </span>
+          <span className="text-[var(--color-text-dim)]">[info] </span>
         )}
         <ThinkingMarkdown t={t}>{displayText}</ThinkingMarkdown>
       </div>

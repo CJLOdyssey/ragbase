@@ -1,25 +1,23 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { BrandLogo } from '../shared/BrandLogo';
+import { AppLogo } from '../icons/logo/AppLogo';
 import {
-  ChevronDown,
-  ChevronRight,
+  BookOpen,
   Clock,
-  Database,
-  FileText,
-  LayoutGrid,
   LineChart,
+  MessageCircle,
+  ModuleIcon,
   PanelLeft,
-  Sparkles,
   Users,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type { Conversation } from '../../types/studio';
 import MemoryPanel from './MemoryPanel';
 import type { ManageView } from './RagBaseWorkstation';
 import ConversationsList from './sidebar/ConversationsList';
 import UserMenu from './sidebar/UserMenu';
+import UiButton from '@/ui/button';
 
 interface RagBaseSidebarProps {
   conversations: Conversation[];
@@ -43,61 +41,48 @@ interface RagBaseSidebarProps {
 }
 
 const NAV_BTN =
-  'w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors duration-150 cursor-pointer border-none bg-transparent text-left';
+  'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-sm text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] transition-colors duration-150 cursor-pointer border-none bg-transparent text-left';
 
 const NAV_BTN_ACTIVE =
   'bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]';
 
-interface NavGroup {
+interface NavItem {
+  view: ManageView;
+  icon: LucideIcon;
   labelKey: string;
-  items: Array<{ view: ManageView; icon: LucideIcon; labelKey: string }>;
+  /** 供自动化脚本定位的稳定标识 */
+  aiId: string;
   adminOnly?: boolean;
   auditOnly?: boolean;
 }
 
-const NAV_GROUPS: NavGroup[] = [
+// 导航拍平为一层四项：资源类页面已并入知识库，不再设独立入口
+const NAV_ITEMS: NavItem[] = [
   {
-    labelKey: 'sidebar.group.resources',
-    items: [
-      { view: 'prompts', icon: FileText, labelKey: 'sidebar.nav.prompts' },
-      { view: 'assets', icon: LayoutGrid, labelKey: 'sidebar.nav.assets' },
-    ],
+    view: 'knowledge-bases',
+    icon: BookOpen,
+    labelKey: 'sidebar.nav.knowledgeBases',
+    aiId: 'nav.knowledge',
   },
   {
-    labelKey: 'sidebar.group.knowledge',
-    items: [
-      {
-        view: 'knowledge-bases',
-        icon: Database,
-        labelKey: 'sidebar.nav.knowledgeBases',
-      },
-    ],
-  },
-  {
-    labelKey: 'sidebar.group.analytics',
+    view: 'retrieval-logs',
+    icon: Clock,
+    labelKey: 'sidebar.nav.retrievalLogs',
+    aiId: 'nav.logs',
     auditOnly: true,
-    items: [
-      {
-        view: 'monitoring',
-        icon: LineChart,
-        labelKey: 'sidebar.nav.qualityReport',
-      },
-      {
-        view: 'retrieval-logs',
-        icon: Clock,
-        labelKey: 'sidebar.nav.retrievalLogs',
-      },
-    ],
   },
   {
-    labelKey: 'sidebar.group.admin',
-    items: [
-      {
-        view: 'admin-users',
-        icon: Users,
-        labelKey: 'sidebar.nav.userManagement',
-      },
-    ],
+    view: 'monitoring',
+    icon: LineChart,
+    labelKey: 'sidebar.nav.qualityReport',
+    aiId: 'nav.monitoring',
+    auditOnly: true,
+  },
+  {
+    view: 'admin-users',
+    icon: Users,
+    labelKey: 'sidebar.nav.userManagement',
+    aiId: 'nav.users',
     adminOnly: true,
   },
 ];
@@ -124,9 +109,52 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
   const { t } = useTranslation();
   const { user } = useAuth();
   const [memorySessionId, setMemorySessionId] = useState<string | null>(null);
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(
-    new Set(NAV_GROUPS.map((g) => g.labelKey)),
-  );
+  const asideRef = useRef<HTMLElement>(null);
+
+  // 移动端抽屉打开时接管键盘与滚动：Esc 关闭、Tab 不逃出抽屉、body 不跟随滚动
+  useEffect(() => {
+    if (!isMobile || !isSidebarOpen) return;
+    const root = asideRef.current;
+    if (!root) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusables = () =>
+      Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+
+    focusables()[0]?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseSidebar();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previous?.focus?.();
+    };
+  }, [isMobile, isSidebarOpen, onCloseSidebar]);
 
   const isAdmin = useMemo(() => {
     return user?.roles?.includes('admin') ?? false;
@@ -135,24 +163,12 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
     return user?.roles?.includes('auditor') ?? false;
   }, [user]);
 
-  const visibleGroups = useMemo(() => {
-    return NAV_GROUPS.filter(
-      (group) =>
-        (!group.adminOnly || isAdmin) && (!group.auditOnly || isAdmin || isAuditor),
+  const visibleItems = useMemo(() => {
+    return NAV_ITEMS.filter(
+      (item) =>
+        (!item.adminOnly || isAdmin) && (!item.auditOnly || isAdmin || isAuditor),
     );
   }, [isAdmin, isAuditor]);
-
-  const toggleGroup = useCallback((labelKey: string) => {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(labelKey)) {
-        next.delete(labelKey);
-      } else {
-        next.add(labelKey);
-      }
-      return next;
-    });
-  }, []);
 
   const handleConvSelect = useCallback(
     (conv: Conversation) => {
@@ -174,15 +190,19 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
       {isMobile && isSidebarOpen && (
         <div
           data-testid="sidebar-overlay"
-          className="fixed inset-0 z-40 bg-[var(--color-overlay)] md:hidden"
+          className="fixed inset-0 z-40 bg-[var(--color-scrim-drawer)] md:hidden"
           aria-hidden="true"
           onClick={onCloseSidebar}
         />
       )}
       <aside
+        ref={asideRef}
+        role={isMobile && isSidebarOpen ? 'dialog' : undefined}
+        aria-modal={isMobile && isSidebarOpen ? true : undefined}
+        aria-label={isMobile && isSidebarOpen ? t('sidebar.ariaLabel') : undefined}
         className={`flex flex-col h-full bg-[var(--color-surface-sidebar)] border-r border-r-[var(--color-border-subtle)] shrink-0 overflow-hidden transition-[width,min-width,opacity,border-width,transform] duration-200 ease-in-out ${
           isMobile
-            ? `fixed inset-y-0 left-0 z-50 w-[var(--da-sidebar-width)] max-w-[85vw] ${
+            ? `fixed inset-y-0 left-0 z-50 w-[280px] max-[399px]:w-[min(88vw,calc(100vw-56px))] ${
                 isSidebarOpen
                   ? 'translate-x-0 shadow-2xl'
                   : '-translate-x-full pointer-events-none border-r-0'
@@ -198,69 +218,60 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
         <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0">
-              <BrandLogo size={40} />
+              <AppLogo size={40} />
             </div>
             <span className="font-semibold text-lg text-[var(--color-text-primary)] tracking-[-0.02em] truncate">
               RagBase
             </span>
           </div>
-          <button
-            className="flex items-center justify-center w-9 h-9 bg-transparent border-none rounded-lg text-[var(--color-text-muted)] cursor-pointer transition-[color,background] duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] shrink-0"
+          <UiButton
+            className="flex items-center justify-center w-10 h-10 bg-transparent border-none rounded-lg text-[var(--color-text-primary)] cursor-pointer transition-[color,background] duration-150 hover:bg-[var(--color-surface-hover)] shrink-0"
             onClick={isMobile ? onCloseSidebar : onToggleSidebar}
             aria-label={isMobile ? 'Close sidebar' : 'Collapse sidebar'}
           >
-            <PanelLeft size={20} />
-          </button>
+            <ModuleIcon icon={PanelLeft} size="nav" />
+          </UiButton>
         </div>
 
         {/* 新建聊天 —— 主要操作 */}
         <div className="px-4 shrink-0">
-          <button
-            className="w-full flex items-center justify-center gap-2 h-10 px-4 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-full text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:bg-[var(--color-surface-hover)] active:scale-[0.98] transition-[transform] duration-150"
+          <UiButton
+            className="w-full flex items-center justify-center gap-2 h-10 px-4 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-full text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:bg-[var(--color-surface-hover)] active:scale-[0.98] transition-[transform,background] duration-150"
             onClick={onNewChat}
+            data-ai="sidebar.newChat"
           >
-            <Sparkles size={16} className="text-[var(--color-text-muted)]" />
+            <ModuleIcon
+              icon={MessageCircle}
+              size="button"
+              className="text-[var(--color-text-primary)]"
+            />
             <span>{t('sidebar.newChat')}</span>
-          </button>
+          </UiButton>
         </div>
 
-        {/* 分组导航 */}
-        <nav className="px-4 shrink-0 mt-4 flex flex-col gap-3">
-          {visibleGroups.map((group) => {
-            const isCollapsed = collapsedGroups.has(group.labelKey);
-            return (
-              <div key={group.labelKey} className="flex flex-col gap-0.5">
-                <button
-                  onClick={() => toggleGroup(group.labelKey)}
-                  className="flex items-center justify-between w-full px-3 py-1 text-sm font-medium text-[var(--color-text-tertiary)] bg-transparent border-none cursor-pointer hover:text-[var(--color-text-secondary)] transition-colors"
-                >
-                  <span>{t(group.labelKey)}</span>
-                  {isCollapsed ? (
-                    <ChevronRight size={14} />
-                  ) : (
-                    <ChevronDown size={14} />
-                  )}
-                </button>
-                {!isCollapsed &&
-                  group.items.map(({ view, icon: Icon, labelKey }) => (
-                    <button
-                      key={view}
-                      onClick={() => onNavigate(view)}
-                      className={`${NAV_BTN} ${activeView === view ? NAV_BTN_ACTIVE : ''}`}
-                    >
-                      <Icon size={16} className="shrink-0" />
-                      <span>{t(labelKey)}</span>
-                    </button>
-                  ))}
-              </div>
-            );
-          })}
+        {/* 一级导航：四项权限页（模型中心已收进底部用户菜单，不再单独入口） */}
+        <nav className="px-4 shrink-0 mt-4 flex flex-col gap-0.5">
+          {visibleItems.map(({ view, icon: Icon, labelKey, aiId }) => (
+            <UiButton
+              key={view}
+              onClick={() => {
+                onNavigate(view);
+                if (isMobile) onCloseSidebar();
+              }}
+              className={`${NAV_BTN} ${activeView === view ? NAV_BTN_ACTIVE : ''}`}
+              data-ai={aiId}
+              aria-current={activeView === view ? 'page' : undefined}
+            >
+              <ModuleIcon icon={Icon} size="nav" className="shrink-0" />
+              <span>{t(labelKey)}</span>
+            </UiButton>
+          ))}
         </nav>
 
         {/* 可滚动内容 */}
         <div className="flex-1 pt-7 px-4 flex flex-col">
           <div className="flex flex-col min-h-0 flex-1 -mr-4">
-            <div className="px-2 py-0.5 text-sm font-medium leading-[22px] text-[var(--color-text-tertiary)] shrink-0">
+            <div className="px-2 py-0.5 text-sm font-medium leading-[22px] text-[var(--color-text-dim)] shrink-0">
               {t('sidebar.recentConversations')}
             </div>
             <ConversationsList
@@ -271,6 +282,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
               onRename={onRenameConversation}
               onPin={onPinConversation}
               onMemories={setMemorySessionId}
+              onNewChat={onNewChat}
             />
           </div>
         </div>

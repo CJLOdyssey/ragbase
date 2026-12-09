@@ -134,7 +134,7 @@ class TestUpdateUserRole:
             json={"role": "member"},
         )
         assert resp.status_code == 400
-        assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
+        assert resp.json()["detail"]["error"]["code"] == "USER_002"
         # 恢复管理员角色
         await _assign_role("admin-login", "admin")
 
@@ -200,7 +200,7 @@ class TestUpdateUserStatus:
             json={"is_active": False},
         )
         assert resp.status_code == 400
-        assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
+        assert resp.json()["detail"]["error"]["code"] == "USER_002"
         # 恢复启用状态
         factory = get_session_factory()
         async with factory() as session:

@@ -269,20 +269,14 @@ class TestKeysConnectivityV1Slash:
             call_url = mock_open.call_args.args[1]
             assert "deepseek" in call_url
 
-    def test_anthropic_provider_no_base_url(self):
+    def test_unregistered_provider_no_base_url(self):
+        """未登记且未给 base_url 的 provider 必须直接失败，而不是拼一个不存在的端点。"""
         from repository.keys_connectivity import _test_connection_sync
 
-        with unittest.mock.patch("repository.keys_connectivity.safe_request") as mock_open:
-            mock_resp = unittest.mock.MagicMock()
-            mock_resp.status_code = 200
-            mock_resp.read.return_value = b'{"data": []}'
-            mock_open.return_value = mock_resp
-
-            result = _test_connection_sync({
-                "api_key": "sk-test",
-                "provider": "anthropic",
-                "base_url": "",
-            })
-            assert result["success"] is True
-            call_url = mock_open.call_args.args[1]
-            assert "anthropic" in call_url
+        result = _test_connection_sync({
+            "api_key": "sk-test",
+            "provider": "anthropic",
+            "base_url": "",
+        })
+        assert result["success"] is False
+        assert result["models"] == []

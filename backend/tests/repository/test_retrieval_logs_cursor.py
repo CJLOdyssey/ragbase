@@ -14,7 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.unit
 
 USER = "b14_cursor_user"
-CACHE_KEY = (USER, None, None, False, None, None, None)
+# (user_id, all_users, min_hit_count, max_latency_ms, empty_only, since_hours, since, until, q)
+CACHE_KEY = (USER, False, None, None, False, None, None, None, "")
 
 
 async def _seed(count: int) -> None:

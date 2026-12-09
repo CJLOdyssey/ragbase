@@ -11,7 +11,7 @@ from core.mock_fallback import ENABLE as ENABLE_MOCK_FALLBACK
 from .agent_pipeline import _run_agent_pipeline
 from .complete_pipeline import _complete_pipeline
 from .health_snapshot import run_health_snapshot
-from .index_asset import _index_asset
+from .index_knowledge_item import _index_knowledge_item
 from .pipeline_utils import _report_run_error, _run_async, _try_mock_fallback
 from .purge_orphan_vectors import run_purge_orphan_vectors
 from .reindex_sweep import run_reindex_sweep
@@ -34,6 +34,7 @@ def run_agent(
     model: str | None = None,
     user_id: str = "system",
     prompt_id: str | None = None,
+    model_settings: dict[str, Any] | None = None,
 ) -> Any:
     """在后台针对某个需求运行 agent 流水线。"""
     t0 = time.time()
@@ -54,6 +55,7 @@ def run_agent(
                 model=model,
                 user_id=user_id,
                 prompt_id=prompt_id,
+                model_settings=model_settings,
             )
         )
         elapsed = time.time() - t0
@@ -83,9 +85,9 @@ def run_agent(
 
 
 @_task(bind=True, max_retries=2, default_retry_delay=5)
-def index_asset(
+def index_knowledge_item(
     self: Any,
-    asset_id: str,
+    knowledge_item_id: str,
     user_id: str,
 ) -> Any:
     """将资源的分块索引到 pgvector —— 异步、幂等。
@@ -96,24 +98,24 @@ def index_asset(
     """
     t0 = time.time()
     logger.info(
-        "Celery index START | asset=%s | user=%s | retry=%d",
-        asset_id, user_id, self.request.retries,
+        "Celery index START | knowledge_item=%s | user=%s | retry=%d",
+        knowledge_item_id, user_id, self.request.retries,
     )
     try:
-        result = _run_async(_index_asset(asset_id, user_id))
+        result = _run_async(_index_knowledge_item(knowledge_item_id, user_id))
         logger.info(
-            "Celery index SUCCESS | asset=%s | elapsed=%.2fs | chunks=%s",
-            asset_id, time.time() - t0, result.get("chunks"),
+            "Celery index SUCCESS | knowledge_item=%s | elapsed=%.2fs | chunks=%s",
+            knowledge_item_id, time.time() - t0, result.get("chunks"),
         )
         return result
     except Exception as exc:
         logger.exception(
-            "Celery index FAIL | asset=%s | elapsed=%.2fs | retry=%d",
-            asset_id, time.time() - t0, self.request.retries,
+            "Celery index FAIL | knowledge_item=%s | elapsed=%.2fs | retry=%d",
+            knowledge_item_id, time.time() - t0, self.request.retries,
         )
         # Transient faults (embedding API 5xx/timeout) recover on retry;
         # permanent ones exhaust max_retries with the failure state already
-        # persisted by _index_asset itself.
+        # persisted by _index_knowledge_item itself.
         self.retry(exc=exc)
 
 

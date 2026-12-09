@@ -1,4 +1,4 @@
-"""为管理员账户填充逼真的模拟数据——知识库、资产和提示词。
+"""为管理员账户填充逼真的模拟数据——知识库、知识条目和提示词。
 
 Usage:
     cd /path/to/ragbase && python3 backend/scripts/seed_fake_data.py
@@ -35,14 +35,14 @@ KNOWLEDGE_BASES = [
 ]
 
 # ──────────────────────────────────────────────────────────────────────────────
-# 素材——文档（md/txt/pdf）
+# 知识条目——文档（md/txt/pdf）
 # ──────────────────────────────────────────────────────────────────────────────
-ASSETS = [
+KNOWLEDGE_ITEMS = [
     # ── 产品技术文档 ──
     {
         "kb_name": "产品技术文档",
         "name": "系统架构设计 v2.0.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# 系统架构设计 v2.0
 
@@ -102,7 +102,7 @@ ASSETS = [
     {
         "kb_name": "产品技术文档",
         "name": "API 接口规范.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# API 接口规范
 
@@ -163,7 +163,7 @@ ASSETS = [
     {
         "kb_name": "产品技术文档",
         "name": "数据库设计文档.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# 数据库设计文档
 
@@ -201,14 +201,14 @@ CREATE TABLE sessions (
 );
 ```
 
-### assets — 素材表
+### knowledge_items — 知识条目表
 
 ```sql
-CREATE TABLE assets (
+CREATE TABLE knowledge_items (
     id VARCHAR(36) PRIMARY KEY,
     user_id VARCHAR(36) NOT NULL,
     name VARCHAR(256) NOT NULL,
-    asset_type VARCHAR(32) DEFAULT 'document',
+    knowledge_item_type VARCHAR(32) DEFAULT 'document',
     format VARCHAR(16),
     size_bytes INTEGER DEFAULT 0,
     storage_path VARCHAR(512) NOT NULL,
@@ -226,14 +226,14 @@ CREATE TABLE assets (
 
 - `users.email` — 唯一索引（登录查询）
 - `sessions.user_id` — 普通索引（用户会话列表）
-- `assets.user_id + knowledge_base_id` — 复合索引（素材筛选）
-- `vector_chunks.asset_id` — 普通索引（RAG 检索）
+- `knowledge_items.user_id + knowledge_base_id` — 复合索引（知识条目筛选）
+- `vector_chunks.knowledge_item_id` — 普通索引（RAG 检索）
 """,
     },
     {
         "kb_name": "产品技术文档",
         "name": "部署运维手册.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# 部署运维手册
 
@@ -297,7 +297,7 @@ docker compose exec backend python -m alembic upgrade head
     {
         "kb_name": "业务运营资料",
         "name": "Q3 运营策略.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# Q3 运营策略
 
@@ -344,7 +344,7 @@ docker compose exec backend python -m alembic upgrade head
     {
         "kb_name": "业务运营资料",
         "name": "竞品分析报告.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# 竞品分析报告
 
@@ -380,7 +380,7 @@ docker compose exec backend python -m alembic upgrade head
     {
         "kb_name": "业务运营资料",
         "name": "用户反馈汇总.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# 用户反馈汇总（2026年8月）
 
@@ -421,7 +421,7 @@ docker compose exec backend python -m alembic upgrade head
     {
         "kb_name": "团队知识库",
         "name": "新人入职指南.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# 新人入职指南
 
@@ -469,7 +469,7 @@ docker compose exec backend python -m alembic upgrade head
     {
         "kb_name": "团队知识库",
         "name": "代码审查规范.md",
-        "asset_type": "document",
+        "knowledge_item_type": "document",
         "format": "md",
         "content": """# 代码审查规范
 
@@ -708,16 +708,16 @@ async def main():
         await session.commit()
         print(f"✅ Knowledge Bases: {count} created, {len(KNOWLEDGE_BASES) - count} skipped")
 
-    # ── 填充素材 ──
+    # ── 填充知识条目 ──
     uploads_dir = os.path.join(PROJECT_ROOT, "backend", "uploads", "seed")
     os.makedirs(uploads_dir, exist_ok=True)
 
     async with factory() as session:
-        from orm.infra import AssetDB
-        r = await session.execute(select(AssetDB))
+        from orm.infra import KnowledgeItemDB
+        r = await session.execute(select(KnowledgeItemDB))
         existing = {a.name for a in r.scalars().all()}
         count = 0
-        for a in ASSETS:
+        for a in KNOWLEDGE_ITEMS:
             if a["name"] in existing:
                 continue
             # 写入占位文件
@@ -728,10 +728,10 @@ async def main():
 
             kb_id = kb_id_map.get(a["kb_name"])
             session.add(
-                AssetDB(
+                KnowledgeItemDB(
                     user_id=admin_id,
                     name=a["name"],
-                    asset_type=a["asset_type"],
+                    knowledge_item_type=a["knowledge_item_type"],
                     format=a.get("format"),
                     size_bytes=len(a["content"].encode()),
                     storage_path=file_path,
@@ -742,7 +742,7 @@ async def main():
             )
             count += 1
         await session.commit()
-        print(f"✅ Assets: {count} created, {len(ASSETS) - count} skipped")
+        print(f"✅ Knowledge Items: {count} created, {len(KNOWLEDGE_ITEMS) - count} skipped")
 
     # ── 填充提示词 ──
     async with factory() as session:

@@ -350,7 +350,7 @@ class TestGetRagContext:
         mock_retrieve = AsyncMock(
             return_value=(
                 "rag result",
-                [{"asset_id": "a1", "asset_name": "手册", "text": "…", "similarity": 0.9}],
+                [{"knowledge_item_id": "a1", "knowledge_item_name": "手册", "text": "…", "similarity": 0.9}],
             )
         )
         mock_log = AsyncMock()
@@ -364,7 +364,7 @@ class TestGetRagContext:
             context, sources = await _get_rag_context("query", "sess-1")
 
         assert context == "rag result"
-        assert sources[0]["asset_id"] == "a1"
+        assert sources[0]["knowledge_item_id"] == "a1"
         # 检索活动落审计日志（OWASP LLM08 追加式记录）。
         mock_log.assert_awaited_once()
         # 每请求解析一次 provider 并显式透传，不再写进程级全局。
@@ -402,7 +402,7 @@ class TestGetRagContext:
         mock_retrieve = AsyncMock(
             return_value=(
                 "rag result",
-                [{"asset_id": "a1", "asset_name": "手册", "text": "…", "similarity": 0.9}],
+                [{"knowledge_item_id": "a1", "knowledge_item_name": "手册", "text": "…", "similarity": 0.9}],
             )
         )
         mock_log = AsyncMock()
@@ -425,7 +425,7 @@ class TestGetRagContext:
         assert kwargs["rerank"] is True
         assert kwargs["top_k"] == 5
         assert kwargs["latency_ms"] >= 0
-        assert kwargs["sources"][0]["asset_id"] == "a1"
+        assert kwargs["sources"][0]["knowledge_item_id"] == "a1"
 
     async def test_get_rag_context_log_failure_does_not_break_chat(self):
         from tasks.pipeline_utils import _get_rag_context
@@ -502,7 +502,7 @@ class TestShadowRetrieval:
 
         with patch("rag.rag_pipeline.retrieve_sources", new_callable=AsyncMock) as mock_retrieve, \
              patch("repository.shadow_retrieval.create_shadow_log", new_callable=AsyncMock) as mock_log:
-            mock_retrieve.return_value = [{"asset_id": "a1", "text": "spec"}]
+            mock_retrieve.return_value = [{"knowledge_item_id": "a1", "text": "spec"}]
             await _run_shadow_retrieval("q", "s1", "u1")
 
         kwargs = mock_retrieve.call_args[1]

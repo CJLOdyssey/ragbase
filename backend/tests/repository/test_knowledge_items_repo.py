@@ -1,0 +1,109 @@
+"""知识条目 repository 测试（单元，内存 sqlite）。"""
+
+import pytest
+from repository.knowledge_items import (
+    create_knowledge_item,
+    delete_knowledge_item,
+    get_knowledge_item,
+    get_knowledge_item_for_user,
+    increment_knowledge_item_usage,
+    list_knowledge_items_by_user,
+    list_knowledge_items_page_by_user,
+    set_knowledge_item_index_result,
+    update_knowledge_item_name,
+)
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.mark.asyncio
+async def test_knowledge_item_crud_roundtrip() -> None:
+    knowledge_item = await create_knowledge_item("u1", "brand.md", "document", 42, "/tmp/knowledge-items/brand.md")
+    assert knowledge_item.id
+    assert knowledge_item.source == "upload"
+    assert knowledge_item.source_ref is None
+    fetched = await get_knowledge_item(knowledge_item.id)
+    assert fetched is not None and fetched.name == "brand.md"
+    assert [a.id for a in await list_knowledge_items_by_user("u1")] == [knowledge_item.id]
+    await increment_knowledge_item_usage(knowledge_item.id)
+    await set_knowledge_item_index_result(knowledge_item.id, True, None)
+    updated = await get_knowledge_item(knowledge_item.id)
+    assert updated is not None and updated.usage_count == 1 and updated.indexed is True
+    path = await delete_knowledge_item(knowledge_item.id)
+    assert path == "/tmp/knowledge-items/brand.md"
+    assert await get_knowledge_item(knowledge_item.id) is None
+
+
+@pytest.mark.asyncio
+async def test_knowledge_item_page_returns_total_and_owner_scope() -> None:
+    first = await create_knowledge_item("u1", "a.pdf", "document", 1, "/tmp/a.pdf")
+    second = await create_knowledge_item("u1", "b.pdf", "document", 1, "/tmp/b.pdf")
+    await create_knowledge_item("u2", "foreign.pdf", "document", 1, "/tmp/foreign.pdf")
+
+    items, total = await list_knowledge_items_page_by_user(
+        "u1", sort_by="name", order="asc", page=1, page_size=1
+    )
+    assert total == 2
+    assert [item.id for item in items] == [first.id]
+    items, total = await list_knowledge_items_page_by_user(
+        "u1", sort_by="name", order="asc", page=2, page_size=1
+    )
+    assert total == 2
+    assert [item.id for item in items] == [second.id]
+
+
+@pytest.mark.asyncio
+async def test_set_knowledge_item_index_result_persists_error() -> None:
+    """失败会持久化原因；后续成功会清除它。"""
+    knowledge_item = await create_knowledge_item("u1", "broken.pdf", "document", 10, "/tmp/x.pdf")
+    await set_knowledge_item_index_result(knowledge_item.id, False, "startxref not found")
+    failed = await get_knowledge_item(knowledge_item.id)
+    assert failed is not None
+    assert failed.indexed is False
+    assert failed.index_error == "startxref not found"
+
+    await set_knowledge_item_index_result(knowledge_item.id, True, None)
+    ok = await get_knowledge_item(knowledge_item.id)
+    assert ok is not None
+    assert ok.indexed is True
+    assert ok.index_error is None
+
+
+@pytest.mark.asyncio
+async def test_create_knowledge_item_with_url_source() -> None:
+    knowledge_item = await create_knowledge_item(
+        "u1",
+        "remote.md",
+        "document",
+        42,
+        "/tmp/knowledge-items/remote.md",
+        source="url",
+        source_ref="https://example.com/doc.md",
+    )
+    assert knowledge_item.source == "url"
+    assert knowledge_item.source_ref == "https://example.com/doc.md"
+    fetched = await get_knowledge_item(knowledge_item.id)
+    assert fetched is not None and fetched.source == "url"
+    assert fetched.source_ref == "https://example.com/doc.md"
+
+
+@pytest.mark.asyncio
+async def test_get_knowledge_item_for_user_scoped() -> None:
+    knowledge_item = await create_knowledge_item("u1", "brand.md", "document", 42, "/tmp/knowledge-items/brand.md")
+    assert await get_knowledge_item_for_user(knowledge_item.id, "u1") is not None
+    assert await get_knowledge_item_for_user(knowledge_item.id, "u2") is None
+    assert await get_knowledge_item_for_user("no-such-knowledge_item", "u1") is None
+
+
+@pytest.mark.asyncio
+async def test_update_knowledge_item_name_owner_only() -> None:
+    knowledge_item = await create_knowledge_item("u1", "old.md", "document", 42, "/tmp/knowledge-items/old.md")
+
+    renamed = await update_knowledge_item_name(knowledge_item.id, "u1", "new.md")
+    assert renamed is not None and renamed.name == "new.md"
+
+    assert await update_knowledge_item_name(knowledge_item.id, "u2", "hijack.md") is None
+    assert await update_knowledge_item_name("no-such-knowledge_item", "u1", "x.md") is None
+
+    fetched = await get_knowledge_item(knowledge_item.id)
+    assert fetched is not None and fetched.name == "new.md"

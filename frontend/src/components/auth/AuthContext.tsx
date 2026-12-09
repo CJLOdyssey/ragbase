@@ -17,8 +17,8 @@ import {
   sendRegisterCode as apiSendRegisterCode,
   verify as apiVerify,
   getMe,
-} from '../../api/client/auth';
-import { refreshAccessToken } from '../../api/client/refresh';
+} from '@/data/auth';
+import { refreshAccessToken } from '@/data/refresh';
 import { useChatStore } from '../../stores/chatStore';
 import {
   broadcastAuthEvent,

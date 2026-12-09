@@ -1,0 +1,136 @@
+/* 知识库列表页 —— 对齐参考截图；颜色随亮/暗主题适配。 */
+.kb-list-page {
+  --kb-page-bg: var(--color-surface);
+  --kb-card-bg: var(--color-surface-card);
+  --kb-card-border: var(--color-border);
+  --kb-text: var(--color-text-primary);
+  --kb-muted: var(--color-text-muted);
+  --kb-tag-bg: var(--color-surface-hover);
+  background: var(--kb-page-bg);
+}
+.kb-list-header {
+  display: grid;
+  grid-template-areas: 'title filters actions';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 10px;
+}
+.kb-list-header__title {
+  grid-area: title;
+  white-space: nowrap;
+}
+.kb-list-header__filters {
+  display: flex;
+  min-width: 0;
+  grid-area: filters;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kb-list-header__search {
+  position: relative;
+  min-width: 180px;
+  max-width: 220px;
+  flex: 0 1 220px;
+}
+.kb-list-header__actions {
+  display: flex;
+  grid-area: actions;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+@media (max-width: 1099px) {
+  .kb-list-header {
+    grid-template-areas:
+      'title actions'
+      'filters filters';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .kb-list-header__filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+}
+@media (max-width: 900px) {
+  .kb-list-header__filters {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .kb-list-header__search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 767px) {
+  .kb-list-card .kb-time {
+    display: none;
+  }
+  .kb-list-card .kb-more {
+    display: inline-flex;
+  }
+}
+.kb-list-card {
+  background: var(--kb-card-bg);
+  border-color: var(--kb-card-border);
+  transition:
+    border-color 150ms ease,
+    box-shadow 160ms ease;
+}
+.kb-list-card:hover,
+.kb-list-card:focus-visible {
+  border-color: var(--color-accent);
+}
+@keyframes kb-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.kb-list-content {
+  /* 列数跟随内容区实际宽度，侧边栏展开/折叠都会自动重排。 */
+  container-name: kb-list;
+  container-type: inline-size;
+}
+.kb-card-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* 1024px 视口（侧栏展开后内容区约 684px）也应保持两列，
+   避免平板横屏被拉成单列超宽卡片。 */
+@container kb-list (min-width: 640px) {
+  .kb-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container kb-list (min-width: 1000px) {
+  .kb-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.kb-list-card .kb-time {
+  display: inline-flex;
+}
+.kb-list-card .kb-more {
+  /* 操作入口常显：不依赖 hover，触屏和键盘用户也能直接发现。 */
+  display: inline-flex;
+}
+.kb-list-card:hover .kb-time,
+.kb-list-card:focus-within .kb-time {
+  display: inline-flex;
+}
+@media (max-width: 767px) {
+  .kb-list-card .kb-time {
+    display: none;
+  }
+  .kb-list-card .kb-more {
+    display: inline-flex;
+  }
+}

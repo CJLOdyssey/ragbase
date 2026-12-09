@@ -11,8 +11,8 @@ import '../i18n/index';
 
 expect.extend(axeMatchers);
 
-// 抑制无害异步副作用产生的 act(...) 警告（useGenericCrud、
-// usePickerState 等）。测试通过时这些警告冗杂但无害。
+// 抑制无害异步副作用产生的 act(...) 警告（useGenericCrud 等）。
+// 测试通过时这些警告冗杂但无害。
 const _origWarn = console.warn;
 const _origErr = console.error;
 console.warn = (...args: unknown[]) => {

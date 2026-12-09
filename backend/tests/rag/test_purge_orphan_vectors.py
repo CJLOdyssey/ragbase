@@ -51,17 +51,17 @@ class TestPurgeOrphanVectors:
             result = await _purge_orphan_vectors()
 
         assert result == {"purged": 0}
-        # clear_assets must NOT be called when no orphans
+        # clear_knowledge_items must NOT be called when no orphans
         # (store_patch mock is created inside the context, so we check via the patched class)
 
     @pytest.mark.asyncio
     async def test_purge_clears_and_resets(self):
-        """L30-46：发现孤儿 → clear_assets + UPDATE + commit。"""
+        """L30-46：发现孤儿 → clear_knowledge_items + UPDATE + commit。"""
         from tasks.purge_orphan_vectors import _purge_orphan_vectors
 
         session = AsyncMock()
         select_result = MagicMock()
-        select_result.all.return_value = [("asset-1",), ("asset-2",)]
+        select_result.all.return_value = [("knowledge_item-1",), ("knowledge_item-2",)]
         update_result = MagicMock()
 
         call_idx = 0
@@ -81,12 +81,12 @@ class TestPurgeOrphanVectors:
             result = await _purge_orphan_vectors()
 
         assert result == {"purged": 2}
-        mock_store.clear_assets.assert_awaited_once_with(["asset-1", "asset-2"])
+        mock_store.clear_knowledge_items.assert_awaited_once_with(["knowledge_item-1", "knowledge_item-2"])
         # UPDATE 使用了正确的参数
         update_call = session.execute.call_args_list[1]
         params = update_call[0][1]
         assert params["err"] == "purged: no knowledge base"
-        assert params["ids"] == ["asset-1", "asset-2"]
+        assert params["ids"] == ["knowledge_item-1", "knowledge_item-2"]
         session.commit.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -116,7 +116,7 @@ class TestPurgeOrphanVectors:
             result = await _purge_orphan_vectors()
 
         assert result == {"purged": 1}
-        mock_store.clear_assets.assert_awaited_once_with(["only-one"])
+        mock_store.clear_knowledge_items.assert_awaited_once_with(["only-one"])
 
     def test_run_sync_entrypoint(self):
         """L49-53：run_purge_orphan_vectors 调用 asyncio.run。"""

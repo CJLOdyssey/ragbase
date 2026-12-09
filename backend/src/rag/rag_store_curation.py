@@ -41,22 +41,22 @@ class CurationMixin(_Host):
     """
 
     async def _chunk_owner_ok(
-        self, session: AsyncSession, chunk_id: str, asset_id: str, user_id: str
+        self, session: AsyncSession, chunk_id: str, knowledge_item_id: str, user_id: str
     ) -> bool:
         """所有权校验：分块必须属于调用方的资源。"""
         row = await session.execute(
             text(
                 "SELECT 1 FROM vector_chunks "
-                "WHERE id = :cid AND asset_id = :aid AND user_id = :uid"
+                "WHERE id = :cid AND knowledge_item_id = :aid AND user_id = :uid"
             ),
-            {"cid": chunk_id, "aid": asset_id, "uid": user_id},
+            {"cid": chunk_id, "aid": knowledge_item_id, "uid": user_id},
         )
         return row.scalar() is not None
 
     async def update_chunk_text(
         self,
         chunk_id: str,
-        asset_id: str,
+        knowledge_item_id: str,
         user_id: str,
         chunk_text: str,
         embedding: list[float],
@@ -76,11 +76,11 @@ class CurationMixin(_Host):
 
         factory = get_session_factory()
         async with factory() as session:
-            if not await self._chunk_owner_ok(session, chunk_id, asset_id, user_id):
+            if not await self._chunk_owner_ok(session, chunk_id, knowledge_item_id, user_id):
                 return None
             emb_str = _vector_literal(embedding)
             # Content-hash id keeps re-edits idempotent per text.
-            new_id = _hash_chunk_id(chunk_text, asset_id)
+            new_id = _hash_chunk_id(chunk_text, knowledge_item_id)
             await session.execute(
                 text(
                     """
@@ -94,7 +94,7 @@ class CurationMixin(_Host):
                             '{embed_model}',
                             to_jsonb(:em::text)
                         )
-                    WHERE id = :cid AND asset_id = :aid AND user_id = :uid
+                    WHERE id = :cid AND knowledge_item_id = :aid AND user_id = :uid
                     """
                 ),
                 {
@@ -102,7 +102,7 @@ class CurationMixin(_Host):
                     "emb": emb_str,
                     "new_id": new_id,
                     "cid": chunk_id,
-                    "aid": asset_id,
+                    "aid": knowledge_item_id,
                     "uid": user_id,
                     "em": embed_model,
                 },
@@ -112,12 +112,12 @@ class CurationMixin(_Host):
 
     async def add_manual_chunk(
         self,
-        asset_id: str,
+        knowledge_item_id: str,
         user_id: str,
         chunk_text: str,
         embedding: list[float],
         embed_model: str | None,
-        asset_name: str | None = None,
+        knowledge_item_name: str | None = None,
         extra_metadata: dict[str, Any] | None = None,
     ) -> str:
         """插入一个人工精选的分块（使用 KB 绑定的模型嵌入）。
@@ -127,11 +127,11 @@ class CurationMixin(_Host):
         await self._ensure_table()
         from core.infra.database import get_session_factory
 
-        chunk_id = _hash_chunk_id(chunk_text, asset_id)
+        chunk_id = _hash_chunk_id(chunk_text, knowledge_item_id)
         emb_str = _vector_literal(embedding)
         metadata = {
-            "asset_id": asset_id,
-            **({"asset_name": asset_name} if asset_name else {}),
+            "knowledge_item_id": knowledge_item_id,
+            **({"knowledge_item_name": knowledge_item_name} if knowledge_item_name else {}),
             "embed_model": embed_model,
             "manual": True,
             **(extra_metadata or {}),
@@ -143,7 +143,7 @@ class CurationMixin(_Host):
                     """
                     INSERT INTO vector_chunks
                         (id, session_id, run_id, text, tags, embedding,
-                         user_id, asset_id, metadata, enabled)
+                         user_id, knowledge_item_id, metadata, enabled)
                     VALUES (:id, :sid, '', :txt, '{}', CAST(:emb AS vector),
                             :uid, :aid, CAST(:meta AS jsonb), TRUE)
                     ON CONFLICT (id) DO UPDATE
@@ -155,11 +155,11 @@ class CurationMixin(_Host):
                 ),
                 {
                     "id": chunk_id,
-                    "sid": f"asset:{asset_id}",
+                    "sid": f"knowledge_item:{knowledge_item_id}",
                     "txt": chunk_text,
                     "emb": emb_str,
                     "uid": user_id,
-                    "aid": asset_id,
+                    "aid": knowledge_item_id,
                     "meta": json.dumps(metadata, ensure_ascii=False),
                 },
             )
@@ -167,7 +167,7 @@ class CurationMixin(_Host):
         return chunk_id
 
     async def set_chunk_enabled(
-        self, chunk_id: str, asset_id: str, user_id: str, enabled: bool
+        self, chunk_id: str, knowledge_item_id: str, user_id: str, enabled: bool
     ) -> bool:
         """软禁用/启用单个分块（禁用后不参与检索）。"""
         await self._ensure_table()
@@ -175,33 +175,33 @@ class CurationMixin(_Host):
 
         factory = get_session_factory()
         async with factory() as session:
-            if not await self._chunk_owner_ok(session, chunk_id, asset_id, user_id):
+            if not await self._chunk_owner_ok(session, chunk_id, knowledge_item_id, user_id):
                 return False
             await session.execute(
                 text(
                     "UPDATE vector_chunks SET enabled = :en "
-                    "WHERE id = :cid AND asset_id = :aid AND user_id = :uid"
+                    "WHERE id = :cid AND knowledge_item_id = :aid AND user_id = :uid"
                 ),
-                {"en": enabled, "cid": chunk_id, "aid": asset_id, "uid": user_id},
+                {"en": enabled, "cid": chunk_id, "aid": knowledge_item_id, "uid": user_id},
             )
             await session.commit()
             return True
 
-    async def delete_chunk(self, chunk_id: str, asset_id: str, user_id: str) -> bool:
+    async def delete_chunk(self, chunk_id: str, knowledge_item_id: str, user_id: str) -> bool:
         """硬删除单个精选分块。"""
         await self._ensure_table()
         from core.infra.database import get_session_factory
 
         factory = get_session_factory()
         async with factory() as session:
-            if not await self._chunk_owner_ok(session, chunk_id, asset_id, user_id):
+            if not await self._chunk_owner_ok(session, chunk_id, knowledge_item_id, user_id):
                 return False
             await session.execute(
                 text(
                     "DELETE FROM vector_chunks "
-                    "WHERE id = :cid AND asset_id = :aid AND user_id = :uid"
+                    "WHERE id = :cid AND knowledge_item_id = :aid AND user_id = :uid"
                 ),
-                {"cid": chunk_id, "aid": asset_id, "uid": user_id},
+                {"cid": chunk_id, "aid": knowledge_item_id, "uid": user_id},
             )
             await session.commit()
             return True

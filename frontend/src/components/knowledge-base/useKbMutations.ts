@@ -5,7 +5,7 @@ import {
   deleteKnowledgeBase,
   updateKnowledgeBase,
   type ParserConfigForm,
-} from '../../api/client/knowledgeBases';
+} from '@/data/knowledge_bases';
 import { useToast } from '../../utils/useToast';
 
 interface Handlers {
@@ -54,9 +54,9 @@ export function useKbMutations({ closeForm, closeDelete }: Handlers) {
       parserConfig?: ParserConfigForm;
     }) => updateKnowledgeBase(id, name, description, embedModel, parserConfig),
     onSuccess: () => {
-      // 模型重新绑定会在服务端重置素材的 indexed 标记 —— 两者都要刷新。
+      // 模型重新绑定会在服务端重置知识条目的 indexed 标记 —— 两者都要刷新。
       queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
-      queryClient.invalidateQueries({ queryKey: ['assets'] });
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
       closeForm();
       toast(t('toast.saveSuccess'), 'success');
     },
@@ -73,6 +73,6 @@ export function useKbMutations({ closeForm, closeDelete }: Handlers) {
     onError: () => toast(t('toast.deleteFailed'), 'error'),
   });
 
-  // 素材归属动作（assign）归素材页管辖 — KB 页只读呈现统计结果
+  // 知识条目归属动作（assign）归知识条目页管辖 — KB 页只读呈现统计结果
   return { createMutation, updateMutation, deleteMutation };
 }

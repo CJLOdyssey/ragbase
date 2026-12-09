@@ -1,9 +1,10 @@
 import {
   createKey,
   deleteKey,
+  fetchModelsFromKey,
   fetchModelsFromProvider,
-  getKeyUsage,
   listKeys,
+  setModelEnabled,
   testKeyConnection,
   updateKey,
 } from '../keys';
@@ -14,6 +15,7 @@ const { mockApi } = vi.hoisted(() => ({
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
+    patch: vi.fn(),
     delete: vi.fn(),
   },
 }));
@@ -75,8 +77,25 @@ describe('updateKey', { tags: ['unit'] }, () => {
   });
 });
 
-describe('deleteKey', { tags: ['unit'] }, () => {
-  it('calls DELETE /keys/:id', async () => {
+describe('setModelEnabled', { tags: ['unit'] }, () => {
+  it('patches one model status', async () => {
+    const result = {
+      id: '1',
+      model: 'gpt-4',
+      enabled: false,
+      advanced_config: {},
+    };
+    mockApi.patch.mockResolvedValue({ data: result });
+
+    await expect(setModelEnabled('1', 'gpt-4', false)).resolves.toEqual(result);
+    expect(mockApi.patch).toHaveBeenCalledWith('/keys/1/models/status', {
+      model: 'gpt-4',
+      enabled: false,
+    });
+  });
+});
+
+describe('deleteKey', { tags: ['unit'] }, () => {  it('calls DELETE /keys/:id', async () => {
     mockApi.delete.mockResolvedValue({});
 
     await deleteKey('1');
@@ -91,25 +110,20 @@ describe('testKeyConnection', { tags: ['unit'] }, () => {
 
     const result = await testKeyConnection('1');
 
-    expect(mockApi.post).toHaveBeenCalledWith('/keys/1/test');
+    expect(mockApi.post).toHaveBeenCalledWith('/keys/1/test', undefined, undefined);
     expect(result).toEqual({ success: true, message: 'OK' });
   });
-});
 
-describe('getKeyUsage', { tags: ['unit'] }, () => {
-  it('calls GET /keys/usage', async () => {
-    const usage = {
-      today_requests: 10,
-      today_tokens: 500,
-      month_requests: 100,
-      month_tokens: 5000,
-    };
-    mockApi.get.mockResolvedValue({ data: usage });
+  it('scopes the test to one model', async () => {
+    mockApi.post.mockResolvedValue({ data: { success: true, message: 'OK' } });
 
-    const result = await getKeyUsage();
+    await testKeyConnection('1', 'gpt-4o');
 
-    expect(mockApi.get).toHaveBeenCalledWith('/keys/usage');
-    expect(result).toEqual(usage);
+    expect(mockApi.post).toHaveBeenCalledWith(
+      '/keys/1/test',
+      undefined,
+      { params: { model: 'gpt-4o' } },
+    );
   });
 });
 
@@ -140,6 +154,23 @@ describe('fetchModelsFromProvider', { tags: ['unit'] }, () => {
       api_key: 'sk-xxx',
       base_url: 'https://api.example.com',
       provider: 'openai',
+    });
+  });
+});
+
+describe('fetchModelsFromKey', { tags: ['unit'] }, () => {
+  it('calls POST /keys/:id/fetch-models', async () => {
+    mockApi.post.mockResolvedValue({
+      data: { success: true, models: ['gpt-4'], types: { 'gpt-4': 'chat' } },
+    });
+
+    const result = await fetchModelsFromKey('k1');
+
+    expect(mockApi.post).toHaveBeenCalledWith('/keys/k1/fetch-models');
+    expect(result).toEqual({
+      success: true,
+      models: ['gpt-4'],
+      types: { 'gpt-4': 'chat' },
     });
   });
 });

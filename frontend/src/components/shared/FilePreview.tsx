@@ -1,4 +1,4 @@
-import { Download, Loader2 } from 'lucide-react';
+import { Download, Loader2 } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -71,8 +71,14 @@ function TextBlock({
   if (failed) {
     return (
       <div className="py-8 text-center">
-        <p className="text-sm text-[var(--color-danger)] mb-4">
+        <p className="text-sm text-[var(--color-danger)] mb-1.5">
           {t('attachment.previewLoadFailed')}
+        </p>
+        <p className="mx-auto mb-4 max-w-[420px] text-xs leading-5 text-[var(--color-text-muted)]">
+          {t('attachment.previewLoadFailedHint', {
+            defaultValue:
+              '无法在线解析该文件，可下载原文件查看；若文件尚未索引，不影响后续建立索引。',
+          })}
         </p>
         <a
           href={url}

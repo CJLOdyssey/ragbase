@@ -1,7 +1,6 @@
 /* ============================================
    Keyframes — 全局动画
    ============================================ */
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -12,18 +11,6 @@
     transform: translateY(0);
   }
 }
-
-@keyframes authModalIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 @keyframes authPanelIn {
   from {
     opacity: 0;
@@ -32,7 +19,6 @@
     opacity: 1;
   }
 }
-
 @keyframes pulse {
   0%,
   100% {
@@ -42,7 +28,6 @@
     opacity: 0.4;
   }
 }
-
 @keyframes spin {
   from {
     transform: rotate(0deg);
@@ -51,7 +36,6 @@
     transform: rotate(360deg);
   }
 }
-
 @keyframes fadeSlideIn {
   from {
     opacity: 0;
@@ -62,7 +46,6 @@
     transform: translateY(0);
   }
 }
-
 @keyframes wsta-skeleton-pulse {
   0%,
   100% {
@@ -72,7 +55,6 @@
     opacity: 0.8;
   }
 }
-
 @keyframes wsta-skeleton-fade {
   from {
     opacity: 0;
@@ -81,7 +63,6 @@
     opacity: 1;
   }
 }
-
 /* Workstation 模态遮罩 / 标签页过渡（之前内联在
    WorkstationPage.tsx —— 统一到此处以集中管理） */
 @keyframes wstaFadeIn {
@@ -92,7 +73,6 @@
     opacity: 1;
   }
 }
-
 @keyframes wstaFadeSlideIn {
   from {
     opacity: 0;
@@ -103,7 +83,6 @@
     transform: translateY(0);
   }
 }
-
 /* 思考内容下拉展开：grid-template-rows 0fr → 1fr */
 @keyframes slideDown {
   from {
@@ -113,7 +92,6 @@
     grid-template-rows: 1fr;
   }
 }
-
 /* isTyping → 内容淡入 */
 @keyframes fadeInUp {
   from {
@@ -123,11 +101,9 @@
     opacity: 1;
   }
 }
-
 .spin {
   animation: spin 1s linear infinite;
 }
-
 /* Toast 入场动画：上滑 + 淡入（transform-only，不触发 layout） */
 @keyframes toast-in {
   from {
@@ -137,5 +113,14 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+/* 输入行入场：淡入 + 轻微上移；跟随系统「减弱动态效果」 */
+.da-input-enter {
+  animation: fadeSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .da-input-enter {
+    animation: none;
   }
 }

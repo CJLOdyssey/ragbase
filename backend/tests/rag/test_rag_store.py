@@ -63,14 +63,14 @@ def _session(regclass: object = None, effects: list[object] | None = None) -> As
 
 
 def _row(row_id: str, text: str, similarity: float, **extra: object) -> tuple[object, ...]:
-    """构造一条搜索结果行：(id, text, tags, session_id, run_id, asset_id, metadata, similarity)。"""
+    """构造一条搜索结果行：(id, text, tags, session_id, run_id, knowledge_item_id, metadata, similarity)。"""
     return (
         row_id,
         text,
         extra.get("tags", ["tag1"]),
         extra.get("session_id", "s1"),
         extra.get("run_id", "r1"),
-        extra.get("asset_id"),
+        extra.get("knowledge_item_id"),
         extra.get("metadata", {}),
         similarity,
     )
@@ -247,13 +247,13 @@ class TestPgVectorStore:
             assert params["rid"] == ""
 
     @pytest.mark.asyncio
-    async def test_add_user_id_and_asset_metadata(self):
+    async def test_add_user_id_and_knowledge_item_metadata(self):
         store = PgVectorStore()
         mock_session = AsyncMock()
         chunk = Chunk(
             id="c1", text="test", session_id="s1", run_id=None,
             embedding=[0.1] * 1024,
-            metadata={"asset_id": "a1", "asset_name": "手册"},
+            metadata={"knowledge_item_id": "a1", "knowledge_item_name": "手册"},
         )
         with _patch_db(mock_session):
             await store.add([chunk], user_id="u1")
@@ -261,7 +261,7 @@ class TestPgVectorStore:
             params = insert_call[0][1][0]
             assert params["uid"] == "u1"
             assert params["aid"] == "a1"
-            assert '"asset_name"' in params["meta"]
+            assert '"knowledge_item_name"' in params["meta"]
 
     # ── search() 测试 ─────────────────────────────────────────────────
 
@@ -403,18 +403,18 @@ class TestPgVectorStore:
             assert results[0]["tags"] == []
 
     @pytest.mark.asyncio
-    async def test_search_carries_asset_trace(self):
+    async def test_search_carries_knowledge_item_trace(self):
         store = PgVectorStore()
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = [
-            _row("c1", "text", 0.9, asset_id="a1", metadata={"asset_name": "手册"})
+            _row("c1", "text", 0.9, knowledge_item_id="a1", metadata={"knowledge_item_name": "手册"})
         ]
         mock_session.execute = AsyncMock(side_effect=[None, mock_result])
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="hi", user_id="u1")
-            assert results[0]["asset_id"] == "a1"
-            assert results[0]["metadata"]["asset_name"] == "手册"
+            assert results[0]["knowledge_item_id"] == "a1"
+            assert results[0]["metadata"]["knowledge_item_name"] == "手册"
 
     # ── 混合检索（词法分支 + RRF）测试 ────────────────────────
 
@@ -522,28 +522,28 @@ class TestPgVectorStore:
         assert fused[0]["score"] == pytest.approx(1 / 61)
         assert fused[1]["score"] == pytest.approx(1 / 62)
 
-    # ── clear_asset() / clear_session() 测试 ──────────────────────────
+    # ── clear_knowledge_item() / clear_session() 测试 ──────────────────────────
 
     @pytest.mark.asyncio
-    async def test_clear_asset(self):
+    async def test_clear_knowledge_item(self):
         store = PgVectorStore()
         mock_session = AsyncMock()
         with _patch_db(mock_session):
-            await store.clear_asset("a1")
+            await store.clear_knowledge_item("a1")
             delete_call = mock_session.execute.call_args_list[0]
             query = str(delete_call[0][0])
             params = delete_call[0][1]
             assert "DELETE FROM vector_chunks" in query
-            assert "asset_id = ANY(:aids)" in query
+            assert "knowledge_item_id = ANY(:aids)" in query
             assert params["aids"] == ["a1"]
 
     @pytest.mark.asyncio
-    async def test_clear_assets_batch_skips_empty(self):
+    async def test_clear_knowledge_items_batch_skips_empty(self):
         """空 id 列表不得访问数据库。"""
         store = PgVectorStore()
         mock_session = AsyncMock()
         with _patch_db(mock_session):
-            await store.clear_assets([])
+            await store.clear_knowledge_items([])
             mock_session.execute.assert_not_called()
 
     @pytest.mark.asyncio

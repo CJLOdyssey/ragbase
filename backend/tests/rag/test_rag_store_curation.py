@@ -213,7 +213,7 @@ class TestAddManualChunk:
         assert params["txt"] == "hello"
 
     @pytest.mark.asyncio
-    async def test_with_asset_name(self):
+    async def test_with_knowledge_item_name(self):
         store = _TestableStore()
         session = AsyncMock()
         session.execute = AsyncMock()
@@ -221,15 +221,15 @@ class TestAddManualChunk:
 
         with _patch_db(session):
             await store.add_manual_chunk(
-                "a1", "u1", "text", [0.1], "m", asset_name="doc.pdf"
+                "a1", "u1", "text", [0.1], "m", knowledge_item_name="doc.pdf"
             )
 
         insert_call = session.execute.call_args_list[0]
         meta = json.loads(insert_call[0][1]["meta"])
-        assert meta["asset_name"] == "doc.pdf"
+        assert meta["knowledge_item_name"] == "doc.pdf"
 
     @pytest.mark.asyncio
-    async def test_without_asset_name(self):
+    async def test_without_knowledge_item_name(self):
         store = _TestableStore()
         session = AsyncMock()
         session.execute = AsyncMock()
@@ -237,12 +237,12 @@ class TestAddManualChunk:
 
         with _patch_db(session):
             await store.add_manual_chunk(
-                "a1", "u1", "text", [0.1], "m", asset_name=None
+                "a1", "u1", "text", [0.1], "m", knowledge_item_name=None
             )
 
         insert_call = session.execute.call_args_list[0]
         meta = json.loads(insert_call[0][1]["meta"])
-        assert "asset_name" not in meta
+        assert "knowledge_item_name" not in meta
 
     @pytest.mark.asyncio
     async def test_with_extra_metadata(self):
@@ -292,7 +292,7 @@ class TestAddManualChunk:
 
         insert_call = session.execute.call_args_list[0]
         params = insert_call[0][1]
-        assert params["sid"] == "asset:a1"
+        assert params["sid"] == "knowledge_item:a1"
 
 
 class TestSetChunkEnabled:

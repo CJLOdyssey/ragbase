@@ -17,6 +17,7 @@ import {
 } from 'echarts/charts';
 import {
   DataZoomInsideComponent,
+  GraphicComponent,
   GridComponent,
   LegendComponent,
   MarkLineComponent,
@@ -24,6 +25,7 @@ import {
   TooltipComponent,
   VisualMapComponent,
   type DataZoomComponentOption,
+  type GraphicComponentOption,
   type GridComponentOption,
   type LegendComponentOption,
   type MarkLineComponentOption,
@@ -44,6 +46,7 @@ export type EChartsOption = ComposeOption<
   | PieSeriesOption
   | ScatterSeriesOption
   | DataZoomComponentOption
+  | GraphicComponentOption
   | GridComponentOption
   | LegendComponentOption
   | MarkLineComponentOption
@@ -62,6 +65,7 @@ echarts.use([
   PieChart,
   ScatterChart,
   DataZoomInsideComponent,
+  GraphicComponent,
   GridComponent,
   LegendComponent,
   MarkLineComponent,

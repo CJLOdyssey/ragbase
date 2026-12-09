@@ -81,8 +81,8 @@ class TestListResponseShape:
             assert r.status_code == 200, f"{path}: expected 200, got {r.status_code}"
             assert isinstance(r.json(), list), f"{path}: expected raw array"
 
-    async def test_assets_list_returns_page_envelope(self, contract_client):
-        r = await contract_client.get("/api/assets")
+    async def test_knowledge_items_list_returns_page_envelope(self, contract_client):
+        r = await contract_client.get("/api/knowledge-items")
         assert r.status_code == 200
         body = r.json()
         assert set(body) == {"items", "total", "page", "page_size"}

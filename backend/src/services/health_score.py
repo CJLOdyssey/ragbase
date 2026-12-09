@@ -37,6 +37,8 @@ from datetime import UTC, datetime, timedelta
 from math import sqrt
 from typing import Any, NamedTuple, TypedDict
 
+from repository.monitoring_filter import MonitoringFilter
+
 HealthFactorKey = str  # "retrieval" | "latency" | "satisfaction"
 
 
@@ -296,15 +298,27 @@ async def build_quality_summary(
     max_empty_recall_pct: float = 15.0,
     max_p95_latency_ms: int = 8000,
     min_good_ratio: float = 0.6,
+    filt: MonitoringFilter | None = None,
+    scope: str = "me",
+    knowledge_base_id: str | None = None,
 ) -> dict[str, Any]:
-    """完整的质量汇总数据：指标 + 健康分 + 合并后的告警。
+    """完整的质量汇总数据：指标 + 健康分 + 合并后的告警 + 漏斗。
 
     获取长窗口聚合数据，并在存在有界锚点时
     额外获取用于 MWMB 燃烧率检查的尾部短窗口。
     阈值告警与燃烧率告警被拼接在一起 ——
     阈值越界是稳定的既有约定，燃烧率则补充了严重程度语义。
+
+    ``funnel`` 明确拆成“检索漏斗”（次数）与“反馈漏斗”（run 去重），
+    两者单位不同、不可拼成一条漏斗；``rated_feedback_total`` 保留原始
+    评价条数，便于解释“评价行数 > 回答 run 数”的口径差异。
     """
-    from repository.monitoring import evaluate_alerts, feedback_summary, retrieval_summary
+    from repository.monitoring import (
+        evaluate_alerts,
+        feedback_summary,
+        latest_activity_at,
+        retrieval_summary,
+    )
 
     retrieval = await retrieval_summary(
         user_id,
@@ -312,8 +326,11 @@ async def build_quality_summary(
         since=since,
         until=until,
         latency_slo_ms=max_p95_latency_ms,
+        filt=filt,
     )
-    feedback = await feedback_summary(user_id, window_hours, since=since, until=until)
+    feedback = await feedback_summary(
+        user_id, window_hours, since=since, until=until, filt=filt
+    )
 
     threshold_alerts = evaluate_alerts(
         retrieval,
@@ -341,9 +358,14 @@ async def build_quality_summary(
             since=short_since,
             until=short_until,
             latency_slo_ms=max_p95_latency_ms,
+            filt=filt,
         )
         short_feedback = await feedback_summary(
-            user_id, window_hours, since=short_since, until=short_until
+            user_id,
+            window_hours,
+            since=short_since,
+            until=short_until,
+            filt=filt,
         )
         burn_alerts = evaluate_burn_rate_alerts(
             retrieval,
@@ -354,10 +376,37 @@ async def build_quality_summary(
             min_good_ratio=min_good_ratio,
         )
 
+    retrieval_total = int(retrieval.get("total", 0))
+    empty_total = int(retrieval.get("empty_recall_count", 0))
+    answered_runs = int(feedback.get("answered_runs", 0))
+
     return {
         "window_hours": window_hours,
+        "scope": scope,
+        "knowledge_base_id": knowledge_base_id,
         "retrieval": retrieval,
         "feedback": feedback,
+        "funnel": {
+            "retrieval": {
+                "total": retrieval_total,
+                "hit": max(retrieval_total - empty_total, 0),
+                "empty": empty_total,
+                "unit": "retrievals",
+            },
+            "feedback": {
+                "answered_runs": answered_runs,
+                "rated_runs": int(feedback.get("rated_answered_runs", 0)),
+                "good_runs": int(feedback.get("good_rated_runs", 0)),
+                "rated_feedback_total": int(feedback.get("total", 0)),
+                "unit": "runs",
+            },
+        },
         "health_score": health_score,
         "alerts": [*threshold_alerts, *burn_alerts],
+        "thresholds": {
+            "max_empty_recall_pct": max_empty_recall_pct,
+            "max_p95_latency_ms": max_p95_latency_ms,
+            "min_good_ratio": min_good_ratio,
+        },
+        "latest_data_at": await latest_activity_at(user_id, filt=filt),
     }

@@ -1,14 +1,14 @@
-"""API key 用量统计——token 聚合与审计日志。
+"""API key 用量统计——token 审计日志与按日聚合。
 
 用法::
 
-    from repository.keys_usage import log_key_usage, get_key_usage_stats
+    from repository.keys_usage import log_key_usage, get_key_usage_daily
 
     await log_key_usage(key_id, user_id, run_id, provider, model, tokens_prompt=100)
-    stats = await get_key_usage_stats(user_id)  # today/month request+token totals
+    rows = await get_key_usage_daily(user_id, from_date, to_date)
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -66,42 +66,58 @@ async def log_key_usage(
         await session.commit()
 
 
-async def get_key_usage_stats(user_id: str | None = None) -> dict[str, Any]:
-    """返回今日与本月至今的请求/token 总量。
+async def get_key_usage_daily(
+    user_id: str,
+    from_date: date,
+    to_date: date,
+    key_id: str | None = None,
+    model: str | None = None,
+) -> dict[str, Any]:
+    """按自然日聚合调用日志，用于模型中心的用量面积图。
 
-    若 user_id 为 None 或 'anonymous'，则返回所有用户的统计。
+    只统计成功调用；日期边界按 UTC 计算，与 ``log_key_usage`` 的
+    “今日/本月”口径保持一致。返回结果只包含有数据的日期，缺失日期由前端补 0。
     """
     factory = get_session_factory()
+    start = datetime.combine(from_date, time.min, tzinfo=UTC)
+    end = datetime.combine(to_date + timedelta(days=1), time.min, tzinfo=UTC)
+    day = func.date(KeyUsageLog.created_at).label("day")
+
     async with factory() as session:
-        today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        stmt_today = select(
-            func.count(KeyUsageLog.id).label("requests"),
-            func.sum(KeyUsageLog.tokens_total).label("tokens"),
-        ).where(
-            KeyUsageLog.created_at >= today_start,
-            KeyUsageLog.status == "success",
+        stmt = (
+            select(
+                day,
+                func.count(KeyUsageLog.id).label("requests"),
+                func.coalesce(func.sum(KeyUsageLog.tokens_total), 0).label("tokens"),
+            )
+            .where(
+                KeyUsageLog.user_id == user_id,
+                KeyUsageLog.status == "success",
+                KeyUsageLog.created_at >= start,
+                KeyUsageLog.created_at < end,
+            )
+            .group_by(day)
+            .order_by(day)
         )
-        if user_id and user_id != 'anonymous':
-            stmt_today = stmt_today.where(KeyUsageLog.user_id == user_id)
-        result_today = await session.execute(stmt_today)
-        today = result_today.one()
+        if key_id:
+            stmt = stmt.where(KeyUsageLog.key_id == key_id)
+        if model:
+            stmt = stmt.where(KeyUsageLog.model == model)
 
-        month_start = today_start.replace(day=1)
-        stmt_month = select(
-            func.count(KeyUsageLog.id).label("requests"),
-            func.sum(KeyUsageLog.tokens_total).label("tokens"),
-        ).where(
-            KeyUsageLog.created_at >= month_start,
-            KeyUsageLog.status == "success",
-        )
-        if user_id and user_id != 'anonymous':
-            stmt_month = stmt_month.where(KeyUsageLog.user_id == user_id)
-        result_month = await session.execute(stmt_month)
-        month = result_month.one()
+        result = await session.execute(stmt)
+        days = [
+            {
+                "date": str(row.day),
+                "requests": int(row.requests or 0),
+                "tokens": int(row.tokens or 0),
+            }
+            for row in result.all()
+        ]
 
-        return {
-            "today_requests": today.requests or 0,
-            "today_tokens": today.tokens or 0,
-            "month_requests": month.requests or 0,
-            "month_tokens": month.tokens or 0,
-        }
+    return {
+        "from": from_date.isoformat(),
+        "to": to_date.isoformat(),
+        "total_requests": sum(item["requests"] for item in days),
+        "total_tokens": sum(item["tokens"] for item in days),
+        "days": days,
+    }

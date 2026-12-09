@@ -10,12 +10,13 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from pydantic.alias_generators import to_camel
 from repository.knowledge_bases import (
-    assign_asset_to_kb,
-    assign_assets_to_kb_batch,
+    assign_knowledge_item_to_kb,
+    assign_knowledge_items_to_kb_batch,
     change_indexing_config,
-    count_assets_by_kb,
+    count_knowledge_items_by_kb,
     create_kb,
     delete_kb,
+    get_kb,
     list_kbs,
     update_kb,
 )
@@ -32,6 +33,13 @@ class KBParserConfig(BaseModel):
     chunk_size: int = Field(default=512, ge=50, le=2000)
     overlap: int = Field(default=64, ge=0, le=500)
     contextual_retrieval: bool = Field(default=False)
+    # 知识库级模型选择与头像保存在 parser_config JSON 中，避免为展示配置
+    # 引入数据库迁移；空值表示“跟随对话模型 / 未配置 / 默认图标”。
+    text_model: str | None = Field(default=None, max_length=255)
+    image_model: str | None = Field(default=None, max_length=255)
+    # 头像与模型选择一样只是展示配置，不参与向量空间；前端上传图片会
+    # 先缩放到 64×64 再转为 data URL，远小于这里的上限。
+    avatar: str | None = Field(default=None, max_length=200_000)
 
 
 class KBItem(BaseModel):
@@ -41,7 +49,7 @@ class KBItem(BaseModel):
     description: str = ""
     embed_model: str | None = None
     parser_config: dict[str, Any] | None = None
-    asset_count: int = 0
+    knowledge_item_count: int = 0
     created_at: str
     updated_at: str
 
@@ -69,18 +77,50 @@ class AssignKBIn(BaseModel):
 
 class AssignKBBatchIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    asset_ids: list[str] = Field(..., min_length=1, max_length=500)
+    knowledge_item_ids: list[str] = Field(..., min_length=1, max_length=500)
     knowledge_base_id: str
 
 
-def _to_item(kb: Any, asset_count: int = 0) -> KBItem:
+async def _sanitize_parser_config(
+    user_id: str, config: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """剔除指向已不存在模型的文本/图片理解模型配置。
+
+    模型被改名或删除后，``parser_config`` 里的旧 ID 会让详情页显示一个
+    不可用的模型。读取时做一次存在性校验，避免把悬空引用回传给前端；
+    写路径（模型更新/删除）由 keys 仓储负责级联清理。
+    """
+    if not config:
+        return config
+    refs = [key for key in ("text_model", "image_model") if config.get(key)]
+    if not refs:
+        return config
+    from routers.models import get_user_models
+
+    valid = {model.id for model in await get_user_models(user_id)}
+    cleaned = dict(config)
+    for key in refs:
+        if cleaned.get(key) not in valid:
+            cleaned.pop(key, None)
+    return cleaned
+
+
+def _to_item(
+    kb: Any,
+    knowledge_item_count: int = 0,
+    parser_config: dict[str, Any] | None = None,
+) -> KBItem:
     return KBItem(
         id=kb.id,
         name=kb.name,
         description=kb.description or "",
         embed_model=getattr(kb, "embed_model", None),
-        parser_config=getattr(kb, "parser_config", None),
-        asset_count=asset_count,
+        parser_config=(
+            parser_config
+            if parser_config is not None
+            else getattr(kb, "parser_config", None)
+        ),
+        knowledge_item_count=knowledge_item_count,
         created_at=kb.created_at.isoformat() if kb.created_at else "",
         updated_at=kb.updated_at.isoformat() if kb.updated_at else "",
     )
@@ -123,11 +163,11 @@ async def _apply_indexing_change(
         return 0
 
     from rag.rag_store import PgVectorStore
-    from tasks.registry import index_asset as index_asset_task
+    from tasks.registry import index_knowledge_item as index_knowledge_item_task
 
-    await PgVectorStore().clear_assets(affected)
-    for asset_id in affected:
-        index_asset_task.delay(asset_id, user_id)
+    await PgVectorStore().clear_knowledge_items(affected)
+    for knowledge_item_id in affected:
+        index_knowledge_item_task.delay(knowledge_item_id, user_id)
     logger.info(
         "KB indexing config changed | user=%s | kb=%s | reindexing=%d",
         user_id, kb_id, len(affected),
@@ -140,8 +180,34 @@ async def list_knowledge_bases(request: Request) -> Any:
     """列出当前用户的知识库。"""
     user_id = get_user_id(request)
     kbs = await list_kbs(user_id)
-    asset_counts = await count_assets_by_kb(user_id)
-    return [_to_item(kb, asset_counts.get(kb.id, 0)) for kb in kbs]
+    knowledge_item_counts = await count_knowledge_items_by_kb(user_id)
+    return [
+        _to_item(
+            kb,
+            knowledge_item_counts.get(kb.id, 0),
+            await _sanitize_parser_config(
+                user_id, getattr(kb, "parser_config", None)
+            ),
+        )
+        for kb in kbs
+    ]
+
+
+@router.get("/api/knowledge-bases/{kb_id}", response_model=KBItem)
+async def get_knowledge_base(kb_id: str, request: Request) -> Any:
+    """获取单个知识库详情（详情页头部与配置栏使用）。"""
+    user_id = get_user_id(request)
+    kb = await get_kb(kb_id, user_id)
+    if kb is None:
+        raise HTTPException(status_code=404, detail="知识库不存在")
+    counts = await count_knowledge_items_by_kb(user_id)
+    return _to_item(
+        kb,
+        counts.get(kb.id, 0),
+        await _sanitize_parser_config(
+            user_id, getattr(kb, "parser_config", None)
+        ),
+    )
 
 
 @router.post("/api/knowledge-bases", response_model=KBItem, status_code=201)
@@ -154,7 +220,11 @@ async def create_knowledge_base(req: KBCreateIn, request: Request) -> Any:
         req.name.strip()[:256],
         req.description or "",
         embed_model=req.embed_model,
-        parser_config=req.parser_config.model_dump() if req.parser_config else None,
+        parser_config=(
+            req.parser_config.model_dump(exclude_none=True)
+            if req.parser_config
+            else None
+        ),
     )
     logger.info(
         "KB created | user=%s | kb=%s | embed_model=%s",
@@ -181,7 +251,9 @@ async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -
             user_id,
             embed_model=req.embed_model,
             parser_config=(
-                req.parser_config.model_dump() if req.parser_config else None
+                req.parser_config.model_dump(exclude_unset=True)
+                if req.parser_config
+                else None
             ),
         )
     kb = await update_kb(kb_id, user_id, name=name, description=req.description)
@@ -194,51 +266,51 @@ async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -
 async def delete_knowledge_base(kb_id: str, request: Request) -> Any:
     """删除知识库（清除向量、重置 indexed 标记，然后置空）。"""
     user_id = get_user_id(request)
-    # 在置空素材绑定前，先清空向量分块并重置索引标记。
+    # 在置空知识条目绑定前，先清空向量分块并重置索引标记。
     from rag.rag_store import PgVectorStore
-    from repository.assets import list_asset_ids_by_kb, set_asset_index_result
+    from repository.knowledge_items import list_knowledge_item_ids_by_kb, set_knowledge_item_index_result
 
-    asset_ids = await list_asset_ids_by_kb(kb_id, user_id)
-    if asset_ids:
-        await PgVectorStore().clear_assets(asset_ids)
-        for aid in asset_ids:
-            await set_asset_index_result(aid, False, None)
+    knowledge_item_ids = await list_knowledge_item_ids_by_kb(kb_id, user_id)
+    if knowledge_item_ids:
+        await PgVectorStore().clear_knowledge_items(knowledge_item_ids)
+        for aid in knowledge_item_ids:
+            await set_knowledge_item_index_result(aid, False, None)
     deleted = await delete_kb(kb_id, user_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="知识库不存在")
     return {"deleted": True}
 
 
-@router.post("/api/assets/{asset_id}/assign-kb")
-async def assign_asset_kb(asset_id: str, req: AssignKBIn, request: Request) -> Any:
+@router.post("/api/knowledge-items/{knowledge_item_id}/assign-kb")
+async def assign_knowledge_item_kb(knowledge_item_id: str, req: AssignKBIn, request: Request) -> Any:
     """将资源分配给知识库（传 null 则取消分配）。"""
     user_id = get_user_id(request)
-    success = await assign_asset_to_kb(asset_id, req.knowledge_base_id, user_id)
+    success = await assign_knowledge_item_to_kb(knowledge_item_id, req.knowledge_base_id, user_id)
     if not success:
-        raise HTTPException(status_code=404, detail="素材或知识库不存在")
+        raise HTTPException(status_code=404, detail="知识条目或知识库不存在")
     return {"assigned": True}
 
 
-@router.post("/api/assets/assign-kb/batch")
-async def assign_assets_kb_batch(req: AssignKBBatchIn, request: Request) -> Any:
+@router.post("/api/knowledge-items/assign-kb/batch")
+async def assign_knowledge_items_kb_batch(req: AssignKBBatchIn, request: Request) -> Any:
     """在单个事务中将多个资源分配给同一个知识库。
 
     单个资源的归属校验失败会被跳过（非致命）并上报。
     """
     user_id = get_user_id(request)
     try:
-        result = await assign_assets_to_kb_batch(
-            req.asset_ids, req.knowledge_base_id, user_id
+        result = await assign_knowledge_items_to_kb_batch(
+            req.knowledge_item_ids, req.knowledge_base_id, user_id
         )
     except LookupError:
         # 底层异常文本多为英文（"xxx not found"），只记日志、不直接透传。
         logger.warning("批量分配资源时未找到目标: kb=%s", req.knowledge_base_id)
-        raise HTTPException(status_code=404, detail="知识库或素材不存在") from None
+        raise HTTPException(status_code=404, detail="知识库或知识条目不存在") from None
     await log_audit(
         "update",
-        "asset",
+        "knowledge_item",
         f"batch:{req.knowledge_base_id}",
-        f"批量分配 {len(result['assigned'])} 个素材",
+        f"批量分配 {len(result['assigned'])} 个知识条目",
     )
     return {
         "assignedCount": len(result["assigned"]),

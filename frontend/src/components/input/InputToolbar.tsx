@@ -1,7 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type * as React from 'react';
-import { Send, Square } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { ArrowRight, Square } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type {
   AttachedFile,
@@ -12,18 +11,20 @@ import type {
 import {
   deleteAttachment,
   uploadAttachment,
-} from '../../api/client/attachments';
+} from '@/data/attachments';
 import AttachmentList from './AttachmentList';
 import AttachmentPreviewModal from './AttachmentPreviewModal';
 import CommandDropdown from './CommandDropdown';
 import FileAttach from './FileAttach';
+import EnhanceButton from './EnhanceButton';
 import ModelSelector from './ModelSelector';
-import PromptSelector from './PromptSelector';
 import SessionKBSelector from './SessionKBSelector';
 import { useCommandPalette } from '../../hooks/useCommandPalette';
 import { useMessageComposer } from '../../hooks/useMessageComposer';
 import { useToast } from '../../utils/useToast';
 import { useSettings } from '../../contexts/SettingsContext';
+import UiButton from '@/ui/button';
+import UiTextarea from '@/ui/textarea';
 
 export interface InputToolbarHandle {
   addFiles: (files: File[]) => void;
@@ -76,7 +77,6 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
     ref,
   ) {
     const { t } = useTranslation();
-    const reduce = useReducedMotion();
     const { toast } = useToast();
     const [files, setFiles] = useState<AttachedFile[]>([]);
     const [previewFile, setPreviewFile] = useState<AttachedFile | null>(null);
@@ -278,11 +278,8 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
     );
 
     return (
-      <motion.div
-        className="box-border shrink-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 max-w-[900px] mx-auto w-full md:px-6 md:pb-5 md:pt-4"
-        initial={reduce ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+      <div
+        className="da-input-enter box-border shrink-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 max-w-[900px] mx-auto w-full md:px-6 md:pb-5 md:pt-4"
       >
         {files.length > 0 && (
           <div
@@ -311,8 +308,8 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
             />
           )}
 
-          <textarea
-            className="w-full bg-transparent border-none px-4 py-4 md:px-6 md:py-5 min-h-[var(--da-input-height)] max-h-[200px] resize-none text-base md:text-lg font-normal text-[var(--color-text-primary)] leading-[1.5] box-border scrollbar-thin scrollbar-thumb-transparent hover:scrollbar-thumb-[var(--color-border)] placeholder:text-[var(--color-text-muted)] placeholder:font-normal"
+          <UiTextarea
+            className="w-full bg-transparent border-none px-5 py-5 md:px-6 min-h-[calc(var(--da-input-height)+40px)] max-h-[200px] resize-none text-base md:text-lg font-normal text-[var(--color-text-primary)] leading-[1.5] box-border placeholder:text-[var(--color-text-dim)] placeholder:font-normal"
             style={{ outline: 'none' }}
             placeholder={placeholder ?? t('home.placeholder')}
             value={composer.value}
@@ -321,41 +318,56 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
+            data-ai="composer.textarea"
           />
 
           <div className="flex items-center justify-between gap-1 py-2 px-2 sm:px-4 sm:py-3 bg-[var(--color-surface-raised)] border-t-0 min-h-[var(--da-toolbar-height)] rounded-b-[var(--da-input-radius)]">
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink">
+            <div
+              className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink"
+              data-toolbar-group="left"
+            >
+              <SessionKBSelector
+                sessionId={sessionId ?? null}
+                knowledgeBaseIds={knowledgeBaseIds}
+                onChange={onKBChange ?? (() => {})}
+              />
               <ModelSelector
                 models={models}
                 selectedModel={selectedModel}
                 onChange={onModelChange}
                 onConfigure={onConfigureModels}
               />
-              <SessionKBSelector
-                sessionId={sessionId ?? null}
-                knowledgeBaseIds={knowledgeBaseIds}
-                onChange={onKBChange ?? (() => {})}
-              />
-              <PromptSelector />
+            </div>
+
+            <div
+              className="flex shrink-0 items-center gap-1.5 sm:gap-2"
+              data-toolbar-group="right"
+            >
               <FileAttach
                 onAdd={addFiles}
                 onReject={handleReject}
                 fileCount={files.length}
               />
-            </div>
-
-            <div className="shrink-0">
+              <EnhanceButton
+                value={composer.value}
+                model={selectedModel}
+                onApply={(v) => {
+                  composer.setValue(v);
+                  palette.updateFromValue(v);
+                }}
+              />
               {isRunning ? (
-                <button
+                <UiButton
                   onClick={onStop}
                   className="flex items-center justify-center gap-2 px-3 sm:px-4 md:px-6 py-2 rounded-xl border-none text-sm sm:text-base font-semibold cursor-pointer transition-all duration-150 min-h-10 bg-red-500/20 text-[var(--color-danger)] shadow-sm hover:bg-red-500/30 hover:-translate-y-px hover:shadow-md active:translate-y-0 active:shadow-sm"
                   aria-label={t('home.stop')}
+                  data-ai="composer.stop"
                 >
                   <Square size={14} fill="currentColor" />
                   <span className="hidden sm:inline">{t('home.stop')}</span>
-                </button>
+                </UiButton>
               ) : (
-                <button
+                <UiButton
                   onClick={composer.submit}
                   disabled={!composer.hasContent}
                   className={`flex items-center justify-center gap-2 px-3 sm:px-4 md:px-6 py-2 rounded-xl border-none text-sm sm:text-base font-semibold cursor-pointer transition-all duration-150 min-h-10 ${
@@ -364,10 +376,11 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
                       : 'bg-[var(--color-surface-hover)] text-[var(--color-text-muted)] cursor-not-allowed opacity-70'
                   }`}
                   aria-label={t('home.send')}
+                  data-ai="composer.send"
                 >
+                  <ArrowRight size={14} />
                   <span className="hidden md:inline">{t('home.send')}</span>
-                  <Send size={14} />
-                </button>
+                </UiButton>
               )}
             </div>
           </div>
@@ -378,7 +391,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
             onClose={() => setPreviewFile(null)}
           />
         )}
-      </motion.div>
+      </div>
     );
   },
 );

@@ -15,6 +15,7 @@ from repository.auth import (
     get_user_by_email,
     increment_failed_logins,
     reset_failed_logins,
+    touch_last_active,
 )
 
 from .schemas import (
@@ -78,6 +79,7 @@ async def login(body: LoginRequest, request: Request, response: Response) -> Any
         raise error_response(ErrorCode.AUTH_UNAUTHORIZED, detail="邮箱或密码错误")
 
     await reset_failed_logins(email)
+    await touch_last_active(user.id)
     logger.info("User logged in: %s", _mask_email(email))
 
     auth_resp = await _create_auth_response(user.id, user.email, user.username, body.remember_me)
@@ -110,6 +112,7 @@ async def refresh(request: Request, response: Response) -> Any:
 
     new_refresh_token_raw, _ = await create_refresh_token(user.id, family_id=family_id, ttl_days=ttl_days)
     access_token = create_token(user.id, AUTH_SECRET, ttl=ACCESS_TOKEN_TTL)
+    await touch_last_active(user.id)
     user_resp = await _build_user_response(user.id, user.email, user.username)
 
     _set_access_token_cookie(response, access_token, secure=_cookie_secure(request))

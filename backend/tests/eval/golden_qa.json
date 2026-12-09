@@ -57,7 +57,7 @@
       "category": "lexical",
       "expected_answer": "数据库端口是 5433。",
       "negative_snippets": [
-        "`assets` 语义"
+        "`knowledge_items` 语义"
       ]
     },
     {
@@ -209,7 +209,7 @@
     {
       "query": "建 RAG 索引的端点",
       "expected_snippets": [
-        "/api/assets/{asset_id}/index"
+        "/api/knowledge-items/{knowledge_item_id}/index"
       ],
       "category": "lexical"
     },
@@ -221,9 +221,9 @@
       "category": "lexical"
     },
     {
-      "query": "assets 表包含哪些字段",
+      "query": "knowledge_items 表包含哪些字段",
       "expected_snippets": [
-        "id, user_id, name, asset_type"
+        "id, user_id, name, knowledge_item_type"
       ],
       "category": "semantic"
     },
@@ -281,7 +281,7 @@
       ],
       "category": "semantic",
       "negative_snippets": [
-        "`assets` 语义"
+        "`knowledge_items` 语义"
       ]
     },
     {
@@ -295,7 +295,7 @@
     {
       "query": "知识库统一用什么语义",
       "expected_snippets": [
-        "`assets` 语义"
+        "`knowledge_items` 语义"
       ],
       "category": "semantic",
       "negative_snippets": [

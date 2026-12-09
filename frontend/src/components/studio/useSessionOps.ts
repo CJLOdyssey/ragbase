@@ -13,7 +13,7 @@ import {
   listSessions,
   pinSession,
   renameSession,
-} from '../../api/client/sessions';
+} from '@/data/sessions';
 import {
   persistActiveConvId,
   toConversation,

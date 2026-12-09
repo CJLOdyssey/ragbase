@@ -180,31 +180,31 @@ async def _get_rag_context(
             return "", []
         started = time.perf_counter()
 
-        # 解析会话绑定的知识库素材 ID，用于知识库范围检索。
-        kb_asset_ids: list[str] | None = None
+        # 解析会话绑定的知识库知识条目 ID，用于知识库范围检索。
+        kb_knowledge_item_ids: list[str] | None = None
         sess = await get_session(session_id)
         kb_ids = getattr(sess, "knowledge_base_ids", None) if sess else None
         if isinstance(kb_ids, str):
             import json as _json
             kb_ids = _json.loads(kb_ids)
         if kb_ids:
-            from repository.assets import list_asset_ids_by_kb
+            from repository.knowledge_items import list_knowledge_item_ids_by_kb
 
-            all_asset_ids: list[str] = []
+            all_knowledge_item_ids: list[str] = []
             for kb_id in kb_ids:
-                aids = await list_asset_ids_by_kb(kb_id, user_id)
-                all_asset_ids.extend(aids)
-            if all_asset_ids:
-                kb_asset_ids = all_asset_ids
+                aids = await list_knowledge_item_ids_by_kb(kb_id, user_id)
+                all_knowledge_item_ids.extend(aids)
+            if all_knowledge_item_ids:
+                kb_knowledge_item_ids = all_knowledge_item_ids
 
         # 每个范围检索一次；每次同时产出上下文与引用。
         kb_context: str = ""
         kb_sources: list[dict[str, Any]] = []
-        if kb_asset_ids:
+        if kb_knowledge_item_ids:
             kb_context, kb_sources = await retrieve_results_and_context(
                 query=query,
                 user_id=user_id,
-                asset_ids=kb_asset_ids,
+                knowledge_item_ids=kb_knowledge_item_ids,
                 top_k=5,
                 rerank=True,
                 provider=provider,

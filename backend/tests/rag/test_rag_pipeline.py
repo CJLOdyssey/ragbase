@@ -95,7 +95,7 @@ class TestRagPipeline:
         store.embed_model_groups = AsyncMock(return_value=[None])
         store.search = AsyncMock(
             return_value=[
-                {"asset_id": f"a-{i}", "metadata": {}, "score": 1 / (60 + i + 1)}
+                {"knowledge_item_id": f"a-{i}", "metadata": {}, "score": 1 / (60 + i + 1)}
                 for i in range(3)
             ]
         )
@@ -120,7 +120,7 @@ class TestRagPipeline:
         provider.embed_query = AsyncMock(return_value=[0.1] * 1024)
         store = MagicMock()
         store.embed_model_groups = AsyncMock(return_value=[None])
-        store.search = AsyncMock(return_value=[{"asset_id": "a-1"}])
+        store.search = AsyncMock(return_value=[{"knowledge_item_id": "a-1"}])
         with (
             patch.object(rag_pipeline, "_vector_store", store),
             patch.object(
@@ -198,7 +198,7 @@ class TestRagPipeline:
                 "tags": ["python", "test"],
                 "session_id": "s1",
                 "run_id": "r1",
-                "asset_id": None,
+                "knowledge_item_id": None,
                 "metadata": {},
             },
             {
@@ -207,7 +207,7 @@ class TestRagPipeline:
                 "tags": [],
                 "session_id": "s1",
                 "run_id": "r1",
-                "asset_id": None,
+                "knowledge_item_id": None,
                 "metadata": {},
             },
         ]
@@ -230,18 +230,18 @@ class TestRagPipeline:
         assert "[python, test]" in result
 
     @pytest.mark.asyncio
-    async def test_retrieve_includes_asset_trace(self):
+    async def test_retrieve_includes_knowledge_item_trace(self):
         provider = MagicMock()
         provider.embed_query = AsyncMock(return_value=[0.1] * 1024)
         search_results = [
             {
-                "text": "Result from asset",
+                "text": "Result from knowledge_item",
                 "similarity": 0.90,
                 "tags": [],
-                "session_id": "asset:a1",
+                "session_id": "knowledge_item:a1",
                 "run_id": None,
-                "asset_id": "a1",
-                "metadata": {"asset_name": "运维手册"},
+                "knowledge_item_id": "a1",
+                "metadata": {"knowledge_item_name": "运维手册"},
             },
         ]
         with patch.object(
@@ -253,8 +253,8 @@ class TestRagPipeline:
             result = await rag_pipeline.retrieve_context(
                 "query", user_id="u1", provider=provider
             )
-        assert "Result from asset" in result
-        assert "[素材: 运维手册]" in result
+        assert "Result from knowledge_item" in result
+        assert "[知识条目: 运维手册]" in result
 
     @pytest.mark.asyncio
     async def test_retrieve_with_tags_filter(self):
@@ -276,11 +276,11 @@ class TestRagPipeline:
 
     @pytest.mark.asyncio
     async def test_retrieve_sources_structured(self):
-        """retrieve_sources：结构化来源（asset_id/asset_name/text/similarity）供引文 UI。"""
+        """retrieve_sources：结构化来源（knowledge_item_id/knowledge_item_name/text/similarity）供引文 UI。"""
         search_results = [
             {
-                "asset_id": "a1",
-                "metadata": {"asset_name": "手册"},
+                "knowledge_item_id": "a1",
+                "metadata": {"knowledge_item_name": "手册"},
                 "text": "chunk text",
                 "similarity": 0.9,
                 "tags": [],
@@ -298,8 +298,8 @@ class TestRagPipeline:
 
         assert sources == [
             {
-                "asset_id": "a1",
-                "asset_name": "手册",
+                "knowledge_item_id": "a1",
+                "knowledge_item_name": "手册",
                 "text": "chunk text",
                 "similarity": 0.9,
             }
@@ -312,8 +312,8 @@ class TestRagPipeline:
         store.embed_model_groups = AsyncMock(return_value=["model-a", "model-b"])
         store.search = AsyncMock(
             side_effect=[
-                [{"asset_id": "a1", "metadata": {}, "score": 0.8, "similarity": 0.8}],
-                [{"asset_id": "b1", "metadata": {}, "score": 0.6, "similarity": 0.6}],
+                [{"knowledge_item_id": "a1", "metadata": {}, "score": 0.8, "similarity": 0.8}],
+                [{"knowledge_item_id": "b1", "metadata": {}, "score": 0.6, "similarity": 0.6}],
             ]
         )
         cfg = {"api_key": "k", "model": "model-a", "base_url": "https://x"}
@@ -330,7 +330,7 @@ class TestRagPipeline:
         ):
             out = await rag_pipeline._search_results("query", user_id="u1")
 
-        assert [r["asset_id"] for r in out] == ["a1", "b1"]
+        assert [r["knowledge_item_id"] for r in out] == ["a1", "b1"]
         assert store.search.await_count == 2
         # 每个 cohort 独立检索（向量只在自身模型空间内比较）。
         search_kwargs = [c.kwargs for c in store.search.await_args_list]
@@ -345,7 +345,7 @@ class TestRagPipeline:
         store = MagicMock()
         store.embed_model_groups = AsyncMock(return_value=["model-a", "model-b"])
         store.search = AsyncMock(
-            return_value=[{"asset_id": "b1", "metadata": {}, "score": 0.6}]
+            return_value=[{"knowledge_item_id": "b1", "metadata": {}, "score": 0.6}]
         )
         cfg = {"api_key": "k", "model": "model-a", "base_url": "https://x"}
         provider_inst = MagicMock()
@@ -362,7 +362,7 @@ class TestRagPipeline:
         ):
             out = await rag_pipeline._search_results("query", user_id="u1")
 
-        assert [r["asset_id"] for r in out] == ["b1"]
+        assert [r["knowledge_item_id"] for r in out] == ["b1"]
         store.search.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -371,7 +371,7 @@ class TestRagPipeline:
         store = MagicMock()
         store.embed_model_groups = AsyncMock(return_value=["model-a", "model-b"])
         store.search = AsyncMock(
-            return_value=[{"asset_id": "b1", "metadata": {}, "score": 0.6}]
+            return_value=[{"knowledge_item_id": "b1", "metadata": {}, "score": 0.6}]
         )
         cfg = {"api_key": "k", "model": "model-a", "base_url": "https://x"}
         provider_inst = MagicMock()
@@ -389,7 +389,7 @@ class TestRagPipeline:
         ):
             out = await rag_pipeline._search_results("query", user_id="u1")
 
-        assert [r["asset_id"] for r in out] == ["b1"]
+        assert [r["knowledge_item_id"] for r in out] == ["b1"]
         store.search.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -482,7 +482,7 @@ class TestRagPipeline:
                 "tags": [],
                 "session_id": "s1",
                 "run_id": "r1",
-                "asset_id": None,
+                "knowledge_item_id": None,
                 "metadata": {},
             },
         ]

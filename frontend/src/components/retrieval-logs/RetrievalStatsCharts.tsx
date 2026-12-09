@@ -1,41 +1,53 @@
 import { useMemo } from 'react';
 import EChart, { type EChartsOption } from '../shared/EChartLazy';
 import { STATUS_COLORS } from '../shared/statusColors';
+import { Info } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
-import type { RetrievalStatsResponse } from '../../api/client/retrievalLogs';
+import type { RetrievalStatsResponse } from '@/data/retrieval_logs';
 import {
   axisLabelBase,
   axisLineBase,
   axisUnitName,
   HEAT_RAMP,
 } from './chartAxis';
-import { LATENCY_GREEN, LATENCY_RED } from './latency';
+import { LATENCY_AMBER, LATENCY_GREEN, LATENCY_RED } from './latency';
 
 interface Props {
   stats: RetrievalStatsResponse;
   /** 当前时间窗口标签（近24小时/近72小时/近7天/全部/自定义区间），用于趋势图标题。 */
   rangeLabel: string;
+  /** 勾选“仅空召回 / 最大延迟 / 关键词”时，提示构成类指标仍按全窗口统计。 */
+  filtersActive: boolean;
 }
 
 function LatencyBarChart({ stats }: { stats: RetrievalStatsResponse }) {
   const { t } = useTranslation();
   const option: EChartsOption = useMemo(() => {
     const buckets = stats.latencyDistribution;
-    const ranges = ['<150ms', '150-300ms', '>300ms'];
-    const colorMap: Record<string, string> = {
-      '<150ms': LATENCY_GREEN,
-      '150-300ms': STATUS_COLORS.amber,
-      '>300ms': LATENCY_RED,
+    // 分档由后端按监控同一组边界返回（<0.5s…≥8s），颜色按“快/预警/越界”三段映射。
+    const colorFor = (index: number) => {
+      if (index <= 2) return LATENCY_GREEN;
+      if (index <= 4) return LATENCY_AMBER;
+      return LATENCY_RED;
     };
+    const labels = buckets.map((b) => b.range);
     return {
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: (params: unknown) => {
+          const list = params as Array<{ dataIndex: number }>;
+          const bucket = buckets[list[0].dataIndex];
+          return `${bucket.range}：<b>${bucket.count}</b>（${bucket.percentage}%）`;
+        },
+      },
       grid: { left: 40, right: 16, top: 30, bottom: 24 },
       xAxis: {
         type: 'category',
-        data: ranges,
+        data: labels,
         axisTick: { show: false },
         axisLine: axisLineBase.axisLine,
-        axisLabel: axisLabelBase,
+        axisLabel: { ...axisLabelBase, interval: 0, rotate: labels.length > 4 ? 24 : 0 },
       },
       yAxis: {
         type: 'value',
@@ -46,13 +58,13 @@ function LatencyBarChart({ stats }: { stats: RetrievalStatsResponse }) {
       series: [
         {
           type: 'bar',
-          data: ranges.map((r) => {
-            const found = buckets.find((b) => b.range === r);
-            return {
-              value: found?.count ?? 0,
-              itemStyle: { color: colorMap[r], borderRadius: [3, 3, 0, 0] },
-            };
-          }),
+          data: buckets.map((bucket, index) => ({
+            value: bucket.count,
+            itemStyle: {
+              color: colorFor(index),
+              borderRadius: [3, 3, 0, 0],
+            },
+          })),
           barWidth: '50%',
         },
       ],
@@ -75,7 +87,14 @@ function HitRatePieChart({ stats }: { stats: RetrievalStatsResponse }) {
     const { hitRate } = stats;
     return {
       tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      legend: { show: false },
+      legend: {
+        show: true,
+        bottom: 0,
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        textStyle: { fontSize: 11, color: 'var(--color-text-secondary)' },
+      },
       series: [
         {
           type: 'pie',
@@ -105,8 +124,8 @@ function HitRatePieChart({ stats }: { stats: RetrievalStatsResponse }) {
   return (
     <EChart
       option={option}
-      height={160}
-      ariaLabel={t('retrievalLogs.hitRate')}
+      height={180}
+      ariaLabel={t('retrievalLogs.recallComposition')}
       testId="hit-rate-pie-chart"
     />
   );
@@ -283,44 +302,115 @@ function ActivityHeatmapChart({ stats }: { stats: RetrievalStatsResponse }) {
   );
 }
 
-export default function RetrievalStatsCharts({ stats, rangeLabel }: Props) {
+function KpiCard({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3">
+      <div className="text-xs font-medium text-[var(--color-text-muted)]">
+        {label}
+      </div>
+      <div className="mt-1 text-[22px] font-bold leading-none tracking-tight text-[var(--color-text-primary)]">
+        {value}
+      </div>
+      {hint ? (
+        <div className="mt-1 truncate text-[11px] text-[var(--color-text-tertiary)]">
+          {hint}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function RetrievalStatsCharts({
+  stats,
+  rangeLabel,
+  filtersActive,
+}: Props) {
   const { t } = useTranslation();
-  const { hitRate } = stats;
+  const { hitRate, volumeTrend } = stats;
+  const totalQueries = volumeTrend.reduce((sum, point) => sum + point.count, 0);
+  const weightedLatency = volumeTrend.reduce(
+    (sum, point) => sum + point.avgLatency * point.count,
+    0,
+  );
+  const avgLatency =
+    totalQueries > 0 ? Math.round(weightedLatency / totalQueries) : 0;
+  const hitRateValue =
+    hitRate.total > 0
+      ? Math.round((hitRate.hitRecall / hitRate.total) * 1000) / 10
+      : 0;
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-          <div className="text-xs font-medium text-[var(--color-text-muted)] mb-2">
-            {t('retrievalLogs.latencyDistribution')}
-          </div>
-          <LatencyBarChart stats={stats} />
+      {filtersActive && (
+        <div className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[var(--color-text-muted)]">
+          <Info size={12} className="mt-0.5 shrink-0" />
+          <span>{t('retrievalLogs.filtersNote')}</span>
         </div>
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-          <div className="text-xs font-medium text-[var(--color-text-muted)] mb-2">
-            {t('retrievalLogs.hitRate')}
-          </div>
-          <div className="flex items-center justify-center">
-            <HitRatePieChart stats={stats} />
-          </div>
-          <div className="text-center text-xs text-[var(--color-text-secondary)] mt-1">
-            {hitRate.total > 0
-              ? `${t('retrievalLogs.emptyRecallRate')}: ${hitRate.emptyRecallRate}%`
-              : '—'}
-          </div>
-        </div>
+      )}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiCard
+          label={t('retrievalLogs.kpi.total')}
+          value={String(hitRate.total)}
+          hint={rangeLabel}
+        />
+        <KpiCard
+          label={t('retrievalLogs.hitRate')}
+          value={`${hitRateValue}%`}
+          hint={t('retrievalLogs.kpi.hitHint')}
+        />
+        <KpiCard
+          label={t('retrievalLogs.emptyRecall')}
+          value={String(hitRate.emptyRecall)}
+          hint={t('retrievalLogs.emptyRecallRateHint', {
+            rate: hitRate.emptyRecallRate,
+          })}
+        />
+        <KpiCard
+          label={t('retrievalLogs.kpi.avgLatency')}
+          value={avgLatency > 0 ? `${avgLatency}ms` : '—'}
+          hint={t('retrievalLogs.kpi.avgLatencyHint')}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 lg:col-span-2">
-          <div className="text-xs font-medium text-[var(--color-text-muted)] mb-2">
+          <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
             {t('retrievalLogs.queryTrend', { range: rangeLabel })}
           </div>
           <QueryTrendChart stats={stats} rangeLabel={rangeLabel} />
         </div>
-      </div>
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-        <div className="text-xs font-medium text-[var(--color-text-muted)] mb-2">
-          {t('retrievalLogs.activityHeatmap')}
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+          <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
+            {t('retrievalLogs.recallComposition')}
+          </div>
+          <HitRatePieChart stats={stats} />
         </div>
-        <ActivityHeatmapChart stats={stats} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+          <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
+            {t('retrievalLogs.latencyDistribution')}
+          </div>
+          <LatencyBarChart stats={stats} />
+          <div className="mt-1 text-[10px] leading-relaxed text-[var(--color-text-muted)]">
+            {t('retrievalLogs.latencyDistributionHint')}
+          </div>
+        </div>
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 lg:col-span-2">
+          <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
+            {t('retrievalLogs.activityHeatmap')}
+          </div>
+          <ActivityHeatmapChart stats={stats} />
+        </div>
       </div>
     </div>
   );

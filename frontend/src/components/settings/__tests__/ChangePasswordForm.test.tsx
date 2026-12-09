@@ -1,7 +1,7 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import ChangePasswordForm from '../ChangePasswordForm';
 import { changePassword } from '../../../api/client/auth';
+import ChangePasswordForm from '../ChangePasswordForm';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../api/client/auth', () => ({
   changePassword: vi.fn(),
@@ -148,6 +148,28 @@ describe('ChangePasswordForm', () => {
     ).toBeInTheDocument();
   });
 
+  it('notifies the caller after a successful change so the session can end', async () => {
+    vi.mocked(changePassword).mockResolvedValue({
+      message: 'ok',
+    } as never);
+    const onSuccess = vi.fn();
+
+    render(<ChangePasswordForm onSuccess={onSuccess} />);
+
+    fillForm({
+      oldPassword: 'OldPass1!',
+      newPassword: 'NewPass1!',
+      confirmPassword: 'NewPass1!',
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'settings.changePassword.submit' }),
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('rejects a new password shorter than 8 characters', async () => {
     render(<ChangePasswordForm />);
 
@@ -160,7 +182,9 @@ describe('ChangePasswordForm', () => {
       screen.getByRole('button', { name: 'settings.changePassword.submit' }),
     );
 
-    expect(await screen.findByText('auth.passwordTooShort')).toBeInTheDocument();
+    expect(
+      await screen.findByText('auth.passwordTooShort'),
+    ).toBeInTheDocument();
     expect(changePassword).not.toHaveBeenCalled();
   });
 
@@ -212,7 +236,9 @@ describe('ChangePasswordForm', () => {
       screen.getByRole('button', { name: 'settings.changePassword.submit' }),
     );
 
-    expect(await screen.findByText('auth.passwordMismatch')).toBeInTheDocument();
+    expect(
+      await screen.findByText('auth.passwordMismatch'),
+    ).toBeInTheDocument();
     expect(changePassword).not.toHaveBeenCalled();
   });
 

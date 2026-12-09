@@ -113,7 +113,7 @@ class RunService:
 
         # ── 密钥解析 ──────────────────────────────────────────
         effective_model = model or config.model
-        api_key, api_base, image_model = await resolve_credentials(
+        api_key, api_base, model_settings = await resolve_credentials(
             user_id, effective_model, key_id=key_id
         )
 
@@ -210,6 +210,7 @@ class RunService:
                     api_key=api_key, api_base=api_base,
                     model=effective_model, user_id=user_id,
                     prompt_id=prompt_id,
+                    model_settings=model_settings,
                 )
                 logger.info("Task -> celery | run=%s", run_id)
                 return {"run_id": run_id, "status": "pending", "session_id": session_id}
@@ -226,8 +227,8 @@ class RunService:
                     api_base=api_base,
                     model=effective_model,
                     user_id=user_id,
-                    image_model=image_model,
                     prompt_id=prompt_id,
+                    model_settings=model_settings,
                 )
             )
             self._register_task(run_id, task)
@@ -280,15 +281,12 @@ class RunService:
 
         # ── 密钥解析 ──────────────────────────────────────────
         effective_model = model or config.model
-        api_key, api_base, image_model = await resolve_credentials(
+        api_key, api_base, _model_settings = await resolve_credentials(
             user_id, effective_model, tolerate_vault_errors=True
         )
 
         if not api_key:
             raise ValueError("请先在设置中配置 API Key")
-
-        if image_model:
-            raise ValueError("图片生成模型不支持继续生成")
 
         # ── 持久化 run ─────────────────────────────────────────────
         run_id = await db_create_run(content, session_id=session_id)

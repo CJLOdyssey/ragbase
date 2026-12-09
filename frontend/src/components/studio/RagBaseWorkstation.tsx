@@ -12,9 +12,11 @@ import { useHomeState } from './useHomeState';
 import { pathToView, viewToPath } from './viewRoutes';
 import WorkstationHeader from './WorkstationHeader';
 import { useIsMobile } from '../../hooks/useMediaQuery';
+import UiButton from '@/ui/button';
 
-const PromptLibraryPage = lazy(() => import('../prompts/PromptLibraryPage'));
-const AssetsPage = lazy(() => import('../assets/AssetsPage'));
+const KnowledgeItemsPage = lazy(
+  () => import('../knowledge-items/KnowledgeItemsPage'),
+);
 const QualityMonitor = lazy(() => import('../monitoring/QualityMonitor'));
 const RetrievalLogPage = lazy(
   () => import('../retrieval-logs/RetrievalLogPage'),
@@ -23,11 +25,13 @@ const AdminUsersPage = lazy(() => import('../admin/AdminUsersPage'));
 const KnowledgeBasePage = lazy(
   () => import('../knowledge-base/KnowledgeBasePage'),
 );
+const KnowledgeBaseDetailPage = lazy(
+  () => import('../knowledge-base/KnowledgeBaseDetailPage'),
+);
 
 export type ManageView =
   | 'chat'
-  | 'prompts'
-  | 'assets'
+  | 'knowledgeItems'
   | 'monitoring'
   | 'retrieval-logs'
   | 'admin-users'
@@ -40,6 +44,7 @@ export default function RagBaseWorkstation() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputToolbarRef = useRef<InputToolbarHandle>(null);
   const virtuosoRef = useRef<VirtuosoHandle>(null);
+  const chatScrollerRef = useRef<HTMLElement | null>(null);
   const activeView = useMemo(
     () => pathToView(location.pathname),
     [location.pathname],
@@ -57,7 +62,12 @@ export default function RagBaseWorkstation() {
     [navigate],
   );
 
-  useAutoScroll(virtuosoRef, s.displayMessages, s.activeConvId);
+  useAutoScroll(
+    virtuosoRef,
+    chatScrollerRef,
+    s.displayMessages,
+    s.activeConvId,
+  );
 
   // 移动端选中会话后自动收起抽屉（桌面端无此需求），防止遮罩覆盖消息区。
   const handleSetActiveConvId = useCallback(
@@ -80,25 +90,14 @@ export default function RagBaseWorkstation() {
     [s],
   );
 
-  const handleCloseSidebar = useCallback(
-    () => s.setIsSidebarOpen(false),
-    [s],
-  );
+  const handleCloseSidebar = useCallback(() => s.setIsSidebarOpen(false), [s]);
 
   const handleCloseSettings = useCallback(
     () => s.setIsSettingsOpen(false),
     [s],
   );
 
-  const handleCloseApi = useCallback(
-    () => s.setIsApiOpen(false),
-    [s],
-  );
-
-  const handleToggleTheme = useCallback(
-    () => s.updateSettings({ theme: s.isDarkMode ? 'light' : 'dark' }),
-    [s],
-  );
+  const handleCloseApi = useCallback(() => s.setIsApiOpen(false), [s]);
 
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-secondary)]">
@@ -124,12 +123,14 @@ export default function RagBaseWorkstation() {
         />
 
         <div className="flex flex-col flex-1 overflow-hidden">
-          <WorkstationHeader
-            isDarkMode={s.isDarkMode}
-            onToggleTheme={handleToggleTheme}
-            isSidebarOpen={s.isSidebarOpen}
-            onToggleSidebar={handleToggleSidebar}
-          />
+          {/* 管理页在桌面侧栏展开时不再保留空的顶部条，让内容直接顶到页面顶部；
+              侧栏收起或聊天页仍保留 header，提供打开侧栏入口。 */}
+          {(activeView === 'chat' || !s.isSidebarOpen) && (
+            <WorkstationHeader
+              isSidebarOpen={s.isSidebarOpen}
+              onToggleSidebar={handleToggleSidebar}
+            />
+          )}
 
           <main
             className={`flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[var(--color-surface)] ${isPageDragOver ? 'ring-2 ring-inset ring-[var(--color-accent)]' : ''}`}
@@ -145,17 +146,17 @@ export default function RagBaseWorkstation() {
             )}
             {s.apiStatus === 'error' && s.apiError && (
               <div
-                className="px-4 py-2 bg-[var(--color-danger)] text-[var(--color-text-on-accent)] text-center text-sm font-medium animate-[fadeIn_0.3s_ease] flex items-center justify-center gap-3"
+                className="px-4 py-2 bg-[var(--color-danger-strong)] text-[var(--color-text-on-accent)] text-center text-sm font-medium animate-[fadeIn_0.3s_ease] flex items-center justify-center gap-3"
                 role="alert"
               >
                 {s.apiError}
-                <button
+                <UiButton
                   type="button"
                   className="bg-[var(--color-surface)] text-[var(--color-danger)] border-none py-px px-3 rounded text-sm cursor-pointer font-semibold leading-[1.6] hover:opacity-80"
                   onClick={() => void s.retryApi()}
                 >
                   {s.t('common.retry')}
-                </button>
+                </UiButton>
               </div>
             )}
             {activeView === 'chat' ? (
@@ -168,6 +169,7 @@ export default function RagBaseWorkstation() {
                       messagesEndRef={messagesEndRef}
                       onSwitchBranch={s.handleSwitchBranch}
                       virtuosoRef={virtuosoRef}
+                      scrollerRef={chatScrollerRef}
                     />
                   ) : (
                     <HomeScreen
@@ -175,7 +177,6 @@ export default function RagBaseWorkstation() {
                       models={s.models}
                       selectedModel={s.selectedModel}
                       onModelChange={s.setSelectedModel}
-                      commands={[]}
                       onSend={(text, files) => s.handleSend(text, files)}
                       onConfigureModels={() => s.setIsApiOpen(true)}
                       inputToolbarRef={inputToolbarRef}
@@ -215,12 +216,16 @@ export default function RagBaseWorkstation() {
                     </div>
                   }
                 >
-                  {activeView === 'prompts' && <PromptLibraryPage />}
-                  {activeView === 'assets' && <AssetsPage />}
+                  {activeView === 'knowledgeItems' && <KnowledgeItemsPage />}
                   {activeView === 'monitoring' && <QualityMonitor />}
                   {activeView === 'retrieval-logs' && <RetrievalLogPage />}
                   {activeView === 'admin-users' && <AdminUsersPage />}
-                  {activeView === 'knowledge-bases' && <KnowledgeBasePage />}
+                  {activeView === 'knowledge-bases' &&
+                    (location.pathname.startsWith('/knowledge-bases/') ? (
+                      <KnowledgeBaseDetailPage />
+                    ) : (
+                      <KnowledgeBasePage />
+                    ))}
                 </Suspense>
               </div>
             )}

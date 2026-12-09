@@ -59,13 +59,13 @@ def _emb(value: float, dim: int = 1024) -> str:
     return "[" + ",".join(str(value) for _ in range(dim)) + "]"
 
 
-async def _insert_row(engine, chunk_id: str, emb: str, user_id: str, asset_id: str | None = None, meta: dict | None = None) -> None:
+async def _insert_row(engine, chunk_id: str, emb: str, user_id: str, knowledge_item_id: str | None = None, meta: dict | None = None) -> None:
     async with engine.begin() as conn:
         await conn.execute(
             text(
                 """
                 INSERT INTO vector_chunks
-                    (id, session_id, run_id, text, tags, embedding, user_id, asset_id, metadata)
+                    (id, session_id, run_id, text, tags, embedding, user_id, knowledge_item_id, metadata)
                 VALUES (:id, :sid, :rid, :text, :tags, CAST(:emb AS vector),
                         :uid, :aid, CAST(:meta AS jsonb))
                 """
@@ -78,8 +78,8 @@ async def _insert_row(engine, chunk_id: str, emb: str, user_id: str, asset_id: s
                 "tags": ["live"],
                 "emb": emb,
                 "uid": user_id,
-                "aid": asset_id,
-                "meta": json.dumps(meta or {"asset_name": "live-doc"}),
+                "aid": knowledge_item_id,
+                "meta": json.dumps(meta or {"knowledge_item_name": "live-doc"}),
             },
         )
 
@@ -87,8 +87,8 @@ async def _insert_row(engine, chunk_id: str, emb: str, user_id: str, asset_id: s
 class TestLiveVectorStore:
     async def test_hybrid_search_returns_ranked_rows(self, engine, clean_test_rows):
         # 两个切片具有不同向量；查询向量更接近切片 A。
-        await _insert_row(engine, "live-a", _emb(1.0), _TEST_USER, "asset-1")
-        await _insert_row(engine, "live-b", _emb(-1.0), _TEST_USER, "asset-2")
+        await _insert_row(engine, "live-a", _emb(1.0), _TEST_USER, "knowledge_item-1")
+        await _insert_row(engine, "live-b", _emb(-1.0), _TEST_USER, "knowledge_item-2")
 
         async with engine.connect() as conn:
             vec_rows = (
@@ -177,13 +177,13 @@ class TestLiveVectorStore:
             ids = [r[0] for r in rows]
             assert "live-lex" in ids
 
-    async def test_clear_asset_removes_only_that_asset(self, engine, clean_test_rows):
-        await _insert_row(engine, "live-a1", _emb(1.0), _TEST_USER, "asset-clear")
-        await _insert_row(engine, "live-a2", _emb(1.0), _TEST_USER, "asset-keep")
+    async def test_clear_knowledge_item_removes_only_that_knowledge_item(self, engine, clean_test_rows):
+        await _insert_row(engine, "live-a1", _emb(1.0), _TEST_USER, "knowledge_item-clear")
+        await _insert_row(engine, "live-a2", _emb(1.0), _TEST_USER, "knowledge_item-keep")
 
         async with engine.begin() as conn:
             await conn.execute(
-                text("DELETE FROM vector_chunks WHERE asset_id = :aid"), {"aid": "asset-clear"}
+                text("DELETE FROM vector_chunks WHERE knowledge_item_id = :aid"), {"aid": "knowledge_item-clear"}
             )
         async with engine.connect() as conn:
             rows = (
@@ -199,7 +199,7 @@ class TestLiveVectorStore:
     async def test_cross_user_lexical_leg_isolated(self, engine, clean_test_rows):
         """OWASP LLM08 #2：用户 B 的关键字查询不得匹配到用户 A 的 chunk。"""
         other = "live-other-" + uuid.uuid4().hex[:8]
-        await _insert_row(engine, "live-secret", _emb(0.0), _TEST_USER, "asset-secret")
+        await _insert_row(engine, "live-secret", _emb(0.0), _TEST_USER, "knowledge_item-secret")
 
         async with engine.connect() as conn:
             await conn.execute(text("SET LOCAL pg_trgm.word_similarity_threshold = 0.3"))
@@ -219,7 +219,7 @@ class TestLiveVectorStore:
     async def test_cross_user_hybrid_attack_zero_hits(self, engine, clean_test_rows):
         """OWASP LLM08 #2：用户 B 的精确匹配查询不得返回任何用户 A 的 chunk。"""
         other = "live-other-" + uuid.uuid4().hex[:8]
-        await _insert_row(engine, "live-secret", _emb(0.95), _TEST_USER, "asset-secret")
+        await _insert_row(engine, "live-secret", _emb(0.95), _TEST_USER, "knowledge_item-secret")
 
         async with engine.connect() as conn:
             vec_rows = (
@@ -270,7 +270,7 @@ class TestLiveVectorStore:
                         session_id="live-sess",
                         run_id="live-run",
                         embedding=[1.0] * 1024,
-                        metadata={"asset_id": "e2e-a"},
+                        metadata={"knowledge_item_id": "e2e-a"},
                     ),
                     Chunk(
                         id="live-e2e-b",
@@ -278,7 +278,7 @@ class TestLiveVectorStore:
                         session_id="live-sess",
                         run_id="live-run",
                         embedding=[-1.0] * 1024,
-                        metadata={"asset_id": "e2e-b"},
+                        metadata={"knowledge_item_id": "e2e-b"},
                     ),
                 ],
                 user_id=_TEST_USER,
@@ -295,5 +295,5 @@ class TestLiveVectorStore:
         assert "postgres vector search hybrid retrieval" in texts
         assert "unrelated cooking recipes" in texts
         assert results[0]["similarity"] > results[1]["similarity"]
-        # 检索结果携带资产溯源，供引文 UI。
-        assert results[0]["metadata"]["asset_id"] == "e2e-a"
+        # 检索结果携带知识条目溯源，供引文 UI。
+        assert results[0]["metadata"]["knowledge_item_id"] == "e2e-a"

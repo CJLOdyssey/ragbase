@@ -1,0 +1,298 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  createKey,
+  deleteKey,
+  listKeys,
+  setModelEnabled,
+  testKeyConnection,
+  updateKey,
+  type AdvancedConfigMap,
+  type KeyItem,
+} from '@/data/keys';
+import {
+  listProviders,
+  type ProvidersMap,
+} from '@/data/providers';
+import {
+  modelTypeForApi,
+  normalizeProvider,
+  providerLabel,
+  purposeForApiType,
+  purposeOfModel,
+  type ModelPurpose,
+} from './meta';
+
+export interface ModelRow {
+  id: string;
+  keyId: string;
+  provider: string;
+  providerLabel: string;
+  model: string;
+  purpose: ModelPurpose;
+  enabled: boolean;
+}
+
+export interface SaveKeyValues {
+  provider: string;
+  apiKey: string;
+  baseUrl: string;
+  models: string[];
+  targetModel: string | null;
+  type: ModelPurpose;
+  fetchedTypes?: Record<string, string>;
+  advancedConfig?: AdvancedConfigMap;
+}
+
+export type ToastKind = 'ok' | 'error';
+export interface ToastState {
+  kind: ToastKind;
+  message: string;
+}
+
+export default function useModelCenter() {
+  const [keys, setKeys] = useState<KeyItem[]>([]);
+  const [providers, setProviders] = useState<ProvidersMap>({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const [nextKeys, nextProviders] = await Promise.all([
+        listKeys(),
+        listProviders(),
+      ]);
+      setKeys(nextKeys);
+      setProviders(nextProviders);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const rows = useMemo<ModelRow[]>(
+    () =>
+      keys.flatMap((key) =>
+        key.models.map((model) => {
+          const provider = normalizeProvider(key.provider);
+          const providerInfo =
+            providers[provider] || providers[key.provider] || null;
+          return {
+            id: `${key.id}:${model}`,
+            keyId: key.id,
+            provider: key.provider,
+            providerLabel: providerLabel(
+              key.provider,
+              providerInfo?.name || key.provider,
+            ),
+            model,
+            purpose: purposeOfModel(model, key.model_types?.[model]),
+            enabled: key.advanced_config?.[model]?.enabled !== false,
+          };
+        }),
+      ),
+    [keys, providers],
+  );
+
+  const notify = useCallback((kind: ToastKind, message: string) => {
+    setToast({ kind, message });
+  }, []);
+
+  const save = useCallback(
+    async (values: SaveKeyValues, editing: KeyItem | null) => {
+      const models = Array.from(
+        new Set(values.models.map((model) => model.trim()).filter(Boolean)),
+      );
+      if (!models.length) throw new Error('至少填写一个模型名称');
+      const provider = editing ? editing.provider : values.provider;
+      if (!provider) throw new Error('请选择供应商');
+      if (!editing && !values.apiKey.trim()) throw new Error('请填写 API Key');
+
+      const providerKey = normalizeProvider(provider);
+      const duplicates = models.filter((model) =>
+        rows.some(
+          (row) =>
+            row.keyId !== editing?.id &&
+            normalizeProvider(row.provider) === providerKey &&
+            row.model === model,
+        ),
+      );
+      if (duplicates.length) {
+        throw new Error(
+          `该供应商下模型「${duplicates.join('、')}」已存在，请编辑现有模型或更换供应商`,
+        );
+      }
+
+      const providerInfo = providers[providerKey] || providers[provider] || null;
+      const label =
+        editing?.label?.trim() ||
+        `${providerLabel(provider, providerInfo?.name || provider)} · ${models[0]}`;
+
+      const modelTypes: Record<string, string> = {};
+      const apiType = modelTypeForApi(values.type);
+      models.forEach((model) => {
+        const fetchedPurpose = purposeForApiType(values.fetchedTypes?.[model]);
+        const resolvedType = fetchedPurpose
+          ? modelTypeForApi(fetchedPurpose)
+          : apiType;
+        if (!editing) {
+          modelTypes[model] = resolvedType;
+        } else if (model === values.targetModel) {
+          modelTypes[model] = resolvedType;
+        } else {
+          modelTypes[model] =
+            editing.model_types?.[model] ||
+            modelTypeForApi(purposeOfModel(model));
+        }
+      });
+
+      setBusy(true);
+      try {
+        if (editing) {
+          await updateKey(editing.id, {
+            label,
+            api_key: values.apiKey.trim() || undefined,
+            base_url: values.baseUrl.trim(),
+            models,
+            model_types: modelTypes,
+            advanced_config: values.advancedConfig,
+          });
+          notify('ok', '模型已更新');
+        } else {
+          await createKey({
+            provider,
+            label,
+            api_key: values.apiKey.trim(),
+            base_url: values.baseUrl.trim() || undefined,
+            models,
+            model_types: modelTypes,
+            advanced_config: values.advancedConfig,
+          });
+          notify('ok', '模型已添加');
+        }
+        await refresh();
+      } finally {
+        setBusy(false);
+      }
+    },
+    [notify, providers, refresh, rows],
+  );
+
+  const removeModel = useCallback(
+    async (key: KeyItem, model: string) => {
+      setBusy(true);
+      try {
+        const models = key.models.filter((item) => item !== model);
+        if (!models.length) {
+          await deleteKey(key.id);
+        } else {
+          const modelTypes = { ...(key.model_types || {}) };
+          delete modelTypes[model];
+          const advancedConfig = key.advanced_config
+            ? { ...key.advanced_config }
+            : undefined;
+          if (advancedConfig) delete advancedConfig[model];
+          await updateKey(key.id, {
+            models,
+            model_types: modelTypes,
+            ...(advancedConfig ? { advanced_config: advancedConfig } : {}),
+          });
+        }
+        await refresh();
+        notify('ok', `已删除 ${model}`);
+      } catch {
+        notify('error', '删除模型失败');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [notify, refresh],
+  );
+
+  const toggleEnabled = useCallback(
+    async (row: ModelRow) => {
+      const nextEnabled = !row.enabled;
+      setStatusBusyId(row.id);
+      try {
+        const result = await setModelEnabled(
+          row.keyId,
+          row.model,
+          nextEnabled,
+        );
+        setKeys((current) =>
+          current.map((key) =>
+            key.id === row.keyId
+              ? { ...key, advanced_config: result.advanced_config }
+              : key,
+          ),
+        );
+        notify(
+          'ok',
+          `${row.model} 已${nextEnabled ? '启用' : '禁用'}`,
+        );
+      } catch {
+        notify('error', '状态切换失败，请稍后重试');
+      } finally {
+        setStatusBusyId(null);
+      }
+    },
+    [notify],
+  );
+
+  const test = useCallback(
+    async (key: KeyItem, model: string) => {
+      setTestingId(`${key.id}:${model}`);
+      try {
+        const result = await testKeyConnection(key.id, model);
+        const latency =
+          typeof result.latency_ms === 'number'
+            ? ` · ${result.latency_ms}ms`
+            : '';
+        notify(
+          result.success ? 'ok' : 'error',
+          result.success
+            ? `连接成功${latency}`
+            : result.message || '连接失败',
+        );
+      } catch {
+        notify('error', '连接测试失败');
+      } finally {
+        setTestingId(null);
+      }
+    },
+    [notify],
+  );
+
+  return {
+    keys,
+    providers,
+    rows,
+    loading,
+    loadError,
+    busy,
+    testingId,
+    statusBusyId,
+    toast,
+    refresh,
+    save,
+    removeModel,
+    toggleEnabled,
+    test,
+  };
+}

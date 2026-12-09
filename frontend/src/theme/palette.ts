@@ -18,7 +18,8 @@ export const palette: Record<ThemeMode, ThemePalette> = {
     surface: '#0f1117',
     surfaceRaised: '#1c1e24',
     textPrimary: '#f1f1f1',
-    textSecondary: '#a0a5b0',
+    // 与 tailwind-entry.css 同步：次级文字通过 WCAG AA（11.71:1）
+    textSecondary: '#c7ccd6',
     border: 'rgba(255, 255, 255, 0.12)',
     surfaceHover: 'rgba(255, 255, 255, 0.08)',
   },
@@ -26,7 +27,8 @@ export const palette: Record<ThemeMode, ThemePalette> = {
     surface: '#ffffff',
     surfaceRaised: '#f7f8fa',
     textPrimary: '#1a1a2e',
-    textSecondary: '#495057',
+    // 与 tailwind-entry.css 同步：次级文字通过 WCAG AA（7.56:1）
+    textSecondary: '#4b5563',
     border: 'rgba(0, 0, 0, 0.08)',
     surfaceHover: '#f1f3f5',
   },

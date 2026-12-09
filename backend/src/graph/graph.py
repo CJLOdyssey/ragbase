@@ -32,13 +32,32 @@ class SingleAgentGraph(GraphNodesMixin):
         temperature: float = 0.7,
         max_tokens: int = 16384,
         checkpointer: BaseCheckpointSaver[Any] | None = None,
-        image_model: bool = False,
+        model_settings: dict[str, Any] | None = None,
     ):
         """用 LLM 和 checkpointer 初始化 ReAct agent graph。"""
         self.model = model
-        self.image_model = image_model
         self.api_key = api_key
         self.base_url = base_url
+        params = (model_settings or {}).get("params") or {}
+        self.model_params = params
+
+        def _as_float(key: str, default: float) -> float:
+            try:
+                return float(params.get(key, default))
+            except (TypeError, ValueError):
+                return default
+
+        def _as_int(key: str, default: int) -> int:
+            try:
+                return int(float(params.get(key, default)))
+            except (TypeError, ValueError):
+                return default
+
+        # 模型级参数优先生效；非法值回退到调用方默认。
+        temperature = _as_float("temperature", temperature)
+        max_tokens = _as_int("max_tokens", max_tokens)
+        timeout = _as_float("timeout", 60.0)
+        max_retries = _as_int("retry", 2)
         self.temperature = temperature
         self.max_tokens = max_tokens
         self._run_id = None
@@ -49,6 +68,8 @@ class SingleAgentGraph(GraphNodesMixin):
             "api_key": api_key,
             "temperature": temperature,
             "max_tokens": max_tokens,
+            "timeout": timeout,
+            "max_retries": max_retries,
         }
         if base_url:
             llm_kwargs["base_url"] = base_url

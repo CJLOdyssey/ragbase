@@ -14,9 +14,10 @@ from core.infra.database import (
     RetrievalLogDB,
     get_session_factory,
 )
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from repository.monitoring_filter import MonitoringFilter
 from repository.monitoring_shared import (
     percentile_nearest_rank,
     resolve_window_lower,
@@ -39,23 +40,27 @@ def bucket_hours(span_hours: float) -> int:
 
 async def resolve_grid_anchor(
     session: AsyncSession,
-    user_id: str,
+    user_id: str | None,
     lower_eff: datetime | None,
     upper: datetime,
+    session_ids: tuple[str, ...] | None = None,
 ) -> tuple[datetime, float]:
     """对齐分桶网格的有效跨度锚点（时序/热力图）。
 
-    显式下界优先；否则回退到用户最早的检索记录（“全部时间”），
+    显式下界优先；否则回退到该视角下最早的检索记录（“全部时间”），
     日志为空时取最近 24 小时。
     返回 ``(anchor, span_hours>=1)``。
     """
     anchor = lower_eff
     if anchor is None:
+        conds: list[ColumnElement[bool]] = []
+        if user_id is not None:
+            conds.append(RetrievalLogDB.user_id == user_id)
+        if session_ids is not None:
+            conds.append(RetrievalLogDB.session_id.in_(session_ids))
         oldest = (
             await session.execute(
-                select(func.min(RetrievalLogDB.created_at)).where(
-                    RetrievalLogDB.user_id == user_id
-                )
+                select(func.min(RetrievalLogDB.created_at)).where(*conds)
             )
         ).scalar_one_or_none()
         anchor = oldest if oldest is not None else upper - timedelta(hours=24)
@@ -78,6 +83,7 @@ async def quality_timeseries(
     include_previous: bool = False,
     since: datetime | None = None,
     until: datetime | None = None,
+    filt: MonitoringFilter | None = None,
 ) -> dict[str, Any]:
     """在同一对齐时间网格上的检索 + 反馈趋势。
 
@@ -88,13 +94,22 @@ async def quality_timeseries(
     紧邻的等长前一周期——索引对齐，便于叠加幽灵线并计算真实的前期差值。
     """
     factory = get_session_factory()
+    scope = filt or MonitoringFilter(user_id)
+    retrieval_extra: tuple[ColumnElement[bool], ...] = ()
+    if scope.session_ids is not None:
+        retrieval_extra = (RetrievalLogDB.session_id.in_(scope.session_ids),)
+    feedback_extra: tuple[ColumnElement[bool], ...] = ()
+    if scope.run_ids is not None:
+        feedback_extra = (FeedbackLog.run_id.in_(scope.run_ids),)
 
     # Granularity and point count depend only on the current window length
     # (not the previous period), keeping behavior identical to single-window.
     upper = until if until is not None else datetime.now(UTC)
     lower_eff = resolve_window_lower(window_hours, since)
     async with factory() as session:
-        anchor, span_h = await resolve_grid_anchor(session, user_id, lower_eff, upper)
+        anchor, span_h = await resolve_grid_anchor(
+            session, scope.user_id, lower_eff, upper, scope.session_ids
+        )
 
         bucket = bucket_hours(span_h)
         n_points = min(max(-(-span_h // bucket), 1), MAX_BUCKETS)
@@ -112,9 +127,10 @@ async def quality_timeseries(
         retrieval_conds = window_conds(
             RetrievalLogDB.user_id,
             RetrievalLogDB.created_at,
-            user_id,
+            scope.user_id,
             start,
             upper,
+            retrieval_extra,
         )
         rows = (
             await session.execute(
@@ -131,9 +147,10 @@ async def quality_timeseries(
                     *window_conds(
                         FeedbackLog.user_id,
                         FeedbackLog.created_at,
-                        user_id,
+                        scope.user_id,
                         start,
                         upper,
+                        feedback_extra,
                     )
                 )
             )

@@ -105,11 +105,31 @@ export interface VolumeTrendSpec {
   prevPoints?: MonitoringPoint[] | null;
   labels: { retrievals: string; prevPeriod: string };
   intraday: boolean;
+  emptyLabel?: string;
+}
+
+/** 零数据不画坐标轴、网格与阈值线，只保留居中的“暂无数据”。 */
+function emptyTrendOption(label: string): EChartsOption {
+  return {
+    graphic: {
+      type: 'text',
+      left: 'center',
+      top: 'middle',
+      silent: true,
+      style: { text: label, fill: MUTED_TEXT, fontSize: 12 },
+    },
+    xAxis: { show: false },
+    yAxis: { show: false },
+    series: [],
+  };
 }
 
 /** 检索量趋势：柱（左轴·次）+ 可选上期 ghost 虚线。 */
 export function volumeTrendOption(spec: VolumeTrendSpec): EChartsOption {
   const { points, prevPoints, labels, intraday } = spec;
+  if (points.length === 0 || points.every((p) => p.retrievals === 0)) {
+    return emptyTrendOption(spec.emptyLabel ?? '—');
+  }
   const includeYear = spansYear(points);
   const volumes = points.map((p) => [p.ts, p.retrievals] as [string, number]);
   const ghost = ghostSeries(
@@ -160,12 +180,16 @@ export interface LineTrendSpec {
   yAxisMin?: number;
   yAxisMax?: number;
   asBars?: boolean;
+  emptyLabel?: string;
 }
 
 /** 单序列趋势小图：一图一量纲 + 可选上期虚线。 */
 export function lineTrendOption(spec: LineTrendSpec): EChartsOption {
   const { points, prevPoints, pick, color, labels, formatValue, intraday } =
     spec;
+  if (points.length === 0 || points.every((p) => pick(p) == null)) {
+    return emptyTrendOption(spec.emptyLabel ?? '—');
+  }
   const includeYear = spansYear(points);
   const data = points.map((p) => [p.ts, pick(p)] as [string, number | null]);
   const ghost = ghostSeries(
@@ -244,6 +268,7 @@ export interface LatencyTrendSpec {
     threshold: string;
   };
   intraday: boolean;
+  emptyLabel?: string;
 }
 
 /**
@@ -252,6 +277,9 @@ export interface LatencyTrendSpec {
  */
 export function latencyTrendOption(spec: LatencyTrendSpec): EChartsOption {
   const { points, p95ThresholdMs, labels, intraday } = spec;
+  if (points.length === 0 || points.every((p) => p.latency_p95_ms == null)) {
+    return emptyTrendOption(spec.emptyLabel ?? '—');
+  }
 
   const p95Data: Array<[string, number | null]> = [];
   const bandDelta: Array<[string, number | null]> = [];

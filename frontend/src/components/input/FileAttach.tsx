@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
-import { Paperclip } from 'lucide-react';
+import { Paperclip } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type { FileRejection } from '../../types/input';
+import UiButton from '@/ui/button';
+import UiInput from '@/ui/input';
 
 interface Props {
   onAdd: (files: File[]) => void;
@@ -130,7 +132,7 @@ useEffect(() => {
 
   return (
     <>
-      <input
+      <UiInput
         ref={inputRef}
         type="file"
         className="hidden"
@@ -139,12 +141,10 @@ useEffect(() => {
         accept={accept}
         aria-label={t('fileAttach.attach')}
       />
-      <button
-        className="p-2 bg-transparent border-none rounded-lg text-[var(--color-text-muted)] cursor-pointer transition-colors duration-150 flex items-center justify-center hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] relative"
+      <UiButton
+        className="w-[30px] h-[30px] shrink-0 p-0 bg-transparent border-none rounded-lg text-[var(--color-text-muted)] cursor-pointer transition-colors duration-150 flex items-center justify-center hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] relative"
+        data-ai="composer.attach"
         onClick={handleClick}
-        title={
-          fileCount > 0 ? `${fileCount} 个文件已选择` : t('fileAttach.attach')
-        }
         type="button"
         aria-label={
           fileCount > 0 ? `${fileCount} files attached` : t('fileAttach.attach')
@@ -156,7 +156,7 @@ useEffect(() => {
             {fileCount}
           </span>
         )}
-      </button>
+      </UiButton>
     </>
   );
 }

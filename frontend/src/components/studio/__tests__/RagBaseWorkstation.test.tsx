@@ -168,15 +168,11 @@ describe('RagBaseWorkstation', () => {
     expect(mocks.retry).toHaveBeenCalled();
   });
 
-  it('toggles dark mode through settings', async () => {
+  it('keeps theme switching out of the main header', () => {
     renderWorkstation();
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle dark mode' }));
-    await waitFor(() => {
-      const saved = JSON.parse(
-        localStorage.getItem('ragbase-settings') ?? '{}',
-      );
-      expect(saved.theme).toBe('light');
-    });
+    expect(
+      screen.queryByRole('button', { name: 'Toggle dark mode' }),
+    ).not.toBeInTheDocument();
   });
 
   it('collapses the sidebar', () => {
@@ -264,7 +260,9 @@ describe('RagBaseWorkstation', () => {
 
   it('starts a new chat via sidebar button', () => {
     renderWorkstation();
-    fireEvent.click(screen.getByText('sidebar.newChat'));
+    const newChat = document.querySelector('[data-ai="sidebar.newChat"]');
+    expect(newChat).not.toBeNull();
+    fireEvent.click(newChat as Element);
     expect(mocks.navigate).toHaveBeenCalledWith('/');
   });
 });

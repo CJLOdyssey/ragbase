@@ -25,8 +25,9 @@ mark_starting()
 
 from routers import (
     admin_users,
-    assets,
+    knowledge_items,
     attachments,
+    audio,
     auth,
     events,
     feedback,
@@ -224,8 +225,8 @@ app.add_middleware(RequestSizeLimitMiddleware)
 
 
 # ── 路由注册 ────────────────────────────────────────────────────────────────
-routers = [auth, events, runs, run_continue, sessions, attachments, models, keys,
-           prompts, providers, versions, assets, feedback, monitoring, feedback_review,
+routers = [auth, events, runs, run_continue, sessions, attachments, audio, models, keys,
+           prompts, providers, versions, knowledge_items, feedback, monitoring, feedback_review,
            query, retrieval_logs,
            admin_users, knowledge_bases, rag_test]
 for r in routers:

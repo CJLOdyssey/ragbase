@@ -4,39 +4,33 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('ToggleSwitch', { tags: ['unit'] }, () => {
-  it('renders checkbox with checked state', () => {
+  it('renders switch with checked state', () => {
     render(<ToggleSwitch checked={true} onChange={vi.fn()} />);
-    const checkbox = screen.getByRole('checkbox');
+    const checkbox = screen.getByRole('switch');
     expect(checkbox).toBeChecked();
   });
 
-  it('renders checkbox with unchecked state', () => {
+  it('renders switch with unchecked state', () => {
     render(<ToggleSwitch checked={false} onChange={vi.fn()} />);
-    const checkbox = screen.getByRole('checkbox');
+    const checkbox = screen.getByRole('switch');
     expect(checkbox).not.toBeChecked();
   });
 
   it('calls onChange when toggled', () => {
     const onChange = vi.fn();
     render(<ToggleSwitch checked={false} onChange={onChange} />);
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('switch'));
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
   it('renders with sm size', () => {
-    const { container } = render(
-      <ToggleSwitch checked={false} onChange={vi.fn()} size="sm" />,
-    );
-    // sm 尺寸标签使用 w-9（20px），md 使用 w-10（24px）
-    expect(container.querySelector('label[class*="w-9"]')).toBeInTheDocument();
+    render(<ToggleSwitch checked={false} onChange={vi.fn()} size="sm" />);
+    expect(screen.getByRole('switch').className).toContain('w-9');
   });
 
   it('renders with md size by default', () => {
-    const { container } = render(
-      <ToggleSwitch checked={false} onChange={vi.fn()} />,
-    );
-    // md 尺寸标签使用 Tailwind 类 w-10（24px）
-    expect(container.querySelector('label[class*="w-10"]')).toBeInTheDocument();
+    render(<ToggleSwitch checked={false} onChange={vi.fn()} />);
+    expect(screen.getByRole('switch').className).toContain('w-11');
   });
 
   it('has no accessibility violations', async () => {

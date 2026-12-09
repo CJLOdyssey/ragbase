@@ -62,14 +62,15 @@ describe('LoginModal', { tags: ['unit'] }, () => {
 
   it('calls onClose when clicking overlay', () => {
     render(<LoginModal onClose={onClose} />);
-    const overlay = document.querySelector('.fixed.inset-0') as HTMLElement;
+    const overlay = document.querySelector('.ant-modal-wrap') as HTMLElement;
+    fireEvent.mouseDown(overlay);
     fireEvent.click(overlay);
     expect(onClose).toHaveBeenCalled();
   });
 
   it('does not call onClose when clicking modal content', () => {
     render(<LoginModal onClose={onClose} />);
-    const content = document.querySelector('.fixed.inset-0 > div')!;
+    const content = document.querySelector('.ant-modal-container')!;
     fireEvent.click(content);
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -153,7 +154,9 @@ describe('LoginModal', { tags: ['unit'] }, () => {
 
   it('renders single-column login view with title', () => {
     render(<LoginModal onClose={onClose} />);
-    expect(screen.getByText('登录以继续')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: '登录以继续' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('微信扫码登录')).not.toBeInTheDocument();
     expect(screen.queryByText('邮箱登录')).not.toBeInTheDocument();
     expect(document.querySelectorAll('form')).toHaveLength(1);
@@ -163,7 +166,7 @@ describe('LoginModal', { tags: ['unit'] }, () => {
     render(<LoginModal onClose={onClose} />);
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAttribute('aria-labelledby', 'auth-modal-title');
+    expect(dialog).toHaveAccessibleName('登录以继续');
   });
 
   it('shows an inline error after blurring an invalid email', async () => {
@@ -183,7 +186,9 @@ describe('LoginModal', { tags: ['unit'] }, () => {
   it('renders forgot/reset view with ForgotPasswordForm', () => {
     mockUseAuth.loginModalView = 'forgot';
     render(<LoginModal onClose={onClose} />);
-    expect(screen.getByText('重置密码')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: '重置密码' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('请输入你注册的邮箱用于接收验证码，我们将为你重置密码。'),
     ).toBeInTheDocument();

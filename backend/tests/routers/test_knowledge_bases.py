@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 import pytest
-from core.infra.database import AssetDB, get_session_factory
+from core.infra.database import KnowledgeItemDB, get_session_factory
 from fastapi.testclient import TestClient
 from routers.models import ModelInfo
 
@@ -50,6 +50,41 @@ async def test_create_knowledge_base(client: TestClient):
     assert "id" in data
     assert "createdAt" in data
     assert "updatedAt" in data
+
+
+@pytest.mark.asyncio
+async def test_get_knowledge_base_detail(client: TestClient):
+    """详情页应能按 id 读取知识库，并返回知识条目计数。"""
+    created = client.post(
+        "/api/knowledge-bases",
+        json={"name": "Detail KB", "description": "Detail desc", "embedModel": "bge-m3"},
+    ).json()
+
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add(
+            KnowledgeItemDB(
+                id="detail-item-1",
+                user_id="admin-login",
+                name="item.pdf",
+                knowledge_item_type="document",
+                knowledge_base_id=created["id"],
+                storage_path="/tmp/item.pdf",
+                created_at=datetime.now(UTC),
+                updated_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+
+    response = client.get(f"/api/knowledge-bases/{created['id']}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == created["id"]
+    assert data["name"] == "Detail KB"
+    assert data["knowledgeItemCount"] == 1
+
+    missing = client.get("/api/knowledge-bases/no-such-kb")
+    assert missing.status_code == 404
 
 
 @pytest.mark.asyncio
@@ -176,8 +211,8 @@ async def test_delete_knowledge_base_not_found(client: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_assign_asset_to_knowledge_base(client: TestClient):
-    """应将资产分配到知识库。"""
+async def test_assign_knowledge_item_to_knowledge_base(client: TestClient):
+    """应将知识条目分配到知识库。"""
     # 创建知识库
     kb_response = client.post(
         "/api/knowledge-bases",
@@ -185,25 +220,25 @@ async def test_assign_asset_to_knowledge_base(client: TestClient):
     )
     kb_id = kb_response.json()["id"]
 
-    # 创建素材
+    # 创建知识条目
 
     factory = get_session_factory()
     async with factory() as session:
-        asset = AssetDB(
-            id="test-asset-123",
+        knowledge_item = KnowledgeItemDB(
+            id="test-knowledge_item-123",
             user_id="admin-login",
-            name="Test Asset",
-            asset_type="text",
+            name="Test KnowledgeItem",
+            knowledge_item_type="text",
             storage_path="/tmp/test",
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
         )
-        session.add(asset)
+        session.add(knowledge_item)
         await session.commit()
 
-    # 将素材分配到知识库
+    # 将知识条目分配到知识库
     response = client.post(
-        "/api/assets/test-asset-123/assign-kb",
+        "/api/knowledge-items/test-knowledge_item-123/assign-kb",
         json={"knowledgeBaseId": kb_id}
     )
     assert response.status_code == 200
@@ -212,27 +247,27 @@ async def test_assign_asset_to_knowledge_base(client: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_unassign_asset_from_knowledge_base(client: TestClient):
-    """应取消资产与知识库的关联（设为 null）。"""
-    # 创建素材
+async def test_unassign_knowledge_item_from_knowledge_base(client: TestClient):
+    """应取消知识条目与知识库的关联（设为 null）。"""
+    # 创建知识条目
 
     factory = get_session_factory()
     async with factory() as session:
-        asset = AssetDB(
-            id="test-asset-456",
+        knowledge_item = KnowledgeItemDB(
+            id="test-knowledge_item-456",
             user_id="admin-login",
-            name="Test Asset",
-            asset_type="text",
+            name="Test KnowledgeItem",
+            knowledge_item_type="text",
             storage_path="/tmp/test",
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
         )
-        session.add(asset)
+        session.add(knowledge_item)
         await session.commit()
 
-    # 取消素材分配（将 knowledge_base_id 设为 null）
+    # 取消知识条目分配（将 knowledge_base_id 设为 null）
     response = client.post(
-        "/api/assets/test-asset-456/assign-kb",
+        "/api/knowledge-items/test-knowledge_item-456/assign-kb",
         json={"knowledgeBaseId": None}
     )
     assert response.status_code == 200
@@ -241,10 +276,10 @@ async def test_unassign_asset_from_knowledge_base(client: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_assign_asset_not_found(client: TestClient):
-    """分配不存在的资产时应返回 404。"""
+async def test_assign_knowledge_item_not_found(client: TestClient):
+    """分配不存在的知识条目时应返回 404。"""
     response = client.post(
-        "/api/assets/nonexistent/assign-kb",
+        "/api/knowledge-items/nonexistent/assign-kb",
         json={"knowledgeBaseId": "some-kb-id"}
     )
     assert response.status_code == 404
@@ -281,8 +316,8 @@ async def test_create_knowledge_base_rejects_bad_parser_config(client: TestClien
 
 
 @pytest.mark.asyncio
-async def test_assign_assets_kb_batch(client: TestClient):
-    """应在一次请求中把多个资产分配给同一个 KB。"""
+async def test_assign_knowledge_items_kb_batch(client: TestClient):
+    """应在一次请求中把多个知识条目分配给同一个 KB。"""
     kb_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Batch KB", "embedModel": "bge-m3"},
@@ -293,11 +328,11 @@ async def test_assign_assets_kb_batch(client: TestClient):
     async with factory() as session:
         for i in range(3):
             session.add(
-                AssetDB(
-                    id=f"batch-asset-{i}",
+                KnowledgeItemDB(
+                    id=f"batch-knowledge_item-{i}",
                     user_id="admin-login",
-                    name=f"Asset {i}",
-                    asset_type="text",
+                    name=f"KnowledgeItem {i}",
+                    knowledge_item_type="text",
                     storage_path="/tmp/test",
                     created_at=datetime.now(UTC),
                     updated_at=datetime.now(UTC),
@@ -306,9 +341,9 @@ async def test_assign_assets_kb_batch(client: TestClient):
         await session.commit()
 
     response = client.post(
-        "/api/assets/assign-kb/batch",
+        "/api/knowledge-items/assign-kb/batch",
         json={
-            "assetIds": ["batch-asset-0", "batch-asset-1", "batch-asset-2"],
+            "knowledgeItemIds": ["batch-knowledge_item-0", "batch-knowledge_item-1", "batch-knowledge_item-2"],
             "knowledgeBaseId": kb_id,
         },
     )
@@ -319,8 +354,8 @@ async def test_assign_assets_kb_batch(client: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_assign_assets_kb_batch_skips_foreign_assets(client: TestClient):
-    """不属于调用者的资产会被跳过并报告。"""
+async def test_assign_knowledge_items_kb_batch_skips_foreign_knowledge_items(client: TestClient):
+    """不属于调用者的知识条目会被跳过并报告。"""
     kb_response = client.post(
         "/api/knowledge-bases",
         json={"name": "Batch KB 2", "embedModel": "bge-m3"},
@@ -330,11 +365,11 @@ async def test_assign_assets_kb_batch_skips_foreign_assets(client: TestClient):
     factory = get_session_factory()
     async with factory() as session:
         session.add(
-            AssetDB(
+            KnowledgeItemDB(
                 id="mine-1",
                 user_id="admin-login",
                 name="Mine",
-                asset_type="text",
+                knowledge_item_type="text",
                 storage_path="/tmp/test",
                 created_at=datetime.now(UTC),
                 updated_at=datetime.now(UTC),
@@ -343,9 +378,9 @@ async def test_assign_assets_kb_batch_skips_foreign_assets(client: TestClient):
         await session.commit()
 
     response = client.post(
-        "/api/assets/assign-kb/batch",
+        "/api/knowledge-items/assign-kb/batch",
         json={
-            "assetIds": ["mine-1", "nonexistent", "foreign-asset"],
+            "knowledgeItemIds": ["mine-1", "nonexistent", "foreign-knowledge_item"],
             "knowledgeBaseId": kb_id,
         },
     )
@@ -353,25 +388,25 @@ async def test_assign_assets_kb_batch_skips_foreign_assets(client: TestClient):
     data = response.json()
     assert data["assignedCount"] == 1
     assert data["skippedCount"] == 2
-    assert set(data["skippedIds"]) == {"nonexistent", "foreign-asset"}
+    assert set(data["skippedIds"]) == {"nonexistent", "foreign-knowledge_item"}
 
 
 @pytest.mark.asyncio
-async def test_assign_assets_kb_batch_unknown_kb(client: TestClient):
+async def test_assign_knowledge_items_kb_batch_unknown_kb(client: TestClient):
     """未知的 KB id 必须返回 404。"""
     response = client.post(
-        "/api/assets/assign-kb/batch",
-        json={"assetIds": ["a-1"], "knowledgeBaseId": "no-such-kb"},
+        "/api/knowledge-items/assign-kb/batch",
+        json={"knowledgeItemIds": ["a-1"], "knowledgeBaseId": "no-such-kb"},
     )
     assert response.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_assign_assets_kb_batch_rejects_empty(client: TestClient):
-    """空的 asset_ids 必须被拒绝（422）。"""
+async def test_assign_knowledge_items_kb_batch_rejects_empty(client: TestClient):
+    """空的 knowledge_item_ids 必须被拒绝（422）。"""
     response = client.post(
-        "/api/assets/assign-kb/batch",
-        json={"assetIds": [], "knowledgeBaseId": "kb-x"},
+        "/api/knowledge-items/assign-kb/batch",
+        json={"knowledgeItemIds": [], "knowledgeBaseId": "kb-x"},
     )
     assert response.status_code == 422
 

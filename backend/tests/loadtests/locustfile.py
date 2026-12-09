@@ -164,8 +164,8 @@ class ReadOnlyUser(FastHttpUser):
         self.client.get("/api/versions", name="list_versions")
 
     @task(1)
-    def list_assets(self) -> None:
-        self.client.get("/api/assets", name="list_assets")
+    def list_knowledge_items(self) -> None:
+        self.client.get("/api/knowledge-items", name="list_knowledge_items")
 
     @task(1)
     def retrieval_logs(self) -> None:

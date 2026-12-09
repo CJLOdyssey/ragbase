@@ -1,33 +1,27 @@
-import { listAssets } from '../../../api/client/assets';
 import {
   createKnowledgeBase,
   deleteKnowledgeBase,
   listKnowledgeBases,
   updateKnowledgeBase,
 } from '../../../api/client/knowledgeBases';
+import { listKnowledgeItems } from '../../../api/client/knowledgeItems';
 import KnowledgeBasePage from '../KnowledgeBasePage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../api/client/knowledgeBases', () => ({
   listKnowledgeBases: vi.fn(),
   createKnowledgeBase: vi.fn(),
   updateKnowledgeBase: vi.fn(),
   deleteKnowledgeBase: vi.fn(),
-  assignAssetToKb: vi.fn(),
+  assignKnowledgeItemToKb: vi.fn(),
 }));
 
-vi.mock('../../../api/client/assets', () => ({
-  listAssets: vi.fn(),
+vi.mock('../../../api/client/knowledgeItems', () => ({
+  listKnowledgeItems: vi.fn(),
 }));
 
 vi.mock('../../../api/client/models', () => ({
@@ -44,6 +38,10 @@ vi.mock('../../../api/client/models', () => ({
 
 vi.mock('../../../api/client/ragTest', () => ({
   testRetrieval: vi.fn(),
+}));
+
+vi.mock('../../../components/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { username: 'admin' } }),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -70,6 +68,10 @@ describe('KnowledgeBasePage', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   const renderWithClient = (ui: React.ReactElement) => {
     return render(
       <QueryClientProvider client={queryClient}>
@@ -80,7 +82,7 @@ describe('KnowledgeBasePage', () => {
 
   it('renders knowledge base page title', async () => {
     vi.mocked(listKnowledgeBases).mockResolvedValue([]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
@@ -91,7 +93,7 @@ describe('KnowledgeBasePage', () => {
 
   it('displays create button', async () => {
     vi.mocked(listKnowledgeBases).mockResolvedValue([]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
@@ -102,7 +104,7 @@ describe('KnowledgeBasePage', () => {
 
   it('shows empty state when no knowledge bases', async () => {
     vi.mocked(listKnowledgeBases).mockResolvedValue([]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
@@ -117,14 +119,14 @@ describe('KnowledgeBasePage', () => {
         id: 'kb-1',
         name: '测试知识库',
         description: '这是一个测试知识库',
-        assetCount: 5,
+        knowledgeItemCount: 5,
         createdAt: '2024-01-01T00:00:00Z',
         updated_at: '2024-01-01T00:00:00Z',
       },
     ];
 
     vi.mocked(listKnowledgeBases).mockResolvedValue(mockKbs);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
@@ -132,11 +134,15 @@ describe('KnowledgeBasePage', () => {
       expect(screen.getByText('测试知识库')).toBeInTheDocument();
       expect(screen.getByText('这是一个测试知识库')).toBeInTheDocument();
     });
+
+    // 创建者筛选和卡片类型标签已移除
+    expect(screen.queryByText('kb.list.creator')).not.toBeInTheDocument();
+    expect(screen.queryByText('kb.list.general')).not.toBeInTheDocument();
   });
 
   it('opens create modal when clicking create button', async () => {
     vi.mocked(listKnowledgeBases).mockResolvedValue([]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
@@ -146,14 +152,14 @@ describe('KnowledgeBasePage', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('kb.createTitle')).toBeInTheDocument();
+      expect(screen.getByText('kb.createGeneralTitle')).toBeInTheDocument();
     });
   });
 
   it('creates new knowledge base', async () => {
     const user = userEvent.setup();
     vi.mocked(listKnowledgeBases).mockResolvedValue([]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
     vi.mocked(createKnowledgeBase).mockResolvedValue({
       id: 'new-kb',
       name: '新知识库',
@@ -171,31 +177,39 @@ describe('KnowledgeBasePage', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('kb.createTitle')).toBeInTheDocument();
+      expect(screen.getByText('kb.createGeneralTitle')).toBeInTheDocument();
     });
 
-    // 通过role找到输入框
-    const textInputs = screen.getAllByRole('textbox');
-    const nameInput = textInputs[0];
-    const descInput = textInputs[1];
+    // 通过 test id 找到弹窗内输入框，避免命中页面顶部的搜索框
+    const nameInput = screen.getByTestId('kb-name-input');
 
     await user.type(nameInput, '新知识库');
-    await user.type(descInput, '描述');
 
-    // 等待嵌入模型列表加载并自动预填第一个可用 embedding 模型
+    // 等待模型列表加载并自动预填第一个 embedding 模型
     await waitFor(() => expect(screen.getByText('bge-m3')).toBeInTheDocument());
-    // 执行设置 embedModel 的 useEffect（form.setFieldsValue）
-    await act(async () => {});
 
-    await user.click(screen.getByRole('button', { name: 'confirm.confirm' }));
+    // 头像不是固定图标：打开选择器并选一个 emoji，随后应写入 parserConfig
+    fireEvent.click(
+      screen.getByRole('button', { name: /avatarTip|点击设置头像/ }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /📚/ }));
 
-    // 嵌入模型自动预填为第一个可用 embedding 模型（必选）
+    await user.click(
+      screen.getByRole('button', { name: 'kb.createModal.create' }),
+    );
+
+    // 新弹窗没有描述字段；创建时 description 为空，模型写入 parserConfig
     await waitFor(() => {
       expect(createKnowledgeBase).toHaveBeenCalledWith(
         '新知识库',
-        '描述',
+        '',
         'bge-m3',
-        { chunkSize: 512, overlap: 64, contextualRetrieval: false },
+        {
+          chunkSize: 512,
+          overlap: 64,
+          contextualRetrieval: false,
+          avatar: '📚',
+        },
       );
     });
   });
@@ -208,12 +222,12 @@ describe('KnowledgeBasePage', () => {
         name: '测试知识库',
         description: '',
         embedModel: 'bge-m3',
-        assetCount: 0,
+        knowledgeItemCount: 0,
         createdAt: '2024-01-01T00:00:00Z',
         updatedAt: '2024-01-01T00:00:00Z',
       },
     ]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
     vi.mocked(updateKnowledgeBase).mockResolvedValue({
       id: 'kb-1',
       name: '改名库',
@@ -228,24 +242,18 @@ describe('KnowledgeBasePage', () => {
     await waitFor(() => {
       expect(screen.getByText('测试知识库')).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText('kb.edit'));
+    fireEvent.click(screen.getByRole('button', { name: 'kb.list.more' }));
+    fireEvent.click(await screen.findByText('kb.list.editInfo'));
 
     await waitFor(() => {
-      expect(screen.getByText('kb.editTitle')).toBeInTheDocument();
+      expect(screen.getByText('kb.editInfoTitle')).toBeInTheDocument();
     });
 
-    const nameInput = screen.getAllByRole('textbox')[0];
+    const nameInput = screen.getByTestId('kb-info-name-input');
     // 等待表单预填 effect 完成后再改值，避免被覆盖
     await waitFor(() => expect(nameInput).toHaveValue('测试知识库'));
     await user.clear(nameInput);
     await user.type(nameInput, '改名库');
-
-    // 编辑模式回填 kb.embedModel，等待其出现在 Select 中
-    await waitFor(() =>
-      expect(screen.getAllByText('bge-m3').length).toBeGreaterThan(0),
-    );
-    // 执行设置 embedModel 的 useEffect（form.setFieldsValue）
-    await act(async () => {});
 
     await user.click(screen.getByRole('button', { name: 'confirm.confirm' }));
 
@@ -254,36 +262,104 @@ describe('KnowledgeBasePage', () => {
         'kb-1',
         '改名库',
         '',
-        'bge-m3',
-        { chunkSize: 512, overlap: 64, contextualRetrieval: false },
+        undefined,
+        undefined,
       );
     });
   });
 
-  it('opens recall test as a centered modal', async () => {
+  it('shows the three remaining card actions', async () => {
     vi.mocked(listKnowledgeBases).mockResolvedValue([
       {
         id: 'kb-1',
         name: '测试库',
         description: '',
         embedModel: 'bge-m3',
-        assetCount: 0,
+        knowledgeItemCount: 0,
         createdAt: '2024-01-01T00:00:00Z',
         updatedAt: '2024-01-01T00:00:00Z',
       },
     ]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
     await waitFor(() => {
       expect(screen.getByText('测试库')).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText('ragTest.button'));
+    fireEvent.click(screen.getByRole('button', { name: 'kb.list.more' }));
 
+    expect(await screen.findByText('kb.list.editInfo')).toBeInTheDocument();
+    expect(screen.getByText('kb.list.export')).toBeInTheDocument();
+    expect(screen.getByText('confirm.delete')).toBeInTheDocument();
+    expect(screen.queryByText('kb.list.moveTo')).not.toBeInTheDocument();
     expect(
-      await screen.findByText('ragTest.title · 测试库'),
-    ).toBeInTheDocument();
+      screen.queryByText('kb.list.permissionSettings'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('ragTest.button')).not.toBeInTheDocument();
+  });
+
+  it('downloads a knowledge base manifest from the card menu', async () => {
+    const createObjectURL = vi.fn(() => 'blob:kb-export');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: revokeObjectURL,
+    });
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {});
+
+    vi.mocked(listKnowledgeBases).mockResolvedValue([
+      {
+        id: 'kb-1',
+        name: '导出库',
+        description: '',
+        embedModel: 'bge-m3',
+        knowledgeItemCount: 1,
+        createdAt: '2024-01-01T00:00:00Z',
+        updatedAt: '2024-01-01T00:00:00Z',
+      },
+    ]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([
+      {
+        id: 'item-1',
+        name: '文档.txt',
+        fileType: 'txt',
+        size: 12,
+        status: 'indexed',
+        knowledgeBaseId: 'kb-1',
+        createdAt: '2024-01-01T00:00:00Z',
+        updatedAt: '2024-01-01T00:00:00Z',
+      },
+    ] as never);
+
+    renderWithClient(<KnowledgeBasePage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('导出库')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'kb.list.more' }));
+    fireEvent.click(await screen.findByText('kb.list.export'));
+
+    await waitFor(() => {
+      expect(listKnowledgeItems).toHaveBeenCalledWith(
+        expect.objectContaining({
+          knowledge_base_id: 'kb-1',
+          page: 1,
+          page_size: 100,
+        }),
+      );
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+    });
+    expect(clickSpy).toHaveBeenCalled();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:kb-export');
   });
 
   it('deletes a knowledge base after confirmation', async () => {
@@ -293,19 +369,20 @@ describe('KnowledgeBasePage', () => {
         name: '待删除库',
         description: '',
         embedModel: 'bge-m3',
-        assetCount: 0,
+        knowledgeItemCount: 0,
         createdAt: '2024-01-01T00:00:00Z',
         updatedAt: '2024-01-01T00:00:00Z',
       },
     ]);
-    vi.mocked(listAssets).mockResolvedValue([]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
     await waitFor(() => {
       expect(screen.getByText('待删除库')).toBeInTheDocument();
     });
-    fireEvent.click(screen.getByText('confirm.delete'));
+    fireEvent.click(screen.getByRole('button', { name: 'kb.list.more' }));
+    fireEvent.click(await screen.findByText('confirm.delete'));
 
     const confirmButton = await screen.findByRole('button', {
       name: 'confirm.confirm',
@@ -317,32 +394,49 @@ describe('KnowledgeBasePage', () => {
     });
   });
 
-  it('shows uncategorized assets banner with count', async () => {
-    vi.mocked(listKnowledgeBases).mockResolvedValue([]);
-    vi.mocked(listAssets).mockResolvedValue([
+  it('batch selects cards and deletes them after confirmation', async () => {
+    vi.mocked(listKnowledgeBases).mockResolvedValue([
       {
-        id: 'asset-1',
-        name: '未分类文档.pdf',
-        type: 'pdf',
-        size: 1024,
+        id: 'kb-1',
+        name: '批量库A',
+        description: '',
+        embedModel: 'bge-m3',
+        knowledgeItemCount: 0,
         createdAt: '2024-01-01T00:00:00Z',
-        knowledgeBaseId: null,
+        updatedAt: '2024-01-01T00:00:00Z',
       },
       {
-        id: 'asset-2',
-        name: '已分类文档.pdf',
-        type: 'pdf',
-        size: 1024,
+        id: 'kb-2',
+        name: '批量库B',
+        description: '',
+        embedModel: 'bge-m3',
+        knowledgeItemCount: 0,
         createdAt: '2024-01-01T00:00:00Z',
-        knowledgeBaseId: 'kb-1',
+        updatedAt: '2024-01-01T00:00:00Z',
       },
     ]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
 
     renderWithClient(<KnowledgeBasePage />);
 
-    // mock t 恒等返回键名；banner 仅在 count>0 时渲染
-    const banner = await screen.findByTestId('kb-uncategorized-banner');
-    expect(banner).toHaveTextContent('kb.uncategorizedBanner');
-    expect(screen.queryByText('未分类文档.pdf')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('批量库A')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'kb.list.batch' }));
+    fireEvent.click(screen.getByText('批量库A').closest('article')!);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'kb.list.batchDelete' }),
+    );
+
+    const confirmButton = await screen.findByRole('button', {
+      name: 'confirm.confirm',
+    });
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => {
+      expect(deleteKnowledgeBase).toHaveBeenCalledWith('kb-1');
+      expect(deleteKnowledgeBase).not.toHaveBeenCalledWith('kb-2');
+    });
   });
 });

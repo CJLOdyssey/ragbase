@@ -1,12 +1,12 @@
 """RagBase 演示测试数据播种脚本。
 
-目标：一次性写入覆盖全部功能模块的可演示数据——用户与角色、知识库、素材（含真实文件）、
+目标：一次性写入覆盖全部功能模块的可演示数据——用户与角色、知识库、知识条目（含真实文件）、
 提示词与版本、会话/轮次/消息、检索日志、反馈与差评复核、健康分快照、影子检索、
 API 密钥与用量、审计日志、会话附件，以及可选的演示分块（让问答页能返回引用）。
 
 特性：
   * 幂等：所有行使用 uuid5 确定性主键，重复执行只更新时间戳与内容，不会翻倍。
-  * 真实文件：素材文件实际写入 backend/uploads/assets/，下载/预览/大小列均可验证。
+  * 真实文件：知识条目文件实际写入 backend/uploads/knowledge_items/，下载/预览/大小列均可验证。
   * 时间相对：所有时间都相对“执行时刻”生成，随时运行都能看到“今日/近 7 天”曲线。
   * 可自检：--dsn sqlite+aiosqlite:///x.db --create-tables 可在 SQLite 上做完整干跑
     （pgvector 分块自动跳过）。
@@ -47,11 +47,8 @@ except Exception:  # pragma: no cover
     pass
 
 import bcrypt  # noqa: E402
-from sqlalchemy import func, select, text  # noqa: E402
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
-
 from orm import (  # noqa: E402
-    AssetDB,
+    KnowledgeItemDB,
     AttachmentDB,
     AuditLogDB,
     ChatMessage,
@@ -72,9 +69,11 @@ from orm import (  # noqa: E402
     UserRoleDB,
     VersionDB,
 )
+from sqlalchemy import func, select, text  # noqa: E402
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
 
 NAMESPACE = uuid5(NAMESPACE_URL, "ragbase-demo-data")
-ASSET_DIR = Path(os.environ.get("UPLOAD_DIR", str(BACKEND_DIR / "uploads"))) / "assets"
+KNOWLEDGE_ITEM_DIR = Path(os.environ.get("UPLOAD_DIR", str(BACKEND_DIR / "uploads"))) / "knowledge_items"
 NOW = datetime.now(UTC).replace(second=0, microsecond=0)
 DEMO_PASSWORD = "Demo@12345"
 EMBED_MODEL = os.environ.get("DEMO_EMBED_MODEL", "BAAI/bge-m3")
@@ -146,8 +145,9 @@ def _docx_bytes(paragraphs: list[str]) -> bytes:
     import io
 
     body = "".join(
-        "<w:p><w:r><w:t xml:space=\"preserve\">%s</w:t></w:r></w:p>"
-        % p.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        f'<w:p><w:r><w:t xml:space="preserve">'
+        f'{p.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")}'
+        "</w:t></w:r></w:p>"
         for p in paragraphs
     )
     document = (
@@ -233,7 +233,7 @@ ARCH_PARAS = [
     "可选交叉编码器重排序 → 上下文拼装 → 大模型生成 → 引用回填到回答。",
     "分块策略按段落与窗口长度切分，默认 chunk_size=800、overlap=120；开启上下文检索时，会为每个分块生成一句"
     "上下文摘要并前置，以减少跨段落的语义断裂。",
-    "核心数据模型包括 knowledge_bases、assets、vector_chunks、sessions、project_runs、chat_messages、"
+    "核心数据模型包括 knowledge_bases、knowledge_items、vector_chunks、sessions、project_runs、chat_messages、"
     "retrieval_logs、feedback_logs、health_score_snapshots 与 user_api_keys。",
     "部署使用 Docker Compose 编排 api、worker、beat、postgres、redis 与 nginx 六个服务；前端静态资源由 nginx "
     "托管，API 通过 /api 反向代理到 FastAPI。",
@@ -258,7 +258,7 @@ FRONTEND_PARAS = [
     "前端视觉规范以“深色优先、亮色可读”为原则，色彩通过 CSS 变量集中管理，禁止在组件内写死十六进制颜色。",
     "文字层级分四档：一级标题使用 text-primary，正文使用 text-secondary，辅助说明使用 text-muted，"
     "图标与分隔线使用 text-tertiary；亮色主题下正文对比度不得低于 4.5:1。",
-    "列表页统一使用 PageHeader 结构：图标、标题、副标题、搜索与筛选、次操作、主按钮。三页（素材、知识库、"
+    "列表页统一使用 PageHeader 结构：图标、标题、副标题、搜索与筛选、次操作、主按钮。三页（知识条目、知识库、"
     "提示词）必须同构，主按钮位置保持一致。",
     "空态必须包含一句原因说明与至少一个可执行入口，禁止只写“暂无数据”。图表在零数据时显示占位说明，"
     "不得绘制完整坐标轴。",
@@ -331,8 +331,8 @@ REVIEW_PARAS = [
 ]
 
 FAQ_PARAS = [
-    "如何上传文档？进入素材页，点击右上角“上传素材”，支持 PDF、Word、Markdown、TXT、CSV 与图片；单文件不超过 50MB。",
-    "为什么检索不到内容？请确认素材已完成索引；扫描版 PDF 需要先做 OCR；知识库需在会话中被选中。",
+    "如何上传文档？进入知识条目页，点击右上角“上传知识条目”，支持 PDF、Word、Markdown、TXT、CSV 与图片；单文件不超过 50MB。",
+    "为什么检索不到内容？请确认知识条目已完成索引；扫描版 PDF 需要先做 OCR；知识库需在会话中被选中。",
     "如何更换嵌入模型？在设置—API 管理中配置具备 embedding 能力的密钥，然后到知识库设置中切换模型并重建索引。",
     "支持私有化部署吗？企业版支持 Docker Compose 与 Kubernetes 两种交付方式，数据不出内网。",
     "回答没有引用怎么办？请检查检索阈值是否过高，或在会话设置中降低最小相似度并开启重排序。",
@@ -352,7 +352,7 @@ SLA_PARAS = [
     "P2 within 2 hours; P3 within one business day.",
     "Support channels: in-app chat, email and a dedicated enterprise group. Business hours are 09:00 to 21:00 "
     "China Standard Time, with 24x7 coverage for P1 incidents.",
-    "Data retention: retrieval logs are kept for 180 days, audit logs for 365 days, and deleted assets are purged "
+    "Data retention: retrieval logs are kept for 180 days, audit logs for 365 days, and deleted knowledge items are purged "
     "within 30 days.",
 ]
 
@@ -376,9 +376,9 @@ WHITEPAPER_PARAS = [
 ]
 
 # --------------------------------------------------------------------------------------
-# 素材定义
+# 知识条目定义
 # --------------------------------------------------------------------------------------
-ASSET_SPECS = [
+KNOWLEDGE_ITEM_SPECS = [
     dict(key="arch", name="RagBase 系统架构说明.md", fmt="md", mime="text/markdown", typ="document",
          kb="tech", tags=["架构", "后端"], usage=128, indexed=True, paras=ARCH_PARAS),
     dict(key="rag-design", name="检索增强生成设计文档.pdf", fmt="pdf", mime="application/pdf", typ="document",
@@ -391,8 +391,8 @@ ASSET_SPECS = [
          kb="tech", tags=["接口", "文档"], usage=52, indexed=True, rows=[
              ("GET", "/api/knowledge-bases", "知识库列表"),
              ("POST", "/api/knowledge-bases", "创建知识库"),
-             ("GET", "/api/assets", "素材列表（支持 sort_by/order/分页）"),
-             ("POST", "/api/assets/upload", "上传素材并触发索引"),
+             ("GET", "/api/knowledge-items", "知识条目列表（支持 sort_by/order/分页）"),
+             ("POST", "/api/knowledge-items/upload", "上传知识条目并触发索引"),
              ("GET", "/api/prompts", "提示词列表"),
              ("POST", "/api/prompts", "创建提示词并记录版本"),
              ("POST", "/api/chat", "发起问答（流式）"),
@@ -402,7 +402,7 @@ ASSET_SPECS = [
              ("POST", "/api/feedback", "提交回答反馈"),
              ("GET", "/api/feedback/reviews", "差评复核列表"),
              ("POST", "/api/keys", "新增 API 密钥"),
-             ("GET", "/api/keys/usage", "密钥用量统计"),
+             ("GET", "/api/keys/usage/daily", "密钥用量趋势"),
              ("GET", "/api/admin/users", "用户列表"),
              ("PATCH", "/api/admin/users/{id}", "修改角色/状态"),
              ("GET", "/api/health/score", "健康分"),
@@ -484,7 +484,7 @@ KB_SPECS = [
          chunk=600, overlap=100, contextual=True, created_days=60),
     dict(key="support", name="客户支持 FAQ", desc="常见问题、退款与发票、服务等级协议。",
          chunk=800, overlap=120, contextual=False, created_days=45),
-    dict(key="empty", name="新知识库（待整理）", desc="已创建但尚未上传任何素材，用于验证空态。",
+    dict(key="empty", name="新知识库（待整理）", desc="已创建但尚未上传任何知识条目，用于验证空态。",
          chunk=800, overlap=120, contextual=True, created_days=2),
 ]
 
@@ -638,9 +638,9 @@ class Seeder:
         self.with_chunks = with_chunks
         self.engine = engine
         self.stats: dict[str, int] = {}
-        self.asset_ids: dict[str, str] = {}
-        self.asset_names: dict[str, str] = {}
-        self.asset_chunk_text: dict[str, str] = {}
+        self.knowledge_item_ids: dict[str, str] = {}
+        self.knowledge_item_names: dict[str, str] = {}
+        self.knowledge_item_chunk_text: dict[str, str] = {}
         self.kb_ids: dict[str, str] = {}
         self.user_ids: dict[str, str] = {}
         self.session_ids: dict[str, str] = {}
@@ -787,8 +787,8 @@ class Seeder:
             await s.commit()
             self.stats["知识库"] = len(KB_SPECS)
 
-    # ---------------- 素材 ----------------
-    def _asset_payload(self, sp) -> tuple[bytes, str]:
+    # ---------------- 知识条目 ----------------
+    def _knowledge_item_payload(self, sp) -> tuple[bytes, str]:
         fmt = sp["fmt"]
         if fmt in ("md", "txt"):
             body = "\n\n".join(sp["paras"])
@@ -817,19 +817,19 @@ class Seeder:
             return _jpg_bytes(sp.get("image_title", sp["name"])), "\n".join(sp["paras"])
         raise ValueError(fmt)
 
-    async def seed_assets(self):
-        ASSET_DIR.mkdir(parents=True, exist_ok=True)
+    async def seed_knowledge_items(self):
+        KNOWLEDGE_ITEM_DIR.mkdir(parents=True, exist_ok=True)
         async with self.sf() as s:
-            for i, sp in enumerate(ASSET_SPECS):
-                aid = did("asset", sp["key"])
-                self.asset_ids[sp["key"]] = aid
-                self.asset_names[sp["key"]] = sp["name"]
-                data, chunk_text = self._asset_payload(sp)
-                self.asset_chunk_text[sp["key"]] = chunk_text
-                path = ASSET_DIR / f"{aid}.{sp['fmt']}"
+            for i, sp in enumerate(KNOWLEDGE_ITEM_SPECS):
+                aid = did("knowledge_item", sp["key"])
+                self.knowledge_item_ids[sp["key"]] = aid
+                self.knowledge_item_names[sp["key"]] = sp["name"]
+                data, chunk_text = self._knowledge_item_payload(sp)
+                self.knowledge_item_chunk_text[sp["key"]] = chunk_text
+                path = KNOWLEDGE_ITEM_DIR / f"{aid}.{sp['fmt']}"
                 path.write_bytes(data)
-                await s.merge(AssetDB(
-                    id=aid, user_id=self.admin_id, name=sp["name"], asset_type=sp["typ"],
+                await s.merge(KnowledgeItemDB(
+                    id=aid, user_id=self.admin_id, name=sp["name"], knowledge_item_type=sp["typ"],
                     format=sp["fmt"], size_bytes=len(data), storage_path=str(path),
                     source=sp.get("source", "upload"), source_ref=sp.get("source_ref"),
                     knowledge_base_id=(self.kb_ids[sp["kb"]] if sp.get("kb") else None),
@@ -840,7 +840,7 @@ class Seeder:
                     updated_at=ago(days=max(0, 12 - i // 2)),
                 ))
             await s.commit()
-            self.stats["素材"] = len(ASSET_SPECS)
+            self.stats["知识条目"] = len(KNOWLEDGE_ITEM_SPECS)
 
     # ---------------- 提示词与版本 ----------------
     async def seed_prompts(self):
@@ -872,12 +872,12 @@ class Seeder:
     def _sources_json(self, keys: list[str], base: float = 0.82) -> str:
         out = []
         for i, k in enumerate(keys):
-            if k not in self.asset_ids:
+            if k not in self.knowledge_item_ids:
                 continue
-            text_src = self.asset_chunk_text.get(k, "")
+            text_src = self.knowledge_item_chunk_text.get(k, "")
             out.append({
-                "asset_id": self.asset_ids[k],
-                "asset_name": self.asset_names[k],
+                "knowledge_item_id": self.knowledge_item_ids[k],
+                "knowledge_item_name": self.knowledge_item_names[k],
                 "text": (text_src[:160] + "…") if len(text_src) > 160 else text_src,
                 "similarity": round(max(0.35, base - i * 0.07), 4),
             })
@@ -886,7 +886,7 @@ class Seeder:
     async def seed_sessions(self):
         async with self.sf() as s:
             msg_count = 0
-            for si, sp in enumerate(SESSION_SPECS):
+            for sp in SESSION_SPECS:
                 sid = did("session", sp["key"])
                 self.session_ids[sp["key"]] = sid
                 created = ago(days=sp["days"])
@@ -935,7 +935,7 @@ class Seeder:
     # ---------------- 检索日志 ----------------
     async def seed_retrieval_logs(self):
         rnd = random.Random(424242)
-        asset_keys = [k for k in self.asset_ids if k in
+        knowledge_item_keys = [k for k in self.knowledge_item_ids if k in
                       ("arch", "rag-design", "frontend-spec", "api-list", "deploy", "ops-plan",
                        "budget", "orders", "market", "interview", "onboard", "leave", "review",
                        "faq", "refund")]
@@ -948,10 +948,10 @@ class Seeder:
             latency = rnd.randint(8200, 9800) if slow else rnd.randint(180, 920)
             hit = 0 if empty else rnd.randint(1, 4)
             srcs = [] if empty else [
-                {"asset_id": self.asset_ids[k], "asset_name": self.asset_names[k],
+                {"knowledge_item_id": self.knowledge_item_ids[k], "knowledge_item_name": self.knowledge_item_names[k],
                  "similarity": round(rnd.uniform(0.46, 0.93), 4),
-                 "text": self.asset_chunk_text.get(k, "")[:120]}
-                for k in rnd.sample(asset_keys, min(hit, 3))
+                 "text": self.knowledge_item_chunk_text.get(k, "")[:120]}
+                for k in rnd.sample(knowledge_item_keys, min(hit, 3))
             ]
             created = ago(hours=i * 2.4 + (i % 5) * 0.27)
             rows.append(RetrievalLogDB(
@@ -1043,9 +1043,9 @@ class Seeder:
     async def seed_audit_and_attachments(self):
         audits = [
             ("knowledge_base.create", "knowledge_base", "产品技术文档", "创建知识库并绑定嵌入模型"),
-            ("asset.upload", "asset", "RagBase 系统架构说明.md", "上传素材并触发索引"),
-            ("asset.upload", "asset", "2025 年度预算表.csv", "上传素材，大小 1MB+"),
-            ("asset.reindex", "asset", "竞品分析记录.txt", "重建索引失败：编码无法识别"),
+            ("knowledge_item.upload", "knowledge_item", "RagBase 系统架构说明.md", "上传知识条目并触发索引"),
+            ("knowledge_item.upload", "knowledge_item", "2025 年度预算表.csv", "上传知识条目，大小 1MB+"),
+            ("knowledge_item.reindex", "knowledge_item", "竞品分析记录.txt", "重建索引失败：编码无法识别"),
             ("prompt.create", "prompt", "知识库问答主提示词", "创建系统提示词"),
             ("prompt.update", "prompt", "知识库问答主提示词", "更新至 v1.3.0，新增引用约束"),
             ("key.create", "api_key", "SiliconFlow 主力密钥", "新增具备 llm/embedding/rerank 的密钥"),
@@ -1056,7 +1056,7 @@ class Seeder:
             ("feedback.review", "feedback", "wrong_answer", "差评复核：标记为已解决"),
             ("monitoring.config", "settings", "告警规则", "更新空召回率阈值为 15%"),
             ("session.delete", "session", "旧的测试会话", "删除会话及其消息"),
-            ("asset.delete", "asset", "过期的临时文件.txt", "删除素材并清理分块"),
+            ("knowledge_item.delete", "knowledge_item", "过期的临时文件.txt", "删除知识条目并清理分块"),
             ("prompt.delete", "prompt", "临时提示词", "删除草稿提示词"),
             ("knowledge_base.update", "knowledge_base", "客户支持 FAQ", "更新分块参数"),
             ("key.delete", "api_key", "临时测试密钥", "删除已失效密钥"),
@@ -1110,37 +1110,37 @@ class Seeder:
             print("  · 非 PostgreSQL：跳过分块写入（pgvector 仅在生产库可用）")
             return
         payload = []
-        for sp in ASSET_SPECS:
+        for sp in KNOWLEDGE_ITEM_SPECS:
             if not sp.get("kb") or not sp.get("indexed"):
                 continue
-            aid = self.asset_ids[sp["key"]]
+            aid = self.knowledge_item_ids[sp["key"]]
             kb_id = self.kb_ids[sp["kb"]]
-            text_body = self.asset_chunk_text.get(sp["key"]) or ""
+            text_body = self.knowledge_item_chunk_text.get(sp["key"]) or ""
             if sp["key"] in ("orders", "budget"):
                 text_body = "\n".join(text_body.splitlines()[:40])
             chunks = _split_chunks(text_body, 420, 60)[:6]
             for ci, chunk in enumerate(chunks):
                 cid = did("chunk", f"{sp['key']}:{ci}")
-                meta = {"asset_id": aid, "asset_name": sp["name"], "chunk_index": ci,
+                meta = {"knowledge_item_id": aid, "knowledge_item_name": sp["name"], "chunk_index": ci,
                         "kb_id": kb_id, "page": ci + 1, "synthetic": True}
                 tags = [t.lower() for t in sp.get("tags", [])]
                 payload.append({
-                    "id": cid, "sid": f"asset:{aid}", "text": chunk,
+                    "id": cid, "sid": f"knowledge_item:{aid}", "text": chunk,
                     "tags": _pg_array(tags), "emb": _vector_literal(_pseudo_embedding(chunk)),
                     "uid": self.admin_id, "aid": aid,
                     "meta": json.dumps(meta, ensure_ascii=False), "em": EMBED_MODEL,
                     "enabled": not (sp["key"] == "arch" and ci == 2),  # 1 个分块软禁用
                 })
         if not payload:
-            print("  · 没有可写入的分块（无已索引素材）")
+            print("  · 没有可写入的分块（无已索引知识条目）")
             return
         sql = text(
             "INSERT INTO vector_chunks "
-            "(id, session_id, run_id, text, tags, embedding, user_id, asset_id, metadata, embed_model, enabled) "
+            "(id, session_id, run_id, text, tags, embedding, user_id, knowledge_item_id, metadata, embed_model, enabled) "
             "VALUES (:id, :sid, NULL, :text, CAST(:tags AS text[]), CAST(:emb AS vector), :uid, :aid, "
             "CAST(:meta AS jsonb), :em, :enabled) "
             "ON CONFLICT (id) DO UPDATE SET text = EXCLUDED.text, tags = EXCLUDED.tags, "
-            "embedding = EXCLUDED.embedding, user_id = EXCLUDED.user_id, asset_id = EXCLUDED.asset_id, "
+            "embedding = EXCLUDED.embedding, user_id = EXCLUDED.user_id, knowledge_item_id = EXCLUDED.knowledge_item_id, "
             "metadata = EXCLUDED.metadata, embed_model = EXCLUDED.embed_model, enabled = EXCLUDED.enabled"
         )
         async with self.engine.begin() as conn:
@@ -1219,7 +1219,7 @@ async def main() -> None:
     await seeder.seed_users()
     await seeder.seed_keys()
     await seeder.seed_kbs()
-    await seeder.seed_assets()
+    await seeder.seed_knowledge_items()
     await seeder.seed_prompts()
     await seeder.seed_sessions()
     await seeder.seed_retrieval_logs()
@@ -1230,7 +1230,7 @@ async def main() -> None:
 
     # 汇总核对
     async with sf() as s:
-        for model, label in ((UserDB, "users"), (KnowledgeBaseDB, "kbs"), (AssetDB, "assets"),
+        for model, label in ((UserDB, "users"), (KnowledgeBaseDB, "kbs"), (KnowledgeItemDB, "knowledge_items"),
                              (PromptDB, "prompts"), (SessionDB, "sessions"),
                              (RetrievalLogDB, "logs"), (FeedbackLog, "feedback"),
                              (UserApiKey, "keys")):

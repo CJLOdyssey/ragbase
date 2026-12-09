@@ -8,7 +8,8 @@ from starlette.testclient import TestClient
 
 os.environ.update({
     "DATABASE_URL": "sqlite+aiosqlite:///:memory:",
-    "REDIS_URL": "redis://localhost:6379/0",
+    # 与根 conftest / 本地后端保持一致（6380），避免集成用例直连到空的 6379。
+    "REDIS_URL": os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0"),
     "KEY_VAULT_SECRET": "0123456789abcdef0123456789abcdef",
     "RATE_LIMIT": "9999",
     "CHECKPOINTER_BACKEND": "memory",

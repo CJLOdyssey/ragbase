@@ -1,7 +1,7 @@
 import type { MonitoringPoint } from '../../../types/monitoring';
 
 // ── 调色板（与 styles/tailwind-entry.css 的语义 token 同源）────────────────
-export const ACCENT = '#6366f1'; // --color-accent
+export const ACCENT = '#2b5fd9'; // --color-accent
 export const SUCCESS = '#34d399'; // --color-success
 export const WARNING = '#f59e0b'; // --color-warning
 export const DANGER = '#ff4444'; // --color-danger

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
+import { Box, ChevronDown, Loader2 } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type { ModelOption } from '../../types/input';
+import UiButton from '@/ui/button';
 
 const RECENT_KEY = 'ragbase-recent-models';
 const RECENT_LIMIT = 5;
@@ -57,7 +58,7 @@ function ModelOptionButton({
       </span>
     ) : null;
   return (
-    <button
+    <UiButton
       data-model-option
       className={`flex items-center justify-between w-full px-3 py-2 border-none rounded-md bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${isSelected ? 'bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] text-[var(--color-accent)]' : ''} ${isFocused ? 'outline-2 outline-[var(--color-accent)] outline-offset-[-2px]' : ''}`}
       onClick={onSelect}
@@ -67,7 +68,7 @@ function ModelOptionButton({
     >
       <span>{m.label}</span>
       {badge}
-    </button>
+    </UiButton>
   );
 }
 
@@ -287,8 +288,8 @@ export default function ModelSelector({
 
   return (
     <div className="relative inline-flex items-center" ref={ref}>
-      <button
-        className={`inline-flex items-center gap-1 px-2 h-[26px] min-w-[80px] sm:min-w-[140px] border rounded-md bg-transparent text-xs font-[inherit] cursor-pointer transition-all duration-150 max-w-[180px] border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:text-[var(--color-text-primary)] ${!hasLoadedOnce || isEmpty || !current ? 'justify-center' : ''}`}
+      <UiButton
+        className={`inline-flex items-center gap-1.5 px-2 h-[30px] rounded-lg border-none bg-transparent text-[13px] font-[inherit] cursor-pointer transition-colors duration-150 max-w-[200px] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] ${!hasLoadedOnce || isEmpty || !current ? 'justify-center' : ''}`}
         onClick={() => {
           if (isEmpty) {
             onConfigure?.();
@@ -298,10 +299,12 @@ export default function ModelSelector({
           }
         }}
         type="button"
-        title={isEmpty ? t('model.configure') : current?.label}
+        aria-label={isEmpty ? t('model.configure') : t('model.select')}
         aria-expanded={isEmpty ? undefined : open}
         aria-haspopup={isEmpty ? undefined : 'listbox'}
+        data-ai="composer.model"
       >
+        <Box size={14} className="shrink-0 text-[var(--color-text-muted)]" />
         <span className="overflow-hidden text-ellipsis whitespace-nowrap">
           <SelectorLabel
             hasLoadedOnce={hasLoadedOnce}
@@ -311,11 +314,11 @@ export default function ModelSelector({
         </span>
         {hasLoadedOnce && current && (
           <ChevronDown
-            size={10}
+            size={12}
             className={`flex-shrink-0 text-[var(--color-text-muted)] transition-transform duration-150 ease ${open ? 'rotate-180' : ''}`}
           />
         )}
-      </button>
+      </UiButton>
 
       {open && !isEmpty && (
         <div
@@ -330,7 +333,13 @@ export default function ModelSelector({
             focusIdx={focusIdx}
             onSelect={handleSelect}
           />
-          <button
+          <div className="mx-2 mt-1 mb-1 px-1 text-[11px] leading-[1.5] text-[var(--color-text-tertiary)] border-t border-[var(--color-border-subtle)] pt-2">
+            {t(
+              'home.modelFoot',
+              '切换对话模型不影响已建索引：入库嵌入固定为 bge-m3',
+            )}
+          </div>
+          <UiButton
             type="button"
             onClick={() => {
               setOpen(false);
@@ -339,7 +348,7 @@ export default function ModelSelector({
             className="w-full px-3 py-2 mt-1 text-left text-xs text-[var(--color-text-muted)] border-t border-[var(--color-border)] bg-transparent cursor-pointer transition-colors hover:text-[var(--color-text-primary)]"
           >
             {t('model.manageKeys')}
-          </button>
+          </UiButton>
         </div>
       )}
     </div>

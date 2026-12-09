@@ -11,8 +11,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 _SOURCES = [
     {
-        "asset_id": "asset-1",
-        "asset_name": "测试素材",
+        "knowledge_item_id": "knowledge_item-1",
+        "knowledge_item_name": "测试知识条目",
         "text": "测试片段",
         "similarity": 0.9,
     }
@@ -34,8 +34,8 @@ def _run():
         patch("repository.keys.get_embedding_config", new=AsyncMock(return_value=cfg)),
         patch("repository.session_repo.get_session", new=AsyncMock(return_value=sess)),
         patch(
-            "repository.assets.list_asset_ids_by_kb",
-            new=AsyncMock(return_value=["asset-1"]),
+            "repository.knowledge_items.list_knowledge_item_ids_by_kb",
+            new=AsyncMock(return_value=["knowledge_item-1"]),
         ),
         patch("repository.retrieval_logs.create_retrieval_log", new=AsyncMock()),
     ):

@@ -3,6 +3,7 @@ import {
   MONITORING_TABS,
   type MonitoringTabKey,
 } from './useMonitoringTab';
+import UiButton from '@/ui/button';
 
 interface Props {
   tab: MonitoringTabKey;
@@ -20,7 +21,7 @@ export default function MonitoringTabs({ tab, onChange }: Props) {
       {MONITORING_TABS.map(({ key, labelKey }) => {
         const active = tab === key;
         return (
-          <button
+          <UiButton
             key={key}
             type="button"
             role="tab"
@@ -34,7 +35,7 @@ export default function MonitoringTabs({ tab, onChange }: Props) {
             data-testid={`monitoring-tab-${key}`}
           >
             {t(labelKey)}
-          </button>
+          </UiButton>
         );
       })}
     </div>

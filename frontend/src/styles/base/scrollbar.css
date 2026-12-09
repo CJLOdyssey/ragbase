@@ -3,44 +3,44 @@
    注意：必须独立 import（不经 @import ... layer(base)），
    否则被并入 tailwind 的 @layer base，优先级低于浏览器默认
    滚动条规则，scrollbar-button 箭头无法隐藏。
+   尺寸与颜色统一走 token（见 tailwind-entry.css）：
+   --scrollbar-size / --scrollbar-thumb / --scrollbar-thumb-hover
    ============================================ */
-
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: var(--scrollbar-size, 8px);
+  height: var(--scrollbar-size, 8px);
 }
-
 ::-webkit-scrollbar-track {
-  background: var(--color-surface-sidebar);
-  border-radius: 4px;
+  background: transparent;
 }
-
+/* 拇指：2px 透明描边 + background-clip 做出内缩胶囊，视觉宽度约 4px */
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
-  border-radius: 4px;
+  background: var(--scrollbar-thumb, rgba(255, 255, 255, 0.2));
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  min-height: 40px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-muted);
+  background: var(--scrollbar-thumb-hover, rgba(255, 255, 255, 0.32));
+  background-clip: padding-box;
 }
-
 ::-webkit-scrollbar-button {
   display: none;
   width: 0;
   height: 0;
   background: transparent;
 }
-
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
-
 /* Chromium 一旦设置 scrollbar-width/scrollbar-color（非 auto）会忽略全部
    ::-webkit-scrollbar-* 样式（含 button 箭头隐藏）。所以标准属性仅给
-   Firefox（不支持 ::-webkit-scrollbar selector）用。 */
+   Firefox（不支持 ::-webkit-scrollbar selector）用。
+   注意：业务代码里不要再给容器加 [scrollbar-width:thin]，会绕过上面的统一规则。 */
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-border) var(--color-surface-sidebar);
+    scrollbar-color: var(--scrollbar-thumb, rgba(255, 255, 255, 0.2)) transparent;
   }
 }

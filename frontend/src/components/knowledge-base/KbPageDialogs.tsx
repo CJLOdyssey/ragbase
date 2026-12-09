@@ -1,12 +1,9 @@
 import ConfirmDialog from '../shared/ConfirmDialog';
+import type { KnowledgeBase, ParserConfigForm } from '@/data/knowledge_bases';
+import type { ModelInfo } from '@/data/models';
 import { useTranslation } from 'react-i18next';
-import type {
-  KnowledgeBase,
-  ParserConfigForm,
-} from '../../api/client/knowledgeBases';
-import type { ModelInfo } from '../../api/client/models';
+import KbInfoModal from './KbInfoModal';
 import KbNewModal from './KbNewModal';
-import KbRecallModal from './KbRecallModal';
 
 export interface KbFormState {
   mode: 'create' | 'edit';
@@ -22,36 +19,36 @@ interface ModelsState {
 
 interface KbPageDialogsProps {
   form: KbFormState | null;
+  infoTarget: KnowledgeBase | null;
   deleteTarget: KnowledgeBase | null;
-  testTarget: KnowledgeBase | null;
-  perKb: Map<string, { indexedCount: number }>;
   modelsState: ModelsState;
   saving: boolean;
   onCloseForm: () => void;
+  onCloseInfo: () => void;
   onSave: (
     name: string,
     description: string,
     embedModel: string,
     parserConfig: ParserConfigForm,
   ) => void;
+  onSaveInfo: (name: string, description: string) => void;
   onDeleteCancel: () => void;
   onDeleteConfirm: () => void;
-  onTestClose: () => void;
 }
 
 /** 知识库页弹窗编排层 — 对齐 prompts 页 DialogLayer 模式。 */
 export default function KbPageDialogs({
   form,
+  infoTarget,
   deleteTarget,
-  testTarget,
-  perKb,
   modelsState,
   saving,
   onCloseForm,
+  onCloseInfo,
   onSave,
+  onSaveInfo,
   onDeleteCancel,
   onDeleteConfirm,
-  onTestClose,
 }: KbPageDialogsProps) {
   const { t } = useTranslation();
   return (
@@ -61,13 +58,20 @@ export default function KbPageDialogs({
           open={true}
           mode={form.mode}
           kb={form.kb ?? null}
-          indexedCount={
-            form.kb ? (perKb.get(form.kb.id)?.indexedCount ?? 0) : 0
-          }
           modelsState={modelsState}
           saving={saving}
           onClose={onCloseForm}
           onSave={onSave}
+        />
+      )}
+
+      {infoTarget && (
+        <KbInfoModal
+          open={true}
+          kb={infoTarget}
+          saving={saving}
+          onClose={onCloseInfo}
+          onSave={onSaveInfo}
         />
       )}
 
@@ -78,16 +82,6 @@ export default function KbPageDialogs({
           danger
           onConfirm={onDeleteConfirm}
           onCancel={onDeleteCancel}
-        />
-      )}
-
-      {testTarget && (
-        <KbRecallModal
-          open={true}
-          knowledgeBaseId={testTarget.id}
-          knowledgeBaseName={testTarget.name}
-          indexedCount={perKb.get(testTarget.id)?.indexedCount ?? 0}
-          onClose={onTestClose}
         />
       )}
     </>

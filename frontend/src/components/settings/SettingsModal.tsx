@@ -1,381 +1,614 @@
-import { useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { changeLanguage } from '../../i18n/index';
-import ToggleSwitch from '@/components/shared/ToggleSwitch';
-import { Modal as AntdModal } from 'antd';
-import { Globe, Info, Shield } from 'lucide-react';
+import { useAuth } from '../auth/AuthContext';
+import ConfirmDialog from '../shared/ConfirmDialog';
+import MobileModal from '../shared/MobileModal';
+import {
+  Download,
+  Globe,
+  Info,
+  MessageCircle,
+  Palette,
+  RotateCcw,
+  Search,
+  Shield,
+  Upload,
+} from '@/components/icons/modules';
+import UiButton from '@/ui/button';
+import UiInput from '@/ui/input';
+import UiSelect from '@/ui/select';
 import { useTranslation } from 'react-i18next';
+import { APP_VERSION, BUILD_SHA, formatBuildTime } from './buildInfo';
 import ChangePasswordForm from './ChangePasswordForm';
-import { useSettings } from '../../contexts/SettingsContext';
+import SettingsRow from './SettingsRow';
+import {
+  FIELDS_BY_TAB,
+  SETTINGS_TABS,
+  type SearchEntry,
+  type SettingsTab,
+} from './settingsSchema';
+import SettingsSearchResults from './SettingsSearchResults';
+import {
+  parseSettingsFile,
+  serializeSettings,
+  settingsExportFileName,
+} from './settingsTransfer';
+import { useToast } from '../../utils/useToast';
+import {
+  defaultSettings,
+  useSettings,
+  type Settings,
+} from '../../contexts/SettingsContext';
 
 interface Props {
   onClose: () => void;
 }
 
-type SettingsTab = 'general' | 'security' | 'about';
+const TAB_META: { id: SettingsTab; icon: typeof Globe; labelKey: string }[] = [
+  { id: 'general', icon: Globe, labelKey: 'settings.general' },
+  { id: 'chat', icon: MessageCircle, labelKey: 'settings.chat' },
+  { id: 'appearance', icon: Palette, labelKey: 'settings.appearance' },
+  { id: 'security', icon: Shield, labelKey: 'settings.security' },
+  { id: 'about', icon: Info, labelKey: 'settings.about' },
+];
 
-const VERSION = '1.0.0';
-const BUILD_TIME = '2026-05-08';
+/** 语言是即时生效项；「恢复全部默认」把它一并回到产品默认语言。 */
+const DEFAULT_LANGUAGE = 'zh-CN';
+/** 搜索命中跳转后的高亮时长。 */
+const HIGHLIGHT_MS = 1600;
+
+const secondaryButtonClass =
+  'inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-btn)] border border-[var(--color-border)] px-2.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]';
 
 export default function SettingsModal({ onClose }: Props) {
   const { t, i18n } = useTranslation();
-  const { settings, updateSettings } = useSettings();
+  const { toast } = useToast();
+  const { logout } = useAuth();
+  const { settings, draft, beginDraft, patchDraft, commitDraft, discardDraft } =
+    useSettings();
+
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
-  const fontPct = ((settings.fontSize - 14) / 6) * 100;
+  const [query, setQuery] = useState('');
+  const [highlightKey, setHighlightKey] = useState<string | null>(null);
+  const [resetAllOpen, setResetAllOpen] = useState(false);
+  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  // 打开时的语言作为回滚基线；用 state 保存，避免渲染期读 ref
+  const [initialLang] = useState(i18n.language);
 
-  return (
-    <AntdModal
-      title={t('settings.title')}
-      open={true}
-      onCancel={onClose}
-      centered
-      width={970}
-      className="mobile-fullscreen"
-      classNames={{ container: 'flex flex-col overflow-hidden' }}
-      styles={{
-        container: { height: 600 },
-        // antd v6 body 默认 flex:0 1 auto + min-height:auto，会被内容撑高、
-        // 被 container 的 overflow-hidden 硬裁（无滚动条截断）；须约束在
-        // 剩余空间内，内部 overflow-y-auto 才有滚动基准。
-        body: { flex: 1, minHeight: 0 },
-      }}
-      footer={
-        <>
-          <button
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-            onClick={onClose}
-          >
-            {t('settings.cancel')}
-          </button>
-          <button
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-hover)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)] disabled:bg-[var(--color-surface-hover)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed"
-            onClick={onClose}
-          >
-            {t('settings.save')}
-          </button>
-        </>
+  useEffect(() => {
+    beginDraft();
+    return () => discardDraft();
+  }, [beginDraft, discardDraft]);
+
+  // 打开后焦点落在内容面板而不是右上角关闭按钮：
+  // 面板本身 tabIndex=0 且无描边，键盘用户按 Tab 直接进入首个控件。
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      paneRef.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // 关闭后把焦点交还给设置入口：入口菜单项在打开弹窗时已卸载，
+  // antd 的焦点恢复找不到锚点会落到 body，键盘用户会丢失当前位置。
+  useEffect(() => {
+    return () => {
+      window.setTimeout(() => {
+        document
+          .querySelector<HTMLElement>('[data-ai="userMenu.trigger"]')
+          ?.focus({ preventScroll: true });
+      }, 0);
+    };
+  }, []);
+
+  // 语言是即时生效项、不进 Settings 草稿，切换后单独计入「有未保存更改」，
+  // 否则切完语言保存按钮仍是禁用态。
+  const dirtyCount = useMemo(() => {
+    const fieldDirty = draft
+      ? (Object.keys(draft) as (keyof Settings)[]).filter(
+          (key) => draft[key] !== settings[key],
+        ).length
+      : 0;
+    return fieldDirty + (i18n.language !== initialLang ? 1 : 0);
+  }, [draft, settings, i18n.language, initialLang]);
+
+  const current = draft ?? settings;
+
+  const close = useCallback(() => {
+    // 语言是即时生效项，取消时回滚到打开前的语言
+    if (i18n.language !== initialLang) {
+      changeLanguage(initialLang);
+    }
+    discardDraft();
+    onClose();
+  }, [discardDraft, i18n.language, initialLang, onClose]);
+
+  const save = useCallback(() => {
+    commitDraft();
+    toast(t('settings.saved'), 'success');
+    onClose();
+  }, [commitDraft, onClose, t, toast]);
+
+  // 后端改密会吊销全部 refresh token：关闭设置并主动登出，
+  // 否则用户会停在一个「看起来还登录着、下一次请求才 401」的失效会话里。
+  const handlePasswordChanged = useCallback(() => {
+    close();
+    void logout();
+  }, [close, logout]);
+
+  useEffect(() => {
+    const focusablesInModal = () => {
+      const container = document.querySelector<HTMLElement>('.settings-modal');
+      if (!container) return [];
+      return Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      // 二次确认弹窗叠在设置之上时，Esc 与焦点陷阱归确认框，避免一次 Esc 连关两层。
+      if (resetAllOpen) return;
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        close();
+        return;
       }
-    >
-      <div className="flex h-full min-h-0 flex-col overflow-hidden md:flex-row">
-        {/* 移动端：顶部水平 Tab 栏；桌面端：左侧垂直 Tab 栏 */}
-        <div className="flex flex-row gap-1 overflow-x-auto border-b border-[var(--color-border)] px-2 py-2 md:w-[160px] md:flex-col md:border-b-0 md:border-r md:border-r-[var(--color-border-subtle)] md:px-4 md:py-5 md:overflow-x-hidden">
-          {(
-            [
-              ['general', Globe],
-              ['security', Shield],
-              ['about', Info],
-            ] as const
-          ).map(([tab, Icon]) => (
-            <button
-              key={tab}
-              className={`flex items-center gap-2 whitespace-nowrap p-2 px-3 bg-transparent border-none rounded-md text-[var(--color-text-secondary)] text-sm cursor-pointer transition-[background,color] duration-150 text-left hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] md:gap-3 ${activeTab === tab ? 'bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]' : ''}`}
-              onClick={() => setActiveTab(tab as SettingsTab)}
-            >
-              <Icon size={16} />
-              <span>{t('settings.' + tab)}</span>
-            </button>
-          ))}
-        </div>
+      // 焦点陷阱：Tab 走到弹窗边界时回到另一端，避免焦点跑到遮罩后的页面。
+      if (event.key !== 'Tab') return;
+      const focusables = focusablesInModal();
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside =
+        !!active && document.querySelector('.settings-modal')?.contains(active);
+      if (!inside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+      if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [close, resetAllOpen]);
 
-        <div className="flex-1 px-6 py-5 overflow-y-auto min-h-0">
-          {activeTab === 'general' && (
-            <div className="flex flex-col gap-6">
-              <section>
-                <h4 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4 tracking-tight">
-                  {t('settings.general')}
-                </h4>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex-1">
-                    <label className="block text-sm text-[var(--color-text-primary)]">
-                      {t('settings.language')}
-                    </label>
-                    <span className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      {t('settings.languageDesc')}
-                    </span>
-                  </div>
-                  <select
-                    className="p-2 px-3 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-md text-[var(--color-text-primary)] text-sm min-w-[140px] cursor-pointer focus:border-[var(--color-accent)]"
-                    value={i18n.language}
-                    onChange={(e) => changeLanguage(e.target.value)}
-                  >
-                    <option value="zh-CN">{t('lang.zh')}</option>
-                    <option value="en-US">English</option>
-                  </select>
-                </div>
-              </section>
+  const activateTab = useCallback((tab: SettingsTab, focus = false) => {
+    // 手动切 Tab 即退出搜索结果，避免「切到对话却看到没有匹配」的错位。
+    setQuery('');
+    setActiveTab(tab);
+    if (focus) {
+      tabsRef.current[SETTINGS_TABS.indexOf(tab)]?.focus();
+    }
+  }, []);
 
-              <section>
-                <h4 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4 tracking-tight">
-                  {t('settings.appearance')}
-                </h4>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex-1">
-                    <label className="block text-sm text-[var(--color-text-primary)]">
-                      {t('settings.theme')}
-                    </label>
-                    <span className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      {t('settings.themeDesc')}
-                    </span>
-                  </div>
-                  <select
-                    className="p-2 px-3 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-md text-[var(--color-text-primary)] text-sm min-w-[140px] cursor-pointer focus:border-[var(--color-accent)]"
-                    value={settings.theme}
-                    onChange={(e) =>
-                      updateSettings({
-                        theme: e.target.value as 'dark' | 'light' | 'system',
-                      })
-                    }
-                  >
-                    <option value="dark">{t('settings.dark')}</option>
-                    <option value="light">{t('settings.light')}</option>
-                    <option value="system">{t('settings.system')}</option>
-                  </select>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex-1">
-                    <label className="block text-sm text-[var(--color-text-primary)]">
-                      {t('settings.fontSize')}
-                    </label>
-                    <span className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      {t('settings.fontSizeDesc')}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="range"
-                      min="14"
-                      max="20"
-                      step="1"
-                      value={settings.fontSize}
-                      onChange={(e) =>
-                        updateSettings({ fontSize: Number(e.target.value) })
-                      }
-                      style={{
-                        background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${fontPct}%, var(--color-surface-hover) ${fontPct}%, var(--color-surface-hover) 100%)`,
-                      }}
-                      className="w-[120px] h-[6px] rounded-[var(--radius-btn)] appearance-none cursor-pointer accent-[var(--color-accent)]"
-                    />
-                    <span className="text-sm font-semibold text-[var(--color-text-secondary)] min-w-[32px] text-right">
-                      {settings.fontSize}px
-                    </span>
-                  </div>
-                </div>
-              </section>
+  const handleTabKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    const last = SETTINGS_TABS.length - 1;
+    let next: number | null = null;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight')
+      next = index === last ? 0 : index + 1;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft')
+      next = index === 0 ? last : index - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+    if (next === null) return;
+    event.preventDefault();
+    activateTab(SETTINGS_TABS[next], true);
+  };
 
-              <section>
-                <h4 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4 tracking-tight">
-                  AI Chat
-                </h4>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex-1">
-                    <label className="block text-sm text-[var(--color-text-primary)]">
-                      {t('settings.sendMode')}
-                    </label>
-                    <span className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      {t('settings.sendModeDesc')}
-                    </span>
-                  </div>
-                  <select
-                    className="p-2 px-3 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-md text-[var(--color-text-primary)] text-sm min-w-[140px] cursor-pointer focus:border-[var(--color-accent)]"
-                    value={settings.sendMode}
-                    onChange={(e) =>
-                      updateSettings({
-                        sendMode: e.target.value as 'enter' | 'ctrl-enter',
-                      })
-                    }
-                  >
-                    <option value="enter">{t('settings.enterSend')}</option>
-                    <option value="ctrl-enter">Ctrl + Enter</option>
-                  </select>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex-1">
-                    <label className="block text-sm text-[var(--color-text-primary)]">
-                      {t('settings.autoSave')}
-                    </label>
-                    <span className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      {t('settings.autoSaveDesc')}
-                    </span>
-                  </div>
-                  <ToggleSwitch
-                    checked={settings.autoSave}
-                    onChange={(v) => updateSettings({ autoSave: v })}
-                  />
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex-1">
-                    <label className="block text-sm text-[var(--color-text-primary)]">
-                      {t('settings.streamOutput')}
-                    </label>
-                    <span className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      {t('settings.streamOutputDesc')}
-                    </span>
-                  </div>
-                  <ToggleSwitch
-                    checked={settings.streamOutput}
-                    onChange={(v) => updateSettings({ streamOutput: v })}
-                  />
-                </div>
-              </section>
-            </div>
-          )}
+  // 搜索跨全部 5 个 Tab：索引包含语言这类不在草稿里的即时生效项。
+  const normalizedQuery = query.trim().toLowerCase();
 
-          {activeTab === 'security' && (
-            <div className="flex flex-col gap-6">
-              <section>
-                <h4 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4 tracking-tight">
-                  {t('settings.changePassword.title')}
-                </h4>
-                <ChangePasswordForm />
-              </section>
-            </div>
-          )}
+  const jumpToEntry = useCallback((entry: SearchEntry) => {
+    setQuery('');
+    setActiveTab(entry.tab);
+    setHighlightKey(entry.id);
+    // 结果按钮会随搜索关闭而卸载：把焦点交回面板，避免落到 body 丢失位置。
+    window.setTimeout(() => paneRef.current?.focus({ preventScroll: true }), 0);
+  }, []);
 
-          {activeTab === 'about' && (
-            <div>
-              <h4>{t('settings.about')}</h4>
-              <AppIdentity />
-              <InfoGrid />
-            </div>
-          )}
-        </div>
-      </div>
-    </AntdModal>
+  useEffect(() => {
+    if (!highlightKey) return;
+    const timer = window.setTimeout(() => setHighlightKey(null), HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [highlightKey]);
+
+  const renderRows = (tab: SettingsTab) =>
+    FIELDS_BY_TAB[tab].map((field) => (
+      <SettingsRow
+        key={field.key}
+        field={field}
+        value={current[field.key]}
+        modified={current[field.key] !== defaultSettings[field.key]}
+        highlight={highlightKey === field.key}
+        t={t}
+        onChange={(value) =>
+          patchDraft({ [field.key]: value } as Partial<Settings>)
+        }
+        onReset={() =>
+          patchDraft({
+            [field.key]: defaultSettings[field.key],
+          } as Partial<Settings>)
+        }
+      />
+    ));
+
+  const handleExport = useCallback(() => {
+    try {
+      const blob = new Blob([serializeSettings(settings)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = settingsExportFileName();
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // 部分浏览器需要等下载开始后再回收 objectURL
+      window.setTimeout(() => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // objectURL 回收失败不影响已发起的下载
+        }
+      }, 0);
+      toast(t('settings.data.exported'), 'success');
+    } catch {
+      toast(t('settings.data.exportFailed'), 'error');
+    }
+  }, [settings, t, toast]);
+
+  const handleImportFile = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      // 同一个文件连续导入两次也要触发 change
+      event.target.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const imported = parseSettingsFile(text);
+        // 落到草稿而不是直接提交：用户还能检查、取消，和手动修改同一条路径。
+        patchDraft(imported);
+        toast(t('settings.data.imported'), 'success');
+      } catch {
+        toast(t('settings.data.importFailed'), 'error');
+      }
+    },
+    [patchDraft, t, toast],
   );
-}
 
-function AppIdentity() {
+  const handleResetAll = useCallback(() => {
+    patchDraft(defaultSettings);
+    if (i18n.language !== DEFAULT_LANGUAGE) {
+      changeLanguage(DEFAULT_LANGUAGE);
+    }
+    setResetAllOpen(false);
+  }, [i18n.language, patchDraft]);
+
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-        padding: '24px 20px',
-        width: '100%',
-        background: 'var(--color-surface-raised)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 'var(--radius-card)',
-        marginBottom: 16,
-      }}
-    >
-      <div
-        style={{
-          width: 52,
-          height: 52,
-          borderRadius: 14,
-          background:
-            'linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 40%, transparent), color-mix(in srgb, var(--color-accent) 10%, transparent))',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'var(--color-accent)',
-          flexShrink: 0,
-          boxShadow:
-            '0 2px 8px color-mix(in srgb, var(--color-accent) 20%, transparent)',
+    <>
+      <MobileModal
+        title={
+          <span className="text-base font-semibold text-[var(--color-text-primary)]">
+            {t('settings.title')}
+          </span>
+        }
+        open
+        onClose={close}
+        size="lg"
+        width={760}
+        className="settings-modal"
+        classNames={{ container: 'flex flex-col overflow-hidden' }}
+        styles={{
+          container: { height: 520 },
+          // 让 body 成为可约束的弹性容器，内部内容区自己滚动
+          body: { flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' },
         }}
+        footer={
+          <div className="settings-footer flex w-full items-center justify-between gap-3">
+            <span
+              className="min-w-0 truncate text-xs text-[var(--color-text-muted)]"
+              aria-live="polite"
+            >
+              {dirtyCount > 0
+                ? t('settings.dirty', { count: dirtyCount })
+                : null}
+            </span>
+            <div className="flex items-center gap-2">
+              <UiButton
+                type="button"
+                onClick={close}
+                className="inline-flex h-9 items-center justify-center rounded-[var(--radius-btn)] px-3.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+              >
+                {t('settings.cancel')}
+              </UiButton>
+              <UiButton
+                type="button"
+                onClick={save}
+                disabled={dirtyCount === 0}
+                className="inline-flex h-9 items-center justify-center rounded-[var(--radius-btn)] bg-[var(--color-accent)] px-3.5 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-hover)] disabled:text-[var(--color-text-muted)]"
+              >
+                {t('settings.save')}
+              </UiButton>
+            </div>
+          </div>
+        }
       >
-        <Info size={24} />
-      </div>
-      <div>
-        <div
-          style={{
-            fontSize: 18,
-            fontWeight: 650,
-            color: 'var(--color-text-primary)',
-            letterSpacing: '-0.02em',
-          }}
-        >
-          RagBase
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            marginTop: 4,
-          }}
-        >
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '2px 8px',
-              borderRadius: 4,
-              background:
-                'color-mix(in srgb, var(--color-accent) 12%, transparent)',
-              color: 'var(--color-accent)',
-              fontSize: 11,
-              fontWeight: 500,
-            }}
+        <div className="settings-body flex min-h-0 w-full flex-1 flex-col md:flex-row">
+          <nav
+            role="tablist"
+            aria-orientation="vertical"
+            aria-label={t('settings.title')}
+            className="settings-tabs flex shrink-0 gap-0.5 overflow-x-auto border-b border-[var(--color-border)] px-2 py-2 md:w-[168px] md:flex-col md:overflow-x-hidden md:border-b-0 md:border-r md:border-r-[var(--color-border-subtle)] md:px-3 md:py-4"
           >
-            v {VERSION}
-          </span>
-          <span
-            style={{
-              fontSize: 11,
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            {BUILD_TIME}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
+            {TAB_META.map((tab, index) => {
+              const selected = activeTab === tab.id;
+              const Icon = tab.icon;
+              return (
+                <UiButton
+                  key={tab.id}
+                  ref={(node) => {
+                    tabsRef.current[index] = node;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`settings-tab-${tab.id}`}
+                  aria-selected={selected}
+                  aria-controls={`settings-panel-${tab.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => activateTab(tab.id)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  className={`settings-tab relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--radius-btn)] px-3 py-2 text-left text-sm transition-colors md:gap-3 ${
+                    selected
+                      ? 'bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] font-medium text-[var(--color-text-primary)] md:shadow-[inset_2px_0_0_0_var(--color-accent)]'
+                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  <Icon
+                    size={16}
+                    className={selected ? 'text-[var(--color-accent)]' : ''}
+                  />
+                  <span>{t(tab.labelKey)}</span>
+                </UiButton>
+              );
+            })}
+          </nav>
 
-function InfoGrid() {
-  const rows = [
-    { label: 'Version', value: VERSION },
-    { label: 'Build', value: BUILD_TIME },
-    { label: 'Frontend', value: 'React 18 + Vite 6' },
-    { label: 'Backend', value: 'FastAPI + Python 3.12' },
-    { label: 'License', value: 'MIT' },
-  ];
-  return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: 1,
-        width: '100%',
-        background: 'var(--color-border)',
-        border: '1px solid var(--color-border)',
-        borderRadius: 'var(--radius-card)',
-        overflow: 'hidden',
-      }}
-    >
-      {rows.map((row) => (
-        <div
-          key={row.label}
-          style={{
-            padding: '12px 16px',
-            background: 'var(--color-surface-raised)',
-            fontSize: 13,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 2,
-          }}
-        >
-          <span
-            style={{
-              color: 'var(--color-text-muted)',
-              fontSize: 11,
-            }}
-          >
-            {row.label}
-          </span>
-          <span
-            style={{
-              color: 'var(--color-text-primary)',
-              fontWeight: 450,
-            }}
-          >
-            {row.value}
-          </span>
+          <div className="settings-content min-h-0 flex-1 overflow-y-auto px-6 py-3">
+            <div
+              ref={paneRef}
+              id={`settings-panel-${activeTab}`}
+              role="tabpanel"
+              aria-labelledby={`settings-tab-${activeTab}`}
+              tabIndex={0}
+              className="settings-pane flex flex-col gap-3 outline-none"
+            >
+              <h3 className="m-0 text-sm font-semibold tracking-tight text-[var(--color-text-primary)]">
+                {t(
+                  activeTab === 'security'
+                    ? 'settings.changePassword.title'
+                    : activeTab === 'about'
+                      ? 'settings.aboutTitle'
+                      : `settings.${activeTab}`,
+                )}
+              </h3>
+
+              <div className="relative">
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
+                />
+                <UiInput
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={t('settings.search', {
+                    defaultValue: '搜索设置项',
+                  })}
+                  aria-label={t('settings.search', {
+                    defaultValue: '搜索设置项',
+                  })}
+                  className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:border-[var(--color-accent)] focus-visible:outline-none"
+                />
+              </div>
+
+              {normalizedQuery ? (
+                <SettingsSearchResults query={query} onSelect={jumpToEntry} />
+              ) : (
+                <>
+                  {activeTab === 'general' && (
+                    <div className="flex flex-col">
+                      <div
+                        data-setting="language"
+                        className={`settings-row flex items-center justify-between gap-6 rounded-[var(--radius-btn)] px-2 py-3 transition-colors ${
+                          highlightKey === 'language'
+                            ? 'bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--color-accent)_35%,transparent)]'
+                            : ''
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <label
+                            htmlFor="settings-language"
+                            className="text-sm text-[var(--color-text-primary)]"
+                          >
+                            {t('settings.language')}
+                          </label>
+                          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                            {t('settings.languageDesc')}
+                          </p>
+                        </div>
+                        <UiSelect
+                          id="settings-language"
+                          className="h-[34px] min-w-[140px] cursor-pointer rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
+                          value={i18n.language}
+                          onChange={(event) =>
+                            changeLanguage(event.target.value)
+                          }
+                        >
+                          <option value="zh-CN">{t('lang.zh')}</option>
+                          <option value="en-US">{t('lang.en')}</option>
+                        </UiSelect>
+                      </div>
+                      {renderRows('general')}
+
+                      <div className="mt-1 flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3">
+                        <div>
+                          <p className="text-sm text-[var(--color-text-primary)]">
+                            {t('settings.data.title')}
+                          </p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                            {t('settings.data.description')}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <UiButton
+                            type="button"
+                            onClick={handleExport}
+                            className={secondaryButtonClass}
+                          >
+                            <Download size={14} />
+                            {t('settings.data.export')}
+                          </UiButton>
+                          <UiButton
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className={secondaryButtonClass}
+                          >
+                            <Upload size={14} />
+                            {t('settings.data.import')}
+                          </UiButton>
+                          <UiButton
+                            type="button"
+                            onClick={() => setResetAllOpen(true)}
+                            className={`${secondaryButtonClass} text-[var(--color-danger)] hover:text-[var(--color-danger)]`}
+                          >
+                            <RotateCcw size={14} />
+                            {t('settings.data.resetAll')}
+                          </UiButton>
+                        </div>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="application/json,.json"
+                          className="hidden"
+                          onChange={handleImportFile}
+                          aria-hidden="true"
+                          tabIndex={-1}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'chat' && (
+                    <div className="flex flex-col">{renderRows('chat')}</div>
+                  )}
+
+                  {activeTab === 'appearance' && (
+                    <div className="flex flex-col">
+                      {renderRows('appearance')}
+                    </div>
+                  )}
+
+                  {activeTab === 'security' && (
+                    <ChangePasswordForm onSuccess={handlePasswordChanged} />
+                  )}
+
+                  {activeTab === 'about' && (
+                    <>
+                      <div className="flex w-full flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-5 py-4">
+                        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[color-mix(in_srgb,var(--color-accent)_18%,transparent)] text-[var(--color-accent)]">
+                          <Info size={24} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">
+                              RagBase
+                            </span>
+                            <span className="rounded bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-accent-soft)]">
+                              v {APP_VERSION}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                            {t('settings.aboutDesc')}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col">
+                        {[
+                          ['settings.version', APP_VERSION],
+                          [
+                            'settings.buildNumber',
+                            BUILD_SHA ||
+                              t('settings.notInjected', {
+                                defaultValue: '未注入',
+                              }),
+                          ],
+                          [
+                            'settings.buildTime',
+                            formatBuildTime() ||
+                              t('settings.notInjected', {
+                                defaultValue: '未注入',
+                              }),
+                          ],
+                          ['settings.license', 'MIT'],
+                        ].map(([labelKey, value]) => (
+                          <div
+                            key={labelKey}
+                            className="flex items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] py-2.5 last:border-b-0"
+                          >
+                            <span className="text-xs text-[var(--color-text-muted)]">
+                              {t(labelKey)}
+                            </span>
+                            <span className="text-[13px] text-[var(--color-text-primary)]">
+                              {value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
         </div>
-      ))}
-    </div>
+      </MobileModal>
+
+      {resetAllOpen && (
+        <ConfirmDialog
+          title={t('settings.data.resetAllTitle')}
+          message={t('settings.data.resetAllMessage')}
+          confirmLabel={t('settings.data.resetAll')}
+          danger
+          width={420}
+          onConfirm={handleResetAll}
+          onCancel={() => setResetAllOpen(false)}
+        />
+      )}
+    </>
   );
 }

@@ -2,6 +2,7 @@
 
 
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from core.base import Base
@@ -18,14 +19,14 @@ class UserApiKey(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     user_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     provider: Mapped[str] = mapped_column(
-        String(32), nullable=False, comment="openai|deepseek|anthropic|custom"
+        String(32), nullable=False, comment="openai|deepseek|zhipu|dashscope|custom"
     )
     capabilities: Mapped[list[str]] = mapped_column(
         "capabilities",
         JSONB().with_variant(JSON, "sqlite"),
         default=list,
         nullable=False,
-        comment="llm|embedding|rerank|speech2text|tts|moderation|tool — what this key can do",
+        comment="llm|embedding|rerank|speech2text|tts|tool — what this key can do",
     )
     model_types: Mapped[dict[str, str] | None] = mapped_column(
         "model_types",
@@ -33,6 +34,13 @@ class UserApiKey(Base):
         default=None,
         nullable=True,
         comment="per-model capability map (model -> llm|embedding|...); None = name heuristic",
+    )
+    advanced_config: Mapped[dict[str, Any] | None] = mapped_column(
+        "advanced_config",
+        JSONB().with_variant(JSON, "sqlite"),
+        default=None,
+        nullable=True,
+        comment="per-model advanced settings (caps/context/params)",
     )
     label: Mapped[str] = mapped_column(String(64), nullable=False)
     encrypted_key: Mapped[str] = mapped_column(Text, nullable=False)

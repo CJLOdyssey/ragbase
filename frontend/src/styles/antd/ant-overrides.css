@@ -2,9 +2,7 @@
    antd v6：所有 antd 样式都位于 @layer antd（StyleProvider 层）；
    此文件未分层，因此无论优先级如何都在层叠中胜出 ——
    !important 仅保留在必须胜过我们自身非重要规则的地方。 */
-
 /* ── Antd 组件覆盖 ── */
-
 .ant-pagination.ant-pagination {
   margin: 0;
 }
@@ -142,11 +140,9 @@
   height: 32px;
   line-height: 32px;
 }
-
 .api-modal .ant-pagination-total-text::after {
   content: none;
 }
-
 /* Select —— v6 DOM：`.ant-select-selector` 已移除；背景/边框位于
    `.ant-select` 上。仅覆盖背景（边框 = 相同的 token 值；
    不改动以保留 v6 的 focus/hover 强调边框）。
@@ -157,29 +153,23 @@
 .ant-select-single.ant-select.ant-select {
   background: var(--color-surface-raised);
 }
-
 .ant-select-dropdown.ant-select-dropdown {
   background: var(--color-surface-overlay);
 }
-
 .ant-select-dropdown .ant-select-item-option.ant-select-item-option {
   color: var(--color-text-secondary);
 }
-
 .ant-select-dropdown .ant-select-item-option.ant-select-item-option:hover {
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
-
 .ant-select-dropdown .ant-select-item-option.ant-select-item-option-active {
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
-
 /* ── 下拉菜单 ── */
 .ant-dropdown .ant-dropdown-menu.ant-dropdown-menu {
   background: var(--color-surface-overlay);
   border-color: var(--color-border);
 }
-
 .ant-dropdown
   .ant-dropdown-menu
   .ant-dropdown-menu-item.ant-dropdown-menu-item {
@@ -189,61 +179,59 @@
   color: var(--color-text-secondary);
   border-radius: 0;
 }
-
 .ant-dropdown
   .ant-dropdown-menu
   .ant-dropdown-menu-item.ant-dropdown-menu-item:hover {
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   color: var(--color-accent);
 }
-
 .ant-dropdown
   .ant-dropdown-menu
   .ant-dropdown-menu-item.ant-dropdown-menu-item.ant-dropdown-menu-item-danger {
   color: var(--color-danger);
 }
-
 .ant-dropdown
   .ant-dropdown-menu
   .ant-dropdown-menu-item.ant-dropdown-menu-item.ant-dropdown-menu-item-danger:hover {
   background: color-mix(in srgb, var(--color-danger) 12%, transparent);
   color: var(--color-danger);
 }
-
 .ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item-divider {
   margin: 4px 0;
   border-color: var(--color-border-subtle);
 }
-
-/* ── API key 表格覆盖（之前内联在 ApiProviderTab.tsx 中） ──
-   注意（v6 迁移）：已移除 !important —— `.api-key-table`（0,2,1）+ 未分层，
-   在普通优先级下即可胜过 antd 分层的 .ant-table 规则。
-   v6 保留 .ant-table-thead/tbody/row-selected 类名。 */
-.api-key-table .ant-table-thead > tr > th,
-.api-key-table .ant-table-tbody > tr > td {
-  border-bottom: none;
+/* ── 弹窗圆角 ──
+ * 全站弹窗统一 --radius-modal（20px）：antd 的 borderRadius token 只有 6，
+ * 放大到 LG 也只有 8px，在 760px 宽的弹窗上几乎看不出圆角。
+ * 全屏弹窗贴边，保持直角；底部 Sheet 只圆上两角。
+ * overflow:hidden 负责把 header/body/footer 的背景裁进圆角内。 */
+.ant-modal .ant-modal-container {
+  border-radius: var(--radius-modal);
+  overflow: hidden;
 }
-.api-key-table .ant-table-tbody > tr.ant-table-row-selected > td {
-  background: transparent;
+.ant-modal .ant-modal-header {
+  border-radius: var(--radius-modal) var(--radius-modal) 0 0;
 }
-.api-key-table .ant-table-thead > tr > th,
-.api-key-table .ant-table-tbody > tr > td {
-  padding-top: 6px;
-  padding-bottom: 6px;
+@media (max-width: 767px) {
+  .ant-modal.mobile-fullscreen .ant-modal-container,
+  .ant-modal.mobile-fullscreen .ant-modal-header {
+    border-radius: 0;
+  }
+  .ant-modal.mobile-sheet .ant-modal-container,
+  .ant-modal.mobile-sheet .ant-modal-header {
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  }
 }
-
 /* ── DatePicker 移动端适配 ──
  * 通过 popupClassName="mobile-picker" 精确控制，不碰 antd 内部类名。 */
 @media (max-width: 767px) {
   .mobile-picker.ant-picker-dropdown .ant-picker-panel-container {
     max-width: calc(100vw - 24px) !important;
   }
-
   .mobile-picker.ant-picker-dropdown .ant-picker-cell-inner {
     min-width: 36px;
     min-height: 36px;
   }
-
   .mobile-picker.ant-picker-dropdown .ant-picker-time-panel-cell-inner {
     min-width: 44px;
     min-height: 36px;

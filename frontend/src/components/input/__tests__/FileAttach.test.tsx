@@ -20,6 +20,17 @@ describe('FileAttach', { tags: ['unit'] }, () => {
     expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
+  it('uses aria-label instead of a native title tooltip', () => {
+    render(
+      <TestProviders>
+        <FileAttach onAdd={onAdd} />
+      </TestProviders>,
+    );
+    const trigger = screen.getByRole('button');
+    expect(trigger).not.toHaveAttribute('title');
+    expect(trigger).toHaveAttribute('aria-label');
+  });
+
   it('shows file count badge when files attached', () => {
     render(
       <TestProviders>

@@ -1,26 +1,47 @@
-import { useState } from 'react';
-import ConfirmDialog from '../shared/ConfirmDialog';
-import EmptyState from '../shared/EmptyState';
-import LoadingState from '../shared/LoadingState';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Modal as AntdModal } from 'antd';
-import { Search, UserPlus, Users } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
+import PageHeader from '../shared/PageHeader';
+import { ApiError } from '@/api/client/errors';
+import { Power, Trash2, UserPlus } from '@/components/icons/modules';
 import {
+  batchDeleteAdminUsers,
+  createAdminUser,
+  deleteAdminUser,
+  getAdminUserStats,
   listAdminUsers,
+  resetUserPassword,
   updateUserRole,
   updateUserStatus,
   type AdminUser,
-} from '../../api/client/adminUsers';
-import InviteUserModal, { type InviteRole } from './InviteUserModal';
+  type AdminUserSortBy,
+} from '@/data/admin_users';
+import UiButton from '@/ui/button';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import AdminUsersBatchBar, { type BatchAction } from './AdminUsersBatchBar';
+import AdminUsersDialogs, {
+  type BatchActionId,
+  type Credentials,
+} from './AdminUsersDialogs';
+import AdminUsersTableSection from './AdminUsersTableSection';
+import AdminUsersToolbar, {
+  type RoleFilter,
+  type StatusFilter,
+} from './AdminUsersToolbar';
 import UserStatCards from './UserStatCards';
-import UserTable from './UserTable';
+import type { InviteRole } from './InviteUserModal';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useToast } from '../../utils/useToast';
 
-interface SelectedUser {
-  user: AdminUser;
-  type: 'role' | 'status';
-  value: string | boolean;
+const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 300;
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof ApiError && err.message ? err.message : fallback;
 }
 
 export default function AdminUsersPage() {
@@ -28,331 +49,406 @@ export default function AdminUsersPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [pending, setPending] = useState<SelectedUser | null>(null);
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortBy, setSortBy] = useState<AdminUserSortBy>('created_at');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const [roleTarget, setRoleTarget] = useState<AdminUser | null>(null);
+  const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [resetPasswordUser, setResetPasswordUser] = useState<AdminUser | null>(
     null,
   );
   const [deleteUser, setDeleteUser] = useState<AdminUser | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [credentials, setCredentials] = useState<Credentials | null>(null);
+  const [pendingBatch, setPendingBatch] = useState<BatchActionId | null>(null);
+  const [batchRunning, setBatchRunning] = useState(false);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-users', page, search],
-    queryFn: () => listAdminUsers(page, search || undefined),
+  // 输入即时回显，请求按 300ms 去抖，避免每敲一个字符就换一次列表。
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setSearch(searchInput.trim()),
+      SEARCH_DEBOUNCE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  /** 列表与 KPI 同源失效：任何写操作后两者都必须刷新。 */
+  const refreshUsers = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-users-stats'] });
+  };
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: [
+      'admin-users',
+      page,
+      search,
+      roleFilter,
+      statusFilter,
+      sortBy,
+      sortOrder,
+    ],
+    queryFn: () =>
+      listAdminUsers({
+        page,
+        pageSize: PAGE_SIZE,
+        search: search || undefined,
+        role: roleFilter === 'all' ? undefined : roleFilter,
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        sortBy,
+        sortOrder,
+      }),
+    // 换页/筛选时保留旧内容，避免列表与 KPI 整块闪烁。
+    placeholderData: keepPreviousData,
   });
+
+  const { data: stats } = useQuery({
+    queryKey: ['admin-users-stats'],
+    queryFn: getAdminUserStats,
+  });
+
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
 
   const roleMutation = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: string }) =>
       updateUserRole(userId, role),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      refreshUsers();
+      setRoleTarget(null);
       toast(t('toast.saveSuccess'), 'success');
     },
-    onError: () => toast(t('toast.error'), 'error'),
+    onError: (err) => toast(errorMessage(err, t('toast.error')), 'error'),
   });
 
   const statusMutation = useMutation({
     mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
       updateUserStatus(userId, isActive),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      refreshUsers();
+      setStatusTarget(null);
       toast(t('toast.saveSuccess'), 'success');
     },
-    onError: () => toast(t('toast.error'), 'error'),
+    onError: (err) => toast(errorMessage(err, t('toast.error')), 'error'),
   });
 
-  const handleConfirm = () => {
-    if (!pending) return;
-    if (pending.type === 'role') {
-      roleMutation.mutate({
-        userId: pending.user.userId,
-        role: pending.value as string,
+  const createMutation = useMutation({
+    mutationFn: createAdminUser,
+    onSuccess: (result) => {
+      refreshUsers();
+      setInviteOpen(false);
+      setCredentials({
+        title: t('admin.credentials.createdTitle'),
+        email: result.user.email,
+        password: result.temporaryPassword,
       });
+      toast(t('admin.toast.userCreated'), 'success');
+    },
+    onError: (err) => toast(errorMessage(err, t('toast.error')), 'error'),
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: (userId: string) => resetUserPassword(userId),
+    onSuccess: (result) => {
+      const target = resetPasswordUser;
+      refreshUsers();
+      setResetPasswordUser(null);
+      if (target) {
+        setCredentials({
+          title: t('admin.credentials.resetTitle'),
+          email: target.email,
+          password: result.temporaryPassword,
+        });
+      }
+      toast(t('admin.users.resetPasswordSuccess'), 'success');
+    },
+    onError: (err) => toast(errorMessage(err, t('toast.error')), 'error'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (userId: string) => deleteAdminUser(userId),
+    onSuccess: () => {
+      // 删除当前页最后一条时先退回上一页，避免页码越界后出现空白列表。
+      if ((data?.users.length ?? 0) <= 1 && page > 1) {
+        setPage(page - 1);
+        setSelectedIds(new Set());
+      }
+      refreshUsers();
+      setDeleteUser(null);
+      toast(t('admin.toast.userDeleted'), 'success');
+    },
+    onError: (err) => toast(errorMessage(err, t('toast.error')), 'error'),
+  });
+
+  const resetPageState = () => {
+    setSelectedIds(new Set());
+    setPage(1);
+  };
+
+  const handleSort = (field: string) => {
+    const mapped: Record<string, AdminUserSortBy> = {
+      createdAt: 'created_at',
+      lastActive: 'last_active',
+    };
+    const next = mapped[field];
+    if (!next) return;
+    if (sortBy === next) {
+      setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'));
     } else {
-      statusMutation.mutate({
-        userId: pending.user.userId,
-        isActive: pending.value as boolean,
-      });
+      setSortBy(next);
+      setSortOrder('desc');
     }
-    setPending(null);
+    resetPageState();
   };
 
-  const handleInvite = (_email: string, _role: InviteRole) => {
-    // 后端当前未提供邀请/删除/重置密码端点（admin_users.py 仅有
-    // list/role/status）——不得假成功误导用户，明确提示未接入。
-    setInviteOpen(false);
-    toast(t('admin.toast.notSupported'), 'error');
+  const handleSearchChange = (value: string) => {
+    setSearchInput(value);
+    resetPageState();
   };
 
-  const handleDelete = () => {
-    if (!deleteUser) return;
-    setDeleteUser(null);
-    toast(t('admin.toast.notSupported'), 'error');
+  const handleRoleChange = (value: RoleFilter) => {
+    setRoleFilter(value);
+    resetPageState();
   };
 
-  const users = data?.users ?? [];
-  const totalPages = data ? Math.ceil(data.total / 20) : 0;
+  const handleStatusChange = (value: StatusFilter) => {
+    setStatusFilter(value);
+    resetPageState();
+  };
 
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex flex-col gap-2 border-b border-[var(--color-border)] px-4 py-4 sm:px-6 lg:px-8">
-        <h1 className="m-0 text-[18px] font-bold tracking-[-0.03em] leading-none text-[var(--color-text-primary)]">
-          {t('admin.users.title')}
-        </h1>
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search
-              size={13}
-              className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)]"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t('admin.users.search')}
-              className="h-[34px] w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pl-[30px] pr-3 text-[13px] text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-tertiary)] transition-colors focus:border-[color-mix(in_srgb,var(--color-accent)_40%,transparent)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_8%,transparent)]"
-            />
-          </div>
-          <button
-            onClick={() => setInviteOpen(true)}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-none bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-hover))] px-3 text-[13px] font-medium text-white shadow-[0_2px_10px_color-mix(in_srgb,var(--color-accent)_28%,transparent)] transition-all hover:-translate-y-px hover:shadow-[0_4px_18px_color-mix(in_srgb,var(--color-accent)_45%,transparent)] sm:px-4"
-          >
-            <UserPlus size={14} />
-            {t('admin.users.invite')}
-          </button>
-        </div>
-      </div>
+  const handleClearFilters = () => {
+    setSearchInput('');
+    setSearch('');
+    setRoleFilter('all');
+    setStatusFilter('all');
+    resetPageState();
+  };
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
-        {isLoading ? (
-          <LoadingState centered />
-        ) : !data || users.length === 0 ? (
-          <EmptyState
-            icon={<Users size={24} />}
-            title={t('admin.users.noUsers')}
-            description={t('admin.users.noUsersDesc')}
-            centered
-          />
-        ) : (
-          <div className="flex flex-col gap-5">
-            <UserStatCards total={data.total} users={users} />
+  const executeBatch = async () => {
+    const action = pendingBatch;
+    const ids = Array.from(selectedIds);
+    setPendingBatch(null);
+    if (!action || ids.length === 0) return;
 
-            <UserTable
-              users={users}
-              onEditRole={(u) =>
-                setPending({
-                  user: u,
-                  type: 'role',
-                  value: u.role === 'admin' ? 'member' : 'admin',
-                })
-              }
-              onToggleStatus={(u) =>
-                setPending({ user: u, type: 'status', value: !u.isActive })
-              }
-              onResetPassword={setResetPasswordUser}
-              onView={setSelectedUser}
-              onDelete={setDeleteUser}
-            />
+    setBatchRunning(true);
+    let success = 0;
+    let failedIds: string[];
+    let reason: string;
 
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              onPrev={() => setPage((p) => p - 1)}
-              onNext={() => setPage((p) => p + 1)}
-            />
-          </div>
-        )}
-      </div>
-
-      {pending && (
-        <UserActionDialog
-          pending={pending}
-          onConfirm={handleConfirm}
-          onCancel={() => setPending(null)}
-        />
-      )}
-
-      {resetPasswordUser && (
-        <UserDangerDialog
-          user={resetPasswordUser}
-          titleKey="admin.users.resetPassword"
-          messageKey="admin.users.resetPasswordConfirm"
-          onConfirm={() => {
-            // 同 invite/delete：后端无重置密码端点，假成功会误导操作。
-            toast(t('admin.toast.notSupported'), 'error');
-            setResetPasswordUser(null);
-          }}
-          onCancel={() => setResetPasswordUser(null)}
-        />
-      )}
-
-      {deleteUser && (
-        <UserDangerDialog
-          user={deleteUser}
-          titleKey="admin.users.deleteTitle"
-          messageKey="admin.users.deleteConfirm"
-          onConfirm={handleDelete}
-          onCancel={() => setDeleteUser(null)}
-        />
-      )}
-
-      {selectedUser && (
-        <UserDetailModal
-          user={selectedUser}
-          onClose={() => setSelectedUser(null)}
-        />
-      )}
-
-      {inviteOpen && (
-        <InviteUserModal
-          submitting={false}
-          onClose={() => setInviteOpen(false)}
-          onInvite={handleInvite}
-        />
-      )}
-    </div>
-  );
-}
-
-function UserActionDialog({
-  pending,
-  onConfirm,
-  onCancel,
-}: {
-  pending: SelectedUser;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const { t } = useTranslation();
-  const isRole = pending.type === 'role';
-  const userLabel = pending.user.name || pending.user.email;
-  return (
-    <ConfirmDialog
-      title={
-        isRole
-          ? t('admin.users.confirmRoleChange')
-          : t('admin.users.confirmStatusChange')
+    if (action === 'disable') {
+      const results = await Promise.allSettled(
+        ids.map((id) => updateUserStatus(id, false)),
+      );
+      failedIds = results.flatMap((result, index) =>
+        result.status === 'rejected' ? [ids[index]] : [],
+      );
+      success = ids.length - failedIds.length;
+      const firstFailure = results.find(
+        (result): result is PromiseRejectedResult => result.status === 'rejected',
+      );
+      reason = firstFailure ? errorMessage(firstFailure.reason, '') : '';
+    } else {
+      try {
+        const result = await batchDeleteAdminUsers(ids);
+        success = result.deleted.length;
+        failedIds = result.failed.map((item) => item.userId);
+        reason = result.failed[0]?.message ?? '';
+      } catch (err) {
+        failedIds = ids;
+        reason = errorMessage(err, t('toast.error'));
       }
-      message={
-        isRole
-          ? `${userLabel} → ${pending.value}`
-          : `${userLabel} → ${pending.value ? t('admin.users.active') : t('admin.users.inactive')}`
-      }
-      danger={pending.type === 'status' && !pending.value}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
-  );
-}
+    }
 
-function UserDangerDialog({
-  user,
-  titleKey,
-  messageKey,
-  onConfirm,
-  onCancel,
-}: {
-  user: AdminUser;
-  titleKey: string;
-  messageKey: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <ConfirmDialog
-      title={t(titleKey)}
-      message={t(messageKey, { name: user.name || user.email })}
-      danger
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
-  );
-}
+    setBatchRunning(false);
+    refreshUsers();
+    setSelectedIds(new Set(failedIds));
 
-function UserDetailModal({
-  user,
-  onClose,
-}: {
-  user: AdminUser;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const rows = [
-    { label: t('admin.users.name'), value: user.name || '—' },
-    { label: t('admin.users.email'), value: user.email },
-    { label: t('admin.users.role'), value: user.role },
+    const messageKey =
+      action === 'delete'
+        ? 'admin.users.batchDeleteDone'
+        : 'admin.users.batchDone';
+    const message = t(messageKey, { success, failed: failedIds.length });
+    if (failedIds.length === 0) {
+      toast(message, 'success');
+    } else {
+      toast(`${message}${reason ? `：${reason}` : ''}`, 'error');
+    }
+  };
+
+  const handleInvite = (email: string, role: InviteRole, name?: string) => {
+    createMutation.mutate({ email, role, name });
+  };
+
+  const filtersActive =
+    Boolean(searchInput.trim()) ||
+    roleFilter !== 'all' ||
+    statusFilter !== 'all';
+
+  // 读数带是全量聚合、不随筛选变化，宽屏提到筛选之上更符合「全景 → 筛选 → 明细」；
+  // 窄屏页头已很高，仍留在滚动区，避免固定区吃掉首屏。
+  const isWideViewport = useMediaQuery('(min-width: 1024px)');
+
+  // 批量动作表：≥2 项时浮动条自动收成「批量操作」下拉；加动作不必改组件结构。
+  const batchActions: BatchAction[] = [
     {
-      label: t('admin.users.status'),
-      value: user.isActive
-        ? t('admin.users.active')
-        : t('admin.users.inactive'),
+      id: 'disable',
+      label: t('admin.users.batchDisable'),
+      icon: <Power size={14} />,
+      danger: true,
+      onRun: () => setPendingBatch('disable'),
     },
     {
-      label: t('admin.users.createdAt'),
-      value: new Date(user.createdAt).toLocaleString(),
+      id: 'delete',
+      label: t('admin.users.batchDelete'),
+      icon: <Trash2 size={14} />,
+      danger: true,
+      onRun: () => setPendingBatch('delete'),
     },
   ];
-  return (
-    <AntdModal
-      title={t('admin.users.userDetails')}
-      open={true}
-      onCancel={onClose}
-      centered
-      width={480}
-    >
-      <div className="flex flex-col gap-4">
-        {rows.map((row) => (
-          <div key={row.label} className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-[var(--color-text-muted)]">
-              {row.label}
-            </label>
-            <p className="m-0 text-sm text-[var(--color-text-primary)]">
-              {row.value}
-            </p>
-          </div>
-        ))}
-      </div>
-    </AntdModal>
-  );
-}
 
-function Pagination({
-  page,
-  totalPages,
-  onPrev,
-  onNext,
-}: {
-  page: number;
-  totalPages: number;
-  onPrev: () => void;
-  onNext: () => void;
-}) {
-  const { t } = useTranslation();
-  if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-center gap-3">
-      <button
-        className="rounded-md border-none bg-[var(--color-surface-hover)] px-3 py-1.5 text-sm text-[var(--color-text-secondary)] cursor-pointer disabled:opacity-40"
-        disabled={page <= 1}
-        onClick={onPrev}
+    <div className="relative flex h-full flex-col bg-[var(--color-canvas)]">
+      <PageHeader
+        variant="inline"
+        className="admin-users-page-header"
+        title={t('admin.users.title')}
+        description={t('admin.users.subtitle')}
+        actions={
+          <UiButton
+            variant="primary"
+            leadingIcon={<UserPlus size={15} />}
+            onClick={() => setInviteOpen(true)}
+            className="shrink-0"
+          >
+            {t('admin.users.invite')}
+          </UiButton>
+        }
+        // ≥1024px：读数带插在标题与筛选之间，形成「全景 → 筛选 → 明细」；
+        // 窄屏不占固定区，回落到滚动区首块。
+        extra={isWideViewport ? <UserStatCards stats={stats} /> : undefined}
       >
-        {t('common.prev')}
-      </button>
-      <span className="text-sm text-[var(--color-text-muted)]">
-        {page} / {totalPages}
-      </span>
-      <button
-        className="rounded-md border-none bg-[var(--color-surface-hover)] px-3 py-1.5 text-sm text-[var(--color-text-secondary)] cursor-pointer disabled:opacity-40"
-        disabled={page >= totalPages}
-        onClick={onNext}
+        <AdminUsersToolbar
+          search={searchInput}
+          roleFilter={roleFilter}
+          statusFilter={statusFilter}
+          filtersActive={filtersActive}
+          onSearchChange={handleSearchChange}
+          onRoleChange={handleRoleChange}
+          onStatusChange={handleStatusChange}
+          onClearFilters={handleClearFilters}
+        />
+      </PageHeader>
+
+      <div
+        className={`page-content min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3 sm:px-6 sm:py-6 lg:px-10${
+          isWideViewport ? ' lg:pt-3' : ''
+        }`}
       >
-        {t('common.next')}
-      </button>
+        <AdminUsersTableSection
+          isLoading={isLoading}
+          isError={isError}
+          users={data?.users ?? []}
+          total={data?.total ?? 0}
+          stats={stats}
+          showStats={!isWideViewport}
+          page={page}
+          pageSize={PAGE_SIZE}
+          selectedIds={selectedIds}
+          sortField={sortBy === 'last_active' ? 'lastActive' : 'createdAt'}
+          sortDir={sortOrder}
+          filtersActive={filtersActive}
+          onInvite={() => setInviteOpen(true)}
+          onSort={handleSort}
+          onToggleSelect={(userId, checked) =>
+            setSelectedIds((prev) => {
+              const next = new Set(prev);
+              if (checked) next.add(userId);
+              else next.delete(userId);
+              return next;
+            })
+          }
+          onToggleSelectAll={(checked) =>
+            setSelectedIds((prev) => {
+              const next = new Set(prev);
+              (data?.users ?? []).forEach((user) => {
+                if (checked) next.add(user.userId);
+                else next.delete(user.userId);
+              });
+              return next;
+            })
+          }
+          onPrev={() => {
+            setSelectedIds(new Set());
+            setPage((current) => Math.max(1, current - 1));
+          }}
+          onNext={() => {
+            setSelectedIds(new Set());
+            setPage((current) => Math.min(totalPages, current + 1));
+          }}
+          onClearFilters={handleClearFilters}
+          onRetry={() => void refetch()}
+          onEditRole={(user) => setRoleTarget(user)}
+          onToggleStatus={(user) => setStatusTarget(user)}
+          onResetPassword={(user) => setResetPasswordUser(user)}
+          onView={(user) => setSelectedUser(user)}
+          onDelete={(user) => setDeleteUser(user)}
+        />
+        {selectedIds.size > 0 ? (
+          <div aria-hidden className="h-[72px]" />
+        ) : null}
+      </div>
+
+      <AdminUsersBatchBar
+        selectedCount={selectedIds.size}
+        busy={batchRunning}
+        actions={batchActions}
+        onClearSelection={() => setSelectedIds(new Set())}
+      />
+
+      <AdminUsersDialogs
+        roleTarget={roleTarget}
+        roleSubmitting={roleMutation.isPending}
+        statusTarget={statusTarget}
+        resetTarget={resetPasswordUser}
+        deleteTarget={deleteUser}
+        detailUser={selectedUser}
+        inviteOpen={inviteOpen}
+        inviteSubmitting={createMutation.isPending}
+        credentials={credentials}
+        batchAction={pendingBatch}
+        batchCount={selectedIds.size}
+        onCloseRole={() => setRoleTarget(null)}
+        onConfirmRole={(role) =>
+          roleTarget && roleMutation.mutate({ userId: roleTarget.userId, role })
+        }
+        onCloseStatus={() => setStatusTarget(null)}
+        onConfirmStatus={() =>
+          statusTarget &&
+          statusMutation.mutate({
+            userId: statusTarget.userId,
+            isActive: !statusTarget.isActive,
+          })
+        }
+        onCloseReset={() => setResetPasswordUser(null)}
+        onConfirmReset={() =>
+          resetPasswordUser && resetMutation.mutate(resetPasswordUser.userId)
+        }
+        onCloseDelete={() => setDeleteUser(null)}
+        onConfirmDelete={() =>
+          deleteUser && deleteMutation.mutate(deleteUser.userId)
+        }
+        onCloseDetail={() => setSelectedUser(null)}
+        onCloseInvite={() => setInviteOpen(false)}
+        onInvite={handleInvite}
+        onCloseCredentials={() => setCredentials(null)}
+        onCloseBatch={() => setPendingBatch(null)}
+        onConfirmBatch={() => void executeBatch()}
+      />
     </div>
   );
 }

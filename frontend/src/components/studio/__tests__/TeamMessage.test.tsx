@@ -1,7 +1,7 @@
 import type { Message } from '../../../types/studio';
 import TeamMessage from '../TeamMessage';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Bot } from 'lucide-react';
+import { Bot } from '@/components/icons/modules';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', () => ({
@@ -108,8 +108,8 @@ describe('TeamMessage', () => {
       makeMsg({
         sources: [
           {
-            asset_id: 'a1',
-            asset_name: 'doc.md',
+            knowledge_item_id: 'a1',
+            knowledge_item_name: 'doc.md',
             text: '来源摘要',
             similarity: 0.87,
           },

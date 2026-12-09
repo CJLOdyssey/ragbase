@@ -1,5 +1,14 @@
 import api from './instance';
 
+export interface ModelAdvancedConfig {
+  caps: string[];
+  context: { input: string; output: string };
+  params: Record<string, string>;
+  enabled?: boolean;
+}
+
+export type AdvancedConfigMap = Record<string, ModelAdvancedConfig>;
+
 export interface KeyItem {
   id: string;
   provider: string;
@@ -9,6 +18,7 @@ export interface KeyItem {
   base_url: string | null;
   models: string[];
   model_types?: Record<string, string> | null;
+  advanced_config?: AdvancedConfigMap | null;
   is_active: boolean;
   is_default: boolean;
   status?: 'ok' | 'decrypt_failed' | string;
@@ -38,6 +48,7 @@ export async function createKey(cfg: {
   base_url?: string;
   models?: string[];
   model_types?: Record<string, string>;
+  advanced_config?: AdvancedConfigMap;
   is_default?: boolean;
 }): Promise<KeyItem> {
   const { data } = await api.post('/keys', cfg);
@@ -53,11 +64,31 @@ export async function updateKey(
     base_url?: string;
     models?: string[];
     model_types?: Record<string, string>;
+    advanced_config?: AdvancedConfigMap;
     is_active?: boolean;
     is_default?: boolean;
   },
 ): Promise<KeyItem> {
   const { data } = await api.put(`/keys/${id}`, cfg);
+  return data;
+}
+
+export interface ModelStatusResult {
+  id: string;
+  model: string;
+  enabled: boolean;
+  advanced_config: AdvancedConfigMap;
+}
+
+export async function setModelEnabled(
+  id: string,
+  model: string,
+  enabled: boolean,
+): Promise<ModelStatusResult> {
+  const { data } = await api.patch(`/keys/${id}/models/status`, {
+    model,
+    enabled,
+  });
   return data;
 }
 
@@ -67,18 +98,42 @@ export async function deleteKey(id: string): Promise<void> {
 
 export async function testKeyConnection(
   id: string,
-): Promise<{ success: boolean; message: string }> {
-  const { data } = await api.post(`/keys/${id}/test`);
+  model?: string,
+): Promise<{ success: boolean; message: string; latency_ms?: number | null }> {
+  const { data } = await api.post(
+    `/keys/${id}/test`,
+    undefined,
+    model ? { params: { model } } : undefined,
+  );
   return data;
 }
 
-export async function getKeyUsage(): Promise<{
-  today_requests: number;
-  today_tokens: number;
-  month_requests: number;
-  month_tokens: number;
+export interface KeyUsageDay {
+  date: string;
+  requests: number;
+  tokens: number;
+}
+
+export async function getKeyUsageDaily(params: {
+  from: string;
+  to: string;
+  keyId?: string;
+  model?: string;
+}): Promise<{
+  from: string;
+  to: string;
+  total_requests: number;
+  total_tokens: number;
+  days: KeyUsageDay[];
 }> {
-  const { data } = await api.get('/keys/usage');
+  const { data } = await api.get('/keys/usage/daily', {
+    params: {
+      from: params.from,
+      to: params.to,
+      key_id: params.keyId || undefined,
+      model: params.model || undefined,
+    },
+  });
   return data;
 }
 
@@ -93,5 +148,15 @@ export async function fetchModelsFromProvider(cfg: {
   message?: string;
 }> {
   const { data } = await api.post('/keys/fetch-models', cfg);
+  return data;
+}
+
+export async function fetchModelsFromKey(keyId: string): Promise<{
+  success: boolean;
+  models: string[];
+  types?: Record<string, string>;
+  message?: string;
+}> {
+  const { data } = await api.post(`/keys/${keyId}/fetch-models`);
   return data;
 }

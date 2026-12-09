@@ -2,7 +2,10 @@ import { useMemo } from 'react';
 import type { EChartsOption } from '../shared/EChart';
 import { STATUS_COLORS } from '../shared/statusColors';
 import { useTranslation } from 'react-i18next';
-import type { MonitoringPoint } from '../../types/monitoring';
+import type {
+  MonitoringPoint,
+  MonitoringThresholds,
+} from '../../types/monitoring';
 import {
   DANGER,
   hexA,
@@ -17,24 +20,37 @@ import {
   withThresholdLine,
 } from './chartOptions';
 
-/** 与后端 max_empty_recall_pct 默认值一致（UI 未传自定义阈值）。 */
-const EMPTY_RECALL_THRESHOLD_PCT = 15;
+/** 阈值缺省时的系统默认值（与后端 DEFAULT_THRESHOLDS 对齐）。 */
+const DEFAULT_EMPTY_RECALL_THRESHOLD_PCT = 15;
+const DEFAULT_P95_THRESHOLD_MS = 8000;
 
-/** SLO 目标：95% 桶级 P95 ≤ 8s（未达标时延迟卡副统计转红）。 */
+/** SLO 目标：95% 桶级 P95 ≤ 用户配置的延迟阈值（未达标时延迟卡副统计转红）。 */
 export const SLO_TARGET_PCT = 95;
 
 interface Params {
   points: MonitoringPoint[];
   prevPoints: MonitoringPoint[] | null;
   intraday: boolean;
+  /** 服务端返回的生效阈值；未加载完成时用系统默认值兜底。 */
+  thresholds: MonitoringThresholds | null;
 }
 
 /**
  * 总览面板的展示派生层：四张核心趋势图的 ECharts option
  * 与 SLO 达成率。数据获取在面板，图形编码在此，互不掺杂。
  */
-export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
+export function useOverviewDerived({
+  points,
+  prevPoints,
+  intraday,
+  thresholds,
+}: Params) {
   const { t } = useTranslation();
+  const emptyLabel = t('common.noData', { defaultValue: '暂无数据' });
+  const emptyThreshold =
+    thresholds?.max_empty_recall_pct ?? DEFAULT_EMPTY_RECALL_THRESHOLD_PCT;
+  const p95Threshold =
+    thresholds?.max_p95_latency_ms ?? DEFAULT_P95_THRESHOLD_MS;
 
   // 检索量图只承载流量语义：不叠加空召回告警点（与好评率图的同一条件标记重复）。
   const volumeChartOption: EChartsOption = useMemo(
@@ -47,8 +63,9 @@ export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
           prevPeriod: t('monitoring.prevPeriod'),
         },
         intraday,
+        emptyLabel,
       }),
-    [points, prevPoints, intraday, t],
+    [points, prevPoints, intraday, t, emptyLabel],
   );
 
   const goodRateOf = (p: MonitoringPoint): number | null =>
@@ -71,8 +88,9 @@ export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
         },
         formatValue: (v) => `${v.toFixed(1)}%`,
         intraday,
+        emptyLabel,
       }),
-    [points, prevPoints, intraday, t],
+    [points, prevPoints, intraday, t, emptyLabel],
   );
 
   // Y 上界取 max(阈值×1.5, 观测峰值向上取整)，保证警戒线不越出绘图区。
@@ -81,8 +99,10 @@ export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
       .map(emptyRateOf)
       .filter((v): v is number => v != null);
     const peak = observed.length > 0 ? Math.max(...observed) : 0;
-    return Math.ceil(Math.max(15 * 1.5, peak * 1.1) / 5) * 5;
-  }, [points]);
+    return Math.ceil(
+      Math.max(emptyThreshold * 1.5, peak * 1.1) / 5,
+    ) * 5;
+  }, [points, emptyThreshold]);
 
   // 柱状编码：空召回是"逐桶对照阈值判定"的离散指标；警戒线回答"限值多少"，
   // 越线桶整柱变红（Grafana thresholdsStyle "series" 模式）回答"何时超的"。
@@ -106,8 +126,8 @@ export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
           }),
           t('monitoring.retrieval.emptyRecall'),
           {
-            yAxis: EMPTY_RECALL_THRESHOLD_PCT,
-            label: `${t('monitoring.chartThreshold')} ${EMPTY_RECALL_THRESHOLD_PCT}%`,
+            yAxis: emptyThreshold,
+            label: `${t('monitoring.chartThreshold')} ${emptyThreshold}%`,
           },
         ),
         points,
@@ -116,12 +136,12 @@ export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
           valueAt: emptyRateOf,
           breached: (p) => {
             const rate = emptyRateOf(p);
-            return rate != null && rate > EMPTY_RECALL_THRESHOLD_PCT;
+            return rate != null && rate > emptyThreshold;
           },
           color: hexA(DANGER, 0.85),
         },
       ),
-    [points, intraday, emptyRecallMax, t],
+    [points, intraday, emptyRecallMax, emptyThreshold, t],
   );
 
   // 延迟带图：带体为堆叠面积、颜色无法直接落在几何上，
@@ -131,7 +151,7 @@ export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
       withBreachRegions(
         latencyTrendOption({
           points,
-          p95ThresholdMs: 8000,
+          p95ThresholdMs: p95Threshold,
           labels: {
             avgLatency: t('monitoring.kpiAvgLatency'),
             bandLabel: 'P50–P95',
@@ -139,25 +159,27 @@ export function useOverviewDerived({ points, prevPoints, intraday }: Params) {
             threshold: t('monitoring.chartThreshold'),
           },
           intraday,
+          emptyLabel,
         }),
         '__band_top',
         points,
         {
-          breached: (p) => p.latency_p95_ms != null && p.latency_p95_ms > 8000,
+          breached: (p) =>
+            p.latency_p95_ms != null && p.latency_p95_ms > p95Threshold,
         },
       ),
-    [points, intraday, t],
+    [points, intraday, p95Threshold, t, emptyLabel],
   );
 
-  // SLO 达成率：窗口内有样本的桶中，桶级 P95 ≤ 8000ms 的占比。
+  // SLO 达成率：窗口内有样本的桶中，桶级 P95 ≤ 当前延迟阈值的占比。
   const sloPct = useMemo(() => {
     const sampled = points.filter((p) => p.latency_p95_ms != null);
     if (sampled.length === 0) return null;
     const met = sampled.filter(
-      (p) => (p.latency_p95_ms as number) <= 8000,
+      (p) => (p.latency_p95_ms as number) <= p95Threshold,
     ).length;
     return Math.round((met / sampled.length) * 100);
-  }, [points]);
+  }, [points, p95Threshold]);
 
   // 周期环比：当前窗口 vs 后端返回的对齐上期（预设窗口才有）。
   // 总量走加总；比率类分子分母各自跨桶加总（ratio-of-sums，空桶不入分母）；

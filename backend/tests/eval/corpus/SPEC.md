@@ -32,7 +32,7 @@
 
 | 项 | 规则 |
 |---|---|
-| 后端模块 | 小写下划线（如 `routers/assets.py`） |
+| 后端模块 | 小写下划线（如 `routers/knowledge_items.py`） |
 | 路由前缀 | `/api/<资源名>` 复数（沿用现有） |
 | 数据库名 | `ragbase`（独立容器 5433，pgvector/pg16） |
 | 前端组件 | PascalCase，页面组件 `Page` 后缀 |
@@ -61,7 +61,7 @@
 | 页面 | 路由 | 职责 |
 |---|---|---|
 | 问答工作台 | `/` | 主流程（提问 → RAG 检索 → 流式回答），会话列表在左栏 |
-| 知识库 | `/assets` | 文档上传/列表/重命名/删除/索引（RAG 输入侧） |
+| 知识库 | `/knowledge_items` | 文档上传/列表/重命名/删除/索引（RAG 输入侧） |
 | 设置 | `/settings` | API Key、模型、提示词模板、账号 |
 
 ### 2.2 问答工作台交互细节
@@ -77,8 +77,8 @@
 
 ### 2.3 知识库细节
 
-1. 上传：文档（pdf/txt/md ≤20MB），用户级隔离（assets.user_id）
-2. 索引：语义切块 → embedding → pgvector 存储（POST /api/assets/{id}/index）
+1. 上传：文档（pdf/txt/md ≤20MB），用户级隔离（knowledge_items.user_id）
+2. 索引：语义切块 → embedding → pgvector 存储（POST /api/knowledge-items/{id}/index）
 3. 列表：名称 + 类型 + 大小 + 索引状态（indexed）
 4. 删除：确认弹窗；同步清理存储文件
 
@@ -91,13 +91,13 @@
 
 ### 2.5 密钥能力体系（统一分类）
 
-- `user_api_keys.capabilities`：JSON 数组，取值 ∈ {llm, embedding, rerank, speech2text, tts, moderation, image, tool}（对齐 Dify ModelType + Tool 插件类别）。真源为 backend `domain/capabilities.py`（8 类）。
-- 图像生成（image）为独立类型：图像生成模型（如 SiliconFlow text-to-image/image-to-image/text-to-video）映射为 `image`，不归入 tool（图像生成 provider 与 tool provider 分开跟踪，见 `streaming/image_generation.py`、`services/run_service.py` 的 `model_types == "image"` 分支）。
-- 自定义供应商无条件出现在所有分组（`custom_llm`/`custom_embedding`/`custom_rerank`/`custom_speech2text`/`custom_tts`/`custom_moderation`/`custom_image`/`custom_tool`）。
-- 分组标签 zh-CN：LLM / 嵌入(Embedding) / 重排序(Rerank) / 语音转文字 / 文字转语音 / 内容审核(Moderation) / 图像(Image) / Tool。
-- 分类规则唯一真源：backend `domain/capabilities.py`、frontend `utils/providerCategories.ts`。
-- `/api/models` 返回 `ModelInfo.type`（8 能力枚举，未知默认 llm），前端模型 tab 按 type 分组。
-- 模型类型真源化：拉取模型时按供应商 `sub_type` 分类（SiliconFlow chat/embedding/reranker/text-to-image/image-to-image/speech-to-text/text-to-video，映射 8 能力），存入 `user_api_keys.model_types`（JSONB map，可空）；`/api/models` 优先读存储类型，名称启发式仅兜底；添加/编辑 key 表单支持手动改每模型类型。
+- `user_api_keys.capabilities`：JSON 数组，取值 ∈ {llm, embedding, rerank, speech2text, tts, tool}（5 类模型能力 + Tool 插件类别）。真源为 backend `domain/capabilities.py`（6 类）。
+- 图像生成（image）与内容审核（moderation）类别已移除，不再作为可配置模型用途；图片生成运行时与 Stability 供应商同步删除。
+- 自定义供应商统一以 `provider="custom"` 表示，不再按能力拆分为 `custom_*` 分组。
+- 分组标签 zh-CN：LLM / 嵌入(Embedding) / 重排序(Rerank) / 语音转文字 / 文字转语音 / Tool。
+- 分类规则唯一真源：backend `domain/capabilities.py`（6 类）；`routers/providers.py` 的供应商能力值在导入时校验，前端不再维护独立的 capability 词表。
+- `/api/models` 返回 `ModelInfo.type`（5 类模型能力，未知默认 llm），前端模型 tab 按 type 分组。
+- 模型类型真源化：拉取模型时按供应商 `sub_type` 分类（SiliconFlow chat/embedding/reranker/speech-to-text，映射 5 类模型能力），存入 `user_api_keys.model_types`（JSONB map，可空）；`/api/models` 优先读存储类型，名称启发式仅兜底；添加/编辑 key 表单支持手动改每模型类型。
 
 ---
 
@@ -116,27 +116,27 @@ backend/src/
 ├── orm/             # 保留 users/refresh_tokens/roles/user_roles/
 │                    #      user_api_keys/key_usage_logs/sessions/project_runs/
 │                    #      chat_messages/memory_entries/prompts/versions/
-│                    #      assets/attachments/audit_logs
+│                    #      knowledge_items/attachments/audit_logs
 ├── rag/             # 保留（RAG 管线核心：切块/嵌入/向量存储/检索）
 ├── repository/      # 保留与 orm 对应的 crud
 ├── routers/         # 保留：auth/keys/models/prompts/providers/runs/run_continue/
-│                    #      sessions/attachments/assets/versions
+│                    #      sessions/attachments/knowledge-items/versions
 ├── services/        # 保留：run_service/session_service/email_service/text_utils
 ├── streaming/       # 保留
 ├── tasks/           # 保留：agent_pipeline（单 agent 路径）
-└── uploads/         # 保留（assets/attachments 存储）
+└── uploads/         # 保留（knowledge_items/attachments 存储）
 ```
 
 ### 3.2 RAG 管线设计
 
 ```
-上传文档（POST /api/assets）
+上传文档（POST /api/knowledge-items）
   ├─ 校验类型/大小（pdf/txt/md ≤20MB）
-  ├─ 存储文件（uploads/assets/）
+  ├─ 存储文件（uploads/knowledge-items/）
   ├─ 语义切块（rag_chunking.semantic_chunk）
   ├─ embedding（DashScope text-embedding-v3，1024 维）
   ├─ pgvector 存储（rag_store.PgVectorStore，HNSW）
-  └─ assets.indexed = true
+  └─ knowledge_items.indexed = true
 
 问答（runs + streaming）
   ├─ 用户提问 → 创建 run
@@ -150,8 +150,8 @@ backend/src/
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | POST | `/api/attachments` | 会话级附件上传 |
-| GET/POST/PUT/DELETE | `/api/assets` | 知识库文档 CRUD |
-| POST | `/api/assets/{asset_id}/index` | 建 RAG 索引 |
+| GET/POST/PUT/DELETE | `/api/knowledge-items` | 知识库文档 CRUD |
+| POST | `/api/knowledge-items/{knowledge_item_id}/index` | 建 RAG 索引 |
 | GET/POST | `/api/runs`、`/api/sessions` | 运行/会话（沿用） |
 | POST | `/api/runs/{run_id}/continue` | 继续生成（沿用） |
 
@@ -161,7 +161,7 @@ backend/src/
 
 | 表 | 说明 |
 |---|---|
-| `assets` | id, user_id, name, asset_type(document), size_bytes, storage_path, usage_count, indexed, created_at, updated_at — 用户级知识库文档 |
+| `knowledge_items` | id, user_id, name, knowledge_item_type(document), size_bytes, storage_path, usage_count, indexed, created_at, updated_at — 用户级知识库文档 |
 | `project_runs` | 通用 run（requirement/pm_document/code/review/status/parent_run_id），generation 列已删除——parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径；chat_messages.versions/thinking_versions 列废弃不再写入 |
 | 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/prompts/versions/attachments/日志） |
 
@@ -174,11 +174,11 @@ frontend/src/
 │   ├── studio/        # 保留：问答工作台（RagBaseWorkstation/HomeScreen/MessagesPanel）
 │   ├── input/         # 保留（输入工具栏/模型选择/附件）
 │   ├── shared/        # 保留（EmptyState 等通用）
-│   ├── assets/        # 保留：知识库（AssetsPage）
+│   ├── knowledge_items/        # 保留：知识库（KnowledgeItemsPage）
 │   └── settings/      # 保留：设置（API Key/模型）
 ├── api/client/        # 裁剪后：auth/keys/models/prompts/providers/runs/sessions/
-│                      #      versions/assets/attachments
-├── i18n/              # 保留框架（common/api/assets/settings 命名空间）
+│                      #      versions/knowledge-items/attachments
+├── i18n/              # 保留框架（common/api/knowledge-items/settings 命名空间）
 └── stores/            # 保留 chat/streaming 相关
 ```
 
@@ -218,7 +218,7 @@ frontend/src/
 1. 允许保留：auth/keys/sessions/runs/streaming/prompts/versions/attachments/rag + 基础设施（core/broker/checkpoint/observability/upload）
 2. 已删除：generation/compose/image/structured 服务与路由、compose_templates 表、content/history 前端层、generation 相关 i18n
 3. 删除必须彻底：路由注册、import、测试引用同步清理，不得留死代码
-4. 命名：`content`/`generation` 语义代码不得重新引入；知识库统一用 `assets` 语义
+4. 命名：`content`/`generation` 语义代码不得重新引入；知识库统一用 `knowledge_items` 语义
 
 ---
 

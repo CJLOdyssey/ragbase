@@ -1,11 +1,13 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import { type AuthModalView } from './AuthContext';
+import UiButton from '@/ui/button';
+import UiInput from '@/ui/input';
 
 /** 控件高 48px，主字号 15px；圆角由形状参数决定。左右内边距由各字段显式给定。 */
 const authInputBase =
-  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[15px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-[16px]';
+  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[15px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-dim)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-[16px]';
 
 type FieldShape = 'rounded' | 'pill';
 
@@ -51,7 +53,7 @@ export function EmailField({
 
   return (
     <div data-field>
-      <input
+      <UiInput
         id={inputId}
         type="email"
         value={value}
@@ -106,7 +108,7 @@ export function PasswordField({
   return (
     <div data-field>
       <div className="relative">
-        <input
+        <UiInput
           id={inputId}
           type={visible ? 'text' : 'password'}
           value={value}
@@ -122,7 +124,7 @@ export function PasswordField({
           }`}
         />
         {showToggle && (
-          <button
+          <UiButton
             type="button"
             onClick={onToggleVisible}
             aria-label={
@@ -132,7 +134,7 @@ export function PasswordField({
             className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
           >
             {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
+          </UiButton>
         )}
       </div>
       <FieldError id={`${inputId}-error`} message={error} />
@@ -194,7 +196,7 @@ function InlineCodeField({
           error ? 'border-red-500/70' : 'border-[var(--color-border)]'
         }`}
       >
-        <input
+        <UiInput
           id={inputId}
           type="text"
           inputMode="numeric"
@@ -208,20 +210,20 @@ function InlineCodeField({
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-muted)] max-[640px]:text-[16px]"
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-dim)] max-[640px]:text-[16px]"
         />
         <span
           aria-hidden="true"
           className="mx-[6px] h-[20px] w-px shrink-0 bg-[var(--color-border)]"
         />
-        <button
+        <UiButton
           type="button"
           onClick={onSend}
           disabled={cooldown > 0 || sending}
           className="h-[36px] shrink-0 whitespace-nowrap rounded-[999px] px-[10px] text-[13px] font-medium text-[var(--color-accent-soft)] transition-colors hover:bg-[var(--color-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 disabled:cursor-not-allowed disabled:text-[var(--color-text-muted)]"
         >
           {sendText(t, sending, cooldown, sendLabel, cooldownText)}
-        </button>
+        </UiButton>
       </div>
       <FieldError id={`${inputId}-error`} message={error} />
     </div>
@@ -249,7 +251,7 @@ function DefaultCodeField({
   return (
     <div data-field>
       <div className="flex gap-[13px] max-[380px]:flex-col">
-        <input
+        <UiInput
           id={inputId}
           type="text"
           inputMode="numeric"
@@ -264,14 +266,14 @@ function DefaultCodeField({
           aria-describedby={error ? `${inputId}-error` : undefined}
           className={`${authInputBase} min-w-0 flex-1 rounded-[13px] px-[16px]`}
         />
-        <button
+        <UiButton
           type="button"
           onClick={onSend}
           disabled={cooldown > 0 || sending}
           className="h-[48px] shrink-0 rounded-[13px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[16px] text-[14px] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30 disabled:cursor-not-allowed disabled:opacity-50 max-[380px]:w-full"
         >
           {sendText(t, sending, cooldown, sendLabel, cooldownText)}
-        </button>
+        </UiButton>
       </div>
       <FieldError id={`${inputId}-error`} message={error} />
     </div>
@@ -333,7 +335,7 @@ export function Agreement({
 }: AgreementProps) {
   return (
     <label className="flex items-start gap-[8px] pt-[8px]">
-      <input
+      <UiInput
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
@@ -359,7 +361,7 @@ export function SubmitButton({
   pill = false,
 }: SubmitButtonProps) {
   return (
-    <button
+    <UiButton
       type="submit"
       disabled={submitting}
       aria-busy={submitting}
@@ -369,7 +371,7 @@ export function SubmitButton({
     >
       {submitting && <Loader2 size={18} className="animate-spin" />}
       {label}
-    </button>
+    </UiButton>
   );
 }
 
@@ -423,7 +425,7 @@ export function AuthTabs({
       {tabs.map((tab, index) => {
         const active = view === tab.key;
         return (
-          <button
+          <UiButton
             key={tab.key}
             type="button"
             role="tab"
@@ -446,7 +448,7 @@ export function AuthTabs({
             }}
           >
             {tab.label}
-          </button>
+          </UiButton>
         );
       })}
     </div>

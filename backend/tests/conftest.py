@@ -3,7 +3,6 @@
 import contextlib
 import os
 import string
-import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -25,6 +24,7 @@ if _USE_REAL_DB and not os.environ.get("DATABASE_URL"):
     raise RuntimeError("RAGBASE_TEST_REAL_DB=1 需要同时设置 DATABASE_URL")
 _TEST_DATABASE_URL = os.environ["DATABASE_URL"] if _USE_REAL_DB else "sqlite+aiosqlite:///:memory:"
 
+os.environ.setdefault("KEY_VAULT_SECRET", "0123456789abcdef0123456789abcdef")
 os.environ.update({
     # auth 流程（register/login）无条件签发 token（_create_auth_response），
     # 空 AUTH_SECRET 会让 PyJWT>=2.12 抛 InvalidKeyError。测试统一给足长密钥。
@@ -33,7 +33,6 @@ os.environ.update({
     "REDIS_URL": _TEST_REDIS_URL,
     "CELERY_BROKER_URL": _TEST_REDIS_URL,
     "CELERY_RESULT_BACKEND": _TEST_REDIS_URL,
-    "KEY_VAULT_SECRET": "0123456789abcdef0123456789abcdef",
     "RATE_LIMIT": "9999",
     "CHECKPOINTER_BACKEND": "memory",
     "DATABASE_POOL_SIZE": "0",
@@ -99,18 +98,37 @@ def _rid(prefix: str = "test") -> str:
 _REDIS_DB = "0"
 
 
+def _redis_client() -> Any:
+    """本地/CI 通用的同步 Redis 客户端。
+
+    不再依赖 ``docker exec ragbase-redis``：Windows 本地与 CI 都直接
+    跑 redis-server，容器方式会让清理静默失败，进而把限流键留给后续用例。
+    """
+    import redis
+
+    url = (
+        os.environ.get("RAGBASE_TEST_REDIS_URL")
+        or os.environ.get("REDIS_URL")
+        or "redis://127.0.0.1:6380/0"
+    )
+    return redis.Redis.from_url(url, socket_timeout=3)
+
+
 def _clear_rate_limits() -> None:
+    """删除限流计数器与验证码尝试计数，避免跨用例累积成 429。"""
     try:
-        out = subprocess.run(
-            ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "KEYS", "*"],
-            capture_output=True, text=True, timeout=5,
-        )
-        if out.stdout.strip():
-            keys = out.stdout.strip().split("\n")
-            subprocess.run(
-                ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "DEL"] + keys,
-                capture_output=True, timeout=5,
-            )
+        client = _redis_client()
+        keys: list[Any] = []
+        for pattern in (
+            "ratelimit:*",
+            "auth:*:ip:*",
+            "auth:*:email:*",
+            "auth:*:attempts:*",
+        ):
+            keys.extend(client.scan_iter(match=pattern, count=200))
+        if keys:
+            client.delete(*keys)
+        client.close()
     except Exception:
         pass
 
@@ -185,37 +203,32 @@ def _cleanup(*ids_and_endpoints: tuple[str, str]) -> None:
 
 
 def _read_redis(pattern: str) -> list[str]:
-    """通过 docker exec 读取匹配指定模式的 Redis 值。"""
+    """读取匹配指定模式的 Redis 值（本地 redis-server，不依赖 docker）。"""
     try:
-        out = subprocess.run(
-            ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "KEYS", pattern],
-            capture_output=True, text=True, timeout=5,
-        )
-        if not out.stdout.strip():
+        client = _redis_client()
+        keys = list(client.keys(pattern))
+        if not keys:
+            client.close()
             return []
-        keys = out.stdout.strip().split("\n")
-        vals = subprocess.run(
-            ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "MGET"] + keys,
-            capture_output=True, text=True, timeout=5,
-        )
-        return [v for v in vals.stdout.strip().split("\n") if v]
+        raw = client.mget(keys)
+        client.close()
+        return [
+            v.decode() if isinstance(v, bytes) else str(v)
+            for v in raw
+            if v is not None
+        ]
     except Exception:
         return []
 
 
 def _delete_redis(pattern: str) -> None:
-    """通过 docker exec 删除匹配指定模式的 Redis 键。"""
+    """删除匹配指定模式的 Redis 键（本地 redis-server，不依赖 docker）。"""
     try:
-        out = subprocess.run(
-            ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "KEYS", pattern],
-            capture_output=True, text=True, timeout=5,
-        )
-        if out.stdout.strip():
-            subprocess.run(
-                ["docker", "exec", "ragbase-redis", "redis-cli", "-n", _REDIS_DB, "DEL"]
-                + out.stdout.strip().split("\n"),
-                capture_output=True, timeout=5,
-            )
+        client = _redis_client()
+        keys = list(client.keys(pattern))
+        if keys:
+            client.delete(*keys)
+        client.close()
     except Exception:
         pass
 

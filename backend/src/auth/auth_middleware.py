@@ -1,5 +1,6 @@
 """在受保护路由上校验 JWT 令牌的 FastAPI 中间件。"""
 
+from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from core.infra.logging_config import get_logger
@@ -103,5 +104,18 @@ class AuthMiddleware(BaseHTTPMiddleware):
             user_agent=user_agent,
             request_id=request_id,
         )
+
+        # 最近活跃时间：按用户节流（默认 5 分钟）落库，避免每个请求都写一行。
+        # 该副作用失败不影响主请求，因此只记录调试日志。
+        try:
+            from repository.auth import touch_last_active
+
+            last_active = user.last_active_at
+            if last_active is not None and last_active.tzinfo is None:
+                last_active = last_active.replace(tzinfo=UTC)
+            if last_active is None or datetime.now(UTC) - last_active > timedelta(minutes=5):
+                await touch_last_active(user_id)
+        except Exception:
+            logger.debug("last_active update skipped | user_id=%s", user_id, exc_info=True)
 
         return cast(Response, await call_next(request))

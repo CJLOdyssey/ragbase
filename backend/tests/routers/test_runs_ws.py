@@ -49,7 +49,7 @@ def test_ws_owner_gets_stream_for_completed_run(client, monkeypatch):
         agent_name="pm",
         content="回复内容",
         round_number=1,
-        sources='[{"asset_id": "a1"}]',
+        sources='[{"knowledge_item_id": "a1"}]',
     )
     with (
         patch("routers.runs.get_run_for_user", new_callable=AsyncMock) as mock_for_user,
@@ -63,7 +63,7 @@ def test_ws_owner_gets_stream_for_completed_run(client, monkeypatch):
             message = websocket.receive_json()
             assert message["type"] == "message"
             assert message["content"] == "回复内容"
-            assert message["sources"] == [{"asset_id": "a1"}]
+            assert message["sources"] == [{"knowledge_item_id": "a1"}]
             result = websocket.receive_json()
             assert result["type"] == "result"
             assert result["pm_document"] == "PM 文档"

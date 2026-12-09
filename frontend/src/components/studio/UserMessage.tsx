@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type * as React from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type { Message } from '../../types/studio';
 import MessageAttachments from './MessageAttachments';
 import { CopyBtn } from './messages/CopyBtn';
 import VersionPager from './VersionPager';
 import { sanitizeHtml } from '../../utils/sanitize';
+import UiButton from '@/ui/button';
+import UiTextarea from '@/ui/textarea';
 
 interface Props {
   msg: Message;
@@ -66,8 +68,8 @@ export default function UserMessage({
     return (
       <div className="flex justify-end w-full">
         <div className="flex items-center gap-2 w-full px-4 py-3 border border-[var(--color-border)] rounded-xl bg-[var(--color-surface-raised)]">
-          <textarea
-            className="flex-1 border-none bg-transparent text-[var(--color-text-primary)] text-base font-[inherit] leading-[1.5] resize-none outline-none min-h-6 max-h-[120px] placeholder:text-[var(--color-text-muted)]"
+          <UiTextarea
+            className="flex-1 border-none bg-transparent text-[var(--color-text-primary)] text-base font-[inherit] leading-[1.5] resize-none outline-none min-h-6 max-h-[120px] placeholder:text-[var(--color-text-dim)]"
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -75,18 +77,18 @@ export default function UserMessage({
             rows={1}
           />
           <div className="flex gap-2 flex-shrink-0">
-            <button
+            <UiButton
               className="px-4 py-1.5 border border-[var(--color-border)] rounded-lg bg-transparent text-[var(--color-text-secondary)] text-sm cursor-pointer transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
               onClick={cancelEdit}
             >
               {t('common.cancel')}
-            </button>
-            <button
+            </UiButton>
+            <UiButton
               className="px-4 py-1.5 border border-[var(--color-border)] rounded-lg bg-transparent text-[var(--color-text-secondary)] text-sm cursor-pointer transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={saveEdit}
             >
               {t('common.send')}
-            </button>
+            </UiButton>
           </div>
         </div>
       </div>
@@ -108,14 +110,14 @@ export default function UserMessage({
           )}
           <div className="flex items-center gap-2 mt-1 w-full justify-end">
             <CopyBtn text={msg.content} label={t('teamMessage.copy')} />
-            <button
+            <UiButton
               className="px-1.5 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
               onClick={startEditing}
               title={t('teamMessage.edit')}
               aria-label={t('teamMessage.edit')}
             >
               <Pencil size={12} />
-            </button>
+            </UiButton>
             {userVersions.length > 1 && (
               <VersionPager
                 total={userVersions.length}

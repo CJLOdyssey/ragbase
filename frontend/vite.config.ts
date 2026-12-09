@@ -7,6 +7,7 @@ import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import csp from 'vite-plugin-csp';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
+import { execSync } from 'child_process';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -29,9 +30,25 @@ export default defineConfig(({ mode }) => {
     readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8'),
   ).version;
 
+  // 构建号：短 commit。仓库未初始化 / CI 浅克隆时降级为空串，不阻塞构建。
+  const gitSha = (() => {
+    try {
+      return execSync('git rev-parse --short HEAD', {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        encoding: 'utf8',
+      }).trim();
+    } catch {
+      return '';
+    }
+  })();
+  // 构建时间用 ISO 串，展示时由浏览器转本地时区；不在构建机预格式化。
+  const buildTime = new Date().toISOString();
+
   return {
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
+      __GIT_SHA__: JSON.stringify(gitSha),
+      __BUILD_TIME__: JSON.stringify(buildTime),
     },
     resolve: {
       alias: {
@@ -106,7 +123,6 @@ export default defineConfig(({ mode }) => {
             'antd-icons': ['@ant-design/icons'],
             'antd-cssinjs': ['@ant-design/cssinjs'],
             echarts: ['echarts'],
-            motion: ['motion/react'],
             // 代码高亮只在消息里的代码块出现时才加载。
             syntax: ['react-syntax-highlighter'],
           },

@@ -4,8 +4,8 @@
 
     from repository.index_progress import set_index_progress, get_index_progress
 
-    await set_index_progress(asset_id, "embedding", 60, "Embedding chunks...")
-    progress = await get_index_progress(asset_id)  # 结构为 {stage, percentage, message}
+    await set_index_progress(knowledge_item_id, "embedding", 60, "Embedding chunks...")
+    progress = await get_index_progress(knowledge_item_id)  # 结构为 {stage, percentage, message}
 """
 
 import json
@@ -21,29 +21,29 @@ PROGRESS_TTL_SECONDS = 600  # 10 分钟
 
 
 async def set_index_progress(
-    asset_id: str, stage: str, percentage: int, message: str
+    knowledge_item_id: str, stage: str, percentage: int, message: str
 ) -> None:
     """将索引进度存入 Redis，TTL 为 10 分钟。
 
     Args:
-        asset_id: 正在被索引的资源。
+        knowledge_item_id: 正在被索引的资源。
         stage: parsing、chunking、embedding、storing、done、failed 之一。
         percentage: 0-100 的进度百分比。
         message: 人类可读的状态消息。
     """
     try:
         r = get_redis()
-        key = f"{PROGRESS_KEY_PREFIX}{asset_id}"
+        key = f"{PROGRESS_KEY_PREFIX}{knowledge_item_id}"
         value = json.dumps(
             {"stage": stage, "percentage": percentage, "message": message},
             ensure_ascii=False,
         )
         await r.set(key, value, ex=PROGRESS_TTL_SECONDS)
     except Exception:
-        logger.debug("set_index_progress failed for %s", asset_id, exc_info=True)
+        logger.debug("set_index_progress failed for %s", knowledge_item_id, exc_info=True)
 
 
-async def get_index_progress(asset_id: str) -> dict[str, Any] | None:
+async def get_index_progress(knowledge_item_id: str) -> dict[str, Any] | None:
     """从 Redis 读取索引进度。
 
     Returns:
@@ -51,34 +51,34 @@ async def get_index_progress(asset_id: str) -> dict[str, Any] | None:
     """
     try:
         r = get_redis()
-        key = f"{PROGRESS_KEY_PREFIX}{asset_id}"
+        key = f"{PROGRESS_KEY_PREFIX}{knowledge_item_id}"
         raw = await r.get(key)
         if raw is None:
             return None
         data = json.loads(raw)
         return data if isinstance(data, dict) else None
     except Exception:
-        logger.debug("get_index_progress failed for %s", asset_id, exc_info=True)
+        logger.debug("get_index_progress failed for %s", knowledge_item_id, exc_info=True)
         return None
 
 
 async def get_index_progress_batch(
-    asset_ids: list[str],
+    knowledge_item_ids: list[str],
 ) -> dict[str, dict[str, Any]]:
-    """一次读取多个素材的进度，返回有数据的编号到进度映射。"""
-    if not asset_ids:
+    """一次读取多个知识条目的进度，返回有数据的编号到进度映射。"""
+    if not knowledge_item_ids:
         return {}
     try:
         r = get_redis()
-        keys = [f"{PROGRESS_KEY_PREFIX}{asset_id}" for asset_id in asset_ids]
+        keys = [f"{PROGRESS_KEY_PREFIX}{knowledge_item_id}" for knowledge_item_id in knowledge_item_ids]
         values = await r.mget(keys)
         result: dict[str, dict[str, Any]] = {}
-        for asset_id, raw in zip(asset_ids, values or [], strict=False):
+        for knowledge_item_id, raw in zip(knowledge_item_ids, values or [], strict=False):
             if raw is None:
                 continue
             data = json.loads(raw)
             if isinstance(data, dict):
-                result[asset_id] = data
+                result[knowledge_item_id] = data
         return result
     except Exception:
         logger.debug("get_index_progress_batch failed", exc_info=True)

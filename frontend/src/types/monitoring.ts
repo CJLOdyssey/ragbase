@@ -16,8 +16,14 @@ export interface FeedbackMetrics {
   good_count: number;
   bad_count: number;
   good_ratio: number | null;
-  /** 窗口内成功完成的回答数 —— 好评率的覆盖分母。 */
+  /** 窗口内成功完成的回答 run 数 —— 好评率的覆盖分母。 */
   answered_runs: number;
+  /** 其中至少有一条评价的 run（按 run 去重，避免评价行数 > 回答数）。 */
+  rated_answered_runs: number;
+  /** 其中至少有一条好评的 run。 */
+  good_rated_runs: number;
+  /** 已评价 run / 回答 run；无回答样本时为 null。 */
+  coverage_rate: number | null;
 }
 
 export interface QualityAlert {
@@ -25,9 +31,35 @@ export interface QualityAlert {
   code: string;
   current: number;
   threshold: number;
+  /** 该告警属于哪个健康分因子，用于解释“哪一维拖低总分”。 */
+  dimension?: HealthFactorKey;
 }
 
 export type HealthFactorKey = 'retrieval' | 'latency' | 'satisfaction';
+export type MonitoringScope = 'me' | 'all';
+
+export interface MonitoringThresholds {
+  max_empty_recall_pct: number;
+  max_p95_latency_ms: number;
+  min_good_ratio: number;
+}
+
+export interface MonitoringFunnel {
+  retrieval: {
+    total: number;
+    hit: number;
+    empty: number;
+    unit: 'retrievals';
+  };
+  feedback: {
+    answered_runs: number;
+    rated_runs: number;
+    good_runs: number;
+    /** 原始评价条数（可多于 run 数，用于解释口径差异）。 */
+    rated_feedback_total: number;
+    unit: 'runs';
+  };
+}
 
 /** 服务端错误预算模型算出的单因子：分数即预算剩余百分比。 */
 export interface HealthFactorPayload {
@@ -46,10 +78,25 @@ export interface HealthScorePayload {
 
 export interface MonitoringSummary {
   window_hours: number;
+  /** 当前视角：本人 or 全站（管理员）。 */
+  scope: MonitoringScope;
+  knowledge_base_id: string | null;
   retrieval: RetrievalMetrics;
   feedback: FeedbackMetrics;
+  /** 检索漏斗与反馈漏斗分开：前者单位为次数，后者为去重 run。 */
+  funnel: MonitoringFunnel;
   health_score: HealthScorePayload;
   alerts: QualityAlert[];
+  /** 本次计算生效的阈值（显式参数 > 用户配置 > 默认）。 */
+  thresholds: MonitoringThresholds;
+  /** 该视角下最近一次检索/反馈时间；空窗口提示用。 */
+  latest_data_at: string | null;
+}
+
+export interface MonitoringSettingsResponse {
+  thresholds: MonitoringThresholds;
+  defaults: MonitoringThresholds;
+  can_edit: boolean;
 }
 
 export interface HealthScoreHistoryPoint {
@@ -89,6 +136,9 @@ export interface TimeRangeQuery {
   window_hours: number;
   since?: string;
   until?: string;
+  /** 默认本人；管理员可切换全站。 */
+  scope?: MonitoringScope;
+  knowledge_base_id?: string;
 }
 
 export type ReviewStatus = 'pending' | 'resolved' | 'dismissed';
@@ -102,12 +152,30 @@ export interface BadFeedbackReview {
   updated_at: string | null;
 }
 
+export interface FeedbackSource {
+  knowledge_item_id?: string;
+  knowledge_item_name?: string;
+  knowledge_base_id?: string;
+  knowledge_base_name?: string;
+  similarity?: number;
+  text?: string;
+}
+
+export interface RelatedKnowledgeBase {
+  id: string;
+  name: string;
+}
+
 export interface BadFeedbackItem {
   feedback_id: string;
   run_id: string;
   query: string | null;
   answer: string | null;
   created_at: string | null;
+  /** 评价时刻固化的引用来源（含正文片段与相似度）。 */
+  sources: FeedbackSource[];
+  /** 引用条目当前归属的知识库，用于两步内跳到可修复对象。 */
+  related_knowledge_bases: RelatedKnowledgeBase[];
   review: BadFeedbackReview | null;
 }
 

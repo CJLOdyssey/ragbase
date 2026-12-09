@@ -15,7 +15,6 @@ import {
 import { useChatStore } from './chatStore';
 import { createStreamHandler } from './chatStreaming';
 import { invalidateSessionCache } from './sessionCache';
-import { readSelectedPromptId } from './selectedPrompt';
 import { uid } from './uid';
 
 export { continueGeneration } from './chatActionsContinue';
@@ -96,7 +95,6 @@ export async function submitRequirement(
       model,
       effectiveParentRunId,
       attachment_ids,
-      readSelectedPromptId(),
     ];
     // 仅在首问/会话内显式选择了知识库时追加，保持既有调用签名不变。
     if (knowledge_base_ids?.length) submitArgs.push(knowledge_base_ids);

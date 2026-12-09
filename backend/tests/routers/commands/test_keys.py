@@ -19,79 +19,114 @@ class TestKeys:
         assert data["capabilities"] == ["embedding"]
 
     def test_create_key_both_type(self, client):
-        # capabilities 不是纯嵌入 → 会触发 test_api_key_connection（真实网络请求）。
-        # 对其 mock，避免 15 秒真实连接尝试。
         with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
-            mock_test.return_value = {"success": True, "models": ["gpt-4"]}
             resp = client.post("/api/keys", json={
                 "provider": "openai", "capabilities": ["llm", "embedding"],
                 "label": "both-key", "api_key": "sk-both-test",
             }, headers={"X-User-ID": "admin"})
         assert resp.status_code == 201
         assert resp.json()["capabilities"] == ["llm", "embedding"]
+        mock_test.assert_not_awaited()
 
     def test_create_key_llm_type_success(self, client):
         with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
-            mock_test.return_value = {"success": True, "models": ["gpt-4"]}
             resp = client.post("/api/keys", json={
                 "provider": "openai", "capabilities": ["llm"],
                 "label": "llm-key", "api_key": "sk-llm-test",
             }, headers={"X-User-ID": "admin"})
-            assert resp.status_code == 201
-            assert resp.json()["models"] == ["gpt-4"]
+        assert resp.status_code == 201
+        assert resp.json()["models"] == []
+        mock_test.assert_not_awaited()
 
     def test_create_key_llm_type_test_fails(self, client):
-        with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
-            mock_test.return_value = {"success": False, "message": "connection refused"}
-            resp = client.post("/api/keys", json={
-                "provider": "openai", "capabilities": ["llm"],
-                "label": "llm-key-fail", "api_key": "sk-llm-test",
-            }, headers={"X-User-ID": "admin"})
-            assert resp.status_code == 201
+        """保存不再触发连接测试，连接失败也不会影响创建结果。"""
+        resp = client.post("/api/keys", json={
+            "provider": "openai", "capabilities": ["llm"],
+            "label": "llm-key-fail", "api_key": "sk-llm-test",
+        }, headers={"X-User-ID": "admin"})
+        assert resp.status_code == 201
+        assert resp.json()["models"] == []
 
     def test_create_key_llm_type_no_models_fetched(self, client):
         with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
-            mock_test.return_value = {"success": True, "models": []}
             resp = client.post("/api/keys", json={
                 "provider": "openai", "capabilities": ["llm"],
                 "label": "llm-key-no-models", "api_key": "sk-llm-test",
                 "models": ["gpt-4"],
             }, headers={"X-User-ID": "admin"})
-            assert resp.status_code == 201
+        assert resp.status_code == 201
+        assert resp.json()["models"] == ["gpt-4"]
+        mock_test.assert_not_awaited()
 
     def test_create_key_empty_body(self, client):
         resp = client.post("/api/keys", json={}, headers={"X-User-ID": "admin"})
         assert resp.status_code == 422
 
-    def test_create_key_connection_check_times_out(self, client):
-        """慢 provider 绝不能阻塞 key 保存 — 降级结果 + 后台刷新。"""
+    def test_create_key_does_not_wait_for_provider(self, client):
+        """保存模型时绝不能因供应商接口慢而阻塞。"""
         import asyncio as _asyncio
 
         async def _slow(*args, **kwargs):
             await _asyncio.sleep(1)
             return {"success": True, "models": ["gpt-4"]}
 
-        with patch("routers.keys._KEY_TEST_TIMEOUT", 0.05), \
-             patch("routers.keys.test_api_key_connection", new=AsyncMock(side_effect=_slow)), \
-             patch("routers.keys._schedule_key_models_refresh") as mock_schedule:
+        with patch("routers.keys.test_api_key_connection", new=AsyncMock(side_effect=_slow)) as mock_test:
             resp = client.post("/api/keys", json={
                 "provider": "openai", "capabilities": ["llm"],
                 "label": "llm-key-slow", "api_key": "sk-slow-test",
             }, headers={"X-User-ID": "admin"})
         assert resp.status_code == 201
         assert resp.json()["models"] == []
-        mock_schedule.assert_called_once()
+        mock_test.assert_not_awaited()
 
-    def test_create_key_connection_check_raises(self, client):
-        """provider 崩溃时仍须保存 key 并安排后台刷新。"""
-        with patch("routers.keys.test_api_key_connection", new=AsyncMock(side_effect=RuntimeError("boom"))), \
-             patch("routers.keys._schedule_key_models_refresh") as mock_schedule:
+    def test_create_key_ignores_provider_errors(self, client):
+        """供应商崩溃不会影响保存，也不会触发后台刷新。"""
+        with patch(
+            "routers.keys.test_api_key_connection",
+            new=AsyncMock(side_effect=RuntimeError("boom")),
+        ) as mock_test:
             resp = client.post("/api/keys", json={
                 "provider": "openai", "capabilities": ["llm"],
                 "label": "llm-key-raise", "api_key": "sk-raise-test",
             }, headers={"X-User-ID": "admin"})
         assert resp.status_code == 201
-        mock_schedule.assert_called_once()
+        mock_test.assert_not_awaited()
+
+    def test_update_model_status(self, client):
+        result = {
+            "id": "k1",
+            "label": "key-1",
+            "model": "gpt-4o",
+            "enabled": False,
+            "advanced_config": {"gpt-4o": {"enabled": False}},
+        }
+        with patch(
+            "routers.keys.set_model_enabled", new_callable=AsyncMock
+        ) as mock_status, patch(
+            "routers.keys.log_audit", new_callable=AsyncMock
+        ):
+            mock_status.return_value = result
+            resp = client.patch(
+                "/api/keys/k1/models/status",
+                json={"model": "gpt-4o", "enabled": False},
+                headers={"X-User-ID": "admin"},
+            )
+        assert resp.status_code == 200
+        assert resp.json()["enabled"] is False
+        assert resp.json()["model"] == "gpt-4o"
+        mock_status.assert_awaited_once_with("k1", "admin-login", "gpt-4o", False)
+
+    def test_update_model_status_not_found(self, client):
+        with patch(
+            "routers.keys.set_model_enabled", new_callable=AsyncMock
+        ) as mock_status:
+            mock_status.return_value = None
+            resp = client.patch(
+                "/api/keys/k1/models/status",
+                json={"model": "missing", "enabled": True},
+                headers={"X-User-ID": "admin"},
+            )
+        assert resp.status_code == 404
 
     def test_edit_key_not_found(self, client):
         with patch("routers.keys.update_api_key", new_callable=AsyncMock) as mock_update:
@@ -113,7 +148,7 @@ class TestKeys:
             assert resp.status_code == 200
             assert resp.json()["label"] == "key-1"
 
-    def test_edit_key_revalidates_on_new_api_key(self, client):
+    def test_edit_key_does_not_revalidate_on_new_api_key(self, client):
         result = {
             "id": "k1", "provider": "openai", "capabilities": ["llm"],
             "label": "key-1", "key_masked": "sk-...est",
@@ -124,11 +159,11 @@ class TestKeys:
              patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test, \
              patch("routers.keys.log_audit", new_callable=AsyncMock):
             mock_update.return_value = result
-            mock_test.return_value = {"success": True, "models": ["gpt-4"]}
             resp = client.put("/api/keys/k1", json={"api_key": "new-key"}, headers={"X-User-ID": "admin"})
-            assert resp.status_code == 200
+        assert resp.status_code == 200
+        mock_test.assert_not_awaited()
 
-    def test_edit_key_revalidates_on_new_base_url(self, client):
+    def test_edit_key_does_not_revalidate_on_new_base_url(self, client):
         result = {
             "id": "k1", "provider": "openai", "capabilities": ["llm"],
             "label": "key-1", "key_masked": "sk-...est",
@@ -139,9 +174,9 @@ class TestKeys:
              patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test, \
              patch("routers.keys.log_audit", new_callable=AsyncMock):
             mock_update.return_value = result
-            mock_test.return_value = {"success": False, "message": "fail"}
             resp = client.put("/api/keys/k1", json={"base_url": "https://new.api.com"}, headers={"X-User-ID": "admin"})
-            assert resp.status_code == 200
+        assert resp.status_code == 200
+        mock_test.assert_not_awaited()
 
     def test_delete_key_success(self, client):
         keys = [{"id": "k1", "label": "key-to-delete"}]
@@ -174,6 +209,44 @@ class TestKeys:
             resp = client.post("/api/keys/k1/test", headers={"X-User-ID": "admin"})
             assert resp.status_code == 200
             assert resp.json()["success"] is False
+
+    def test_test_key_connection_for_one_model(self, client):
+        with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
+            mock_test.return_value = {
+                "success": True,
+                "message": "模型「gpt-4o」连接正常",
+            }
+            resp = client.post(
+                "/api/keys/k1/test",
+                params={"model": "gpt-4o"},
+                headers={"X-User-ID": "admin"},
+            )
+            assert resp.status_code == 200
+            assert resp.json()["success"] is True
+            mock_test.assert_awaited_once_with("k1", "admin-login", "gpt-4o")
+
+    def test_fetch_models_from_saved_key_success(self, client):
+        with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
+            mock_test.return_value = {
+                "success": True,
+                "models": ["deepseek-chat"],
+                "types": {"deepseek-chat": "chat"},
+            }
+            resp = client.post(
+                "/api/keys/k1/fetch-models", headers={"X-User-ID": "admin"}
+            )
+            assert resp.status_code == 200
+            assert resp.json()["models"] == ["deepseek-chat"]
+
+    def test_fetch_models_from_saved_key_failure(self, client):
+        with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
+            mock_test.return_value = {"success": False, "message": "Failed"}
+            resp = client.post(
+                "/api/keys/k1/fetch-models", headers={"X-User-ID": "admin"}
+            )
+            assert resp.status_code == 200
+            assert resp.json()["success"] is False
+            assert resp.json()["models"] == []
 
     def test_fetch_models_from_provider_success(self, client):
         with patch("routers.keys.fetch_models_for_provider", new_callable=AsyncMock) as mock_fetch:
@@ -267,7 +340,7 @@ class TestKeysIntegration:
     def test_create_multiple_keys_and_list_all(self, client):
         """为同一用户创建 3 个 key → 列表返回全部。"""
         ids = []
-        for i, provider in enumerate(["openai", "deepseek", "anthropic"]):
+        for i, provider in enumerate(["openai", "deepseek", "zhipu"]):
             with patch("routers.keys.test_api_key_connection", new_callable=AsyncMock) as mock_test:
                 mock_test.return_value = {"success": True, "models": [f"model-{i}"]}
                 resp = client.post("/api/keys", json={

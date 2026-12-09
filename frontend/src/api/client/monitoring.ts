@@ -1,11 +1,15 @@
 import type {
   BadFeedbackReview,
   BadFeedbackResponse,
+  FeedbackSource,
   HealthScoreHistoryResponse,
   LatencyHeatmapResponse,
   LatencyScatterResponse,
+  MonitoringSettingsResponse,
   MonitoringSummary,
+  MonitoringThresholds,
   MonitoringTimeseries,
+  RelatedKnowledgeBase,
   ReviewRootCause,
   ReviewStatus,
   RootCauseBreakdown,
@@ -19,6 +23,18 @@ export async function fetchMonitoringSummary(
   range: TimeRangeQuery,
 ): Promise<MonitoringSummary> {
   const { data } = await api.get('/monitoring/summary', { params: range });
+  return data;
+}
+
+export async function fetchMonitoringSettings(): Promise<MonitoringSettingsResponse> {
+  const { data } = await api.get('/monitoring/settings');
+  return data;
+}
+
+export async function updateMonitoringSettings(
+  thresholds: MonitoringThresholds,
+): Promise<MonitoringSettingsResponse> {
+  const { data } = await api.put('/monitoring/settings', thresholds);
   return data;
 }
 
@@ -52,6 +68,8 @@ export async function fetchTopQueries(range: {
   window_hours: number;
   since?: string;
   until?: string;
+  scope?: TimeRangeQuery['scope'];
+  knowledge_base_id?: string;
   kind: TopQueryKind;
   limit?: number;
 }): Promise<TopQueriesResponse> {
@@ -59,15 +77,58 @@ export async function fetchTopQueries(range: {
   return data;
 }
 
+/** 后端 Pydantic 响应模型使用 camelCase alias；这里统一转回前端 snake_case。 */
+interface BadFeedbackWireItem {
+  feedbackId: string;
+  runId: string;
+  query: string | null;
+  answer: string | null;
+  createdAt: string | null;
+  sources?: FeedbackSource[];
+  relatedKnowledgeBases?: RelatedKnowledgeBase[];
+  review: BadFeedbackReview | null;
+}
+
+interface BadFeedbackWireResponse {
+  items: BadFeedbackWireItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+function normalizeBadFeedback(
+  data: BadFeedbackWireResponse,
+): BadFeedbackResponse {
+  return {
+    items: data.items.map((item) => ({
+      feedback_id: item.feedbackId,
+      run_id: item.runId,
+      query: item.query,
+      answer: item.answer,
+      created_at: item.createdAt,
+      sources: item.sources ?? [],
+      related_knowledge_bases: item.relatedKnowledgeBases ?? [],
+      review: item.review,
+    })),
+    total: data.total,
+    page: data.page,
+    page_size: data.pageSize,
+  };
+}
+
 export async function fetchBadFeedback(
   params: TimeRangeQuery & {
     status?: ReviewStatus;
+    root_cause?: ReviewRootCause;
     page?: number;
     page_size?: number;
   },
 ): Promise<BadFeedbackResponse> {
-  const { data } = await api.get('/monitoring/bad-feedback', { params });
-  return data;
+  const { data } = await api.get<BadFeedbackWireResponse>(
+    '/monitoring/bad-feedback',
+    { params },
+  );
+  return normalizeBadFeedback(data);
 }
 
 export async function reviewBadFeedback(

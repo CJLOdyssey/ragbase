@@ -1,0 +1,6 @@
+@layer base {
+  /* Lucide 默认的 2px 线宽统一为 1.5；显式 1 / 1.8 / 2.4 等上下文特例仍保留。 */
+  svg.lucide[stroke-width='2'] {
+    stroke-width: 1.5;
+  }
+}

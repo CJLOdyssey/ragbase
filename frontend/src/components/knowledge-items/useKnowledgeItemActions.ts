@@ -1,0 +1,286 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { KnowledgeItem } from '../../types/knowledgeItems';
+import { assignKnowledgeItemToKb } from '@/data/knowledge_bases';
+import {
+  deleteKnowledgeItem,
+  downloadKnowledgeItemFile,
+  importUrl,
+  indexKnowledgeItem,
+  renameKnowledgeItem,
+  retryIndexKnowledgeItem,
+  setKnowledgeItemTags,
+  uploadKnowledgeItem,
+  type IndexProgress,
+} from '@/data/knowledge_items';
+import type { IndexingEntry } from './knowledgeItemUtils';
+import {
+  DOC_TYPE_SET,
+  EXTENSION_MIME,
+  IMAGE_TYPE_SET,
+} from './knowledge_item_formats';
+import { useToast } from '../../utils/useToast';
+
+const INDEX_POLL_TIMEOUT_MS = 120_000;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_DOC_BYTES = 20 * 1024 * 1024;
+
+export function useKnowledgeItemActions(
+  setIndexing: React.Dispatch<React.SetStateAction<IndexingEntry[]>>,
+  setProgressMap: React.Dispatch<
+    React.SetStateAction<Record<string, IndexProgress>>
+  >,
+  setRenameTarget: (v: KnowledgeItem | null) => void,
+  setDeleteTarget: (v: KnowledgeItem | null) => void,
+  setUrlImportOpen: (v: boolean) => void,
+  setUrlValue: (v: string) => void,
+  setUrlName: (v: string) => void,
+  urlValue: string,
+  urlName: string,
+  /** 详情页数据集视图：新上传/URL 导入的条目自动归入当前知识库。 */
+  defaultKbId?: string,
+) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const uploadMutation = useMutation({
+    mutationFn: (file: File) => uploadKnowledgeItem(file),
+    onSuccess: async (created) => {
+      let assigned = !defaultKbId;
+      if (defaultKbId) {
+        try {
+          await assignKnowledgeItemToKb(created.id, defaultKbId);
+          assigned = true;
+        } catch {
+          toast(t('toast.error'), 'error');
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+
+      // 数据集页（已归属当前知识库）上传后自动排队索引；独立页上传的
+      // 条目尚未归属任何知识库，不能直接索引。分配失败同样跳过。
+      if (defaultKbId && assigned && created.knowledgeItemType === 'document') {
+        try {
+          await indexKnowledgeItem(created.id);
+          setIndexing((prev) => [
+            ...prev,
+            { id: created.id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
+          ]);
+          setProgressMap((prev) => {
+            const next = { ...prev };
+            delete next[created.id];
+            return next;
+          });
+        } catch {
+          toast(
+            t('knowledgeItems.upload.indexFailed', {
+              defaultValue: '上传成功，但索引启动失败，请在列表中手动建立索引',
+            }),
+            'error',
+          );
+        }
+      }
+      toast(t('knowledgeItems.upload.success'), 'success');
+    },
+    onError: () => toast(t('knowledgeItems.upload.failed'), 'error'),
+  });
+
+  const renameMutation = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      renameKnowledgeItem(id, name),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      setRenameTarget(null);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteKnowledgeItem(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      setDeleteTarget(null);
+      toast(t('knowledgeItems.list.deleteSuccess'), 'success');
+    },
+  });
+
+  const indexMutation = useMutation({
+    mutationFn: (id: string) => indexKnowledgeItem(id),
+    onSuccess: (_, id) => {
+      setIndexing((prev) => [
+        ...prev,
+        { id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
+      ]);
+      setProgressMap((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      toast(t('knowledgeItems.list.indexSuccess'), 'success');
+    },
+    onError: () => toast(t('knowledgeItems.list.documentsOnly'), 'error'),
+  });
+
+  const retryIndexMutation = useMutation({
+    mutationFn: (id: string) => retryIndexKnowledgeItem(id),
+    onSuccess: (_, id) => {
+      setIndexing((prev) => [
+        ...prev,
+        { id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
+      ]);
+      setProgressMap((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      toast(t('knowledgeItems.list.retrySuccess'), 'success');
+    },
+    onError: () => toast(t('knowledgeItems.list.retryFailed'), 'error'),
+  });
+
+  // 归属 KB（不触发索引 — 顺序硬约束：先分配再索引，KB 决定向量空间）
+  const assignMutation = useMutation({
+    mutationFn: ({
+      knowledgeItemId,
+      kbId,
+    }: {
+      knowledgeItemId: string;
+      kbId: string;
+    }) => assignKnowledgeItemToKb(knowledgeItemId, kbId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+      toast(t('knowledgeItems.uncategorized.assignSuccess'), 'success');
+    },
+    onError: () => toast(t('toast.error'), 'error'),
+  });
+
+  const urlImportMutation = useMutation({
+    // 提交前统一 trim 并在 hook 侧校验 URL 格式（input type=url 未包在
+    // form 中，浏览器校验不触发）；失败给结构化提示而非静默。
+    mutationFn: () => {
+      const trimmed = urlValue.trim();
+      let parsed: URL;
+      try {
+        parsed = new URL(trimmed);
+      } catch {
+        throw new Error(t('knowledgeItems.urlImport.invalidUrl'));
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new Error(t('knowledgeItems.urlImport.invalidUrl'));
+      }
+      return importUrl(trimmed, urlName.trim() || undefined);
+    },
+    onSuccess: async (created) => {
+      let assigned = false;
+      if (defaultKbId) {
+        try {
+          await assignKnowledgeItemToKb(created.id, defaultKbId);
+          assigned = true;
+        } catch {
+          toast(t('toast.error'), 'error');
+        }
+      }
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+      if (assigned && created.knowledgeItemType === 'document') {
+        try {
+          await indexKnowledgeItem(created.id);
+          setIndexing((prev) => [
+            ...prev,
+            { id: created.id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
+          ]);
+          setProgressMap((prev) => {
+            const next = { ...prev };
+            delete next[created.id];
+            return next;
+          });
+        } catch {
+          toast(
+            t('knowledgeItems.upload.indexFailed', {
+              defaultValue: '上传成功，但索引启动失败，请在列表中手动建立索引',
+            }),
+            'error',
+          );
+        }
+      }
+      setUrlImportOpen(false);
+      setUrlValue('');
+      setUrlName('');
+      toast(t('knowledgeItems.upload.success'), 'success');
+    },
+    onError: (err: unknown) => {
+      const anyErr = err as {
+        response?: { data?: { detail?: string | { message?: string } } };
+        message?: string;
+      };
+      const detail =
+        (typeof anyErr?.response?.data?.detail === 'string'
+          ? anyErr.response?.data?.detail
+          : (anyErr?.response?.data?.detail as { message?: string })
+              ?.message) || anyErr?.message;
+      // 后端对 Google 私有文档会返回可操作提示，优先展示
+      toast(detail || t('knowledgeItems.urlImport.failed'), 'error');
+    },
+  });
+
+  const validateAndUpload = (file: File) => {
+    let mime = file.type;
+    if (!mime || mime === 'application/octet-stream') {
+      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+      // MIME 缺失时按扩展名补全；白名单与菜单使用同一份定义。
+      mime = EXTENSION_MIME[ext] || mime;
+    }
+    const allowed = IMAGE_TYPE_SET.has(mime) || DOC_TYPE_SET.has(mime);
+    if (!allowed) {
+      toast(
+        t('knowledgeItems.upload.typeDenied', { name: file.name }),
+        'error',
+      );
+      return;
+    }
+    const limit = IMAGE_TYPE_SET.has(mime) ? MAX_IMAGE_BYTES : MAX_DOC_BYTES;
+    if (file.size > limit) {
+      toast(t('knowledgeItems.upload.tooLarge', { name: file.name }), 'error');
+      return;
+    }
+    uploadMutation.mutate(file);
+  };
+
+  const setTagsMutation = useMutation({
+    mutationFn: (vars: { id: string; tags: string[] }) =>
+      setKnowledgeItemTags(vars.id, vars.tags),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+    },
+    onError: () => toast(t('toast.error'), 'error'),
+  });
+
+  const handleDownload = async (
+    knowledge_item: KnowledgeItem,
+  ): Promise<void> => {
+    try {
+      await downloadKnowledgeItemFile(knowledge_item.id, knowledge_item.name);
+      toast(
+        t('common.downloadSuccess', { defaultValue: '下载已开始' }),
+        'success',
+      );
+    } catch {
+      toast(t('common.downloadFailed', { defaultValue: '下载失败' }), 'error');
+    }
+  };
+
+  return {
+    uploadMutation,
+    renameMutation,
+    deleteMutation,
+    indexMutation,
+    retryIndexMutation,
+    assignMutation,
+    urlImportMutation,
+    setTagsMutation,
+    handleDownload,
+    validateAndUpload,
+  };
+}

@@ -43,6 +43,23 @@ _run_counter = 0
 _AGENT_TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "600"))  # 默认 10 分钟
 
 
+def _context_char_budget(raw: Any) -> int | None:
+    """把 ``128K`` / ``1M`` 上下文标签换算成字符预算（约 4 字符/token）。"""
+    text = str(raw or "").strip().upper()
+    if not text:
+        return None
+    multiplier = 1
+    if text.endswith("K"):
+        multiplier, text = 1024, text[:-1]
+    elif text.endswith("M"):
+        multiplier, text = 1024 * 1024, text[:-1]
+    try:
+        tokens = int(float(text) * multiplier)
+    except ValueError:
+        return None
+    return tokens * 4
+
+
 async def _notify_session_changed(user_id: str, session_id: str | None) -> None:
     """向其他客户端广播 session 更新（跨客户端同步）。失败时放行。"""
     if not session_id or not user_id:
@@ -158,8 +175,8 @@ async def _run_agent_pipeline(
     api_base: str | None = None,
     model: str | None = None,
     user_id: str = "system",
-    image_model: bool = False,
     prompt_id: str | None = None,
+    model_settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     global _run_counter
     _run_counter += 1
@@ -276,12 +293,20 @@ async def _run_agent_pipeline(
 
     checkpointer = await create_checkpointer_async()
     emitter = StreamEmitter(run_id, sources=rag_sources)
+    # 上下文窗口：模型级 context.input 换算成字符预算（约 4 字符/token），
+    # 超出部分截断，避免超出供应商上下文导致 400。
+    context_input = (model_settings or {}).get("context", {}).get("input")
+    max_chars = _context_char_budget(context_input)
+    if max_chars and len(session_context) > max_chars:
+        session_context = (
+            session_context[:max_chars] + "\n[上下文已按模型窗口截断]"
+        )
     graph = SingleAgentGraph(
         model=effective_model,
         api_key=effective_api_key or "",
         base_url=effective_api_base,
         checkpointer=checkpointer,
-        image_model=image_model,
+        model_settings=model_settings,
     )
     graph.set_stream_callback(emitter)
 

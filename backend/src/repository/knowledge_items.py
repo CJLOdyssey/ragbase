@@ -1,0 +1,238 @@
+"""资源仓库——用户级资源库 CRUD。
+
+用法::
+
+    from repository.knowledge_items import create_knowledge_item, list_knowledge_items_by_user
+
+    knowledge_item = await create_knowledge_item(user_id, "doc.pdf", "document", 1024, "/store/a1.pdf")
+    knowledge_items = await list_knowledge_items_by_user(user_id, sort_by="updated_at", order="desc")
+"""
+
+from datetime import UTC, datetime
+
+from core.infra.database import KnowledgeItemDB, get_session_factory
+from sqlalchemy import Select, asc, desc, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+async def _get_owned_knowledge_item(
+    session: AsyncSession, knowledge_item_id: str, user_id: str
+) -> KnowledgeItemDB | None:
+    """仅当资源行属于 user_id 时才获取。"""
+    knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+    if knowledge_item is None or knowledge_item.user_id != user_id:
+        return None
+    return knowledge_item
+
+
+async def create_knowledge_item(
+    user_id: str,
+    name: str,
+    knowledge_item_type: str,
+    size_bytes: int,
+    storage_path: str,
+    source: str = "upload",
+    source_ref: str | None = None,
+    format: str | None = None,
+) -> KnowledgeItemDB:
+    """创建并持久化资源行；返回创建的资源。"""
+    knowledge_item = KnowledgeItemDB(
+        user_id=user_id,
+        name=name,
+        knowledge_item_type=knowledge_item_type,
+        format=format,
+        size_bytes=size_bytes,
+        storage_path=storage_path,
+        source=source,
+        source_ref=source_ref,
+    )
+    factory = get_session_factory()
+    async with factory() as session:
+        session.add(knowledge_item)
+        await session.commit()
+    return knowledge_item
+
+
+async def get_knowledge_item(knowledge_item_id: str) -> KnowledgeItemDB | None:
+    """按 ID 获取资源；不存在时返回 None。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        return await session.get(KnowledgeItemDB, knowledge_item_id)
+
+
+async def get_knowledge_item_for_user(knowledge_item_id: str, user_id: str) -> KnowledgeItemDB | None:
+    """仅当资源属于 user_id 时才获取，否则返回 None。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        return await _get_owned_knowledge_item(session, knowledge_item_id, user_id)
+
+
+async def list_owned_knowledge_item_ids(
+    user_id: str, knowledge_item_ids: list[str]
+) -> list[str]:
+    """一次查出给定编号中属于该用户的资源编号。"""
+    if not knowledge_item_ids:
+        return []
+    factory = get_session_factory()
+    async with factory() as session:
+        result = await session.execute(
+            select(KnowledgeItemDB.id).where(
+                KnowledgeItemDB.user_id == user_id,
+                KnowledgeItemDB.id.in_(knowledge_item_ids),
+            )
+        )
+        return list(result.scalars().all())
+
+
+async def update_knowledge_item_name(knowledge_item_id: str, user_id: str, name: str) -> KnowledgeItemDB | None:
+    """仅当资源属于 user_id 时才重命名，否则返回 None。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await _get_owned_knowledge_item(session, knowledge_item_id, user_id)
+        if knowledge_item is None:
+            return None
+        knowledge_item.name = name
+        await session.commit()
+        return knowledge_item
+
+
+def _ordered_knowledge_items_stmt(
+    user_id: str,
+    sort_by: str | None,
+    order: str | None,
+    knowledge_base_id: str | None = None,
+) -> Select[KnowledgeItemDB]:
+    stmt = select(KnowledgeItemDB).where(KnowledgeItemDB.user_id == user_id)
+    if knowledge_base_id is not None:
+        stmt = stmt.where(KnowledgeItemDB.knowledge_base_id == knowledge_base_id)
+    sort_map = {
+        "usage_count": KnowledgeItemDB.usage_count,
+        "usage": KnowledgeItemDB.usage_count,
+        "updated_at": KnowledgeItemDB.updated_at,
+        "updated": KnowledgeItemDB.updated_at,
+        "last_used": KnowledgeItemDB.updated_at,
+        "lastUsed": KnowledgeItemDB.updated_at,
+        "name": KnowledgeItemDB.name,
+        "size": KnowledgeItemDB.size_bytes,
+        "created_at": KnowledgeItemDB.created_at,
+    }
+    if sort_by in sort_map:
+        col = sort_map[sort_by]
+        direction = desc if (order or "desc").lower() == "desc" else asc
+        return stmt.order_by(direction(col))
+    return stmt.order_by(
+        desc(KnowledgeItemDB.updated_at), desc(KnowledgeItemDB.usage_count), desc(KnowledgeItemDB.created_at)
+    )
+
+
+async def list_knowledge_items_page_by_user(
+    user_id: str,
+    *,
+    sort_by: str | None = None,
+    order: str | None = None,
+    page: int = 1,
+    page_size: int = 50,
+    knowledge_base_id: str | None = None,
+) -> tuple[list[KnowledgeItemDB], int]:
+    factory = get_session_factory()
+    async with factory() as session:
+        stmt = _ordered_knowledge_items_stmt(user_id, sort_by, order, knowledge_base_id)
+        count_stmt = select(func.count()).select_from(KnowledgeItemDB).where(
+            KnowledgeItemDB.user_id == user_id
+        )
+        if knowledge_base_id is not None:
+            count_stmt = count_stmt.where(
+                KnowledgeItemDB.knowledge_base_id == knowledge_base_id
+            )
+        total = await session.scalar(count_stmt)
+        result = await session.execute(
+            stmt.offset((page - 1) * page_size).limit(page_size)
+        )
+        return list(result.scalars().all()), int(total or 0)
+
+
+async def list_knowledge_items_by_user(
+    user_id: str,
+    sort_by: str | None = None,
+    order: str | None = None,
+) -> list[KnowledgeItemDB]:
+    """列出用户的资源。
+
+    默认排序：最近点击的在前，其次按点击次数降序
+    （两者均降序——与前端保持一致）。显式指定 ``sort_by`` 时接受
+    usage_count | updated_at | last_used | name | size | created_at。
+    """
+    factory = get_session_factory()
+    async with factory() as session:
+        stmt = _ordered_knowledge_items_stmt(user_id, sort_by, order)
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+
+async def list_knowledge_item_ids_by_kb(kb_id: str, user_id: str) -> list[str]:
+    """列出属于某知识库的资源 ID，限定所有者范围。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        result = await session.execute(
+            select(KnowledgeItemDB.id).where(
+                KnowledgeItemDB.knowledge_base_id == kb_id,
+                KnowledgeItemDB.user_id == user_id,
+            )
+        )
+        return list(result.scalars().all())
+
+
+async def delete_knowledge_item(knowledge_item_id: str) -> str | None:
+    """删除资源行。找到则返回 storage_path，否则返回 None。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+        if knowledge_item is None:
+            return None
+        storage_path = knowledge_item.storage_path
+        await session.delete(knowledge_item)
+        await session.commit()
+        return storage_path
+
+
+async def increment_knowledge_item_usage(knowledge_item_id: str) -> None:
+    """增加资源的 usage_count 并刷新最后点击时间（updated_at）。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+        if knowledge_item is not None:
+            knowledge_item.usage_count += 1
+            knowledge_item.updated_at = datetime.now(UTC)
+            await session.commit()
+
+
+async def set_knowledge_item_index_result(
+    knowledge_item_id: str, indexed: bool, index_error: str | None
+) -> None:
+    """将索引终态持久化到资源行。
+
+    成功：(True, None)——清除之前的失败记录。失败：(False, reason)——
+    当 Redis 进度（10 分钟 TTL）过期后，UI 会读取此状态，因此失败的资源
+    永远不会退化为“未索引”。
+    """
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+        if knowledge_item is not None:
+            knowledge_item.indexed = indexed
+            knowledge_item.index_error = index_error
+            await session.commit()
+
+
+async def update_knowledge_item_tags(
+    knowledge_item_id: str, user_id: str, tags: list[str]
+) -> KnowledgeItemDB | None:
+    """替换资源的人工精选标签（限定所有者）；返回更新后的资源。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await _get_owned_knowledge_item(session, knowledge_item_id, user_id)
+        if knowledge_item is None:
+            return None
+        knowledge_item.tags = tags
+        await session.commit()
+        return knowledge_item

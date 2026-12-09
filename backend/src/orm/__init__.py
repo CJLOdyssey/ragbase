@@ -9,7 +9,7 @@ from core.base import Base
 # Import from domain files
 from orm.auth import RefreshTokenDB, RoleDB, UserDB, UserRoleDB
 from orm.infra import (
-    AssetDB,
+    KnowledgeItemDB,
     AttachmentDB,
     AuditLogDB,
     FeedbackLog,
@@ -20,12 +20,13 @@ from orm.infra import (
     ShadowRetrievalLogDB,
 )
 from orm.key import KeyUsageLog, UserApiKey
+from orm.monitoring import MonitoringSettingsDB
 from orm.prompt_db import PromptDB, VersionDB
 from orm.session import ChatMessage, MemoryEntry, ProjectRun, SessionDB
 
 __all__ = [
     "Base",
-    "AssetDB",
+    "KnowledgeItemDB",
     "AttachmentDB",
     "AuditLogDB",
     "ChatMessage",
@@ -35,6 +36,7 @@ __all__ = [
     "KeyUsageLog",
     "KnowledgeBaseDB",
     "MemoryEntry",
+    "MonitoringSettingsDB",
     "ProjectRun",
     "PromptDB",
     "RefreshTokenDB",

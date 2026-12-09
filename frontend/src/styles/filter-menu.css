@@ -1,0 +1,266 @@
+/* 项目统一筛选选择器：用户管理与模型中心共用。 */
+.ui-filter-menu {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+
+.ui-filter-menu.is-full {
+  width: 100%;
+}
+
+/* 特异性 0,2,0：盖过模型中心的 `.mc7-root button`（0,1,1）form reset，
+   否则按钮与选中项的圆角会被压成直角。 */
+.ui-filter-menu .ui-filter-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 32px;
+  min-width: 112px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ui-filter-menu.is-full .ui-filter-btn {
+  width: 100%;
+  justify-content: space-between;
+}
+
+/* 模型中心三档筛选器：按钮与弹层严格等宽（弹层 width:100%），避免值切换时抖动。 */
+.ui-filter-menu.mc-provider-filter .ui-filter-btn {
+  min-width: 148px;
+}
+
+.ui-filter-menu.mc-type-filter .ui-filter-btn {
+  min-width: 112px;
+}
+
+.ui-filter-menu.mc-status-filter .ui-filter-btn {
+  min-width: 112px;
+}
+
+/* 用户管理页用浅灰画布 + 白色卡片，筛选按钮也用卡片色从画布上浮起；
+   模型中心弹层本身是白底，按钮保留原来的 raised 灰底以便区分。 */
+.admin-users-page-header .ui-filter-menu .ui-filter-btn {
+  background: var(--color-surface-card);
+}
+
+.admin-users-page-header .ui-filter-menu .ui-filter-btn.is-active {
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-card));
+}
+
+/* 供应商按钮收窄到 148px，但弹层需保留 176px 才能完整显示
+   「Kimi（月之暗面）」「通义（阿里云百炼）」等长名；左对齐不变，向右多出 28px。 */
+.ui-filter-menu.mc-provider-filter .ui-filter-pop {
+  min-width: 176px;
+}
+
+.ui-filter-btn:hover {
+  border-color: var(--color-border-strong);
+}
+
+.ui-filter-btn.is-active {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-raised));
+}
+
+.ui-filter-label,
+.ui-filter-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-filter-label {
+  color: var(--color-text-primary);
+}
+
+.ui-filter-value {
+  color: var(--color-text-secondary);
+}
+
+/* 不显示筛选项名称时，当前值作为按钮主文字使用主文本色。 */
+.ui-filter-value.is-solo {
+  color: var(--color-text-primary);
+}
+
+.ui-filter-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--color-text-muted);
+}
+
+.ui-filter-mark,
+.ui-filter-name {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* 选项名过长时省略，hover 由 title 展示全名（供应商名含全角括号时尤其需要）。 */
+.ui-filter-menu .ui-filter-name {
+  flex: 1 1 auto;
+}
+
+.ui-filter-menu .ui-filter-name > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-filter-name .v6-mark,
+.ui-filter-mark .v6-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+}
+
+.ui-filter-name .v6-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.ui-filter-mark .v6-mark {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+/* 以下选择器统一带 .ui-filter-menu 前缀（0,2,0），用于盖过模型中心的
+   `.mc7-root * { padding:0; border:0 }` 与 `.mc7-root input { font-size:inherit }`，
+   否则弹层内边距、搜索框、分组分隔线在模型中心会被重置成贴边大字号。 */
+.ui-filter-menu .ui-filter-pop {
+  position: absolute;
+  /* 企业级惯例：弹层落在选择器正下方，左边缘与按钮对齐。 */
+  top: calc(100% + 4px);
+  left: 0;
+  right: auto;
+  z-index: var(--z-modal, 60);
+  box-sizing: border-box;
+  /* 宽度严格跟随父容器（= 按钮宽度）；min-width:0 防止搜索框把弹层撑开。 */
+  width: 100%;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+  /* 弹层整体限高，列表区在剩余空间内滚动，避免靠近视口底部时被裁切。 */
+  display: flex;
+  flex-direction: column;
+  max-height: min(340px, calc(100vh - 24px));
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-elevated);
+  overflow: hidden;
+}
+
+.ui-filter-menu .ui-filter-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+}
+
+.ui-filter-menu .ui-filter-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+}
+
+.ui-filter-menu .ui-filter-list {
+  flex: 1;
+  min-height: 0;
+  max-height: 268px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-filter-menu .ui-filter-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  margin-top: 6px;
+  padding: 0 10px;
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.ui-filter-menu .ui-filter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ui-filter-item:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.ui-filter-item.is-on {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-text-primary);
+}
+
+.ui-filter-check {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: var(--color-accent-soft);
+}
+
+.ui-filter-menu .ui-filter-empty {
+  margin: 0;
+  padding: 14px 10px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  text-align: center;
+}

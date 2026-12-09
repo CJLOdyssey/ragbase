@@ -13,6 +13,25 @@
     "windowWeek": "Last 7 days",
     "windowMonth": "Last 30 days",
     "windowAll": "All time",
+    "scopeLabel": "Data scope",
+    "scopeMe": "Mine",
+    "scopeAll": "All users",
+    "scopeSelfOnly": "Data scope: yours only",
+    "kbAll": "All knowledge bases",
+    "thresholds": "Thresholds",
+    "settingsTitle": "Quality thresholds",
+    "settingsDesc": "Thresholds drive the health score, alerts and chart lines. They only change how data is evaluated; append-only logs are never rewritten.",
+    "settingsInvalid": "Enter valid ranges: empty recall 0–100%, P95 1–60000ms, good rate 0–100%.",
+    "settingsClose": "Close",
+    "settingsReset": "Restore defaults",
+    "settingsDefaultHint": "Default {{value}}%",
+    "settingsDefaultP95": "Default {{value}}ms (8s)",
+    "settingsDefaultGood": "Default {{value}}%",
+    "settingsReadOnly": "Auditor accounts can view thresholds but cannot change them. Contact an administrator.",
+    "settingsSaveFailed": "Save failed. Please try again.",
+    "thresholdEmptyPct": "Max empty recall (%)",
+    "thresholdP95": "P95 latency SLO (ms)",
+    "thresholdGoodPct": "Min good rate (%)",
     "retrieval": {
       "title": "Retrieval Quality",
       "requests": "Retrieval requests",
@@ -27,6 +46,8 @@
       "good": "Good",
       "bad": "Bad",
       "unrated": "Unrated",
+      "unratedRuns": "Unrated answers",
+      "coverage": "Rating coverage",
       "noSamples": "No feedback yet"
     },
     "alerts": {
@@ -41,7 +62,8 @@
       "satisfaction_burn_fast": "Satisfaction budget burning fast at {{current}} (threshold {{threshold}}) — confirmed by short window",
       "retrieval_burn_slow": "Retrieval budget burning slowly at {{current}} (threshold {{threshold}})",
       "latency_burn_slow": "Latency budget burning slowly at {{current}} (threshold {{threshold}})",
-      "satisfaction_burn_slow": "Satisfaction budget burning slowly at {{current}} (threshold {{threshold}})"
+      "satisfaction_burn_slow": "Satisfaction budget burning slowly at {{current}} (threshold {{threshold}})",
+      "explain": "Alerts fire per dimension threshold or burn rate; there is no composite-score alert. Read the factor breakdown for score changes."
     },
     "health": {
       "title": "Health score",
@@ -49,21 +71,33 @@
       "factorLatency": "Latency",
       "factorSatisfaction": "Satisfaction",
       "trendTitle": "Last 7 days snapshots",
-      "budgetHint": "Score = error budget remaining · Weights: retrieval {{w1}} · latency {{w2}} · satisfaction {{w3}}"
+      "budgetHint": "Score = error budget remaining · Weights: retrieval {{w1}} · latency {{w2}} · satisfaction {{w3}}",
+      "dragging": "dragging score",
+      "scoreFormula": "Score = Σ factor×weight; below 70 means at least one budget is exhausted. Alerts fire per dimension threshold/burn rate, never on the composite score.",
+      "thresholdsLine": "Current thresholds: empty recall ≤{{empty}}% · P95 ≤{{p95}}ms · good rate ≥{{good}}%"
     },
     "funnel": {
       "title": "Retrieval funnel",
+      "retrievalTitle": "Retrieval funnel (counts)",
+      "feedbackTitle": "Feedback funnel (answer runs)",
       "queries": "Queries",
       "hit": "With hits",
-      "rated": "Rated",
+      "answered": "Answer runs",
+      "rated": "Rated runs",
       "good": "Good",
-      "emptyDesc": "Stage conversion shows here once retrievals are logged"
+      "goodRuns": "Good runs",
+      "retrievalUnit": "Unit: retrieval count (denominator = all retrievals in window)",
+      "feedbackUnit": "Unit: answer runs (deduplicated by run)",
+      "emptyDesc": "Stage conversion shows here once retrievals are logged",
+      "noAnsweredDesc": "No completed answer runs in this window; non-zero ratings would mean they belong to answers outside the window.",
+      "feedbackDelta": "{{count}} ratings come from answers outside the window or repeat ratings on the same run"
     },
     "pareto": {
       "title": "Bad-rating root causes",
       "count": "Bad ratings",
       "cum": "Cumulative",
-      "emptyDesc": "Shows aggregated categories after triaging bad ratings"
+      "emptyDesc": "Shows aggregated categories after triaging bad ratings",
+      "drillHint": "Open the bad ratings for this root cause"
     },
     "topQueries": {
       "title": "Top 10 problem queries",
@@ -108,7 +142,13 @@
       "causeOther": "Other",
       "resolve": "Resolve",
       "dismiss": "Dismiss",
-      "notePlaceholder": "Note (optional)"
+      "notePlaceholder": "Review note (optional, max 500 chars)",
+      "noteLabel": "Review note",
+      "causeFilterLabel": "Root cause",
+      "filteredByCause": "Showing root cause",
+      "sourcesLabel": "Cited sources",
+      "unknownSource": "Unknown item",
+      "relatedKb": "Knowledge base"
     },
     "alertsSectionTitle": "Alert rules",
     "deltaBaseline": "vs previous equal period",
@@ -116,6 +156,11 @@
     "rangeStart": "Start time",
     "rangeEnd": "End time",
     "noData": "No data",
+    "noDataTitle": "No monitoring data in this range",
+    "noDataDesc": "Adjust the time range or wait for retrieval traffic.",
+    "noDataLatest": "Latest activity: {{time}}. Try a longer window.",
+    "viewRecent30d": "View last 30 days",
+    "viewAllTime": "View all time",
     "loading": "Loading…",
     "loadFailed": "Failed to load monitoring data",
     "chartCompositionTitle": "Feedback composition",
@@ -124,7 +169,7 @@
     "chartHeatmapDesc": "Darker = more retrievals in that time-bucket × latency bin",
     "times": "times",
     "chartScatterTitle": "Latency vs hits",
-    "chartScatterDesc": "Each point is a retrieval; red line = 8s SLO, red points exceed SLO",
+    "chartScatterDesc": "Each point is a retrieval; red line = current P95 SLO, red points exceed it",
     "scatter": {
       "normal": "≤SLO",
       "slow": ">SLO",

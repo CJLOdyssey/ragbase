@@ -11,7 +11,7 @@ import {
   Terminal,
   ThumbsDown,
   ThumbsUp,
-} from 'lucide-react';
+} from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import type { RagSource } from '../../types';
@@ -22,6 +22,7 @@ import { markdownComponents, rehypeLinkify } from './thinking';
 import { ThinkingSection } from './ThinkingSection';
 import UserMessage from './UserMessage';
 import VersionPager from './VersionPager';
+import UiButton from '@/ui/button';
 
 function SourcesBlock({
   sources,
@@ -37,34 +38,34 @@ function SourcesBlock({
   return (
     <div className="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2">
-        <button
+        <UiButton
           className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)] cursor-pointer bg-transparent border-none hover:text-[var(--color-text-primary)] transition-colors duration-150"
           onClick={() => setIsExpanded((v) => !v)}
           aria-expanded={isExpanded}
         >
           <span>{t('teamMessage.sources', { count: sources.length })}</span>
           {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-        </button>
+        </UiButton>
         {onViewDetails && (
-          <button
+          <UiButton
             className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-[var(--color-accent)] cursor-pointer bg-transparent border-none hover:underline transition-colors duration-150"
             onClick={onViewDetails}
             data-testid="view-details-btn"
           >
             <Eye size={12} />
             <span>{t('retrievalPanel.viewDetails')}</span>
-          </button>
+          </UiButton>
         )}
       </div>
       {isExpanded && (
         <ul className="p-2 flex flex-col gap-1.5">
           {sources.map((s, i) => (
             <li
-              key={`${s.asset_id ?? s.asset_name ?? 'src'}-${i}`}
+              key={`${s.knowledge_item_id ?? s.knowledge_item_name ?? 'src'}-${i}`}
               className="text-xs text-[var(--color-text-secondary)] leading-relaxed"
             >
               <span className="text-[var(--color-accent)]">
-                {s.asset_name || t('teamMessage.sourceAsset')}
+                {s.knowledge_item_name || t('teamMessage.sourceKnowledgeItem')}
               </span>
               {typeof s.similarity === 'number' && (
                 <span className="ml-1 text-[var(--color-text-muted)]">
@@ -161,14 +162,14 @@ function ThumbButton({
   const baseLabel =
     value === 'up' ? t('teamMessage.thumbsUp') : t('teamMessage.thumbsDown');
   return (
-    <button
+    <UiButton
       className={`flex items-center justify-center min-w-[32px] min-h-[32px] bg-transparent border border-[var(--color-border)] rounded text-[var(--color-text-muted)] cursor-pointer transition-colors duration-150 p-1 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]${active ? ' bg-[var(--color-accent)] !text-[var(--color-text-on-accent)] !border-[var(--color-accent)]' : ''}`}
       onClick={() => onThumbsFeedback?.(msg.id, active ? null : value)}
       title={active ? t('teamMessage.removeFeedback') : baseLabel}
       aria-label={active ? t('teamMessage.removeFeedback') : baseLabel}
     >
       <Icon size={12} />
-    </button>
+    </UiButton>
   );
 }
 
@@ -197,14 +198,14 @@ function MessageActionBar({
   return (
     <div className="flex items-center gap-2 mt-1 w-full">
       <CopyBtn text={msg.content} label={t('teamMessage.copy')} />
-      <button
+      <UiButton
         className="px-1 py-0.5 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
         onClick={() => onRegenerate?.(msg.id)}
         title={t('teamMessage.regenerate')}
         aria-label={t('teamMessage.regenerate')}
       >
         <RotateCcw size={12} />
-      </button>
+      </UiButton>
       <ThumbButton
         msg={msg}
         value="up"
@@ -233,7 +234,7 @@ function MessageActionBar({
         </span>
       )}
       {(showContinue || isContinuing) && (
-        <button
+        <UiButton
           className={`flex items-center gap-1 px-2 py-0.5 bg-transparent border border-[var(--color-accent)] rounded-md text-[var(--color-accent)] cursor-pointer text-xs font-medium ml-auto transition-colors duration-150 hover:bg-[var(--color-accent)] hover:text-[var(--color-text-on-accent)]${isContinuing ? ' opacity-70 cursor-wait' : ''}`}
           onClick={isContinuing ? undefined : onContinue}
           disabled={isContinuing}
@@ -258,7 +259,7 @@ function MessageActionBar({
               ? t('teamMessage.continuing')
               : t('teamMessage.continue')}
           </span>
-        </button>
+        </UiButton>
       )}
     </div>
   );

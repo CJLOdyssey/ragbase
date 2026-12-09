@@ -9,7 +9,6 @@ EMAIL_BACKEND 默认为 "log"，因此验证码存储在 Redis 中，
 
 import os
 import string
-import subprocess
 import uuid
 from typing import Any
 
@@ -29,36 +28,40 @@ def _rid(prefix: str = "test") -> str:
     return f"{prefix}_{clean}" if clean else f"{prefix}_x"
 
 
-def _redis(args: list[str]) -> Any:  # type: ignore[type-arg]
-    """在 db0 上执行 redis-cli（与后端默认 REDIS_URL 一致）。"""
-    return subprocess.run(
-        ["docker", "exec", "ragbase-redis", "redis-cli", "-n", "0"] + args,
-        capture_output=True, text=True, timeout=5,
+def _redis() -> Any:
+    """直连后端所用的 Redis（默认 db0），不依赖 docker 容器。"""
+    import redis
+
+    url = (
+        os.environ.get("RAGBASE_TEST_REDIS_URL")
+        or os.environ.get("REDIS_URL")
+        or "redis://127.0.0.1:6380/0"
     )
+    return redis.Redis.from_url(url, socket_timeout=3, decode_responses=True)
 
 
 def _clear_rate_limits() -> None:
     try:
-        keys = _redis(["KEYS", "ratelimit:*"])
-        if keys.stdout.strip():
-            _redis(["DEL"] + keys.stdout.strip().split("\n"))
+        client = _redis()
+        for key in client.scan_iter("ratelimit:*"):
+            client.delete(key)
     except Exception:
         pass
 
 
 def _get_redis_value(key: str) -> str | None:
     try:
-        result = _redis(["GET", key])
-        return result.stdout.strip() if result.stdout.strip() else None
+        value = _redis().get(key)
+        return str(value) if value else None
     except Exception:
         return None
 
 
 def _delete_redis_pattern(pattern: str):
     try:
-        keys = _redis(["KEYS", pattern])
-        if keys.stdout.strip():
-            _redis(["DEL"] + keys.stdout.strip().split("\n"))
+        client = _redis()
+        for key in client.scan_iter(pattern):
+            client.delete(key)
     except Exception:
         pass
 

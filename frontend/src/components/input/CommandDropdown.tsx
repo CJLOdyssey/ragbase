@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CommandOption } from '../../types/input';
+import UiButton from '@/ui/button';
 
 interface Props {
   commands: CommandOption[];
@@ -69,7 +70,7 @@ export default function CommandDropdown({
     >
       <div ref={listRef}>
         {commands.map((opt, idx) => (
-          <button
+          <UiButton
             key={opt.id}
             data-cmd-option
             className={`flex items-center gap-2 w-full px-3 py-2 border-none rounded-md bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${idx === activeIndex ? 'bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : ''}`}
@@ -90,7 +91,7 @@ export default function CommandDropdown({
                 {opt.description}
               </span>
             )}
-          </button>
+          </UiButton>
         ))}
       </div>
     </div>

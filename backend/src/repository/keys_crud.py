@@ -17,10 +17,9 @@ from repository.keys_resolve import (
     get_embedding_config,
     get_llm_config,
     get_rerank_config,
-    get_tool_api_key,
 )
 from repository.keys_usage import (
-    get_key_usage_stats,
+    get_key_usage_daily,
     log_key_usage,
     sum_user_tokens_since,
 )
@@ -37,8 +36,7 @@ __all__ = [
     "get_embedding_config",
     "get_llm_config",
     "get_embedding_api_key",
-    "get_tool_api_key",
     "sum_user_tokens_since",
     "log_key_usage",
-    "get_key_usage_stats",
+    "get_key_usage_daily",
 ]

@@ -1,11 +1,12 @@
 /**
  * 共享列表徽标 —— 列表/表格/网格视觉效果的单一数据源。
  *
- * 样式基线：AssetsPage（capsule pills、27px 图标按钮）。
+ * 样式基线：KnowledgeItemsPage（capsule pills、27px 图标按钮）。
  * SRP：每个徽标渲染一种视觉基础组件；领域映射（哪种状态用哪种颜色）
  * 保留在调用方的功能层（DIP）。
  */
 import type { ReactNode } from 'react';
+import IconButton from '@/ui/icon_button';
 
 export interface StatusPillProps {
   label: string;
@@ -83,7 +84,7 @@ export interface ActionButtonProps {
   'data-testid'?: string;
 }
 
-/** 27px 方形图标按钮 —— 阻止行点击冒泡。 */
+/** 36px 方形图标按钮 —— 阻止行点击冒泡。 */
 export function ActionButton({
   title,
   hoverVar,
@@ -93,8 +94,7 @@ export function ActionButton({
   'data-testid': testId,
 }: ActionButtonProps) {
   return (
-    <button
-      type="button"
+    <IconButton
       title={title}
       aria-label={title}
       disabled={disabled}
@@ -103,10 +103,10 @@ export function ActionButton({
         e.stopPropagation();
         onClick();
       }}
-      className="w-[27px] h-[27px] rounded-md border bg-[var(--color-surface)] text-[var(--color-text-muted)] cursor-pointer inline-flex items-center justify-center transition-colors border-[var(--color-border)] hover:bg-[color-mix(in_srgb,var(--hover)_12%,transparent)] hover:text-[var(--hover)] hover:border-[color-mix(in_srgb,var(--hover)_30%,transparent)] disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-9 w-9 rounded-md border bg-[var(--color-surface)] text-[var(--color-text-muted)] cursor-pointer inline-flex items-center justify-center transition-colors border-[var(--color-border)] hover:bg-[color-mix(in_srgb,var(--hover)_12%,transparent)] hover:text-[var(--hover)] hover:border-[color-mix(in_srgb,var(--hover)_30%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
       style={{ ['--hover' as string]: `var(${hoverVar})` }}
     >
       {children}
-    </button>
+    </IconButton>
   );
 }

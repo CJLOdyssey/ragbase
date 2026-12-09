@@ -23,6 +23,7 @@ async def _health_snapshot() -> dict[str, int]:
         record_health_snapshot,
     )
     from repository.monitoring import feedback_summary, retrieval_summary
+    from repository.monitoring_settings import get_thresholds
     from services.health_score import compute_health_score
     from sqlalchemy import distinct, select
 
@@ -49,9 +50,17 @@ async def _health_snapshot() -> dict[str, int]:
     failed = 0
     for user_id in users:
         try:
-            retrieval = await retrieval_summary(user_id, 24)
+            thresholds = await get_thresholds(user_id)
+            retrieval = await retrieval_summary(
+                user_id, 24, latency_slo_ms=thresholds["max_p95_latency_ms"]
+            )
             feedback = await feedback_summary(user_id, 24)
-            health = compute_health_score(retrieval, feedback)
+            health = compute_health_score(
+                retrieval,
+                feedback,
+                max_empty_recall_pct=thresholds["max_empty_recall_pct"],
+                min_good_ratio=thresholds["min_good_ratio"],
+            )
             await record_health_snapshot(
                 user_id, health["score"], health["factors"], window_hours=24
             )

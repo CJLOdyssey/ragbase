@@ -10,7 +10,7 @@
 
 from typing import Any
 
-from core.infra.database import AssetDB, KnowledgeBaseDB, get_session_factory
+from core.infra.database import KnowledgeItemDB, KnowledgeBaseDB, get_session_factory
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,17 +73,17 @@ async def list_kbs(user_id: str) -> list[KnowledgeBaseDB]:
         return list(result.scalars().all())
 
 
-async def count_assets_by_kb(user_id: str) -> dict[str, int]:
+async def count_knowledge_items_by_kb(user_id: str) -> dict[str, int]:
     """统计用户每个知识库中的资源数量。"""
     factory = get_session_factory()
     async with factory() as session:
         result = await session.execute(
-            select(AssetDB.knowledge_base_id, func.count(AssetDB.id))
+            select(KnowledgeItemDB.knowledge_base_id, func.count(KnowledgeItemDB.id))
             .where(
-                AssetDB.user_id == user_id,
-                AssetDB.knowledge_base_id.isnot(None),
+                KnowledgeItemDB.user_id == user_id,
+                KnowledgeItemDB.knowledge_base_id.isnot(None),
             )
-            .group_by(AssetDB.knowledge_base_id)
+            .group_by(KnowledgeItemDB.knowledge_base_id)
         )
         return {kb_id: count for kb_id, count in result.all() if kb_id}
 
@@ -105,10 +105,10 @@ async def delete_kb(kb_id: str, user_id: str) -> bool:
         kb = await _get_owned_kb(session, kb_id, user_id)
         if kb is None:
             return False
-        # Nullify assets referencing this KB
+        # Nullify knowledge_items referencing this KB
         await session.execute(
-            update(AssetDB)
-            .where(AssetDB.knowledge_base_id == kb_id)
+            update(KnowledgeItemDB)
+            .where(KnowledgeItemDB.knowledge_base_id == kb_id)
             .values(knowledge_base_id=None)
         )
         await session.delete(kb)
@@ -133,21 +133,36 @@ async def update_kb(
         return kb
 
 
+def _indexing_signature(config: dict[str, Any] | None) -> dict[str, Any]:
+    """只保留会让已有向量过期的 parser_config 字段。
+
+    文本/图片理解模型（text_model / image_model）与头像（avatar）只影响
+    展示或后续解析，不应触发已索引资源的重建。
+    """
+    if not config:
+        return {}
+    return {
+        key: value
+        for key, value in config.items()
+        if key not in {"text_model", "image_model", "avatar"}
+    }
+
+
 async def change_indexing_config(
     kb_id: str,
     user_id: str,
     embed_model: str | None = None,
     parser_config: dict[str, Any] | None = None,
 ) -> tuple[KnowledgeBaseDB | None, list[str]]:
-    """重新绑定 KB 的索引配置，并使其已索引资源失效。
+    """重新绑定 KB 的索引配置，并使受影响的已索引资源失效。
 
     向量是（嵌入模型、分块参数）的产物：改变任一项都会使现有向量过期，
     因此该 KB 的每个已索引资源都在同一事务中被重置为 ``indexed=False``——
     随后调用方清理过期分块并重新排队索引（后写胜出：在重建过程中再次
-    重新绑定是安全的）。
+    重新绑定是安全的）。文本/图片理解模型只更新配置，不重置索引。
 
     仅更改提供的字段；两者原样传入时为空操作。
-    返回 (updated_kb, affected_asset_ids)；未找到时返回 (None, [])。
+    返回 (updated_kb, affected_knowledge_item_ids)；未找到时返回 (None, [])。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -160,24 +175,29 @@ async def change_indexing_config(
         config_changed = (
             parser_config is not None and kb.parser_config != parser_config
         )
-        if model_changed or config_changed:
+        # 文本/图片理解模型只影响后续解析，不改变已有向量空间；只有分块参数
+        # （以及未来新增的索引参数）变化才需要让已索引资源失效。
+        indexing_changed = config_changed and _indexing_signature(
+            kb.parser_config
+        ) != _indexing_signature(parser_config)
+        if model_changed or indexing_changed:
             rows = await session.execute(
-                select(AssetDB.id).where(
-                    AssetDB.knowledge_base_id == kb_id,
-                    AssetDB.indexed.is_(True),
+                select(KnowledgeItemDB.id).where(
+                    KnowledgeItemDB.knowledge_base_id == kb_id,
+                    KnowledgeItemDB.indexed.is_(True),
                 )
             )
             affected = list(rows.scalars().all())
             if affected:
                 await session.execute(
-                    update(AssetDB)
-                    .where(AssetDB.id.in_(affected))
+                    update(KnowledgeItemDB)
+                    .where(KnowledgeItemDB.id.in_(affected))
                     .values(indexed=False)
                 )
             if model_changed:
                 kb.embed_model = embed_model
-            if config_changed:
-                kb.parser_config = parser_config
+        if config_changed:
+            kb.parser_config = parser_config
         await session.commit()
         return kb, affected
 
@@ -189,7 +209,7 @@ async def change_embed_model(
     return await change_indexing_config(kb_id, user_id, embed_model=embed_model)
 
 
-async def assign_asset_to_kb(asset_id: str, kb_id: str | None, user_id: str) -> bool:
+async def assign_knowledge_item_to_kb(knowledge_item_id: str, kb_id: str | None, user_id: str) -> bool:
     """将资源分配到 KB（kb_id 为 None 时置空）。
 
     找到并更新则返回 True，否则返回 False。
@@ -197,26 +217,26 @@ async def assign_asset_to_kb(asset_id: str, kb_id: str | None, user_id: str) -> 
     """
     factory = get_session_factory()
     async with factory() as session:
-        # Verify asset ownership
-        asset = await session.get(AssetDB, asset_id)
-        if asset is None or asset.user_id != user_id:
+        # Verify knowledge_item ownership
+        knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+        if knowledge_item is None or knowledge_item.user_id != user_id:
             return False
         # If assigning to a KB, verify KB ownership
         if kb_id is not None and not await _kb_belongs_to(session, kb_id, user_id):
             return False
-        asset.knowledge_base_id = kb_id
+        knowledge_item.knowledge_base_id = kb_id
         await session.commit()
         return True
 
 
-async def assign_assets_to_kb_batch(
-    asset_ids: list[str], kb_id: str, user_id: str
+async def assign_knowledge_items_to_kb_batch(
+    knowledge_item_ids: list[str], kb_id: str, user_id: str
 ) -> dict[str, Any]:
     """在单个事务中将多个资源分配到同一个 KB。
 
-    逐项进行所有权校验（asset.user_id、KB.user_id）；不通过的项被跳过而非
+    逐项进行所有权校验（knowledge_item.user_id、KB.user_id）；不通过的项被跳过而非
     报错——调用方上报分配/跳过计数。
-    返回 {"assigned": [asset_id...], "skipped": [asset_id...]}。
+    返回 {"assigned": [knowledge_item_id...], "skipped": [knowledge_item_id...]}。
     """
     factory = get_session_factory()
     async with factory() as session:
@@ -224,19 +244,19 @@ async def assign_assets_to_kb_batch(
             raise LookupError(f"knowledge base {kb_id} not found")
 
         rows = await session.execute(
-            select(AssetDB).where(AssetDB.id.in_(asset_ids))
+            select(KnowledgeItemDB).where(KnowledgeItemDB.id.in_(knowledge_item_ids))
         )
-        assets = {a.id: a for a in rows.scalars().all()}
+        knowledge_items = {a.id: a for a in rows.scalars().all()}
 
         assigned: list[str] = []
         skipped: list[str] = []
-        for asset_id in asset_ids:
-            asset = assets.get(asset_id)
-            if asset is None or asset.user_id != user_id:
-                skipped.append(asset_id)
+        for knowledge_item_id in knowledge_item_ids:
+            knowledge_item = knowledge_items.get(knowledge_item_id)
+            if knowledge_item is None or knowledge_item.user_id != user_id:
+                skipped.append(knowledge_item_id)
                 continue
-            asset.knowledge_base_id = kb_id
-            assigned.append(asset_id)
+            knowledge_item.knowledge_base_id = kb_id
+            assigned.append(knowledge_item_id)
 
         if assigned:
             await session.commit()

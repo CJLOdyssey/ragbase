@@ -7,9 +7,10 @@ import {
   FileText,
   FileType,
   Image,
+  Presentation,
   X,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type { AttachedFile } from '../../types/input';
 import {
@@ -18,6 +19,7 @@ import {
   isImage,
   type IconKey,
 } from '../../utils/attachmentMeta';
+import UiButton from '@/ui/button';
 
 const ICONS: Record<IconKey, LucideIcon> = {
   image: Image,
@@ -27,6 +29,8 @@ const ICONS: Record<IconKey, LucideIcon> = {
   csv: FileSpreadsheet,
   markdown: FileCode2,
   text: FileType,
+  slides: Presentation,
+  code: FileCode2,
   generic: File,
 };
 
@@ -95,7 +99,7 @@ function AttachmentChip({
       )}
 
       {previewEnabled ? (
-        <button
+        <UiButton
           type="button"
           onClick={() => onPreview?.(file)}
           className="max-w-[240px] inline-flex items-center gap-1.5 bg-transparent border-none p-0 text-left cursor-pointer hover:underline"
@@ -107,7 +111,7 @@ function AttachmentChip({
           <span className="text-[var(--color-text-muted)] text-xs">
             {fmtSize(file.size)}
           </span>
-        </button>
+        </UiButton>
       ) : (
         <span className="inline-flex items-center gap-1.5">
           <span className="max-w-[120px] truncate text-[var(--color-text-primary)]">
@@ -129,7 +133,7 @@ function AttachmentChip({
           {t('attachment.failed')}
         </span>
       )}
-      <button
+      <UiButton
         type="button"
         className="p-0.5 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center justify-center hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
         onClick={(e) => {
@@ -139,7 +143,7 @@ function AttachmentChip({
         aria-label={`Remove ${file.name}`}
       >
         <X size={12} />
-      </button>
+      </UiButton>
     </span>
   );
 }

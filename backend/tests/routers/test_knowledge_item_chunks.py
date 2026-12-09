@@ -1,0 +1,163 @@
+"""知识条目 chunk 预览 API 测试（单元，内存 sqlite）。
+
+使用共享的 routers/conftest.py fixtures。
+"""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+pytestmark = pytest.mark.unit
+
+
+def _fake_knowledge_item(indexed: bool = True) -> SimpleNamespace:
+    return SimpleNamespace(
+        id="knowledge_item-1",
+        name="产品手册.pdf",
+        knowledge_item_type="document",
+        indexed=indexed,
+    )
+
+
+class TestKnowledgeItemChunks:
+    async def test_missing_knowledge_item_returns_404(self, client):
+        with patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=None):
+            response = client.get("/api/knowledge-items/knowledge_item-1/chunks")
+        assert response.status_code == 404
+
+    async def test_unindexed_knowledge_item_lists_manual_chunks(self, client):
+        """无论自动索引状态如何，手动/QA chunk 都存在。"""
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=_fake_knowledge_item(indexed=False),
+            ),
+            patch(
+                "rag.rag_store.PgVectorStore.list_knowledge_item_chunks",
+                new_callable=AsyncMock,
+                return_value=[
+                    {
+                        "id": "c1",
+                        "enabled": True,
+                        "text": "Q: 支持哪些部署?\nA: 云端与私有化",
+                        "tags": [],
+                        "metadata": {"qa": True},
+                    }
+                ],
+            ),
+        ):
+            response = client.get("/api/knowledge-items/knowledge_item-1/chunks")
+        assert response.status_code == 200
+        body = response.json()
+        assert len(body) == 1
+        assert body[0]["text"] == "Q: 支持哪些部署?\nA: 云端与私有化"
+        assert body[0]["metadata"]["qa"] is True
+
+    async def test_returns_chunks_owner_scoped(self, client):
+        mock_chunks = [
+            {"text": "支持三种部署模式", "tags": ["spec"], "metadata": {"knowledge_item_name": "产品手册.pdf"}},
+            {"text": "私有化部署需 4 核 8G", "tags": [], "metadata": {}},
+        ]
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=_fake_knowledge_item(),
+            ),
+            patch(
+                "rag.rag_store.PgVectorStore.list_knowledge_item_chunks",
+                return_value=mock_chunks,
+            ) as mock_list,
+        ):
+            response = client.get("/api/knowledge-items/knowledge_item-1/chunks")
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data) == 2
+        assert data[0]["text"] == "支持三种部署模式"
+        assert data[0]["tags"] == ["spec"]
+        assert data[1]["text"] == "私有化部署需 4 核 8G"
+        assert mock_list.await_args_list[0].args == ("knowledge_item-1", "admin-login")
+
+
+class TestQaBatchImport:
+    async def test_batch_qa_imports_and_embeds(self, client):
+        """有效配对只做一次 embedding 并存储 N 个手动 chunk。"""
+        with (
+            patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=_fake_knowledge_item()),
+            patch(
+                "routers.knowledge_items._embed_for_knowledge_item",
+                new_callable=AsyncMock,
+                return_value=([[0.1] * 1024, [0.2] * 1024], "bge-m3"),
+            ),
+            patch(
+                "rag.rag_store.PgVectorStore.add_manual_chunk",
+                new_callable=AsyncMock,
+                side_effect=["cid-1", "cid-2"],
+            ),
+        ):
+            response = client.post(
+                "/api/knowledge-items/knowledge_item-1/chunks/batch-qa",
+                json={
+                    "pairs": [
+                        {"question": "支持哪些部署方式？", "answer": "云端与私有化"},
+                        {"question": "最低配置？", "answer": "4 核 8G"},
+                    ]
+                },
+            )
+        assert response.status_code == 201
+        assert response.json() == {"created": 2}
+
+    async def test_batch_qa_rejects_empty_pair(self, client):
+        response = client.post(
+            "/api/knowledge-items/knowledge_item-1/chunks/batch-qa",
+            json={"pairs": [{"question": "", "answer": "x"}]},
+        )
+        assert response.status_code == 422
+
+    async def test_batch_qa_requires_owner(self, client):
+        with patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=None):
+            response = client.post(
+                "/api/knowledge-items/knowledge_item-1/chunks/batch-qa",
+                json={"pairs": [{"question": "q", "answer": "a"}]},
+            )
+        assert response.status_code == 404
+
+
+class TestKnowledgeItemTags:
+    async def test_tags_roundtrip(self, client):
+        """净化后的标签替换知识条目的标签集合（按所有者隔离）。"""
+        from unittest.mock import AsyncMock
+
+        knowledge_item = SimpleNamespace(
+            id="knowledge_item-9",
+            user_id="admin-login",
+            name="手册.pdf",
+            knowledge_item_type="document",
+            indexed=True,
+            tags=[],
+            knowledge_base_id=None,
+            source="upload",
+            source_ref=None,
+            updated_at=None,
+            usage_count=0,
+            size_bytes=1,
+            storage_path="/tmp/x",
+        )
+        with (
+            patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=knowledge_item),
+            patch(
+                "repository.knowledge_items.update_knowledge_item_tags",
+                new_callable=AsyncMock,
+                side_effect=lambda aid, uid, tags: SimpleNamespace(
+                    **{**knowledge_item.__dict__, "tags": tags}
+                ),
+            ),
+            patch("routers.knowledge_items._chunk_counts_for", new_callable=AsyncMock, return_value={}),
+        ):
+            response = client.put(
+                "/api/knowledge-items/knowledge_item-9/tags",
+                json={"tags": ["API", "部署 ", "api"]},
+            )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["tags"] == ["api", "部署"]

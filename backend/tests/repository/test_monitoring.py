@@ -126,13 +126,15 @@ class TestRetrievalSummary:
 class TestFeedbackSummary:
     async def test_empty_db(self):
         summary = await feedback_summary("u1", 24)
-        assert summary == {
-            "total": 0,
-            "good_count": 0,
-            "bad_count": 0,
-            "good_ratio": None,
-            "answered_runs": 0,
-        }
+        # 反馈漏斗按 run 去重后的三个计数必须为 0；覆盖率在无回答 run 时无定义。
+        assert summary["total"] == 0
+        assert summary["good_count"] == 0
+        assert summary["bad_count"] == 0
+        assert summary["good_ratio"] is None
+        assert summary["answered_runs"] == 0
+        assert summary["rated_answered_runs"] == 0
+        assert summary["good_rated_runs"] == 0
+        assert summary["coverage_rate"] is None
 
     async def test_good_ratio(self):
         await _seed_feedback(["good", "good", "bad"])

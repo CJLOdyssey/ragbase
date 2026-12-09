@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '@/components/icons/modules';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   CodeField,
@@ -13,6 +13,7 @@ import {
   passwordRuleFromError,
   passwordRuleKey,
 } from '../../utils/passwordPolicy';
+import UiButton from '@/ui/button';
 
 interface Props {
   onSendCode: (email: string) => Promise<void>;
@@ -226,9 +227,9 @@ export default function ForgotPasswordForm({
         <p className="m-0 mb-[21px] text-[13px] leading-[1.7] text-[var(--color-text-secondary)]">
           {t('auth.resetDoneDescription')}
         </p>
-        <button type="button" onClick={onBack} className={primaryPillClass}>
+        <UiButton type="button" onClick={onBack} className={primaryPillClass}>
           {t('auth.backToLogin')}
-        </button>
+        </UiButton>
       </div>
     );
   }
@@ -302,7 +303,7 @@ export default function ForgotPasswordForm({
             }
             pill
           />
-          <button
+          <UiButton
             type="button"
             onClick={() => {
               setBanner('');
@@ -311,7 +312,7 @@ export default function ForgotPasswordForm({
             className={linkButtonClass}
           >
             {t('auth.back')}
-          </button>
+          </UiButton>
         </form>
       </div>
     );
@@ -362,9 +363,9 @@ export default function ForgotPasswordForm({
         />
         {bannerText && <ErrorBanner message={bannerText} />}
         <SubmitButton submitting={false} label={t('auth.nextStep')} pill />
-        <button type="button" onClick={onBack} className={linkButtonClass}>
+        <UiButton type="button" onClick={onBack} className={linkButtonClass}>
           {t('auth.backToLogin')}
-        </button>
+        </UiButton>
       </form>
     </div>
   );

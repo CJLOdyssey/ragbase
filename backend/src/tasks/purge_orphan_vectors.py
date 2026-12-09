@@ -18,7 +18,7 @@ async def _purge_orphan_vectors() -> dict[str, int]:
         rows = (
             await session.execute(
                 text(
-                    "SELECT id FROM assets "
+                    "SELECT id FROM knowledge_items "
                     "WHERE indexed = TRUE AND knowledge_base_id IS NULL"
                 )
             )
@@ -31,12 +31,12 @@ async def _purge_orphan_vectors() -> dict[str, int]:
 
     from rag.rag_store import PgVectorStore
 
-    await PgVectorStore().clear_assets(orphan_ids)
+    await PgVectorStore().clear_knowledge_items(orphan_ids)
 
     async with factory() as session:
         await session.execute(
             text(
-                "UPDATE assets SET indexed = FALSE, index_error = :err "
+                "UPDATE knowledge_items SET indexed = FALSE, index_error = :err "
                 "WHERE id = ANY(:ids)"
             ),
             {"err": "purged: no knowledge base", "ids": orphan_ids},

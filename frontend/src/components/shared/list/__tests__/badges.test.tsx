@@ -70,7 +70,7 @@ describe('ActionButton', { tags: ['unit'] }, () => {
         </ActionButton>
       </TestProviders>,
     );
-    expect(screen.getByTitle('删除').className).toContain('w-[27px]');
+    expect(screen.getByTitle('删除').className).toContain('h-9');
   });
 
   it('stops click propagation (row click not fired)', () => {

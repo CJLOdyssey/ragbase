@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Inbox } from 'lucide-react';
+import { Inbox } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 
 interface EmptyStateProps {
