@@ -79,25 +79,25 @@ export default function LatencyBar({ items, percentiles }: LatencyBarProps) {
   ];
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 mb-4">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 mb-4">
       <div className="flex items-center justify-between mb-3 gap-3">
-        <span className="text-[13px] font-medium text-[var(--color-text-primary)]">
+        <span className="text-sm font-medium text-[var(--color-text-primary)]">
           {t('retrievalLogs.pageLatency', { count: items.length })}
         </span>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-[var(--color-text-muted)] tracking-wide">
+          <span className="text-2xs text-[var(--color-text-muted)] tracking-wide">
             {t('retrievalLogs.windowPercentiles')}
           </span>
           <div className="flex gap-4">
             {stats.map((s) => (
               <div key={s.label} className="text-center">
                 <div
-                  className="text-[13px] font-bold font-mono"
+                  className="text-sm font-bold font-mono"
                   style={{ color: s.color }}
                 >
                   {s.value}
                 </div>
-                <div className="text-[10px] text-[var(--color-text-muted)] tracking-wide">
+                <div className="text-2xs text-[var(--color-text-muted)] tracking-wide">
                   {s.label}
                 </div>
               </div>

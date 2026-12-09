@@ -9,7 +9,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 const SIZE: Record<SelectSize, string> = {
-  sm: 'h-8 pl-2.5 pr-8 text-[13px]',
+  sm: 'h-8 pl-2.5 pr-8 text-sm',
   md: 'h-9 pl-3 pr-9 text-sm',
   lg: 'h-11 pl-3.5 pr-10 text-sm',
 };

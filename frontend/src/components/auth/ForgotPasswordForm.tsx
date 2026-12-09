@@ -35,10 +35,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOLDOWN_SECONDS = 60;
 
 const linkButtonClass =
-  'mx-auto mt-0 block rounded-[8px] bg-transparent px-[10px] py-[6px] text-[12.5px] text-[var(--color-text-secondary)] transition-colors hover:bg-white/[0.03] hover:text-[var(--color-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/35';
+  'mx-auto mt-0 block rounded-lg bg-transparent px-2.5 py-1.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-white/[0.03] hover:text-[var(--color-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/35';
 
 const primaryPillClass =
-  'flex h-[48px] w-full items-center justify-center gap-[8px] rounded-[999px] border-none bg-[var(--color-accent-hover)] text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(79,70,229,0.24)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75';
+  'flex h-[48px] w-full items-center justify-center gap-2 rounded-full border-none bg-[var(--color-accent-hover)] text-base font-semibold text-white shadow-[var(--shadow-lg)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75';
 
 export default function ForgotPasswordForm({
   onSendCode,
@@ -211,20 +211,20 @@ export default function ForgotPasswordForm({
 
   if (step === 'done') {
     return (
-      <div ref={containerRef} className="pb-[2px] pt-[10px] text-center">
+      <div ref={containerRef} className="pb-[2px] pt-2.5 text-center">
         <p role="status" className="sr-only">
           {status}
         </p>
         <div
           aria-hidden="true"
-          className="mx-auto mb-[16px] grid h-[54px] w-[54px] place-items-center rounded-full border border-[var(--color-success)]/25 bg-[var(--color-success)]/10 text-[var(--color-success)]"
+          className="mx-auto mb-4 grid h-[54px] w-[54px] place-items-center rounded-full border border-[var(--color-success)]/25 bg-[var(--color-success)]/10 text-[var(--color-success)]"
         >
           <Check size={24} />
         </div>
-        <h3 className="m-0 mb-[8px] text-[19px] font-[650] tracking-[-0.01em]">
+        <h3 className="m-0 mb-2 text-xl font-[650] tracking-[-0.01em]">
           {t('auth.passwordResetDone')}
         </h3>
-        <p className="m-0 mb-[21px] text-[13px] leading-[1.7] text-[var(--color-text-secondary)]">
+        <p className="m-0 mb-5 text-sm leading-[1.7] text-[var(--color-text-secondary)]">
           {t('auth.resetDoneDescription')}
         </p>
         <UiButton type="button" onClick={onBack} className={primaryPillClass}>
@@ -240,7 +240,7 @@ export default function ForgotPasswordForm({
         <p role="status" className="sr-only">
           {status}
         </p>
-        <p className="mt-[8px] text-[13px] leading-[1.7] text-[var(--color-text-secondary)]">
+        <p className="mt-2 text-sm leading-[1.7] text-[var(--color-text-secondary)]">
           <Trans
             i18nKey="auth.resetTargetDescription"
             values={{ email: email.trim() }}
@@ -253,7 +253,7 @@ export default function ForgotPasswordForm({
         </p>
         <form
           onSubmit={handleReset}
-          className="mt-[21px] grid gap-[13px]"
+          className="mt-5 grid gap-3"
           noValidate
         >
           <div>
@@ -274,7 +274,7 @@ export default function ForgotPasswordForm({
               showToggle={false}
               error={errors.newPassword}
             />
-            <p className="mt-[6px] text-[11.5px] leading-[1.5] text-[var(--color-text-secondary)]">
+            <p className="mt-1.5 text-xs leading-[1.5] text-[var(--color-text-secondary)]">
               {t('auth.passwordRuleHint')}
             </p>
           </div>
@@ -323,12 +323,12 @@ export default function ForgotPasswordForm({
       <p role="status" className="sr-only">
         {status}
       </p>
-      <p className="mt-[8px] text-[13px] leading-[1.7] text-[var(--color-text-secondary)]">
+      <p className="mt-2 text-sm leading-[1.7] text-[var(--color-text-secondary)]">
         {t('auth.resetDescription')}
       </p>
       <form
         onSubmit={handleNext}
-        className="mt-[21px] grid gap-[13px]"
+        className="mt-5 grid gap-3"
         noValidate
       >
         <EmailField

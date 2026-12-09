@@ -62,7 +62,7 @@ export default function AdminUsersToolbar({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={t('admin.users.search')}
           aria-label={t('admin.users.search')}
-          className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-card)] pl-9 pr-3 text-[13px] text-[var(--color-text-primary)] outline-none transition-colors hover:border-[var(--color-border-strong)] placeholder:text-[var(--color-text-muted)] focus:border-[color-mix(in_srgb,var(--color-accent)_45%,transparent)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_10%,transparent)]"
+          className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-card)] pl-9 pr-3 text-sm text-[var(--color-text-primary)] outline-none transition-colors hover:border-[var(--color-border-strong)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--accent-45)] focus:shadow-[var(--focus-ring)]"
         />
       </div>
 

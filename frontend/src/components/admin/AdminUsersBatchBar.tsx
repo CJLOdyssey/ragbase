@@ -63,7 +63,7 @@ export default function AdminUsersBatchBar({
   const only = actions[0];
   // 危险动作在工具栏里用描边而非实心红：实心强调色留给页头「新建用户」和确认弹窗。
   const dangerOutline =
-    '!border-[color-mix(in_srgb,var(--color-danger-strong)_32%,transparent)] !text-[var(--color-danger-strong)] hover:!bg-[color-mix(in_srgb,var(--color-danger-strong)_8%,transparent)]';
+    '!border-[var(--danger-strong-32)] !text-[var(--color-danger-strong)] hover:!bg-[var(--danger-strong-8)]';
 
   return (
     <div
@@ -71,7 +71,7 @@ export default function AdminUsersBatchBar({
       data-testid="admin-users-batch-bar"
     >
       <div className="pointer-events-auto flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-2 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2 shadow-[var(--shadow-elevated)] sm:gap-3 sm:px-4">
-        <span className="whitespace-nowrap text-[12px] font-medium tabular-nums text-[var(--color-text-secondary)]">
+        <span className="whitespace-nowrap text-xs font-medium tabular-nums text-[var(--color-text-secondary)]">
           {t('admin.users.batchSelected', { count: selectedCount })}
         </span>
         <UiButton
@@ -135,9 +135,9 @@ export default function AdminUsersBatchBar({
                       setOpen(false);
                       action.onRun();
                     }}
-                    className={`tap-target flex h-8 w-full items-center gap-2 px-3 text-left text-[13px] transition-colors sm:min-h-0 sm:min-w-0 disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`tap-target flex h-8 w-full items-center gap-2 px-3 text-left text-sm transition-colors sm:min-h-0 sm:min-w-0 disabled:cursor-not-allowed disabled:opacity-40 ${
                       action.danger
-                        ? 'text-[var(--color-danger-strong)] hover:bg-[color-mix(in_srgb,var(--color-danger-strong)_10%,transparent)]'
+                        ? 'text-[var(--color-danger-strong)] hover:bg-[var(--danger-strong-10)]'
                         : 'text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]'
                     }`}
                   >

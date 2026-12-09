@@ -240,7 +240,7 @@
 }
 .kb-ds-search input:focus {
   border-color: var(--kbw-primary);
-  box-shadow: 0 0 0 2.4px rgba(51, 112, 255, 0.15);
+  box-shadow: 0 0 0 2.4px color-mix(in srgb, var(--kbw-primary) 15%, transparent);
 }
 .kb-ds-spacer {
   min-width: 0;
@@ -1057,8 +1057,10 @@
 }
 .kb-workbench-page .kb-search-test__query:focus-within {
   border-color: var(--kbw-primary);
-  box-shadow: 0 0 0 2.4px rgba(51, 112, 255, 0.12);
+  box-shadow: 0 0 0 2.4px color-mix(in srgb, var(--kbw-primary) 12%, transparent);
 }
+/* antd Input.TextArea 自带尺寸/边框/内边距，这里要它铺满容器且无边框，
+   必须用 !important 覆盖组件默认样式。 */
 .kb-workbench-page
   .kb-search-test__left
   .kb-search-test__query
@@ -1097,7 +1099,7 @@
   filter: brightness(112%);
 }
 .kb-workbench-page .kb-search-test__run:disabled {
-  background: rgba(51, 112, 255, 0.7);
+  background: color-mix(in srgb, var(--kbw-primary) 70%, transparent);
   color: #ffffff;
   opacity: 1;
 }

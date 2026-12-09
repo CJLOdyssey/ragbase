@@ -30,7 +30,7 @@ export function StatusPill({
     <span
       data-testid={testId}
       title={title}
-      className="inline-flex items-center gap-1.5 justify-center h-7 px-2.5 rounded-full text-[11px] font-medium leading-none whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 justify-center h-7 px-2.5 rounded-full text-2xs font-medium leading-none whitespace-nowrap"
       style={{
         color,
         background: `color-mix(in_srgb, ${color} 14%, transparent)`,
@@ -55,7 +55,7 @@ export interface MonoBadgeProps {
 /** 用于版本/计数的等宽字体 chip。 */
 export function MonoBadge({ children }: MonoBadgeProps) {
   return (
-    <span className="inline-flex items-center h-5 px-1.5 rounded-md text-[10px] font-mono text-[var(--color-text-secondary)] bg-[var(--color-surface-hover)] border border-[var(--color-border-subtle)] whitespace-nowrap">
+    <span className="inline-flex items-center h-5 px-1.5 rounded-md text-2xs font-mono text-[var(--color-text-secondary)] bg-[var(--color-surface-hover)] border border-[var(--color-border-subtle)] whitespace-nowrap">
       {children}
     </span>
   );
@@ -68,7 +68,7 @@ export interface TagProps {
 /** 小型分类/标签 chip。 */
 export function Tag({ children }: TagProps) {
   return (
-    <span className="inline-flex items-center h-5 px-2 rounded-full text-[10.5px] text-[var(--color-text-secondary)] bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)] border border-[color-mix(in_srgb,var(--color-accent)_20%,transparent)] whitespace-nowrap">
+    <span className="inline-flex items-center h-5 px-2 rounded-full text-2xs text-[var(--color-text-secondary)] bg-[var(--accent-8)] border border-[var(--accent-20)] whitespace-nowrap">
       {children}
     </span>
   );
@@ -103,7 +103,7 @@ export function ActionButton({
         e.stopPropagation();
         onClick();
       }}
-      className="h-9 w-9 rounded-md border bg-[var(--color-surface)] text-[var(--color-text-muted)] cursor-pointer inline-flex items-center justify-center transition-colors border-[var(--color-border)] hover:bg-[color-mix(in_srgb,var(--hover)_12%,transparent)] hover:text-[var(--hover)] hover:border-[color-mix(in_srgb,var(--hover)_30%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-9 w-9 rounded-md border bg-[var(--color-surface)] text-[var(--color-text-muted)] cursor-pointer inline-flex items-center justify-center transition-colors border-[var(--color-border)] badge-hover-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
       style={{ ['--hover' as string]: `var(${hoverVar})` }}
     >
       {children}

@@ -28,7 +28,7 @@ export default function KnowledgeFileIcon({
   if (framed) {
     return (
       <span
-        className="inline-flex items-center justify-center h-7 w-7 rounded-[7px] shrink-0"
+        className="inline-flex items-center justify-center h-7 w-7 rounded-sm shrink-0"
         style={{
           color,
           background: `color-mix(in srgb, ${color} 12%, transparent)`,

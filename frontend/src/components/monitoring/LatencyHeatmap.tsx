@@ -48,7 +48,7 @@ export default function LatencyHeatmap({ timeQuery }: Props) {
     );
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text-primary)]">
         {t('monitoring.chartHeatmapTitle')}
       </h3>

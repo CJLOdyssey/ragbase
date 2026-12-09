@@ -44,7 +44,7 @@ export function ExtBadge({ ext }: { ext: string }) {
   const color = extColorOf(ext);
   return (
     <span
-      className="inline-flex items-center justify-center h-7 w-7 rounded-[7px] text-[9px] font-bold uppercase font-mono shrink-0"
+      className="inline-flex items-center justify-center h-7 w-7 rounded-sm text-2xs font-bold uppercase font-mono shrink-0"
       style={{
         color,
         background: `color-mix(in_srgb, ${color} 12%, transparent)`,

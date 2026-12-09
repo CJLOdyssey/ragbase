@@ -56,7 +56,7 @@ function FilterButton({
     >
       <UiButton
         type="button"
-        className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-1.5 text-[13.5px] shadow-[0_1px_2px_rgba(19,51,107,0.04)] transition-colors hover:border-[#94b5ff]"
+        className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-1.5 text-sm shadow-[var(--shadow-sm)] transition-colors hover:border-[#94b5ff]"
       >
         <span className="text-[var(--kb-muted)]">{prefix}</span>
         <span className="max-w-[96px] truncate font-medium text-[var(--kb-text)]">
@@ -259,7 +259,7 @@ export default function KnowledgeBasePage() {
   };
 
   return (
-    <div className="kb-list-page relative flex h-full flex-col overflow-hidden">
+    <div className="kb-list-page relative flex h-full flex-col overflow-hidden bg-[var(--color-canvas)]">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="kb-list-content page-content w-full px-4 pb-8 pt-6 sm:px-6 lg:px-10">
           <PageHeader
@@ -342,7 +342,7 @@ export default function KnowledgeBasePage() {
                       <UiButton
                         type="button"
                         onClick={() => setForm({ mode: 'create' })}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-[13px] font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
                       >
                         <Plus size={14} />
                         {t('kb.create')}
@@ -351,7 +351,7 @@ export default function KnowledgeBasePage() {
                       <UiButton
                         type="button"
                         onClick={() => setQuery('')}
-                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
                       >
                         {t('common.clearFilters', { defaultValue: '清除筛选' })}
                       </UiButton>
@@ -381,12 +381,12 @@ export default function KnowledgeBasePage() {
 
       {batchMode && (
         <div className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-4">
-          <div className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-[12px] border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-3 py-2 shadow-[0_10px_30px_rgba(16,24,40,0.14)] [scrollbar-width:none] sm:gap-3 sm:px-4">
+          <div className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-xl border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-3 py-2 shadow-[var(--shadow-lg)] [scrollbar-width:none] sm:gap-3 sm:px-4">
             <UiButton
               type="button"
               onClick={handleSelectAll}
               aria-pressed={allSelected}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-[13px] text-[var(--kb-text)]"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-[var(--kb-text)]"
             >
               <span
                 className={`flex h-4 w-4 items-center justify-center rounded border ${
@@ -396,12 +396,12 @@ export default function KnowledgeBasePage() {
                 }`}
               >
                 {allSelected && (
-                  <span className="text-[10px] leading-none">✓</span>
+                  <span className="text-2xs leading-none">✓</span>
                 )}
               </span>
               {t('kb.list.selectAllFiltered')}
             </UiButton>
-            <span className="shrink-0 whitespace-nowrap text-[13px] text-[var(--kb-muted)]">
+            <span className="shrink-0 whitespace-nowrap text-sm text-[var(--kb-muted)]">
               {t('kb.list.selected', { count: selected.size })}
             </span>
             <span className="mx-0.5 h-4 w-px shrink-0 bg-[var(--kb-card-border)]" />
@@ -409,7 +409,7 @@ export default function KnowledgeBasePage() {
               type="button"
               disabled={selected.size === 0 || batchDeleteMutation.isPending}
               onClick={() => setBatchDeleteOpen(true)}
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-[7px] border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-3 text-[13px] text-[var(--color-danger)] transition-colors hover:bg-[var(--kb-tag-bg)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-sm border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-3 text-sm text-[var(--color-danger)] transition-colors hover:bg-[var(--kb-tag-bg)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t('kb.list.batchDelete')}
             </UiButton>

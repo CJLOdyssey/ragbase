@@ -104,7 +104,7 @@ export default function QualityMonitor() {
   const canEdit = Boolean(settingsQuery.data?.can_edit);
 
   return (
-    <div className="flex flex-col h-full bg-[var(--color-surface)]">
+    <div className="flex flex-col h-full bg-[var(--color-canvas)]">
       <PageHeader title={t('monitoring.title')}>
         <DatePicker.RangePicker
           popupClassName="mobile-picker"

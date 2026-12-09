@@ -82,7 +82,7 @@ export default function SessionKBSelector({
       <UiButton
         type="button"
         onClick={() => setOpen(!open)}
-        className="inline-flex items-center gap-1.5 h-[30px] max-w-[160px] px-2 rounded-lg bg-transparent border-none text-[13px] font-[inherit] text-[var(--color-text-secondary)] cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+        className="inline-flex items-center gap-1.5 h-[30px] max-w-[160px] px-2 rounded-lg bg-transparent border-none text-sm font-[inherit] text-[var(--color-text-secondary)] cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
         aria-label={t('kb.chatSelector', '知识库')}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -101,7 +101,7 @@ export default function SessionKBSelector({
       {open && (
         <div
           data-ai="composer.kbMenu"
-          className="absolute bottom-[calc(100%+8px)] left-0 flex w-[260px] flex-col bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.25)] z-[500] overflow-hidden"
+          className="absolute bottom-[calc(100%+8px)] left-0 flex w-[260px] flex-col bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] rounded-xl shadow-[var(--shadow-elevated)] z-50 overflow-hidden"
           role="listbox"
           aria-multiselectable
         >
@@ -126,7 +126,7 @@ export default function SessionKBSelector({
                     key={kb.id}
                     type="button"
                     onClick={() => toggle(kb.id)}
-                    className={`flex items-center gap-2 w-full px-2.5 py-2 border-none rounded-lg bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${selected ? 'bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : ''}`}
+                    className={`flex items-center gap-2 w-full px-2.5 py-2 border-none rounded-lg bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${selected ? 'bg-[var(--accent-12)]' : ''}`}
                     role="option"
                     aria-selected={selected}
                   >

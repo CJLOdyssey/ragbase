@@ -133,7 +133,7 @@ export default function KnowledgeItemsDefaultView({
 
   return (
     <div
-      className="flex flex-col h-full bg-[var(--color-surface)]"
+      className="flex flex-col h-full bg-[var(--color-canvas)]"
       data-scope-kb={scopeKbName || scopeKbId || undefined}
     >
       <KnowledgeItemsHeader
@@ -157,7 +157,7 @@ export default function KnowledgeItemsDefaultView({
         onDrop={onDrop}
       >
         {dragging && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)] border-2 border-dashed border-[var(--color-accent)] rounded-[12px] pointer-events-none m-6">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--accent-8)] border-2 border-dashed border-[var(--color-accent)] rounded-xl pointer-events-none m-6">
             <span className="text-sm font-bold text-[var(--color-accent)]">
               松手上传知识条目
             </span>
@@ -166,7 +166,7 @@ export default function KnowledgeItemsDefaultView({
         {isLoading ? (
           <LoadingState centered />
         ) : showEmpty ? (
-          <div className="kb-fast-dataset__empty rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+          <div className="kb-fast-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
             <EmptyState
               icon={<FileText size={24} />}
               title={t('knowledgeItems.list.empty')}
@@ -175,7 +175,7 @@ export default function KnowledgeItemsDefaultView({
                 <UiButton
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-[13px] font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
                 >
                   <Plus size={14} />
                   {t('knowledgeItems.upload.button')}
@@ -231,7 +231,7 @@ export default function KnowledgeItemsDefaultView({
             />
 
             {showFilteredEmpty ? (
-              <div className="kb-fast-dataset__empty rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+              <div className="kb-fast-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
                 <EmptyState
                   icon={<FileText size={24} />}
                   title={t('knowledgeItems.noMatch')}
@@ -247,7 +247,7 @@ export default function KnowledgeItemsDefaultView({
                         onTimeRangeChange('all');
                         onCustomTimeChange('', '');
                       }}
-                      className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                      className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
                     >
                       {t('common.clearFilters', { defaultValue: '清除筛选' })}
                     </UiButton>

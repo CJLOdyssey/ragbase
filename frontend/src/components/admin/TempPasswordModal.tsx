@@ -53,21 +53,21 @@ export default function TempPasswordModal({
       }
     >
       <div className="flex flex-col gap-4 py-1">
-        <div className="flex items-start gap-2 rounded-lg border border-[color-mix(in_srgb,var(--color-accent)_25%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)] px-3 py-2.5">
+        <div className="flex items-start gap-2 rounded-lg border border-[var(--accent-25)] bg-[var(--accent-8)] px-3 py-2.5">
           <KeyRound
             size={15}
             className="mt-0.5 shrink-0 text-[var(--color-accent)]"
           />
-          <span className="text-[12.5px] leading-5 text-[var(--color-text-secondary)]">
+          <span className="text-xs leading-5 text-[var(--color-text-secondary)]">
             {t('admin.credentials.hint')}
           </span>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">
+          <label className="text-xs font-medium text-[var(--color-text-secondary)]">
             {t('admin.credentials.email')}
           </label>
-          <p className="m-0 font-mono text-[13px] text-[var(--color-text-primary)]">
+          <p className="m-0 font-mono text-sm text-[var(--color-text-primary)]">
             {email}
           </p>
         </div>
@@ -75,7 +75,7 @@ export default function TempPasswordModal({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="temp-password"
-            className="text-[12.5px] font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-secondary)]"
           >
             {t('admin.credentials.tempPassword')}
           </label>
@@ -84,12 +84,12 @@ export default function TempPasswordModal({
               id="temp-password"
               readOnly
               value={password}
-              className="h-10 flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 font-mono text-[13px] text-[var(--color-text-primary)]"
+              className="h-10 flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 font-mono text-sm text-[var(--color-text-primary)]"
               onFocus={(e) => e.currentTarget.select()}
             />
             <UiButton
               onClick={handleCopy}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-transparent px-3 text-[13px] text-[var(--color-text-secondary)] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-transparent px-3 text-sm text-[var(--color-text-secondary)] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
             >
               <Copy size={14} />
               {copied

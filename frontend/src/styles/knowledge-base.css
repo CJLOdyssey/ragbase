@@ -126,6 +126,7 @@
   font-weight: 600;
   text-overflow: ellipsis;
 }
+/* antd Breadcrumb 分隔符自带主题色，这里强制中性以匹配层级。 */
 .kb-detail-breadcrumb__sep {
   color: var(--color-text-muted) !important;
   font-weight: 400 !important;
@@ -500,6 +501,7 @@
   background: var(--color-surface-raised);
   padding: 12px;
 }
+/* 只读查询框复用 antd textarea，去掉其默认边框/背景/阴影。 */
 .kb-search-test__query textarea {
   border: none !important;
   background: transparent !important;
@@ -1069,6 +1071,7 @@
   .kb-search-config-form textarea,
   .kb-search-config-form .ant-input-number-input,
   .kb-search-config-form .ant-select-selection-item {
+    /* iOS 聚焦缩放阈值：输入控件在移动端必须 ≥16px。 */
     font-size: 16px !important;
   }
   .kb-search-test__run {
@@ -1078,6 +1081,7 @@
     grid-template-columns: 1fr;
   }
   .kb-search-config-modal {
+    /* 覆盖 antd Modal 的行内宽度，移动端需全屏留边。 */
     width: calc(100vw - 32px) !important;
     min-width: 0;
     max-width: 420px;
@@ -1199,6 +1203,7 @@
   padding: 0;
 }
 .kb-search-test__left .kb-search-test__query textarea {
+  /* 覆盖上面的透明 textarea 规则，恢复只读查询区边框。 */
   min-height: 200px;
   border: 1px solid var(--color-border) !important;
   border-radius: 8px !important;

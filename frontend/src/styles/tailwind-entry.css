@@ -31,7 +31,12 @@
   --color-success: #34d399;
   --color-warning: #f59e0b;
   --color-text-on-accent: #ffffff;
-  /* ── 字号阶梯（随 --fs-scale 缩放；rem 基准固定，布局不受字号影响） ── */
+  /* ── 字号阶梯（随 --fs-scale 缩放；rem 基准固定，布局不受字号影响） ──
+   * 企业后台统一 8 档：2xs(11) / xs(12) / sm(14) / base(16) / lg(18) /
+   * xl(20) / 2xl(24) / 3xl(30)。禁止在组件里写 text-[Npx] 任意值，
+   * 否则会绕过 --fs-scale 字号缩放（无障碍缺陷）。 */
+  --text-2xs: calc(0.6875rem * var(--fs-scale, 1));
+  --text-2xs--line-height: calc(1rem * var(--fs-scale, 1));
   --text-xs: calc(0.75rem * var(--fs-scale, 1));
   --text-xs--line-height: calc(1rem * var(--fs-scale, 1));
   --text-sm: calc(0.875rem * var(--fs-scale, 1));
@@ -85,6 +90,33 @@
   --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.12);
   --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.16);
   --shadow-top: 0 12px 40px rgba(0, 0, 0, 0.2);
+  /* 焦点环：统一交互可见性，避免各处手写 ring 数值 */
+  --focus-ring: var(--focus-ring);
+  --accent-6: var(--accent-6);
+  --accent-8: var(--accent-8);
+  --accent-10: var(--accent-10);
+  --accent-12: var(--accent-12);
+  --accent-15: var(--accent-15);
+  --accent-18: var(--accent-18);
+  --accent-20: var(--accent-20);
+  --accent-22: var(--accent-22);
+  --accent-25: var(--accent-25);
+  --accent-30: var(--accent-30);
+  --accent-35: var(--accent-35);
+  --accent-45: var(--accent-45);
+  --accent-6-on-raised: var(--accent-6-on-raised);
+  --accent-8-on-overlay: var(--accent-8-on-overlay);
+  --text-primary-12: var(--text-primary-12);
+  --accent-soft-15: var(--accent-soft-15);
+  --danger-10: var(--danger-10);
+  --danger-15: var(--danger-15);
+  --danger-strong-10: var(--danger-strong-10);
+  --danger-strong-32: var(--danger-strong-32);
+  --danger-strong-8: var(--danger-strong-8);
+  --warning-12: var(--warning-12);
+  --warning-35: var(--warning-35);
+  --warning-7: var(--warning-7);
+
   /* ── 断点语义（F §1.1 规范） ── */
   --breakpoint-tablet: 1024px;
   /* ── 动效曲线（浮层/弹窗，对应 ease-out-quint / ease-spring 工具类） ── */
@@ -104,6 +136,31 @@
   --color-surface: #0f1117;
   /* 页面画布：比内容卡片低一层。暗色下用最暗的 surface，亮色下用 raised。 */
   --color-canvas: var(--color-surface);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 24%, transparent);
+  --accent-6: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --accent-8: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --accent-10: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --accent-12: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  --accent-15: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --accent-18: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  --accent-20: color-mix(in srgb, var(--color-accent) 26%, transparent);
+  --accent-22: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  --accent-25: color-mix(in srgb, var(--color-accent) 32%, transparent);
+  --accent-30: color-mix(in srgb, var(--color-accent) 38%, transparent);
+  --accent-35: color-mix(in srgb, var(--color-accent) 44%, transparent);
+  --accent-45: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-raised));
+  --accent-8-on-overlay: color-mix(in srgb, var(--color-accent) 8%, var(--color-overlay));
+  --text-primary-12: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  --accent-soft-15: color-mix(in srgb, var(--color-accent-soft) 15%, transparent);
+  --danger-10: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  --danger-15: color-mix(in srgb, var(--color-danger) 15%, transparent);
+  --danger-strong-10: color-mix(in srgb, var(--color-danger-strong) 10%, transparent);
+  --danger-strong-32: color-mix(in srgb, var(--color-danger-strong) 32%, transparent);
+  --danger-strong-8: color-mix(in srgb, var(--color-danger-strong) 8%, transparent);
+  --warning-12: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --warning-35: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  --warning-7: color-mix(in srgb, var(--color-warning) 7%, transparent);
   --color-surface-sidebar: #111318;
   --color-surface-raised: #1c1e24;
   --color-surface-overlay: #24252d;
@@ -198,8 +255,33 @@
 :root:not(.dark) {
   color-scheme: light;
   --color-surface: #ffffff;
-  /* 亮色画布是浅灰，内容卡片用 --color-surface-card（白），层级方向与暗色一致。 */
-  --color-canvas: var(--color-surface-raised);
+  /* 亮色画布独立取色：比 raised 控件底更深一档，让白卡与灰控件有明确层级差。 */
+  --color-canvas: #f1f3f5;
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --accent-6: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  --accent-8: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  --accent-10: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --accent-12: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --accent-15: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  --accent-18: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  --accent-20: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --accent-22: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  --accent-25: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  --accent-30: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --accent-35: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  --accent-45: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-raised));
+  --accent-8-on-overlay: color-mix(in srgb, var(--color-accent) 8%, var(--color-overlay));
+  --text-primary-12: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  --accent-soft-15: color-mix(in srgb, var(--color-accent-soft) 15%, transparent);
+  --danger-10: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  --danger-15: color-mix(in srgb, var(--color-danger) 15%, transparent);
+  --danger-strong-10: color-mix(in srgb, var(--color-danger-strong) 10%, transparent);
+  --danger-strong-32: color-mix(in srgb, var(--color-danger-strong) 32%, transparent);
+  --danger-strong-8: color-mix(in srgb, var(--color-danger-strong) 8%, transparent);
+  --warning-12: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --warning-35: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  --warning-7: color-mix(in srgb, var(--color-warning) 7%, transparent);
   --color-surface-raised: #f7f8fa;
   --color-surface-overlay: #ffffff;
   --color-surface-elevated: #ffffff;
@@ -281,4 +363,12 @@ select option {
   [role='button'] {
     touch-action: manipulation;
   }
+}
+
+/* 动态色操作按钮：--hover 由组件按语义色注入，hover 底色/边框用原生
+   color-mix（Tailwind arbitrary 对动态变量无效）。 */
+.badge-hover-action:hover {
+  background-color: color-mix(in srgb, var(--hover) 12%, transparent);
+  border-color: color-mix(in srgb, var(--hover) 30%, transparent);
+  color: var(--hover);
 }

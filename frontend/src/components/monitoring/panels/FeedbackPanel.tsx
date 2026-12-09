@@ -26,7 +26,7 @@ function StatBox({
       <div className="text-xl font-bold mb-1" style={{ color }}>
         {value}
       </div>
-      <div className="font-mono text-[11px] text-[var(--color-text-muted)]">
+      <div className="font-mono text-2xs text-[var(--color-text-muted)]">
         {label}
       </div>
     </div>
@@ -49,7 +49,7 @@ export default function FeedbackPanel({ timeQuery }: Props) {
       {data ? (
         <div className="flex flex-col gap-3">
           <div
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
+            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5"
             data-testid="feedback-section"
           >
             <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text-primary)]">
@@ -94,7 +94,7 @@ export default function FeedbackPanel({ timeQuery }: Props) {
                     color="var(--color-text-muted)"
                   />
                 </div>
-                <div className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                <div className="font-mono text-2xs text-[var(--color-text-muted)]">
                   {t('monitoring.feedback.title')}{' '}
                   {formatPct(data.feedback.good_ratio)}
                   {data.feedback.answered_runs > 0

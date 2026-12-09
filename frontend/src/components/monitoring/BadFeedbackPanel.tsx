@@ -68,7 +68,7 @@ function FeedbackSourceBlock({
     <div className="mb-2 flex flex-col gap-1">
       {sources.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="font-mono text-[9px] text-[var(--color-text-muted)]">
+          <span className="font-mono text-2xs text-[var(--color-text-muted)]">
             {t('monitoring.review.sourcesLabel', {
               defaultValue: '引用来源',
             })}
@@ -86,7 +86,7 @@ function FeedbackSourceBlock({
                 key={key}
                 type="button"
                 onClick={() => onToggleSource(key)}
-                className="rounded border border-[var(--color-border)] bg-transparent px-1.5 py-0.5 text-[9px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                className="rounded border border-[var(--color-border)] bg-transparent px-1.5 py-0.5 text-2xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 data-testid={`review-source-${item.feedback_id}-${index}`}
               >
                 {label}
@@ -95,7 +95,7 @@ function FeedbackSourceBlock({
             );
           })}
           {sources.length > 4 ? (
-            <span className="text-[9px] text-[var(--color-text-muted)]">
+            <span className="text-2xs text-[var(--color-text-muted)]">
               +{sources.length - 4}
             </span>
           ) : null}
@@ -105,7 +105,7 @@ function FeedbackSourceBlock({
         openSource === sourceKey(item.feedback_id, index) && src.text ? (
           <pre
             key={`text-${index}`}
-            className="m-0 max-h-32 overflow-y-auto whitespace-pre-wrap rounded bg-[var(--color-surface)] p-2 font-mono text-[10px] leading-relaxed text-[var(--color-text-secondary)]"
+            className="m-0 max-h-32 overflow-y-auto whitespace-pre-wrap rounded bg-[var(--color-surface)] p-2 font-mono text-2xs leading-relaxed text-[var(--color-text-secondary)]"
           >
             {src.text}
           </pre>
@@ -117,7 +117,7 @@ function FeedbackSourceBlock({
             <Link
               key={kb.id}
               to={`/knowledge-bases/${kb.id}`}
-              className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[9px] text-[var(--color-accent)] no-underline hover:underline"
+              className="rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-2xs text-[var(--color-accent)] no-underline hover:underline"
             >
               {t('monitoring.review.relatedKb', {
                 defaultValue: '知识库',
@@ -160,7 +160,7 @@ function ReviewActionBar({
         }
         disabled={dismissed}
         aria-label={t('monitoring.review.selectCause')}
-        className="h-7 px-1.5 rounded-md border border-[var(--color-border)] bg-transparent text-[11px] text-[var(--color-text-secondary)] cursor-pointer disabled:opacity-50"
+        className="h-7 px-1.5 rounded-md border border-[var(--color-border)] bg-transparent text-2xs text-[var(--color-text-secondary)] cursor-pointer disabled:opacity-50"
       >
         <option value="" disabled>
           {t('monitoring.review.selectCause')}
@@ -176,7 +176,7 @@ function ReviewActionBar({
           <UiButton
             type="button"
             onClick={() => onResolve(item)}
-            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--color-border)] bg-transparent text-[11px] text-[var(--color-success)] cursor-pointer hover:bg-[var(--color-surface-hover)]"
+            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--color-border)] bg-transparent text-2xs text-[var(--color-success)] cursor-pointer hover:bg-[var(--color-surface-hover)]"
           >
             <CheckCheck size={11} />
             {t('monitoring.review.resolve')}
@@ -184,7 +184,7 @@ function ReviewActionBar({
           <UiButton
             type="button"
             onClick={() => onDismiss(item)}
-            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border-none bg-transparent text-[11px] text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-secondary)]"
+            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border-none bg-transparent text-2xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-secondary)]"
           >
             <X size={11} />
             {t('monitoring.review.dismiss')}
@@ -193,7 +193,7 @@ function ReviewActionBar({
       )}
       {status !== 'pending' && (
         <span
-          className={`ml-auto font-mono text-[10px] ${
+          className={`ml-auto font-mono text-2xs ${
             resolved
               ? 'text-[var(--color-success)]'
               : 'text-[var(--color-text-muted)]'
@@ -248,14 +248,14 @@ function BadFeedbackRow({
         <span className="text-xs text-[var(--color-text-secondary)] line-clamp-1">
           {item.query || '—'}
         </span>
-        <span className="shrink-0 font-mono text-[10px] text-[var(--color-text-muted)]">
+        <span className="shrink-0 font-mono text-2xs text-[var(--color-text-muted)]">
           {item.created_at
             ? new Date(item.created_at).toLocaleDateString('zh-CN')
             : ''}
         </span>
       </div>
       {item.answer && (
-        <p className="m-0 mb-2 text-[11px] leading-relaxed text-[var(--color-text-muted)] line-clamp-2">
+        <p className="m-0 mb-2 text-2xs leading-relaxed text-[var(--color-text-muted)] line-clamp-2">
           {item.answer}
         </p>
       )}
@@ -268,7 +268,7 @@ function BadFeedbackRow({
 
       {item.review?.note ? (
         <p
-          className="m-0 mb-2 rounded bg-[var(--color-surface)] px-2 py-1 text-[10px] leading-relaxed text-[var(--color-text-muted)]"
+          className="m-0 mb-2 rounded bg-[var(--color-surface)] px-2 py-1 text-2xs leading-relaxed text-[var(--color-text-muted)]"
           data-testid={`review-note-${item.feedback_id}`}
         >
           {t('monitoring.review.noteLabel', {
@@ -305,7 +305,7 @@ function BadFeedbackRow({
           defaultValue: '复核备注',
         })}
         onChange={(event) => onNote(item.feedback_id, event.target.value)}
-        className="mt-1.5 h-7 w-full rounded-md border border-[var(--color-border)] bg-transparent px-2 text-[11px] text-[var(--color-text-secondary)]"
+        className="mt-1.5 h-7 w-full rounded-md border border-[var(--color-border)] bg-transparent px-2 text-2xs text-[var(--color-text-secondary)]"
         data-testid={`review-note-input-${item.feedback_id}`}
       />
       {causeFilter ? (
@@ -423,7 +423,7 @@ export default function BadFeedbackPanel({
     });
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 m-0 text-sm font-medium text-[var(--color-text-primary)]">
           <MessageSquareWarning
@@ -432,7 +432,7 @@ export default function BadFeedbackPanel({
           />
           {t('monitoring.review.title')}
           {(data?.total ?? 0) > 0 && (
-            <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+            <span className="font-mono text-2xs text-[var(--color-text-muted)]">
               ({data?.total})
             </span>
           )}
@@ -460,7 +460,7 @@ export default function BadFeedbackPanel({
         className="mb-3 flex flex-wrap items-center gap-1.5"
         data-testid="review-cause-filter"
       >
-        <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
+        <span className="font-mono text-2xs text-[var(--color-text-muted)]">
           {t('monitoring.review.causeFilterLabel', {
             defaultValue: '根因筛选',
           })}
@@ -468,7 +468,7 @@ export default function BadFeedbackPanel({
         <UiButton
           type="button"
           onClick={() => applyCauseFilter('')}
-          className={`rounded-md border px-2 py-0.5 text-[10px] ${
+          className={`rounded-md border px-2 py-0.5 text-2xs ${
             causeFilter === ''
               ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
               : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
@@ -481,7 +481,7 @@ export default function BadFeedbackPanel({
             key={cause.value}
             type="button"
             onClick={() => applyCauseFilter(cause.value)}
-            className={`rounded-md border px-2 py-0.5 text-[10px] ${
+            className={`rounded-md border px-2 py-0.5 text-2xs ${
               causeFilter === cause.value
                 ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
                 : 'border-[var(--color-border)] text-[var(--color-text-muted)]'

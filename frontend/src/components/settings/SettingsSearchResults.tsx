@@ -50,7 +50,7 @@ export default function SettingsSearchResults({ query, onSelect }: Props) {
     <div className="flex flex-col gap-3">
       {grouped.map((group) => (
         <div key={group.tab} className="flex flex-col gap-1">
-          <p className="px-2 text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+          <p className="px-2 text-2xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
             {t(`settings.${group.tab}`)}
           </p>
           {group.items.map((entry) => (
@@ -69,7 +69,7 @@ export default function SettingsSearchResults({ query, onSelect }: Props) {
                 </span>
               </span>
               {entry.immediate ? (
-                <span className="shrink-0 rounded bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] px-1.5 py-0.5 text-[11px] text-[var(--color-accent-soft)]">
+                <span className="shrink-0 rounded bg-[var(--accent-12)] px-1.5 py-0.5 text-2xs text-[var(--color-accent-soft)]">
                   {t('settings.immediate', { defaultValue: '即时生效' })}
                 </span>
               ) : null}

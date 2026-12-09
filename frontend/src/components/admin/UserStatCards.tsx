@@ -1,4 +1,3 @@
-import { STATUS_COLORS } from '../shared/statusColors';
 import {
   Power,
   Shield,
@@ -78,7 +77,7 @@ function StatCell({
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <StatIcon icon={icon} color={color} />
-        <span className="truncate text-[13px] leading-5 text-[var(--color-text-secondary)]">
+        <span className="truncate text-sm leading-5 text-[var(--color-text-secondary)]">
           {label}
         </span>
       </div>
@@ -86,12 +85,12 @@ function StatCell({
       <div className="flex min-w-0 items-baseline gap-2">
         <span
           className={`font-bold leading-none tracking-[-0.02em] tabular-nums text-[var(--color-text-primary)] ${
-            featured ? 'text-[26px]' : 'text-[24px]'
+            featured ? 'text-2xl' : 'text-2xl'
           }`}
         >
           {value}
         </span>
-        <span className="min-w-0 truncate text-[12.5px] leading-none tabular-nums text-[var(--color-text-muted)]">
+        <span className="min-w-0 truncate text-xs leading-none tabular-nums text-[var(--color-text-muted)]">
           {hint}
         </span>
       </div>
@@ -120,7 +119,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
         <StatCell
           testId="stat-admin"
           icon={<ShieldCheck size={14} />}
-          color={STATUS_COLORS.violet}
+          color="var(--color-text-secondary)"
           value={metricValue(stats, 'admin')}
           label={t('admin.stats.admins')}
           hint={metricRatio(stats, 'admin')}
@@ -128,7 +127,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
         <StatCell
           testId="stat-auditor"
           icon={<Shield size={14} />}
-          color={STATUS_COLORS.amber}
+          color="var(--color-text-secondary)"
           value={metricValue(stats, 'auditor')}
           label={t('admin.stats.auditors')}
           hint={metricRatio(stats, 'auditor')}
@@ -136,7 +135,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
         <StatCell
           testId="stat-member"
           icon={<UserIcon size={14} />}
-          color={STATUS_COLORS.blue}
+          color="var(--color-text-secondary)"
           value={metricValue(stats, 'member')}
           label={t('admin.stats.members')}
           hint={metricRatio(stats, 'member')}
@@ -144,7 +143,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
         <StatCell
           testId="stat-inactive"
           icon={<Power size={14} />}
-          color={STATUS_COLORS.gray}
+          color="var(--color-danger)"
           value={metricValue(stats, 'inactive')}
           label={t('admin.stats.inactive')}
           hint={metricRatio(stats, 'inactive')}

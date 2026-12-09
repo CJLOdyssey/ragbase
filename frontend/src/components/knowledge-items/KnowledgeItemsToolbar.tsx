@@ -70,7 +70,7 @@ export default function KnowledgeItemsToolbar({
             aria-label={t('knowledgeItems.toolbar.searchPlaceholder', {
               defaultValue: '请输入文件名',
             })}
-            className="w-full h-10 pl-8 pr-3 rounded-[9px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-base outline-none focus:border-[var(--color-accent)] sm:h-9 sm:text-sm"
+            className="w-full h-10 pl-8 pr-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-base outline-none focus:border-[var(--color-accent)] sm:h-9 sm:text-sm"
             data-testid="knowledgeItems-search"
           />
         </div>
@@ -80,13 +80,13 @@ export default function KnowledgeItemsToolbar({
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
         {!hideKbFilter && (
           <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2 sm:flex sm:items-center sm:gap-1.5">
-            <span className="whitespace-nowrap text-[11px] font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
+            <span className="whitespace-nowrap text-2xs font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
               {t('knowledgeItems.filter.kb', { defaultValue: '知识库' })}
             </span>
             <UiSelect
               value={kbFilter}
               onChange={(e) => onKbFilterChange(e.target.value)}
-              className="h-10 w-full min-w-0 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[130px] sm:text-sm"
+              className="h-10 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[130px] sm:text-sm"
               data-testid="filter-kb"
             >
               <option value="all">
@@ -105,7 +105,7 @@ export default function KnowledgeItemsToolbar({
         )}
 
         <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2 sm:flex sm:items-center sm:gap-1.5">
-          <span className="whitespace-nowrap text-[11px] font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
+          <span className="whitespace-nowrap text-2xs font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
             {t('knowledgeItems.filter.format', { defaultValue: '格式' })}
           </span>
           <UiSelect
@@ -115,7 +115,7 @@ export default function KnowledgeItemsToolbar({
               if (v === 'all') onFormatsChange([]);
               else onFormatsChange([v]);
             }}
-            className="h-10 w-full min-w-0 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[110px] sm:text-sm"
+            className="h-10 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[110px] sm:text-sm"
             data-testid="filter-format"
           >
             <option value="all">
@@ -130,7 +130,7 @@ export default function KnowledgeItemsToolbar({
         </div>
 
         <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2 sm:flex sm:items-center sm:gap-1.5">
-          <span className="whitespace-nowrap text-[11px] font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
+          <span className="whitespace-nowrap text-2xs font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
             {t('knowledgeItems.filter.status', { defaultValue: '索引状态' })}
           </span>
           <UiSelect
@@ -140,7 +140,7 @@ export default function KnowledgeItemsToolbar({
               if (v === 'all') onStatusesChange([]);
               else onStatusesChange([v]);
             }}
-            className="h-10 w-full min-w-0 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[110px] sm:text-sm"
+            className="h-10 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[110px] sm:text-sm"
             data-testid="filter-status"
           >
             <option value="all">
@@ -158,13 +158,13 @@ export default function KnowledgeItemsToolbar({
         </div>
 
         <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2 sm:flex sm:items-center sm:gap-1.5">
-          <span className="whitespace-nowrap text-[11px] font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
+          <span className="whitespace-nowrap text-2xs font-mono tracking-[0.06em] uppercase text-[var(--color-text-tertiary)]">
             {t('knowledgeItems.filter.time', { defaultValue: '更新时间' })}
           </span>
           <UiSelect
             value={timeRange}
             onChange={(e) => onTimeRangeChange(e.target.value as TimeRange)}
-            className="h-10 w-full min-w-0 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[110px] sm:text-sm"
+            className="h-10 w-full min-w-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base text-[var(--color-text-secondary)] outline-none focus:border-[var(--color-accent)] sm:h-8 sm:w-[110px] sm:text-sm"
             data-testid="filter-time"
           >
             {TIME_RANGES.map((r) => (
@@ -179,7 +179,7 @@ export default function KnowledgeItemsToolbar({
                 type="date"
                 value={customFrom}
                 onChange={(e) => onCustomTimeChange(e.target.value, customTo)}
-                className="h-10 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base sm:h-8 sm:text-xs"
+                className="h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base sm:h-8 sm:text-xs"
                 data-testid="filter-time-from"
               />
               <span className="text-[var(--color-text-tertiary)]">~</span>
@@ -187,7 +187,7 @@ export default function KnowledgeItemsToolbar({
                 type="date"
                 value={customTo}
                 onChange={(e) => onCustomTimeChange(customFrom, e.target.value)}
-                className="h-10 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base sm:h-8 sm:text-xs"
+                className="h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-base sm:h-8 sm:text-xs"
                 data-testid="filter-time-to"
               />
             </span>

@@ -60,7 +60,7 @@ const RetrievalPanel = memo(function RetrievalPanel({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex justify-end"
+      className="fixed inset-0 z-[var(--z-modal-backdrop)] flex justify-end"
       data-testid="retrieval-panel-backdrop"
       onClick={onClose}
     >

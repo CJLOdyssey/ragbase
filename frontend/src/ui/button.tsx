@@ -24,8 +24,8 @@ const BASE =
   'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 const SIZE: Record<ControlSize, string> = {
-  sm: 'h-8 px-3 text-[13px] rounded-md',
-  md: 'h-9 px-4 text-[13px] rounded-lg',
+  sm: 'h-8 px-3 text-sm rounded-md',
+  md: 'h-9 px-4 text-sm rounded-lg',
   lg: 'h-11 px-5 text-sm rounded-lg',
 };
 

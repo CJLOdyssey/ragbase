@@ -192,7 +192,7 @@ export default function UserMenu({
       {isMenuVisible && (
         <div
           data-ai="userMenu.popover"
-          className="absolute bottom-[calc(100%+8px)] left-3 right-auto w-max min-w-[150px] max-w-[calc(100%-24px)] bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-[var(--radius-modal)] shadow-[0_4px_16px_rgba(0,0,0,0.18)] z-[var(--z-modal)] flex flex-col p-1 origin-bottom animate-[popoverScaleIn_0.15s_cubic-bezier(0.16,1,0.3,1)]"
+          className="absolute bottom-[calc(100%+8px)] left-3 right-auto w-max min-w-[150px] max-w-[calc(100%-24px)] bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-[var(--radius-modal)] shadow-[var(--shadow-md)] z-[var(--z-modal)] flex flex-col p-1 origin-bottom animate-[popoverScaleIn_0.15s_cubic-bezier(0.16,1,0.3,1)]"
         >
           <PopoverItem
             icon={<Server size={16} className="w-4 h-4 mr-1" />}
@@ -252,12 +252,12 @@ export default function UserMenu({
             data-ai="userMenu.account"
             className="flex items-center gap-3 overflow-hidden w-full"
           >
-            <div className="w-9 h-9 rounded-full bg-[color-mix(in_srgb,var(--color-text-primary)_12%,transparent)] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[var(--text-primary-12)] flex items-center justify-center shrink-0">
               <span className="text-sm font-medium uppercase leading-none text-[var(--color-text-muted)]">
                 {(user.username || user.email || '?').trim().charAt(0)}
               </span>
             </div>
-            <span className="min-w-0 truncate text-[13px] text-[var(--color-text-muted)]">
+            <span className="min-w-0 truncate text-sm text-[var(--color-text-muted)]">
               {user.email ? maskEmail(user.email) : user.username}
             </span>
           </div>

@@ -152,7 +152,7 @@ useEffect(() => {
       >
         <Paperclip size={16} />
         {fileCount > 0 && (
-          <span className="absolute -top-0.5 -right-1 min-w-[14px] h-[14px] px-1 rounded-[7px] bg-[var(--color-accent)] text-[var(--color-text-on-accent)] text-xs font-bold leading-[14px] text-center pointer-events-none">
+          <span className="absolute -top-0.5 -right-1 min-w-[14px] h-[14px] px-1 rounded-sm bg-[var(--color-accent)] text-[var(--color-text-on-accent)] text-xs font-bold leading-[14px] text-center pointer-events-none">
             {fileCount}
           </span>
         )}

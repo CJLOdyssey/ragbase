@@ -42,7 +42,7 @@ export function CodeBlock({
     );
   }
   return (
-    <code className="bg-[color-mix(in_srgb,var(--color-accent-soft)_15%,transparent)] text-[var(--color-accent-soft)] px-1.5 py-0.5 rounded text-[0.9em] font-[var(--font-mono)]">
+    <code className="bg-[var(--accent-soft-15)] text-[var(--color-accent-soft)] px-1.5 py-0.5 rounded text-[0.9em] font-[var(--font-mono)]">
       {children}
     </code>
   );

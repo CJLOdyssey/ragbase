@@ -73,14 +73,14 @@ export default function RootCausePareto({ timeQuery }: Props) {
   }, [pareto, t]);
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="m-0 text-sm font-medium text-[var(--color-text-primary)]">
           {t('monitoring.pareto.title')}
         </h3>
         {data && (
           <span
-            className="font-mono text-[10px] text-[var(--color-text-muted)]"
+            className="font-mono text-2xs text-[var(--color-text-muted)]"
             data-testid="pareto-triage-mix"
           >
             {t('monitoring.review.statusPending')} {data.pending} ·{' '}
@@ -127,7 +127,7 @@ export default function RootCausePareto({ timeQuery }: Props) {
               <UiButton
                 key={cause.cause}
                 type="button"
-                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-[10px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-2xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 onClick={() => drillInto(cause.cause)}
                 title={t('monitoring.pareto.drillHint', {
                   defaultValue: '查看该根因下的差评清单',

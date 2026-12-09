@@ -36,7 +36,7 @@ export default function RetrievalFunnel({ summary }: Props) {
   );
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text-primary)]">
         {t('monitoring.funnel.retrievalTitle')}
       </h3>
@@ -54,7 +54,7 @@ export default function RetrievalFunnel({ summary }: Props) {
             ariaLabel={t('monitoring.funnel.retrievalTitle')}
             testId="chart-funnel"
           />
-          <p className="m-0 mt-1 font-mono text-[9px] text-[var(--color-text-muted)]">
+          <p className="m-0 mt-1 font-mono text-2xs text-[var(--color-text-muted)]">
             {t('monitoring.funnel.retrievalUnit', {
               defaultValue: '单位：检索次数（分母为窗口内全部检索）',
             })}

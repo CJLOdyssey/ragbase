@@ -7,12 +7,12 @@ import UiInput from '@/ui/input';
 
 /** 控件高 48px，主字号 15px；圆角由形状参数决定。左右内边距由各字段显式给定。 */
 const authInputBase =
-  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[15px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-dim)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-[16px]';
+  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-dim)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-base';
 
 type FieldShape = 'rounded' | 'pill';
 
 function inputShapeClass(shape: FieldShape = 'rounded') {
-  return shape === 'pill' ? 'rounded-[999px]' : 'rounded-[13px]';
+  return shape === 'pill' ? 'rounded-full' : 'rounded-xl';
 }
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
@@ -22,7 +22,7 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
     <p
       id={id}
       role="alert"
-      className="mt-[6px] flex items-start gap-[5px] text-[12px] leading-[1.5] text-red-400"
+      className="mt-1.5 flex items-start gap-1 text-xs leading-[1.5] text-red-400"
     >
       <AlertCircle size={13} className="mt-[2px] shrink-0" />
       <span>{message}</span>
@@ -64,7 +64,7 @@ export function EmailField({
         aria-label={ariaLabel}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-error` : undefined}
-        className={`${authInputBase} ${inputShapeClass(shape)} px-[16px]`}
+        className={`${authInputBase} ${inputShapeClass(shape)} px-4`}
       />
       <FieldError id={`${inputId}-error`} message={error} />
     </div>
@@ -119,8 +119,8 @@ export function PasswordField({
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`${authInputBase} ${inputShapeClass(shape)} pl-[16px] ${
-            showToggle ? 'pr-[48px]' : 'pr-[16px]'
+          className={`${authInputBase} ${inputShapeClass(shape)} pl-4 ${
+            showToggle ? 'pr-12' : 'pr-4'
           }`}
         />
         {showToggle && (
@@ -131,7 +131,7 @@ export function PasswordField({
               visible ? t('auth.hidePassword') : t('auth.showPassword')
             }
             aria-pressed={visible}
-            className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
+            className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-lg bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
           >
             {visible ? <EyeOff size={18} /> : <Eye size={18} />}
           </UiButton>
@@ -192,7 +192,7 @@ function InlineCodeField({
   return (
     <div data-field>
       <div
-        className={`flex h-[48px] items-center rounded-[999px] border bg-[var(--color-surface-raised)] pl-[16px] pr-[6px] transition-[border-color,box-shadow] duration-[160ms] focus-within:border-[var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[var(--color-accent)]/20 ${
+        className={`flex h-[48px] items-center rounded-full border bg-[var(--color-surface-raised)] pl-4 pr-1.5 transition-[border-color,box-shadow] duration-[160ms] focus-within:border-[var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[var(--color-accent)]/20 ${
           error ? 'border-red-500/70' : 'border-[var(--color-border)]'
         }`}
       >
@@ -210,17 +210,17 @@ function InlineCodeField({
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-dim)] max-[640px]:text-[16px]"
+          className="h-full min-w-0 flex-1 bg-transparent text-base tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-dim)] max-[640px]:text-base"
         />
         <span
           aria-hidden="true"
-          className="mx-[6px] h-[20px] w-px shrink-0 bg-[var(--color-border)]"
+          className="mx-1.5 h-[20px] w-px shrink-0 bg-[var(--color-border)]"
         />
         <UiButton
           type="button"
           onClick={onSend}
           disabled={cooldown > 0 || sending}
-          className="h-[36px] shrink-0 whitespace-nowrap rounded-[999px] px-[10px] text-[13px] font-medium text-[var(--color-accent-soft)] transition-colors hover:bg-[var(--color-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 disabled:cursor-not-allowed disabled:text-[var(--color-text-muted)]"
+          className="h-[36px] shrink-0 whitespace-nowrap rounded-full px-2.5 text-sm font-medium text-[var(--color-accent-soft)] transition-colors hover:bg-[var(--color-accent)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 disabled:cursor-not-allowed disabled:text-[var(--color-text-muted)]"
         >
           {sendText(t, sending, cooldown, sendLabel, cooldownText)}
         </UiButton>
@@ -250,7 +250,7 @@ function DefaultCodeField({
 
   return (
     <div data-field>
-      <div className="flex gap-[13px] max-[380px]:flex-col">
+      <div className="flex gap-3 max-[380px]:flex-col">
         <UiInput
           id={inputId}
           type="text"
@@ -264,13 +264,13 @@ function DefaultCodeField({
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`${authInputBase} min-w-0 flex-1 rounded-[13px] px-[16px]`}
+          className={`${authInputBase} min-w-0 flex-1 rounded-xl px-4`}
         />
         <UiButton
           type="button"
           onClick={onSend}
           disabled={cooldown > 0 || sending}
-          className="h-[48px] shrink-0 rounded-[13px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-[16px] text-[14px] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30 disabled:cursor-not-allowed disabled:opacity-50 max-[380px]:w-full"
+          className="h-[48px] shrink-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30 disabled:cursor-not-allowed disabled:opacity-50 max-[380px]:w-full"
         >
           {sendText(t, sending, cooldown, sendLabel, cooldownText)}
         </UiButton>
@@ -292,7 +292,7 @@ export function ErrorBanner({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-[7px] rounded-[11px] border border-red-400/20 bg-red-400/10 px-[12px] py-[10px] text-[12.5px] leading-[1.5] text-red-300"
+      className="flex items-start gap-2 rounded-lg border border-red-400/20 bg-red-400/10 px-3 py-2.5 text-xs leading-[1.5] text-red-300"
     >
       <AlertCircle size={14} className="mt-[1px] shrink-0" />
       <span>{message}</span>
@@ -312,7 +312,7 @@ export function SuccessBanner({
       id={id}
       role="status"
       tabIndex={-1}
-      className="flex items-start gap-[7px] rounded-[11px] border border-[var(--color-success)]/20 bg-[var(--color-success)]/10 px-[12px] py-[10px] text-[12.5px] leading-[1.5] text-[var(--color-success)] outline-none"
+      className="flex items-start gap-2 rounded-lg border border-[var(--color-success)]/20 bg-[var(--color-success)]/10 px-3 py-2.5 text-xs leading-[1.5] text-[var(--color-success)] outline-none"
     >
       <CheckCircle2 size={14} className="mt-[1px] shrink-0" />
       <span>{message}</span>
@@ -334,7 +334,7 @@ export function Agreement({
   errorId,
 }: AgreementProps) {
   return (
-    <label className="flex items-start gap-[8px] pt-[8px]">
+    <label className="flex items-start gap-2 pt-2">
       <UiInput
         type="checkbox"
         checked={checked}
@@ -342,7 +342,7 @@ export function Agreement({
         aria-describedby={errorId}
         className="mt-[2px] accent-[var(--color-accent)]"
       />
-      <span className="text-[12px] leading-[1.6] text-[var(--color-text-secondary)]">
+      <span className="text-xs leading-[1.6] text-[var(--color-text-secondary)]">
         {children}
       </span>
     </label>
@@ -365,8 +365,8 @@ export function SubmitButton({
       type="submit"
       disabled={submitting}
       aria-busy={submitting}
-      className={`flex h-[48px] w-full items-center justify-center gap-[8px] border-none bg-[var(--color-accent-hover)] text-[15px] font-semibold text-white shadow-[0_8px_22px_rgba(79,70,229,0.24)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75 disabled:cursor-not-allowed disabled:opacity-50 ${
-        pill ? 'rounded-[999px]' : 'rounded-[13px]'
+      className={`flex h-[48px] w-full items-center justify-center gap-2 border-none bg-[var(--color-accent-hover)] text-base font-semibold text-white shadow-[var(--shadow-lg)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75 disabled:cursor-not-allowed disabled:opacity-50 ${
+        pill ? 'rounded-full' : 'rounded-xl'
       }`}
     >
       {submitting && <Loader2 size={18} className="animate-spin" />}
@@ -420,7 +420,7 @@ export function AuthTabs({
     <div
       role="tablist"
       aria-label={`${loginLabel} / ${registerLabel}`}
-      className="flex rounded-[13px] bg-[var(--color-surface-raised)] p-[4px]"
+      className="flex rounded-xl bg-[var(--color-surface-raised)] p-1"
     >
       {tabs.map((tab, index) => {
         const active = view === tab.key;
@@ -435,7 +435,7 @@ export function AuthTabs({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.key)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`flex h-[38px] flex-1 items-center justify-center rounded-[9px] border-none text-[14px] transition-[background-color,color,font-weight] duration-[180ms] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent-soft)] ${
+            className={`flex h-[38px] flex-1 items-center justify-center rounded-lg border-none text-sm transition-[background-color,color,font-weight] duration-[180ms] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent-soft)] ${
               active
                 ? 'text-[var(--color-text-primary)]'
                 : 'text-[var(--color-text-secondary)]'

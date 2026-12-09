@@ -103,14 +103,14 @@ function KbCell({
     <CellCenter>
       {kbName ? (
         <span
-          className="truncate text-[12px] text-[var(--color-text-secondary)]"
+          className="truncate text-xs text-[var(--color-text-secondary)]"
           title={kbName}
         >
           {kbName}
         </span>
       ) : (
         <span
-          className="text-[12px] text-[var(--color-warning)]"
+          className="text-xs text-[var(--color-warning)]"
           title={t('knowledgeItems.uncategorized.filterChip')}
         >
           {t('knowledgeItems.uncategorized.filterChip')}
@@ -164,7 +164,7 @@ export default function KnowledgeItemsTable({
   const resetMenuMode = () => setAssignModeId(null);
 
   const menuItemClass =
-    'flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-sm leading-5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]';
+    'flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm leading-5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]';
 
   const kbNameById = useMemo(
     () => new Map(kbs.map((k) => [k.id, k.name])),
@@ -390,7 +390,7 @@ export default function KnowledgeItemsTable({
     if (progress && progress.percentage < 100) {
       return (
         <CellCenter>
-          <span className="text-[12px] font-mono text-[var(--color-text-secondary)]">
+          <span className="text-xs font-mono text-[var(--color-text-secondary)]">
             {Math.round(progress.percentage)}%
           </span>
         </CellCenter>
@@ -398,7 +398,7 @@ export default function KnowledgeItemsTable({
     }
     return (
       <CellCenter>
-        <span className="text-[12px] font-mono text-[var(--color-text-secondary)]">
+        <span className="text-xs font-mono text-[var(--color-text-secondary)]">
           {knowledge_item.chunkCount ?? '—'}
         </span>
       </CellCenter>
@@ -412,13 +412,13 @@ export default function KnowledgeItemsTable({
           <div className="flex items-center gap-2 min-w-0">
             <KnowledgeFileIcon name={knowledge_item.name} size={18} />
             <span
-              className="truncate text-[13px] font-medium text-[var(--color-text-primary)]"
+              className="truncate text-sm font-medium text-[var(--color-text-primary)]"
               title={knowledge_item.name}
             >
               {knowledge_item.name}
             </span>
             {knowledge_item.knowledgeItemType === 'qa' && (
-              <span className="shrink-0 rounded bg-[var(--color-accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-accent)]">
+              <span className="shrink-0 rounded bg-[var(--color-accent-soft)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--color-accent)]">
                 QA
               </span>
             )}
@@ -440,7 +440,7 @@ export default function KnowledgeItemsTable({
       case 'size':
         return (
           <CellCenter>
-            <span className="text-[12px] font-mono text-[var(--color-text-secondary)]">
+            <span className="text-xs font-mono text-[var(--color-text-secondary)]">
               {formatSize(knowledge_item.sizeBytes)}
             </span>
           </CellCenter>
@@ -463,7 +463,7 @@ export default function KnowledgeItemsTable({
       case 'updated':
         return (
           <CellCenter>
-            <span className="text-[12px] font-mono text-[var(--color-text-secondary)]">
+            <span className="text-xs font-mono text-[var(--color-text-secondary)]">
               {formatUpdatedAt(knowledge_item.updatedAt)}
             </span>
           </CellCenter>

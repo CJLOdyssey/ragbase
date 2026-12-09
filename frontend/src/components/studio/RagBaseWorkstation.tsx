@@ -140,7 +140,7 @@ export default function RagBaseWorkstation() {
             onDrop={handlePageDrop}
           >
             {isPageDragOver && (
-              <div className="fixed inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-accent)_8%,var(--color-overlay))] border-[3px] border-dashed border-[var(--color-accent)] z-[900] text-xl font-bold text-[var(--color-accent)] pointer-events-none animate-[fadeIn_0.15s_ease]">
+              <div className="fixed inset-0 flex items-center justify-center bg-[var(--accent-8-on-overlay)] border-[3px] border-dashed border-[var(--color-accent)] z-[var(--z-modal-backdrop)] text-xl font-bold text-[var(--color-accent)] pointer-events-none animate-[fadeIn_0.15s_ease]">
                 <span>{s.t('fileAttach.dropHere')}</span>
               </div>
             )}

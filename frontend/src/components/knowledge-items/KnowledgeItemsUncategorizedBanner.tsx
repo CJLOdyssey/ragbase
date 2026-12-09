@@ -21,7 +21,7 @@ export default function KnowledgeItemsUncategorizedBanner({
       type="button"
       onClick={onHandle}
       data-testid="knowledgeItems-uncategorized-banner"
-      className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-[color-mix(in_srgb,var(--color-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-warning)_7%,transparent)] px-4 py-2.5 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--color-warning)_12%,transparent)]"
+      className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--warning-35)] bg-[var(--warning-7)] px-4 py-2.5 text-left transition-colors hover:bg-[var(--warning-12)]"
     >
       <FileWarning
         size={15}

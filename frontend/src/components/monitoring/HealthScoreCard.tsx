@@ -75,7 +75,7 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
 
   return (
     <div
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 h-full flex flex-col"
+      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5 h-full flex flex-col"
       data-testid="health-score-card"
     >
       <div className="text-xs text-[var(--color-text-muted)]">
@@ -91,12 +91,12 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
       <div className="flex flex-1 flex-col justify-center gap-3 mt-2 min-w-0">
         {factors.map((f) => (
           <div key={f.key} data-testid={`health-factor-${f.key}`}>
-            <div className="mb-1 flex items-baseline justify-between gap-2 font-mono text-[10px] text-[var(--color-text-muted)]">
+            <div className="mb-1 flex items-baseline justify-between gap-2 font-mono text-2xs text-[var(--color-text-muted)]">
               <span className="flex items-center gap-1">
                 {t(FACTOR_I18N_KEY[f.key])}
                 {weakestKey === f.key ? (
                   <span
-                    className="rounded bg-[var(--color-surface-elevated)] px-1 py-0.5 text-[9px] text-[var(--color-danger,#dc2626)]"
+                    className="rounded bg-[var(--color-surface-elevated)] px-1 py-0.5 text-2xs text-[var(--color-danger,#dc2626)]"
                     data-testid={`health-drag-${f.key}`}
                   >
                     {t('monitoring.health.dragging', {
@@ -127,7 +127,7 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
         ))}
         {historyPoints.length > 1 ? (
           <div data-testid="health-trend">
-            <div className="font-mono text-[9px] text-[var(--color-text-muted)] mb-0.5">
+            <div className="font-mono text-2xs text-[var(--color-text-muted)] mb-0.5">
               {t('monitoring.health.trendTitle')}
             </div>
             <EChart
@@ -138,7 +138,7 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
             />
           </div>
         ) : null}
-        <div className="font-mono text-[9px] leading-relaxed text-[var(--color-text-muted)]">
+        <div className="font-mono text-2xs leading-relaxed text-[var(--color-text-muted)]">
           {t('monitoring.health.budgetHint', {
             w1: Math.round(
               (factors.find((f) => f.key === 'retrieval')?.weight ?? 0) * 100,
@@ -153,7 +153,7 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
           })}
         </div>
         <div
-          className="font-mono text-[9px] leading-relaxed text-[var(--color-text-muted)]"
+          className="font-mono text-2xs leading-relaxed text-[var(--color-text-muted)]"
           data-testid="health-explain"
         >
           {t('monitoring.health.scoreFormula', {
@@ -161,7 +161,7 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
               '总分 = Σ 因子分×权重；低于 70 表示至少一维预算耗尽。告警按单维度阈值/燃烧率触发，不对综合分告警。',
           })}
         </div>
-        <div className="font-mono text-[9px] leading-relaxed text-[var(--color-text-muted)]">
+        <div className="font-mono text-2xs leading-relaxed text-[var(--color-text-muted)]">
           {t('monitoring.health.thresholdsLine', {
             defaultValue: `当前阈值：空召回 ≤${thresholds.max_empty_recall_pct}% · P95 ≤${thresholds.max_p95_latency_ms}ms · 好评率 ≥${Math.round(
               thresholds.min_good_ratio * 100,

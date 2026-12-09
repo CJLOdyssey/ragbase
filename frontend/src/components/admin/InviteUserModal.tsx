@@ -60,7 +60,7 @@ export default function InviteUserModal({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="invite-email"
-            className="text-[12.5px] font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-secondary)]"
           >
             {t('admin.invite.emailLabel')}
           </label>
@@ -85,7 +85,7 @@ export default function InviteUserModal({
           {emailError ? (
             <span
               role="alert"
-              className="text-[12px] text-[var(--color-danger)]"
+              className="text-xs text-[var(--color-danger)]"
             >
               {emailError}
             </span>
@@ -95,7 +95,7 @@ export default function InviteUserModal({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="invite-name"
-            className="text-[12.5px] font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-secondary)]"
           >
             {t('admin.invite.nameLabel')}
           </label>
@@ -112,7 +112,7 @@ export default function InviteUserModal({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="invite-role"
-            className="text-[12.5px] font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-secondary)]"
           >
             {t('admin.invite.role')}
           </label>
@@ -127,7 +127,7 @@ export default function InviteUserModal({
               label: t(ROLE_META[option].labelKey),
             }))}
           />
-          <span className="text-[12px] leading-5 text-[var(--color-text-muted)]">
+          <span className="text-xs leading-5 text-[var(--color-text-muted)]">
             {t('admin.users.roleHint')}
           </span>
         </div>

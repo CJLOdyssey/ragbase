@@ -59,7 +59,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
   };
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="m-0 text-sm font-medium text-[var(--color-text-primary)]">
           {t('monitoring.topQueries.title')}
@@ -107,7 +107,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
         />
       ) : (
         <div className="flex flex-col" data-testid="topq-list">
-          <div className="flex items-center gap-3 px-2 pb-1.5 font-mono text-[10px] text-[var(--color-text-muted)] border-b border-[var(--color-border)]">
+          <div className="flex items-center gap-3 px-2 pb-1.5 font-mono text-2xs text-[var(--color-text-muted)] border-b border-[var(--color-border)]">
             <span className="w-6 shrink-0">#</span>
             <span className="flex-1">{t('monitoring.topQueries.query')}</span>
             <span className="w-14 shrink-0 text-right">

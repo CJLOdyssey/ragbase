@@ -44,7 +44,7 @@ function SortChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex h-7 items-center gap-1 rounded-md border-none px-2.5 text-[11.5px] transition-colors ${
+      className={`inline-flex h-7 items-center gap-1 rounded-md border-none px-2.5 text-xs transition-colors ${
         active
           ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
           : 'bg-transparent text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]'
@@ -129,7 +129,7 @@ export default function UserMobileList({
               key={user.userId}
               className={`flex items-start gap-2.5 px-3.5 py-2.5 transition-colors ${
                 selected
-                  ? 'bg-[color-mix(in_srgb,var(--color-accent)_6%,var(--color-surface-raised))]'
+                  ? 'bg-[var(--accent-6-on-raised)]'
                   : 'bg-[var(--color-surface-raised)]'
               }`}
             >
@@ -160,13 +160,13 @@ export default function UserMobileList({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0" title={user.email}>
                     <div
-                      className={`truncate text-[13.5px] font-medium leading-5 text-[var(--color-text-primary)] ${
-                        identity.derived ? 'font-mono text-[12.5px]' : ''
+                      className={`truncate text-sm font-medium leading-5 text-[var(--color-text-primary)] ${
+                        identity.derived ? 'font-mono text-xs' : ''
                       }`}
                     >
                       {identity.primary}
                     </div>
-                    <div className="truncate font-mono text-[11px] leading-4 text-[var(--color-text-muted)]">
+                    <div className="truncate font-mono text-2xs leading-4 text-[var(--color-text-muted)]">
                       {identity.secondary}
                     </div>
                   </div>
@@ -189,7 +189,7 @@ export default function UserMobileList({
                   <RoleBadge role={user.role} />
                   <UserStatusPill isActive={user.isActive} />
                   <span
-                    className="whitespace-nowrap text-[11px] leading-4 text-[var(--color-text-muted)]"
+                    className="whitespace-nowrap text-2xs leading-4 text-[var(--color-text-muted)]"
                     title={
                       user.lastActiveAt
                         ? formatUserTimestamp(user.lastActiveAt, locale)
@@ -202,7 +202,7 @@ export default function UserMobileList({
                       : t('admin.users.neverActive')}
                   </span>
                   <span
-                    className="whitespace-nowrap text-[11px] leading-4 text-[var(--color-text-muted)]"
+                    className="whitespace-nowrap text-2xs leading-4 text-[var(--color-text-muted)]"
                     title={`${t('admin.users.createdAt')}: ${formatUserDate(
                       user.createdAt,
                       locale,

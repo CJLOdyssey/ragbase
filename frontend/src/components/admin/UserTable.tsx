@@ -174,13 +174,13 @@ export default function UserTable(props: UserTableProps) {
             </Avatar>
             <div className="min-w-0" title={user.email}>
               <div
-                className={`truncate text-[13.5px] font-medium text-[var(--color-text-primary)] ${
-                  identity.derived ? 'font-mono text-[12.5px]' : ''
+                className={`truncate text-sm font-medium text-[var(--color-text-primary)] ${
+                  identity.derived ? 'font-mono text-xs' : ''
                 }`}
               >
                 {identity.primary}
               </div>
-              <div className="truncate font-mono text-[11.5px] text-[var(--color-text-muted)]">
+              <div className="truncate font-mono text-xs text-[var(--color-text-muted)]">
                 {identity.secondary}
               </div>
             </div>
@@ -194,19 +194,19 @@ export default function UserTable(props: UserTableProps) {
       case 'lastActive':
         return user.lastActiveAt ? (
           <span
-            className="font-mono text-[12px] text-[var(--color-text-secondary)]"
+            className="font-mono text-xs text-[var(--color-text-secondary)]"
             title={formatUserTimestamp(user.lastActiveAt, locale)}
           >
             {formatUserActivity(user.lastActiveAt, locale)}
           </span>
         ) : (
-          <span className="text-[12px] text-[var(--color-text-muted)]">
+          <span className="text-xs text-[var(--color-text-muted)]">
             {t('admin.users.neverActive')}
           </span>
         );
       case 'createdAt':
         return (
-          <span className="font-mono text-[12px] text-[var(--color-text-secondary)]">
+          <span className="font-mono text-xs text-[var(--color-text-secondary)]">
             {formatUserDate(user.createdAt, locale)}
           </span>
         );

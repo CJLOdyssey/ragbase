@@ -173,7 +173,7 @@ export default function KnowledgeItemChunksModal({
                   }`}
                   data-testid={`chunk-${globalIdx}`}
                 >
-                  <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--color-text-tertiary)]">
+                  <div className="flex items-center gap-2 text-2xs font-mono text-[var(--color-text-tertiary)]">
                     <span>CHUNK #{globalIdx + 1}</span>
                     {chunk.metadata?.manual === true && (
                       <span>{t('knowledgeItems.chunks.manualTag')}</span>
@@ -267,7 +267,7 @@ export default function KnowledgeItemChunksModal({
 
           {all.length > pageSize && (
             <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border-subtle)]">
-              <span className="text-[11px] font-mono text-[var(--color-text-tertiary)]">
+              <span className="text-2xs font-mono text-[var(--color-text-tertiary)]">
                 {safePage * pageSize - pageSize + 1}-
                 {Math.min(safePage * pageSize, all.length)} / {all.length}
               </span>

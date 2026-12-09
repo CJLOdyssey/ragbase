@@ -76,20 +76,20 @@ export default function KnowledgeItemsGrid({
     return (
       <div
         onClick={() => onPreview(knowledge_item)}
-        className="bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-[14px] p-[18px] pb-3.5 cursor-pointer transition-all hover:border-[var(--color-border-strong)] hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(0,0,0,0.25)]"
+        className="bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-xl p-4 pb-3.5 cursor-pointer transition-all hover:border-[var(--color-border-strong)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-elevated)]"
         data-testid={`knowledge_item-item-${knowledge_item.id}`}
       >
         <div className="flex items-center gap-2.5 mb-2.5">
           <KnowledgeFileIcon name={knowledge_item.name} size={14} framed />
           <span
-            className="text-[14px] font-semibold text-[var(--color-text-primary)] truncate flex-1 min-w-0"
+            className="text-sm font-semibold text-[var(--color-text-primary)] truncate flex-1 min-w-0"
             title={knowledge_item.name}
           >
             {knowledge_item.name}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 mb-3 text-[12px] text-[var(--color-text-secondary)]">
+        <div className="flex items-center gap-3 mb-3 text-xs text-[var(--color-text-secondary)]">
           <span className="font-mono uppercase">
             {ext || knowledge_item.knowledgeItemType}
           </span>
@@ -110,7 +110,7 @@ export default function KnowledgeItemsGrid({
                 }}
               />
             </div>
-            <span className="text-[11px] font-mono text-[var(--color-text-muted)] whitespace-nowrap">
+            <span className="text-2xs font-mono text-[var(--color-text-muted)] whitespace-nowrap">
               {progress.percentage}%
             </span>
           </div>
@@ -191,7 +191,7 @@ export default function KnowledgeItemsGrid({
                       top: menu.pos.top,
                       right: menu.pos.right,
                     }}
-                    className="z-50 min-w-[140px] rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-xl py-1"
+                    className="z-50 min-w-[140px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-xl py-1"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <UiButton

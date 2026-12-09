@@ -8,7 +8,7 @@ import { formatAlertValue } from './formatters';
 export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text-primary)]">
         <AlertTriangle
           size={16}
@@ -63,7 +63,7 @@ export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }
         </ul>
       )}
       <p
-        className="m-0 mt-3 font-mono text-[9px] leading-relaxed text-[var(--color-text-muted)]"
+        className="m-0 mt-3 font-mono text-2xs leading-relaxed text-[var(--color-text-muted)]"
         data-testid="alerts-scope-note"
       >
         {t('monitoring.alerts.explain', {

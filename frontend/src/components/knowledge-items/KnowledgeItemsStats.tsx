@@ -11,18 +11,18 @@ interface StatCardProps {
 
 function StatCard({ label, value, unit, color }: StatCardProps) {
   return (
-    <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3.5">
-      <div className="text-[10.5px] font-mono font-semibold tracking-[0.07em] uppercase text-[var(--color-text-tertiary)] mb-2">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3.5">
+      <div className="text-2xs font-mono font-semibold tracking-[0.07em] uppercase text-[var(--color-text-tertiary)] mb-2">
         {label}
       </div>
       <div className="flex items-baseline gap-1.5">
         <span
-          className="text-[24px] font-bold leading-none tracking-[-0.04em]"
+          className="text-2xl font-bold leading-none tracking-[-0.04em]"
           style={{ color }}
         >
           {value}
         </span>
-        <span className="text-[12px] text-[var(--color-text-secondary)]">
+        <span className="text-xs text-[var(--color-text-secondary)]">
           {unit}
         </span>
       </div>
@@ -49,22 +49,22 @@ function TotalCard({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3.5">
-      <div className="text-[10.5px] font-mono font-semibold tracking-[0.07em] uppercase text-[var(--color-text-tertiary)] mb-2">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3.5">
+      <div className="text-2xs font-mono font-semibold tracking-[0.07em] uppercase text-[var(--color-text-tertiary)] mb-2">
         {t('knowledgeItems.stat.total')}
       </div>
       <div className="flex items-baseline gap-1.5">
         <span
-          className="text-[24px] font-bold leading-none tracking-[-0.04em]"
+          className="text-2xl font-bold leading-none tracking-[-0.04em]"
           style={{ color: 'var(--color-text-primary)' }}
         >
           {String(total)}
         </span>
-        <span className="text-[12px] text-[var(--color-text-secondary)]">
+        <span className="text-xs text-[var(--color-text-secondary)]">
           {t('knowledgeItems.stat.unit')}
         </span>
       </div>
-      <div className="text-[11px] font-mono text-[var(--color-text-tertiary)] mt-1.5">
+      <div className="text-2xs font-mono text-[var(--color-text-tertiary)] mt-1.5">
         {formatBytes(totalBytes)}
       </div>
     </div>
@@ -105,12 +105,12 @@ export default function KnowledgeItemsStats({
         />
       </div>
       {typeof filteredCount === 'number' && filteredCount !== total && (
-        <div className="text-[11px] font-mono text-[var(--color-text-tertiary)]">
+        <div className="text-2xs font-mono text-[var(--color-text-tertiary)]">
           {t('knowledgeItems.filterCount', { filteredCount, total })}
         </div>
       )}
       {typeof pending === 'number' && pending > 0 && (
-        <div className="text-[11px] text-[var(--color-text-tertiary)] hidden">
+        <div className="text-2xs text-[var(--color-text-tertiary)] hidden">
           {pending}
         </div>
       )}

@@ -72,7 +72,7 @@ function CardMenuItem({
       role="menuitem"
       className={`flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm leading-5 transition-colors ${
         danger
-          ? 'text-[var(--color-danger)] hover:bg-[color-mix(in_srgb,var(--color-danger)_10%,transparent)]'
+          ? 'text-[var(--color-danger)] hover:bg-[var(--danger-10)]'
           : 'text-[var(--kb-muted)] hover:bg-[var(--kb-tag-bg)]'
       }`}
       onClick={onSelect}
@@ -208,7 +208,7 @@ export default function KbCard({
 
   return (
     <article
-      className={`kb-list-card group relative flex min-h-[118px] cursor-pointer flex-col rounded-lg border p-3.5 pb-2.5 shadow-[0_1px_2px_rgba(19,51,107,0.04)] transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] hover:shadow-[0_4px_10px_rgba(19,51,107,0.08)] ${
+      className={`kb-list-card group relative flex min-h-[118px] cursor-pointer flex-col rounded-lg border p-3.5 pb-2.5 shadow-[var(--shadow-sm)] transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] hover:shadow-[var(--shadow-sm)] ${
         selected ? 'ring-2 ring-[var(--color-accent)] ring-inset' : ''
       }`}
       role="button"
@@ -245,7 +245,7 @@ export default function KbCard({
           fallback={<FileText size={16} strokeWidth={2} />}
         />
         <h3
-          className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-[22px] text-[var(--kb-text)]"
+          className="min-w-0 flex-1 truncate text-base font-semibold leading-[22px] text-[var(--kb-text)]"
           title={`${kb.name} · ${kb.id.slice(0, 8)}`}
         >
           {kb.name}
@@ -273,7 +273,7 @@ export default function KbCard({
                 <div
                   role="menu"
                   aria-label={t('kb.list.more')}
-                  className="fixed z-[120] w-[180px] origin-top-right animate-[kb-menu-in_0.12s_ease-out] rounded-[10px] border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] p-1.5 shadow-[0_8px_24px_rgba(19,51,107,0.16)]"
+                  className="fixed z-30 w-[180px] origin-top-right animate-[kb-menu-in_0.12s_ease-out] rounded-lg border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] p-1.5 shadow-[var(--shadow-lg)]"
                   style={{ top: menuPos.top, left: menuPos.left }}
                   onClick={(event) => event.stopPropagation()}
                 >
@@ -314,7 +314,7 @@ export default function KbCard({
         )}
       </div>
 
-      <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-[18px] text-[var(--kb-muted)]">
+      <p className="mt-1.5 line-clamp-2 text-xs leading-[18px] text-[var(--kb-muted)]">
         {kb.description || t('kb.noDescription')}
       </p>
 

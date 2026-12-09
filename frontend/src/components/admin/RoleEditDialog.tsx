@@ -48,13 +48,13 @@ export default function RoleEditDialog({
     >
       <div className="flex flex-col gap-4 py-1">
         <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-3.5 py-3">
-          <div className="text-[11.5px] font-medium text-[var(--color-text-muted)]">
+          <div className="text-xs font-medium text-[var(--color-text-muted)]">
             {t('admin.users.user')}
           </div>
-          <div className="mt-1 break-all text-[13.5px] font-medium text-[var(--color-text-primary)]">
+          <div className="mt-1 break-all text-sm font-medium text-[var(--color-text-primary)]">
             {user.name || user.email}
           </div>
-          <div className="mt-0.5 break-all font-mono text-[11.5px] text-[var(--color-text-muted)]">
+          <div className="mt-0.5 break-all font-mono text-xs text-[var(--color-text-muted)]">
             {user.email}
           </div>
         </div>
@@ -62,7 +62,7 @@ export default function RoleEditDialog({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="role-edit-select"
-            className="text-[12.5px] font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-secondary)]"
           >
             {t('admin.users.role')}
           </label>
@@ -71,7 +71,7 @@ export default function RoleEditDialog({
             value={role}
             onChange={(event) => setRole(normalizeRole(event.target.value))}
             aria-label={t('admin.users.roleSelect')}
-            className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 pr-8 text-[13px] text-[var(--color-text-primary)] outline-none transition-colors focus:border-[color-mix(in_srgb,var(--color-accent)_45%,transparent)] focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_10%,transparent)]"
+            className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 pr-8 text-sm text-[var(--color-text-primary)] outline-none transition-colors focus:border-[var(--accent-45)] focus:shadow-[var(--focus-ring)]"
           >
             {ROLE_OPTIONS.map((option) => (
               <option key={option} value={option}>
@@ -79,7 +79,7 @@ export default function RoleEditDialog({
               </option>
             ))}
           </UiSelect>
-          <span className="text-[12px] leading-5 text-[var(--color-text-muted)]">
+          <span className="text-xs leading-5 text-[var(--color-text-muted)]">
             {t('admin.users.roleHint')}
           </span>
         </div>

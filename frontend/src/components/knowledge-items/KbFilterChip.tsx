@@ -23,14 +23,14 @@ export default function KbFilterChip({
       : (kbName ?? kbFilter);
   return (
     <div>
-      <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--color-accent)_30%,transparent)] bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)] py-0.5 pl-2.5 pr-1 text-xs font-medium text-[var(--color-accent-muted)]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-30)] bg-[var(--accent-10)] py-0.5 pl-2.5 pr-1 text-xs font-medium text-[var(--color-accent-muted)]">
         {label}
         <UiButton
           type="button"
           onClick={onClear}
           aria-label={t('knowledgeItems.uncategorized.clearFilter')}
           data-testid="clear-kb-filter"
-          className="relative flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0 text-[var(--color-accent-muted)] before:absolute before:-inset-2.5 before:content-[''] transition-colors hover:bg-[color-mix(in_srgb,var(--color-accent)_20%,transparent)] hover:text-[var(--color-accent)]"
+          className="relative flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0 text-[var(--color-accent-muted)] before:absolute before:-inset-2.5 before:content-[''] transition-colors hover:bg-[var(--accent-20)] hover:text-[var(--color-accent)]"
         >
           <X size={11} />
         </UiButton>

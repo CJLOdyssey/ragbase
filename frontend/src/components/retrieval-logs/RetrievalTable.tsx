@@ -60,10 +60,10 @@ export default function RetrievalTable({
   const { t } = useTranslation();
   const grid = scope === 'all' ? GRID_ALL : GRID_MINE;
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] overflow-hidden">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] overflow-hidden">
       <div className="overflow-x-auto">
         <div
-          className={`${grid} px-[18px] h-[44px] border-b border-[var(--color-border)] text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-muted)]`}
+          className={`${grid} px-4 h-[44px] border-b border-[var(--color-border)] text-2xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]`}
         >
           <span>{t('retrievalLogs.query')}</span>
           <span>{t('retrievalLogs.knowledgeBase')}</span>
@@ -92,7 +92,7 @@ export default function RetrievalTable({
             >
               <div
                 onClick={() => onToggle(item.id)}
-                className={`${grid} px-[18px] h-[52px] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] ${expanded ? 'bg-[var(--color-surface-hover)]' : ''}`}
+                className={`${grid} px-4 h-[52px] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] ${expanded ? 'bg-[var(--color-surface-hover)]' : ''}`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {item.hitCount === 0 && (
@@ -102,7 +102,7 @@ export default function RetrievalTable({
                     />
                   )}
                   <span
-                    className="truncate text-[13px] text-[var(--color-text-primary)]"
+                    className="truncate text-sm text-[var(--color-text-primary)]"
                     title={item.query}
                   >
                     {item.query}
@@ -137,7 +137,7 @@ export default function RetrievalTable({
                   </Tag>
                   {lowRelevance && (
                     <span
-                      className="text-[10px] leading-none"
+                      className="text-2xs leading-none"
                       style={{ color: LATENCY_AMBER }}
                       title={t('retrievalLogs.lowRelevanceHint', {
                         threshold: Math.round(LOW_RELEVANCE_SIMILARITY * 100),
@@ -210,17 +210,17 @@ function ExpandedDetail({
   ];
 
   return (
-    <div className="px-[18px] pb-4 pt-1 bg-[var(--color-surface)]">
-      <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
+    <div className="px-4 pb-4 pt-1 bg-[var(--color-surface)]">
+      <div className="text-2xs font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
         {t('retrievalLogs.detailTitle')}
       </div>
       <div className="flex flex-wrap gap-x-8 gap-y-3 mb-4">
         {kv.map(([k, v]) => (
           <div key={k}>
-            <div className="text-[10px] text-[var(--color-text-muted)] mb-1 font-mono">
+            <div className="text-2xs text-[var(--color-text-muted)] mb-1 font-mono">
               {k}
             </div>
-            <div className="text-[13px] text-[var(--color-text-secondary)] break-words">
+            <div className="text-sm text-[var(--color-text-secondary)] break-words">
               {v}
             </div>
           </div>
@@ -232,7 +232,7 @@ function ExpandedDetail({
 
       {item.hitCount > 0 && (
         <div>
-          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
+          <div className="text-2xs font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
             {t('retrievalLogs.chunkSection')}
           </div>
           <div className="flex flex-col gap-2">
@@ -297,7 +297,7 @@ function RelevanceSummary({ item }: { item: RetrievalLogItem }) {
       </div>
       {lowRelevance && (
         <div
-          className="mt-1 text-[11px] leading-relaxed"
+          className="mt-1 text-2xs leading-relaxed"
           style={{ color: LATENCY_AMBER }}
         >
           {t('retrievalLogs.lowRelevanceHint', {
@@ -314,7 +314,7 @@ function EmptyRecallHint({ item }: { item: RetrievalLogItem }) {
   const { t } = useTranslation();
   return (
     <div className="mb-4 rounded-lg border border-dashed border-[var(--color-border)] px-3 py-2.5">
-      <div className="text-[11px] font-medium text-[var(--color-text-secondary)] mb-1">
+      <div className="text-2xs font-medium text-[var(--color-text-secondary)] mb-1">
         {t('retrievalLogs.emptyReasonTitle')}
       </div>
       <div className="text-xs leading-relaxed text-[var(--color-text-muted)]">
@@ -324,7 +324,7 @@ function EmptyRecallHint({ item }: { item: RetrievalLogItem }) {
               threshold: percent(item.minScore),
             })}
       </div>
-      <div className="mt-2 flex gap-4 text-[10px] font-mono text-[var(--color-text-muted)]">
+      <div className="mt-2 flex gap-4 text-2xs font-mono text-[var(--color-text-muted)]">
         <span>
           {t('retrievalLogs.topK')}: {item.topK}
         </span>
@@ -362,7 +362,7 @@ function ChunkRow({
           {source.knowledge_item_name || '—'}
         </span>
         {source.knowledge_base_name && (
-          <span className="rounded px-1.5 py-0.5 text-[10px] bg-[var(--color-surface-hover)] text-[var(--color-text-muted)]">
+          <span className="rounded px-1.5 py-0.5 text-2xs bg-[var(--color-surface-hover)] text-[var(--color-text-muted)]">
             {source.knowledge_base_name}
           </span>
         )}
@@ -373,7 +373,7 @@ function ChunkRow({
         )}
         {belowThreshold && (
           <span
-            className="rounded px-1.5 py-0.5 text-[10px]"
+            className="rounded px-1.5 py-0.5 text-2xs"
             style={{
               color: LATENCY_AMBER,
               background: `${LATENCY_AMBER}1f`,
@@ -384,11 +384,11 @@ function ChunkRow({
         )}
       </div>
       {source.text ? (
-        <div className="mt-1 text-[11px] leading-snug text-[var(--color-text-muted)] line-clamp-3">
+        <div className="mt-1 text-2xs leading-snug text-[var(--color-text-muted)] line-clamp-3">
           {source.text}
         </div>
       ) : (
-        <div className="mt-1 text-[11px] text-[var(--color-text-muted)]">
+        <div className="mt-1 text-2xs text-[var(--color-text-muted)]">
           {t('retrievalLogs.noChunkText')}
         </div>
       )}

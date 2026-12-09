@@ -78,7 +78,7 @@ export default function KnowledgeItemActionsMenu({
         top: menu.pos.top,
         right: menu.pos.right,
       }}
-      className="z-50 w-[140px] max-h-[320px] overflow-y-auto rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-[5px] shadow-xl"
+      className="z-50 w-[140px] max-h-[320px] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shadow-xl"
       role="menu"
       aria-label={t('knowledgeItems.more', { defaultValue: '更多操作' })}
       onClick={(e) => e.stopPropagation()}

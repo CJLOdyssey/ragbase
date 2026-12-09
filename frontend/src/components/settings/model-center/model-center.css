@@ -2855,7 +2855,7 @@
   color: #fff;
 }
 .mc7-root.is-light .v7-ua-datepop.is-menu .v7-ua-day.is-in {
-  background: rgba(51, 112, 255, 0.1);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 .mc7-root.is-light .v7-ua-datepop.is-menu .v7-ua-dqbtn.is-on {
   background: var(--color-surface-hover);

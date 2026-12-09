@@ -120,7 +120,7 @@ function TextBlock({
         {previewTruncated}
       </pre>
       {showNote && (
-        <div className="text-[11px] text-[var(--color-text-tertiary)] mt-2">
+        <div className="text-2xs text-[var(--color-text-tertiary)] mt-2">
           {t('attachment.truncated')}
         </div>
       )}

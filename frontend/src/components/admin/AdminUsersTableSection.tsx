@@ -176,7 +176,7 @@ export default function AdminUsersTableSection({
 
         {!isLoading && !isError ? (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border-subtle)] px-4 py-2.5 sm:px-5">
-            <span className="text-[12px] text-[var(--color-text-muted)]">
+            <span className="text-xs text-[var(--color-text-muted)]">
               {total === 0
                 ? t('admin.users.totalCount', { count: 0 })
                 : t('admin.users.showing', {
@@ -197,7 +197,7 @@ export default function AdminUsersTableSection({
                 >
                   {t('common.prev')}
                 </UiButton>
-                <span className="min-w-[72px] text-center font-mono text-[12px] text-[var(--color-text-muted)]">
+                <span className="min-w-[72px] text-center font-mono text-xs text-[var(--color-text-muted)]">
                   {t('admin.users.pageSummary', {
                     page,
                     totalPages,

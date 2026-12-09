@@ -49,18 +49,18 @@ function ModelOptionButton({
   const { t } = useTranslation();
   const badge =
     m.status === 'deprecated' ? (
-      <span className="text-xs px-1.5 py-0.5 rounded bg-[color-mix(in_srgb,var(--color-danger)_15%,transparent)] text-[var(--color-danger)]">
+      <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--danger-15)] text-[var(--color-danger)]">
         {t('model.statusDeprecated')}
       </span>
     ) : m.status === 'sunset' ? (
-      <span className="text-xs px-1.5 py-0.5 rounded bg-[color-mix(in_srgb,var(--color-danger)_15%,transparent)] text-[var(--color-danger)]">
+      <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--danger-15)] text-[var(--color-danger)]">
         {t('model.statusSunset')}
       </span>
     ) : null;
   return (
     <UiButton
       data-model-option
-      className={`flex items-center justify-between w-full px-3 py-2 border-none rounded-md bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${isSelected ? 'bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] text-[var(--color-accent)]' : ''} ${isFocused ? 'outline-2 outline-[var(--color-accent)] outline-offset-[-2px]' : ''}`}
+      className={`flex items-center justify-between w-full px-3 py-2 border-none rounded-md bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${isSelected ? 'bg-[var(--accent-12)] text-[var(--color-accent)]' : ''} ${isFocused ? 'outline-2 outline-[var(--color-accent)] outline-offset-[-2px]' : ''}`}
       onClick={onSelect}
       role="option"
       aria-selected={isSelected}
@@ -289,7 +289,7 @@ export default function ModelSelector({
   return (
     <div className="relative inline-flex items-center" ref={ref}>
       <UiButton
-        className={`inline-flex items-center gap-1.5 px-2 h-[30px] rounded-lg border-none bg-transparent text-[13px] font-[inherit] cursor-pointer transition-colors duration-150 max-w-[200px] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] ${!hasLoadedOnce || isEmpty || !current ? 'justify-center' : ''}`}
+        className={`inline-flex items-center gap-1.5 px-2 h-[30px] rounded-lg border-none bg-transparent text-sm font-[inherit] cursor-pointer transition-colors duration-150 max-w-[200px] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] ${!hasLoadedOnce || isEmpty || !current ? 'justify-center' : ''}`}
         onClick={() => {
           if (isEmpty) {
             onConfigure?.();
@@ -322,7 +322,7 @@ export default function ModelSelector({
 
       {open && !isEmpty && (
         <div
-          className="absolute bottom-[calc(100%+8px)] left-0 min-w-[200px] max-h-[280px] overflow-y-auto bg-[var(--color-surface-raised)] rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.25)] z-[500] p-1"
+          className="absolute bottom-[calc(100%+8px)] left-0 min-w-[200px] max-h-[280px] overflow-y-auto bg-[var(--color-surface-raised)] rounded-lg shadow-[var(--shadow-elevated)] z-50 p-1"
           ref={listRef}
           role="listbox"
         >
@@ -333,7 +333,7 @@ export default function ModelSelector({
             focusIdx={focusIdx}
             onSelect={handleSelect}
           />
-          <div className="mx-2 mt-1 mb-1 px-1 text-[11px] leading-[1.5] text-[var(--color-text-tertiary)] border-t border-[var(--color-border-subtle)] pt-2">
+          <div className="mx-2 mt-1 mb-1 px-1 text-2xs leading-[1.5] text-[var(--color-text-tertiary)] border-t border-[var(--color-border-subtle)] pt-2">
             {t(
               'home.modelFoot',
               '切换对话模型不影响已建索引：入库嵌入固定为 bge-m3',

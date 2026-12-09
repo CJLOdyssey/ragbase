@@ -267,7 +267,7 @@ function ToolCallCard({
 
 function ThinkingNodeDot() {
   return (
-    <div className="absolute -left-3 top-[6px] w-2 h-2 rounded-full bg-[var(--color-text-dim)] border-2 border-[var(--color-surface)] z-[1]" />
+    <div className="absolute -left-3 top-[6px] w-2 h-2 rounded-full bg-[var(--color-text-dim)] border-2 border-[var(--color-surface)] z-10" />
   );
 }
 

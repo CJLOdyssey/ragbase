@@ -312,15 +312,15 @@ function KpiCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3">
       <div className="text-xs font-medium text-[var(--color-text-muted)]">
         {label}
       </div>
-      <div className="mt-1 text-[22px] font-bold leading-none tracking-tight text-[var(--color-text-primary)]">
+      <div className="mt-1 text-2xl font-bold leading-none tracking-tight text-[var(--color-text-primary)]">
         {value}
       </div>
       {hint ? (
-        <div className="mt-1 truncate text-[11px] text-[var(--color-text-tertiary)]">
+        <div className="mt-1 truncate text-2xs text-[var(--color-text-tertiary)]">
           {hint}
         </div>
       ) : null}
@@ -350,7 +350,7 @@ export default function RetrievalStatsCharts({
   return (
     <div className="flex flex-col gap-3">
       {filtersActive && (
-        <div className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[var(--color-text-muted)]">
+        <div className="flex items-start gap-1.5 text-2xs leading-relaxed text-[var(--color-text-muted)]">
           <Info size={12} className="mt-0.5 shrink-0" />
           <span>{t('retrievalLogs.filtersNote')}</span>
         </div>
@@ -381,13 +381,13 @@ export default function RetrievalStatsCharts({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 lg:col-span-2">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 lg:col-span-2">
           <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
             {t('retrievalLogs.queryTrend', { range: rangeLabel })}
           </div>
           <QueryTrendChart stats={stats} rangeLabel={rangeLabel} />
         </div>
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4">
           <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
             {t('retrievalLogs.recallComposition')}
           </div>
@@ -396,16 +396,16 @@ export default function RetrievalStatsCharts({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4">
           <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
             {t('retrievalLogs.latencyDistribution')}
           </div>
           <LatencyBarChart stats={stats} />
-          <div className="mt-1 text-[10px] leading-relaxed text-[var(--color-text-muted)]">
+          <div className="mt-1 text-2xs leading-relaxed text-[var(--color-text-muted)]">
             {t('retrievalLogs.latencyDistributionHint')}
           </div>
         </div>
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 lg:col-span-2">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 lg:col-span-2">
           <div className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">
             {t('retrievalLogs.activityHeatmap')}
           </div>

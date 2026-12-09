@@ -606,7 +606,7 @@ export default function RetrievalLogPage() {
     setExpandedId((cur) => (cur === id ? null : id));
 
   return (
-    <div className="flex flex-col h-full bg-[var(--color-surface)]">
+    <div className="flex flex-col h-full bg-[var(--color-canvas)]">
       <PageHeader
         title={t('retrievalLogs.title')}
         description={

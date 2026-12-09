@@ -7,7 +7,7 @@ import type { KpiDelta } from './chartOptions';
 function Substat({ text, danger }: { text: string; danger: boolean }) {
   return (
     <div
-      className={`mt-0.5 font-mono text-[10px] truncate ${
+      className={`mt-0.5 font-mono text-2xs truncate ${
         danger ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'
       }`}
     >
@@ -39,7 +39,7 @@ function DeltaBadge({
   if (delta === null || !Number.isFinite(delta.pct)) {
     return comparisonAvailable ? (
       <span
-        className="font-mono text-[11px] tabular-nums text-[var(--color-text-muted)]"
+        className="font-mono text-2xs tabular-nums text-[var(--color-text-muted)]"
         title={t('monitoring.deltaNoBaseline')}
       >
         —
@@ -50,7 +50,7 @@ function DeltaBadge({
   const DeltaIcon = delta.up ? TrendingUp : TrendingDown;
   return (
     <span
-      className={`inline-flex items-center gap-0.5 font-mono text-[11px] font-medium tabular-nums ${
+      className={`inline-flex items-center gap-0.5 font-mono text-2xs font-medium tabular-nums ${
         good ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'
       }`}
       title={t('monitoring.deltaBaseline')}
@@ -101,7 +101,7 @@ export default function MetricPanel({
           deltaGoodWhenUp={deltaGoodWhenUp}
         />
         <span
-          className={`text-[22px] font-semibold leading-none tracking-[-0.02em] tabular-nums ${
+          className={`text-2xl font-semibold leading-none tracking-[-0.02em] tabular-nums ${
             value === '—'
               ? 'text-[var(--color-text-muted)]'
               : 'text-[var(--color-text-primary)]'
@@ -115,7 +115,7 @@ export default function MetricPanel({
 
   return (
     <div
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5"
+      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5"
       data-testid={testId}
     >
       {href ? (

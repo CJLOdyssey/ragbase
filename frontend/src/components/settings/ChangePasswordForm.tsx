@@ -135,17 +135,17 @@ export default function ChangePasswordForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex max-w-[420px] flex-col gap-[10px]"
+      className="flex max-w-[420px] flex-col gap-2.5"
       noValidate
     >
-      <p className="m-0 text-[12.5px] leading-[1.7] text-[var(--color-text-secondary)]">
+      <p className="m-0 text-xs leading-[1.7] text-[var(--color-text-secondary)]">
         {t('settings.changePassword.description')}
       </p>
 
       {formError && <ErrorBanner message={formError} />}
       {success && <SuccessBanner message={success} />}
 
-      <div className="flex flex-col gap-[4px]">
+      <div className="flex flex-col gap-1">
         <label htmlFor="change-old-password" className={labelClass}>
           {t('settings.changePassword.oldPassword')}
         </label>
@@ -166,7 +166,7 @@ export default function ChangePasswordForm({
         />
       </div>
 
-      <div className="flex flex-col gap-[4px]">
+      <div className="flex flex-col gap-1">
         <label htmlFor="change-new-password" className={labelClass}>
           {t('settings.changePassword.newPassword')}
         </label>
@@ -186,12 +186,12 @@ export default function ChangePasswordForm({
           onToggleVisible={() => setVisibleNew((value) => !value)}
           error={errors.newPassword}
         />
-        <p className="text-[11.5px] leading-[1.5] text-[var(--color-text-secondary)]">
+        <p className="text-xs leading-[1.5] text-[var(--color-text-secondary)]">
           {t('auth.passwordRuleHint')}
         </p>
       </div>
 
-      <div className="flex flex-col gap-[4px]">
+      <div className="flex flex-col gap-1">
         <label htmlFor="change-confirm-password" className={labelClass}>
           {t('settings.changePassword.confirmPassword')}
         </label>

@@ -52,7 +52,7 @@ export default function CommandDropdown({
   if (commands.length === 0) {
     return (
       <div
-        className="absolute left-4 right-4 bottom-[calc(100%+6px)] max-h-[280px] overflow-y-auto bg-[var(--color-surface-raised)] rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.25)] z-[500] p-1"
+        className="absolute left-4 right-4 bottom-[calc(100%+6px)] max-h-[280px] overflow-y-auto bg-[var(--color-surface-raised)] rounded-lg shadow-[var(--shadow-elevated)] z-50 p-1"
         ref={ref}
       >
         <div className="p-4 text-center text-sm text-[var(--color-text-muted)]">
@@ -64,7 +64,7 @@ export default function CommandDropdown({
 
   return (
     <div
-      className="absolute left-4 right-4 bottom-[calc(100%+6px)] max-h-[280px] overflow-y-auto bg-[var(--color-surface-raised)] rounded-[10px] shadow-[0_12px_40px_rgba(0,0,0,0.25)] z-[500] p-1"
+      className="absolute left-4 right-4 bottom-[calc(100%+6px)] max-h-[280px] overflow-y-auto bg-[var(--color-surface-raised)] rounded-lg shadow-[var(--shadow-elevated)] z-50 p-1"
       ref={ref}
       role="listbox"
     >
@@ -73,7 +73,7 @@ export default function CommandDropdown({
           <UiButton
             key={opt.id}
             data-cmd-option
-            className={`flex items-center gap-2 w-full px-3 py-2 border-none rounded-md bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${idx === activeIndex ? 'bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : ''}`}
+            className={`flex items-center gap-2 w-full px-3 py-2 border-none rounded-md bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${idx === activeIndex ? 'bg-[var(--accent-12)]' : ''}`}
             onClick={() => handleClick(idx)}
             onMouseEnter={() => onHover(idx)}
             role="option"
@@ -82,7 +82,7 @@ export default function CommandDropdown({
           >
             <span className="font-medium">/{opt.name}</span>
             {opt.source === 'agent' && (
-              <span className="inline-block px-1.5 rounded text-[var(--color-accent)] bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] text-xs font-bold uppercase tracking-[0.5px] flex-shrink-0 ml-auto">
+              <span className="inline-block px-1.5 rounded text-[var(--color-accent)] bg-[var(--accent-15)] text-xs font-bold uppercase tracking-[0.5px] flex-shrink-0 ml-auto">
                 Agent
               </span>
             )}

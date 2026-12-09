@@ -118,13 +118,13 @@ export default function LoginPanel() {
           <UiButton
             type="button"
             onClick={() => setLoginModalView('forgot')}
-            className="bg-transparent text-[12px] text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-accent)]"
+            className="bg-transparent text-xs text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-accent)]"
           >
             {t('auth.forgotPassword')}
           </UiButton>
         </div>
         <SubmitButton submitting={submitting} label={t('auth.login')} />
-        <p className="text-center text-[11.5px] leading-[1.7] text-[var(--color-text-secondary)]">
+        <p className="text-center text-xs leading-[1.7] text-[var(--color-text-secondary)]">
           {t('auth.loginLegalPrefix')}{' '}
           <a
             href="#"

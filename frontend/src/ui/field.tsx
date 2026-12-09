@@ -35,7 +35,7 @@ export default function Field({
       {label ? (
         <label
           htmlFor={htmlFor}
-          className={`text-[13px] font-medium text-[var(--color-text-secondary)] ${labelClassName}`.trim()}
+          className={`text-sm font-medium text-[var(--color-text-secondary)] ${labelClassName}`.trim()}
         >
           {label}
           {required ? (

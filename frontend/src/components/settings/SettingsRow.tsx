@@ -120,7 +120,7 @@ export default function SettingsRow({
               style={{
                 background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${percent}%, var(--color-surface-hover) ${percent}%, var(--color-surface-hover) 100%)`,
               }}
-              className="h-1.5 w-[120px] cursor-pointer appearance-none rounded-[3px] accent-[var(--color-accent)]"
+              className="h-1.5 w-[120px] cursor-pointer appearance-none rounded-sm accent-[var(--color-accent)]"
             />
             <span className="min-w-[38px] text-right text-sm font-semibold text-[var(--color-text-secondary)]">
               {numeric}
@@ -140,7 +140,7 @@ export default function SettingsRow({
       data-setting={field.key}
       className={`settings-row flex items-center justify-between gap-6 rounded-[var(--radius-btn)] px-2 py-3 transition-colors ${
         highlight
-          ? 'bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--color-accent)_35%,transparent)]'
+          ? 'bg-[var(--accent-10)] ring-1 ring-[var(--accent-35)]'
           : ''
       }`}
     >

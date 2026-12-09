@@ -220,7 +220,7 @@ export default function KnowledgeItemsFastGptView({
         onDrop={onDrop}
       >
         {dragging && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)] border-2 border-dashed border-[var(--color-accent)] rounded-[12px] pointer-events-none m-6">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--accent-8)] border-2 border-dashed border-[var(--color-accent)] rounded-xl pointer-events-none m-6">
             <span className="text-sm font-bold text-[var(--color-accent)]">
               {t('knowledgeItems.dropHint', { defaultValue: '松手上传知识条目' })}
             </span>

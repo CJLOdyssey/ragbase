@@ -43,8 +43,10 @@ interface RagBaseSidebarProps {
 const NAV_BTN =
   'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-sm text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] transition-colors duration-150 cursor-pointer border-none bg-transparent text-left';
 
+/* 选中态：强调色 8% 底 + 主文字 + 左侧 2px 强调条。
+ * 纯用 surface-hover 时对比仅 1.02:1，企业后台普遍加一条强调轨来定位当前页。 */
 const NAV_BTN_ACTIVE =
-  'bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]';
+  'text-[var(--color-text-primary)] font-medium shadow-[inset_2px_0_0_var(--color-accent)]';
 
 interface NavItem {
   view: ManageView;
@@ -259,6 +261,11 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
                 if (isMobile) onCloseSidebar();
               }}
               className={`${NAV_BTN} ${activeView === view ? NAV_BTN_ACTIVE : ''}`}
+              style={
+                activeView === view
+                  ? { background: 'var(--accent-8)' }
+                  : undefined
+              }
               data-ai={aiId}
               aria-current={activeView === view ? 'page' : undefined}
             >

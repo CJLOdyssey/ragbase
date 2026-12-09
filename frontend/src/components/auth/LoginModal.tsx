@@ -86,14 +86,14 @@ export default function LoginModal({ onClose }: Props) {
         {isReset ? (
           <>
             <UiButton
-              className="absolute right-[12px] top-[12px] z-[2] flex h-[36px] w-[36px] items-center justify-center rounded-[8px] bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40"
+              className="absolute right-[12px] top-[12px] z-10 flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40"
               onClick={onClose}
               aria-label={t('common.close')}
             >
               <X size={18} />
             </UiButton>
-            <div className="min-h-0 overflow-y-auto px-[34px] pb-[30px] pt-[30px] [scrollbar-width:thin] max-[640px]:px-[21px] max-[640px]:pb-[24px] max-[640px]:pt-[26px]">
-              <h3 className="m-0 pr-[40px] text-left text-[20px] font-[650] leading-[1.4] tracking-[-0.01em] text-[var(--color-text-primary)]">
+            <div className="min-h-0 overflow-y-auto px-8 pb-8 pt-8 [scrollbar-width:thin] max-[640px]:px-5 max-[640px]:pb-6 max-[640px]:pt-6">
+              <h3 className="m-0 pr-10 text-left text-xl font-[650] leading-[1.4] tracking-[-0.01em] text-[var(--color-text-primary)]">
                 {t('auth.resetPassword')}
               </h3>
               <ForgotPasswordForm
@@ -112,13 +112,13 @@ export default function LoginModal({ onClose }: Props) {
           <>
             <div className="pointer-events-none absolute right-[-55px] top-[-89px] h-[210px] w-[340px] rounded-full bg-[var(--color-accent)]/[0.09] blur-[89px]" />
 
-            <div className="relative flex-shrink-0 px-[34px] pb-[21px] pt-[34px] max-[640px]:px-[21px] max-[640px]:pb-[18px] max-[640px]:pt-[24px]">
+            <div className="relative flex-shrink-0 px-8 pb-5 pt-8 max-[640px]:px-5 max-[640px]:pb-4 max-[640px]:pt-6">
               <div className="flex items-center justify-between">
-                <span className="brand-wordmark text-[30px] leading-[1.2] text-[var(--color-text-primary)]">
+                <span className="brand-wordmark text-3xl leading-[1.2] text-[var(--color-text-primary)]">
                   RagBase
                 </span>
                 <UiButton
-                  className="flex items-center justify-center rounded-[8px] bg-transparent p-[8px] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                  className="flex items-center justify-center rounded-lg bg-transparent p-2 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
                   onClick={onClose}
                   aria-label={t('common.close')}
                 >
@@ -126,11 +126,11 @@ export default function LoginModal({ onClose }: Props) {
                 </UiButton>
               </div>
 
-              <h2 className="mt-[16px] text-[20px] font-[650] leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] max-[640px]:mt-[14px] max-[640px]:text-[19px]">
+              <h2 className="mt-4 text-xl font-[650] leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] max-[640px]:mt-3.5 max-[640px]:text-xl">
                 {isRegister ? t('auth.registerTitle') : t('auth.loginTitle')}
               </h2>
 
-              <div className="mt-[18px] max-[640px]:mt-[16px]">
+              <div className="mt-4 max-[640px]:mt-4">
                 <AuthTabs
                   view={isRegister ? 'register' : 'login'}
                   onChange={setView}
@@ -140,7 +140,7 @@ export default function LoginModal({ onClose }: Props) {
               </div>
             </div>
 
-            <div className="relative min-h-0 flex-1 overflow-y-auto px-[34px] pb-[30px] [scrollbar-width:thin] max-[640px]:px-[21px] max-[640px]:pb-[24px]">
+            <div className="relative min-h-0 flex-1 overflow-y-auto px-8 pb-8 [scrollbar-width:thin] max-[640px]:px-5 max-[640px]:pb-6">
               {isRegister ? <RegisterPanel /> : <LoginPanel />}
             </div>
           </>

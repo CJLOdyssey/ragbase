@@ -324,7 +324,7 @@ const ConversationsList = memo(function ConversationsList({
             <div
               ref={menuRef}
               role="menu"
-              className="fixed z-[var(--z-dropdown)] min-w-[136px] bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-lg shadow-[0_4px_16px_rgba(0,0,0,0.18)] flex flex-col p-1 origin-top-right animate-[popoverScaleIn_0.12s_cubic-bezier(0.16,1,0.3,1)]"
+              className="fixed z-[var(--z-dropdown)] min-w-[136px] bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-lg shadow-[var(--shadow-md)] flex flex-col p-1 origin-top-right animate-[popoverScaleIn_0.12s_cubic-bezier(0.16,1,0.3,1)]"
               style={{
                 top: menuAnchor.top,
                 bottom: menuAnchor.bottom,

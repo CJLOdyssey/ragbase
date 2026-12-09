@@ -19,10 +19,10 @@ export default function AdminUsersListHeader({
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border-subtle)] px-4 py-2.5 sm:px-5">
       <div className="min-w-0">
-        <h2 className="m-0 text-[14px] font-semibold text-[var(--color-text-primary)]">
+        <h2 className="m-0 text-sm font-semibold text-[var(--color-text-primary)]">
           {t('admin.users.tableTitle')}
         </h2>
-        <p className="m-0 mt-0.5 text-[12px] text-[var(--color-text-muted)]">
+        <p className="m-0 mt-0.5 text-xs text-[var(--color-text-muted)]">
           {summary}
         </p>
       </div>

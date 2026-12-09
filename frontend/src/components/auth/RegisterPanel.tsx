@@ -182,7 +182,7 @@ export default function RegisterPanel() {
           showToggle={false}
           error={errors.password}
         />
-        <p className="text-[12px] leading-[1.5] text-[var(--color-text-secondary)]">
+        <p className="text-xs leading-[1.5] text-[var(--color-text-secondary)]">
           {t('auth.passwordRuleHint')}
         </p>
         <PasswordField

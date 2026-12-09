@@ -45,7 +45,7 @@ export default function FeedbackFunnel({ summary }: Props) {
   const hasAnswered = funnel.feedback.answered_runs > 0;
 
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text-primary)]">
         {t('monitoring.funnel.feedbackTitle')}
       </h3>
@@ -66,7 +66,7 @@ export default function FeedbackFunnel({ summary }: Props) {
             ariaLabel={t('monitoring.funnel.feedbackTitle')}
             testId="chart-feedback-funnel"
           />
-          <p className="m-0 mt-1 font-mono text-[9px] leading-relaxed text-[var(--color-text-muted)]">
+          <p className="m-0 mt-1 font-mono text-2xs leading-relaxed text-[var(--color-text-muted)]">
             {t('monitoring.funnel.feedbackUnit', {
               defaultValue: '单位：回答 run（按 run 去重）',
             })}

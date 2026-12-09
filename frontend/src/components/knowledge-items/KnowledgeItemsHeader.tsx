@@ -36,7 +36,7 @@ export default function KnowledgeItemsHeader({
       description={hideTitle ? undefined : t('knowledgeItems.subtitle')}
       leading={
         hideTitle ? undefined : (
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center border text-[var(--color-accent-soft)] bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)] border-[color-mix(in_srgb,var(--color-accent)_22%,transparent)] shrink-0">
+          <div className="w-7 h-7 rounded-lg flex items-center justify-center border text-[var(--color-accent-soft)] bg-[var(--accent-12)] border-[var(--accent-22)] shrink-0">
             <FileText size={14} />
           </div>
         )
@@ -45,7 +45,7 @@ export default function KnowledgeItemsHeader({
       {/* URL导入 + 上传知识条目 + 视图切换 */}
       <div className="flex w-full items-center justify-between gap-2">
         <UiButton
-          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full text-[13px] font-medium cursor-pointer border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full text-sm font-medium cursor-pointer border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors"
           onClick={onUrlImport}
         >
           <Link size={15} />
@@ -54,7 +54,7 @@ export default function KnowledgeItemsHeader({
 
         <div className="flex items-center gap-2 shrink-0">
           <UiButton
-            className="inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 rounded-full border-none text-white text-[13px] font-medium cursor-pointer bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-hover))] shadow-[0_2px_10px_color-mix(in_srgb,var(--color-accent)_28%,transparent)] hover:shadow-[0_4px_18px_color-mix(in_srgb,var(--color-accent)_45%,transparent)] hover:-translate-y-px transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 rounded-full border-none text-white text-sm font-medium cursor-pointer bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-hover))] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] hover:-translate-y-px transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadPending}
           >
