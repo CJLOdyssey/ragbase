@@ -1,6 +1,9 @@
 @layer theme, base, antd, components, utilities;
 @import 'tailwindcss';
 @import './base/index.css' layer(base);
+/* 色彩系统：唯一事实源 design/tokens.json → scripts/build-tokens.mjs 生成。
+   此处必须在最前面引入：其 @theme 注册工具类，其 :root 提供两套主题的取值。 */
+@import './generated/tokens.css';
 /* ── Geist 字体（可变字体） ── */
 @font-face {
   font-family: 'Geist';
@@ -61,25 +64,9 @@
   --radius-card: 12px; /* 卡片/弹窗 */
   --radius-sheet: 16px; /* Sheet 顶角 */
   --radius-modal: 20px; /* 弹窗与悬浮菜单：比卡片再圆一档 */
-  /* ── 表面色（通过 :root 变量引用） ── */
-  --color-surface: var(--color-surface);
-  --color-surface-raised: var(--color-surface-raised);
-  --color-surface-overlay: var(--color-surface-overlay);
-  --color-surface-elevated: var(--color-surface-elevated);
-  --color-surface-hover: var(--color-surface-hover);
-  --color-surface-card: var(--color-surface-card);
-  --color-surface-sidebar: var(--color-surface-sidebar);
-  --color-surface-pressed: var(--color-surface-pressed);
-  /* ── 文字色 ── */
-  --color-text-primary: var(--color-text-primary);
-  --color-text-secondary: var(--color-text-secondary);
-  --color-text-muted: var(--color-text-muted);
-  --color-text-tertiary: var(--color-text-tertiary);
-  /* ── 边框色 ── */
-  --color-border: var(--color-border);
-  --color-border-subtle: var(--color-border-subtle);
-  --color-border-strong: var(--color-border-strong);
-  --color-border-light: var(--color-border-light);
+  /* ── 表面 / 文字 / 边框色 ──
+   * 已迁移到 generated/tokens.css（由 design/tokens.json 生成）。
+   * 此处不再手写颜色令牌：新增颜色请在 tokens.json 的 system 中挂到既有档位。 */
   /* ── 阴影预设 ── */
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
@@ -128,14 +115,14 @@
   min-width: 44px;
   min-height: 44px;
 }
-/* ── 主题相关颜色（运行时切换） ── */
+/* ── 主题相关颜色（运行时切换） ──
+ * 表面 / 文字 / 边框 / 遮罩的取值已迁移到 generated/tokens.css。
+ * 此处只保留「由基色派生的混色阶梯」，它们不是独立颜色决策，
+ * 而是 accent / danger / warning 的透明度变体。 */
 /* 暗色主题（默认） */
 :root {
   color-scheme: dark;
   --fs-scale: 1;
-  --color-surface: #0f1117;
-  /* 页面画布：比内容卡片低一层。暗色下用最暗的 surface，亮色下用 raised。 */
-  --color-canvas: var(--color-surface);
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 24%, transparent);
   --accent-6: color-mix(in srgb, var(--color-accent) 10%, transparent);
   --accent-8: color-mix(in srgb, var(--color-accent) 12%, transparent);
@@ -161,30 +148,8 @@
   --warning-12: color-mix(in srgb, var(--color-warning) 12%, transparent);
   --warning-35: color-mix(in srgb, var(--color-warning) 35%, transparent);
   --warning-7: color-mix(in srgb, var(--color-warning) 7%, transparent);
-  --color-surface-sidebar: #111318;
-  --color-surface-raised: #1c1e24;
-  --color-surface-overlay: #24252d;
-  --color-surface-elevated: #2a2c34;
-  --color-surface-hover: rgba(255, 255, 255, 0.08);
-  --color-surface-pressed: rgba(255, 255, 255, 0.08);
-  --color-surface-card: #24252d;
-  --color-text-primary: #f1f1f1;
-  /* 文字层级：三级均通过 WCAG AA（暗色 11.71 / 7.26 / 4.89:1） */
-  --color-text-secondary: #c7ccd6;
-  --color-text-muted: #9aa1ad;
-  --color-text-tertiary: #858c9a;
-  --color-text-dim: #a0a5b0;
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.2);
-  --color-border-light: rgba(0, 0, 0, 0.08);
-  /* ── 滚动条（全局统一，见 base/scrollbar.css） ── */
+  /* ── 滚动条尺寸（颜色见 generated/tokens.css） ── */
   --scrollbar-size: 12px;
-  --scrollbar-thumb: rgba(255, 255, 255, 0.2);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
-  --color-overlay: rgba(0, 0, 0, 0.65);
-  /* 抽屉遮罩（移动端侧栏）：比弹窗轻一档，保留主区上下文。取值对齐 Material 3 scrim #000/32% */
-  --color-scrim-drawer: rgba(0, 0, 0, 0.32);
   /* ── Z-index ── */
   --z-base: 1;
   --z-dropdown: 100;
@@ -254,9 +219,6 @@
 /* 亮色主题（当 .dark class 不存在时） */
 :root:not(.dark) {
   color-scheme: light;
-  --color-surface: #ffffff;
-  /* 亮色画布独立取色：比 raised 控件底更深一档，让白卡与灰控件有明确层级差。 */
-  --color-canvas: #f1f3f5;
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
   --accent-6: color-mix(in srgb, var(--color-accent) 6%, transparent);
   --accent-8: color-mix(in srgb, var(--color-accent) 8%, transparent);
@@ -282,29 +244,8 @@
   --warning-12: color-mix(in srgb, var(--color-warning) 12%, transparent);
   --warning-35: color-mix(in srgb, var(--color-warning) 35%, transparent);
   --warning-7: color-mix(in srgb, var(--color-warning) 7%, transparent);
-  --color-surface-raised: #f7f8fa;
-  --color-surface-overlay: #ffffff;
-  --color-surface-elevated: #ffffff;
-  --color-surface-hover: #f1f3f5;
-  --color-surface-pressed: #e9ecef;
-  --color-surface-card: #ffffff;
-  --color-surface-sidebar: #f7f8fa;
-  --color-text-primary: #1a1a2e;
-  /* 文字层级：三级均通过 WCAG AA（亮色 7.56 / 5.78 / 4.83:1） */
-  --color-text-secondary: #4b5563;
-  --color-text-muted: #5f6673;
-  --color-text-tertiary: #6b7280;
-  --color-text-dim: #6f7683;
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-subtle: rgba(0, 0, 0, 0.05);
-  --color-border-strong: rgba(0, 0, 0, 0.12);
-  /* ── 滚动条（亮色：同尺寸，拇指改半透明黑） ── */
+  /* ── 滚动条尺寸（颜色见 generated/tokens.css） ── */
   --scrollbar-size: 12px;
-  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
-  --color-border-light: rgba(0, 0, 0, 0.04);
-  --color-overlay: rgba(0, 0, 0, 0.35);
-  --color-scrim-drawer: rgba(0, 0, 0, 0.32);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 2px 8px -1px rgba(0, 0, 0, 0.07);
   --shadow-lg: 0 8px 16px -3px rgba(0, 0, 0, 0.1);
