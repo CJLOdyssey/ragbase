@@ -383,13 +383,15 @@ export default function SettingsModal({ onClose }: Props) {
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                   className={`settings-tab relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--radius-btn)] px-3 py-2 text-left text-sm transition-colors md:gap-3 ${
                     selected
-                      ? 'bg-[var(--accent-12)] font-medium text-[var(--color-text-primary)] md:shadow-[inset_2px_0_0_0_var(--color-accent)]'
+                      ? 'bg-[var(--color-accent-container)] font-medium text-[var(--color-accent-on-tint)]'
                       : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]'
                   }`}
                 >
                   <Icon
                     size={16}
-                    className={selected ? 'text-[var(--color-accent)]' : ''}
+                    className={
+                      selected ? 'text-[var(--color-accent-on-tint)]' : ''
+                    }
                   />
                   <span>{t(tab.labelKey)}</span>
                 </UiButton>

@@ -56,14 +56,46 @@ export function generate({ write = false } = {}) {
     }
   }
 
+  /* ── 1b. 品牌色阶（与中性同构，只放选中容器等"品牌派生面"） ── */
+  const brandStops = [...(tokens.brandStops?.stops ?? [])].sort((a, b) => b.tone - a.tone);
+  const brandByTone = new Map();
+  for (const s of brandStops) {
+    if (brandByTone.has(s.tone)) fail(`brandStops tone ${s.tone} 重复`);
+    brandByTone.set(s.tone, s);
+  }
+  for (let i = 1; i < brandStops.length; i += 1) {
+    const lp = lstar(brandStops[i - 1].hex);
+    const lc = lstar(brandStops[i].hex);
+    if (lc >= lp) fail(`品牌色阶单调性破坏：tone ${brandStops[i].tone} 不比上一档暗`);
+  }
+
   /* ── 2. 引用完整性 ─────────────────────────────────────── */
+  // 支持三种取值：n<tone> 中性档位、b<tone> 品牌档位、@brandKey 品牌/语义色、以及直接的颜色字面量。
+  // @ 引用是为了让「同一品牌色派生多个角色」时不必把 hex 抄第二遍。
+  const resolveBrand = (key) => {
+    const name = `--color-${key}`;
+    const hex = brand[name] ?? semantic[name];
+    if (!hex) fail(`引用了不存在的品牌/语义色 @${key}`);
+    return hex;
+  };
+
   const resolveRef = (ref) => {
     if (typeof ref !== 'string') return null;
     const m = /^n(\d+)$/.exec(ref);
-    if (!m) return null;
-    const stop = byTone.get(Number(m[1]));
-    if (!stop) fail(`引用了不存在的档位 n${m[1]}`);
-    return stop ? stop.hex : null;
+    if (m) {
+      const stop = byTone.get(Number(m[1]));
+      if (!stop) fail(`引用了不存在的档位 n${m[1]}`);
+      return stop ? stop.hex : null;
+    }
+    const bm = /^b(\d+)$/.exec(ref);
+    if (bm) {
+      const stop = brandByTone.get(Number(bm[1]));
+      if (!stop) fail(`引用了不存在的品牌档位 b${bm[1]}（不在这里编新色，先在 brandStops 立档）`);
+      return stop ? stop.hex : null;
+    }
+    const b = /^@([a-z0-9-]+)$/.exec(ref);
+    if (b) return resolveBrand(b[1]);
+    return null;
   };
 
   for (const theme of ['dark', 'light']) {
@@ -83,6 +115,21 @@ export function generate({ write = false } = {}) {
     }
   }
 
+  /* ── 2b. 死档位检测 ───────────────────────────────────── */
+  // 每个档位都必须被至少一个角色引用。留"备用档"是色阶膨胀的起点：
+  // 上一版 n93 / n6 因侧栏合并与按下态改 alpha 失去引用，靠这条断言自动暴露。
+  {
+    const used = new Set();
+    for (const theme of ['dark', 'light']) {
+      for (const ref of Object.values(system[theme] ?? {})) {
+        const m = typeof ref === 'string' ? /^([nb])(\d+)$/.exec(ref) : null;
+        if (m) used.add(`${m[1]}${m[2]}`);
+      }
+    }
+    for (const s of stops) if (!used.has(`n${s.tone}`)) fail(`中性档位 n${s.tone} 没有任何角色引用（死档位）`);
+    for (const s of brandStops) if (!used.has(`b${s.tone}`)) fail(`品牌档位 b${s.tone} 没有任何角色引用（死档位）`);
+  }
+
   /* ── 3. 对比度矩阵 ─────────────────────────────────────── */
   const contrastRows = [];
   for (const theme of ['dark', 'light']) {
@@ -100,6 +147,16 @@ export function generate({ write = false } = {}) {
         if (r < 4.5) fail(`对比度不足：${theme} ${t} on ${s} = ${r.toFixed(2)} < 4.5`);
       }
     }
+
+    /* 选中态：品牌字落在品牌容器底上（不是灰底），必须单独校验。
+     * 这一对不在「文字 × 表面」矩阵里，漏检会让选中项文字掉到 AA 以下。 */
+    const tintFg = val('--color-accent-on-tint');
+    const tintBg = val('--color-accent-container');
+    if (!isAlphaColor(tintFg) && !isAlphaColor(tintBg)) {
+      const r = contrast(tintFg, tintBg);
+      contrastRows.push({ theme, t: '--color-accent-on-tint', s: '--color-accent-container', r });
+      if (r < 4.5) fail(`对比度不足：${theme} accent-on-tint on accent-container = ${r.toFixed(2)} < 4.5`);
+    }
   }
 
   if (errors.length) return { ok: false, errors, contrastRows };
@@ -107,6 +164,10 @@ export function generate({ write = false } = {}) {
   /* ── 4. 生成 CSS ───────────────────────────────────────── */
   const refLines = stops
     .map((s) => `${IND}--ref-neutral-${s.tone}: ${s.hex};${s.note ? ` /* ${s.note} */` : ''}`)
+    .join('\n');
+
+  const brandRefLines = brandStops
+    .map((s) => `${IND}--ref-brand-${s.tone}: ${s.hex};${s.note ? ` /* ${s.note} */` : ''}`)
     .join('\n');
 
   const brandLines = Object.entries(brand)
@@ -128,9 +189,12 @@ export function generate({ write = false } = {}) {
   const themeBlock = (theme) => {
     const lines = Object.entries(system[theme]).map(([name, ref]) => {
       const m = /^n(\d+)$/.exec(ref);
-      return m
-        ? `${IND}${name}: var(--ref-neutral-${m[1]});`
-        : `${IND}${name}: ${ref};`;
+      if (m) return `${IND}${name}: var(--ref-neutral-${m[1]});`;
+      const bm = /^b(\d+)$/.exec(ref);
+      if (bm) return `${IND}${name}: var(--ref-brand-${bm[1]});`;
+      const b = /^@([a-z0-9-]+)$/.exec(ref);
+      if (b) return `${IND}${name}: var(--color-${b[1]});`;
+      return `${IND}${name}: ${ref};`;
     });
     const aliasLines = aliasNames.map((name) => {
       const target = alias[name].startsWith('--') ? alias[name] : `--${alias[name]}`;
@@ -158,6 +222,11 @@ export function generate({ write = false } = {}) {
 /* Layer 1 · reference：唯一色阶。tone = 实测 CIE L*，越大越亮。 */
 @theme {
 ${refLines}
+}
+
+/* Layer 1b · 品牌色阶：只用于"品牌派生面"（选中容器等），与中性同构 */
+@theme {
+${brandRefLines}
 }
 
 /* Layer 0 · 品牌与语义基色（不随主题变化） */

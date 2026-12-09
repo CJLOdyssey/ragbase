@@ -43,10 +43,12 @@ interface RagBaseSidebarProps {
 const NAV_BTN =
   'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-sm text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] transition-colors duration-150 cursor-pointer border-none bg-transparent text-left';
 
-/* 选中态：强调色 8% 底 + 主文字 + 左侧 2px 强调条。
- * 纯用 surface-hover 时对比仅 1.02:1，企业后台普遍加一条强调轨来定位当前页。 */
-const NAV_BTN_ACTIVE =
-  'text-[var(--color-text-primary)] font-medium shadow-[inset_2px_0_0_var(--color-accent)]';
+/* 选中态：品牌容器底（--color-accent-container，亮色 tone 96 / 暗色 tone 26）+ on-tint 蓝字。
+ * 不用左侧色条：色条会和「悬停」抢视觉，蓝底 + 蓝字已足够定位当前页。
+ * 底色不用"主色 12% 叠灰"：叠加值随底色漂移，且 L* 只有 91，低彩度下读成淡紫；
+ * 改为引用品牌色阶档位（hue 252、L* 96），才有企业蓝的观感。文字用 on-tint 而非
+ * --color-accent：#2b5fd9 在容器底上仅 4.3:1，on-tint 两侧均 ≥4.8:1（构建断言校验）。 */
+const NAV_BTN_ACTIVE = 'font-medium';
 
 interface NavItem {
   view: ManageView;
@@ -202,7 +204,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
         role={isMobile && isSidebarOpen ? 'dialog' : undefined}
         aria-modal={isMobile && isSidebarOpen ? true : undefined}
         aria-label={isMobile && isSidebarOpen ? t('sidebar.ariaLabel') : undefined}
-        className={`flex flex-col h-full bg-[var(--color-surface-sidebar)] border-r border-r-[var(--color-border-subtle)] shrink-0 overflow-hidden transition-[width,min-width,opacity,border-width,transform] duration-200 ease-in-out ${
+        className={`flex flex-col h-full bg-[var(--color-canvas)] border-r border-r-[var(--color-border-subtle)] shrink-0 overflow-hidden transition-[width,min-width,opacity,border-width,transform] duration-200 ease-in-out ${
           isMobile
             ? `fixed inset-y-0 left-0 z-50 w-[280px] max-[399px]:w-[min(88vw,calc(100vw-56px))] ${
                 isSidebarOpen
@@ -263,13 +265,24 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
               className={`${NAV_BTN} ${activeView === view ? NAV_BTN_ACTIVE : ''}`}
               style={
                 activeView === view
-                  ? { background: 'var(--accent-8)' }
+                  ? {
+                      background: 'var(--color-accent-container)',
+                      color: 'var(--color-accent-on-tint)',
+                    }
                   : undefined
               }
               data-ai={aiId}
               aria-current={activeView === view ? 'page' : undefined}
             >
-              <ModuleIcon icon={Icon} size="nav" className="shrink-0" />
+              <ModuleIcon
+                icon={Icon}
+                size="nav"
+                className={
+                  activeView === view
+                    ? 'shrink-0 text-[var(--color-accent-on-tint)]'
+                    : 'shrink-0'
+                }
+              />
               <span>{t(labelKey)}</span>
             </UiButton>
           ))}
@@ -296,7 +309,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
 
         {/* 记忆面板遮罩 */}
         {memorySessionId && (
-          <div className="absolute inset-0 z-10 bg-[var(--color-surface-sidebar)] flex flex-col">
+          <div className="absolute inset-0 z-10 bg-[var(--color-canvas)] flex flex-col">
             <MemoryPanel
               sessionId={memorySessionId}
               onClose={() => setMemorySessionId(null)}

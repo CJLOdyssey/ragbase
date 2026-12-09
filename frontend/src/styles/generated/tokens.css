@@ -10,7 +10,6 @@
   --ref-neutral-98: #f7f8fa; /* 亮色侧栏 / 控件底 */
   --ref-neutral-96: #f1f3f5; /* 亮色画布 / 悬停 */
   --ref-neutral-95: #f1f1f1; /* 暗色主文字 */
-  --ref-neutral-93: #e9ecef; /* 亮色按下 */
   --ref-neutral-82: #c7ccd6; /* 暗色次级文字 */
   --ref-neutral-66: #9aa1ad; /* 暗色弱化文字 */
   --ref-neutral-58: #858c9a; /* 暗色最弱文字 */
@@ -21,8 +20,13 @@
   --ref-neutral-15: #24252d; /* 暗色卡片 / 浮层 */
   --ref-neutral-11: #1c1e24; /* 暗色控件底 */
   --ref-neutral-10: #1a1a2e; /* 亮色主文字 */
-  --ref-neutral-6: #111318; /* 暗色侧栏 */
   --ref-neutral-5: #0f1117; /* 暗色画布 / 最底层 */
+}
+
+/* Layer 1b · 品牌色阶：只用于"品牌派生面"（选中容器等），与中性同构 */
+@theme {
+  --ref-brand-96: #e6f1fe; /* 亮色选中容器（对应 AntD #e6f4ff 同档） */
+  --ref-brand-26: #10253b; /* 暗色选中容器（比画布亮一档，靠色相区分） */
 }
 
 /* Layer 0 · 品牌与语义基色（不随主题变化） */
@@ -45,7 +49,6 @@
   --color-surface: var(--color-surface);
   --color-surface-card: var(--color-surface-card);
   --color-surface-low: var(--color-surface-low);
-  --color-surface-sidebar: var(--color-surface-sidebar);
   --color-surface-overlay: var(--color-surface-overlay);
   --color-surface-elevated: var(--color-surface-elevated);
   --color-surface-high: var(--color-surface-high);
@@ -54,6 +57,8 @@
   --color-text-variant: var(--color-text-variant);
   --color-text-muted: var(--color-text-muted);
   --color-text-subtle: var(--color-text-subtle);
+  --color-accent-on-tint: var(--color-accent-on-tint);
+  --color-accent-container: var(--color-accent-container);
   --color-border: var(--color-border);
   --color-border-subtle: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
@@ -67,6 +72,7 @@
   --color-text-secondary: var(--color-text-secondary);
   --color-text-tertiary: var(--color-text-tertiary);
   --color-text-dim: var(--color-text-dim);
+  --color-surface-sidebar: var(--color-surface-sidebar);
 }
 
 :root {
@@ -77,15 +83,16 @@
   --color-surface: var(--ref-neutral-5);
   --color-surface-card: var(--ref-neutral-15);
   --color-surface-low: var(--ref-neutral-11);
-  --color-surface-sidebar: var(--ref-neutral-6);
   --color-surface-overlay: var(--ref-neutral-15);
   --color-surface-elevated: var(--ref-neutral-18);
   --color-surface-high: rgba(255, 255, 255, 0.08);
-  --color-surface-pressed: rgba(255, 255, 255, 0.08);
+  --color-surface-pressed: rgba(255, 255, 255, 0.12);
   --color-text: var(--ref-neutral-95);
   --color-text-variant: var(--ref-neutral-82);
   --color-text-muted: var(--ref-neutral-66);
   --color-text-subtle: var(--ref-neutral-58);
+  --color-accent-on-tint: var(--color-accent-soft);
+  --color-accent-container: var(--ref-brand-26);
   --color-border: rgba(255, 255, 255, 0.12);
   --color-border-subtle: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.2);
@@ -103,6 +110,7 @@
   --color-text-secondary: var(--color-text-variant);
   --color-text-tertiary: var(--color-text-subtle);
   --color-text-dim: var(--color-text-subtle);
+  --color-surface-sidebar: var(--color-bg);
 }
 
 :root:not(.dark) {
@@ -113,15 +121,16 @@
   --color-surface: var(--ref-neutral-100);
   --color-surface-card: var(--ref-neutral-100);
   --color-surface-low: var(--ref-neutral-98);
-  --color-surface-sidebar: var(--ref-neutral-98);
   --color-surface-overlay: var(--ref-neutral-100);
   --color-surface-elevated: var(--ref-neutral-100);
-  --color-surface-high: var(--ref-neutral-96);
-  --color-surface-pressed: var(--ref-neutral-93);
+  --color-surface-high: rgba(0, 0, 0, 0.06);
+  --color-surface-pressed: rgba(0, 0, 0, 0.1);
   --color-text: var(--ref-neutral-10);
   --color-text-variant: var(--ref-neutral-36);
   --color-text-muted: var(--ref-neutral-43);
   --color-text-subtle: var(--ref-neutral-45);
+  --color-accent-on-tint: var(--color-accent-hover);
+  --color-accent-container: var(--ref-brand-96);
   --color-border: rgba(0, 0, 0, 0.08);
   --color-border-subtle: rgba(0, 0, 0, 0.05);
   --color-border-strong: rgba(0, 0, 0, 0.12);
@@ -139,4 +148,5 @@
   --color-text-secondary: var(--color-text-variant);
   --color-text-tertiary: var(--color-text-subtle);
   --color-text-dim: var(--color-text-subtle);
+  --color-surface-sidebar: var(--color-bg);
 }

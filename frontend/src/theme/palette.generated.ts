@@ -27,6 +27,6 @@ export const palette: Record<ThemeMode, ThemePalette> = {
     "textPrimary": "#1a1a2e",
     "textSecondary": "#4b5563",
     "border": "rgba(0, 0, 0, 0.08)",
-    "surfaceHover": "#f1f3f5"
+    "surfaceHover": "rgba(0, 0, 0, 0.06)"
   }
 };
