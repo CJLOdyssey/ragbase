@@ -10,6 +10,8 @@ function walk(dir, predicate) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
+      // generated/ 由 scripts/build-tokens.mjs 产出，不占手写 CSS 预算
+      if (entry.name === 'generated') continue;
       out.push(...walk(full, predicate));
     } else if (predicate(full)) {
       out.push(full);
