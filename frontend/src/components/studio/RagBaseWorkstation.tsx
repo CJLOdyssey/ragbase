@@ -1,21 +1,25 @@
 import { lazy, Suspense, useCallback, useMemo, useRef } from 'react';
 import InputToolbar, { type InputToolbarHandle } from '../input/InputToolbar';
+import UiButton from '@/ui/button';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { type VirtuosoHandle } from 'react-virtuoso';
 import HomeScreen from './HomeScreen';
 import MessagesPanel from './MessagesPanel';
 import Modals from './Modals';
 import RagBaseSidebar from './RagBaseSidebar';
+import { SidebarToggleProvider } from './SidebarToggle';
 import { useAutoScroll } from './useAutoScroll';
 import { useDragAndDrop } from './useDragAndDrop';
 import { useHomeState } from './useHomeState';
 import { pathToView, viewToPath } from './viewRoutes';
 import WorkstationHeader from './WorkstationHeader';
 import { useIsMobile } from '../../hooks/useMediaQuery';
-import UiButton from '@/ui/button';
 
 const KnowledgeItemsPage = lazy(
   () => import('../knowledge-items/KnowledgeItemsPage'),
+);
+const KnowledgeItemDetailPage = lazy(
+  () => import('../knowledge-items/KnowledgeItemDetailPage'),
 );
 const QualityMonitor = lazy(() => import('../monitoring/QualityMonitor'));
 const RetrievalLogPage = lazy(
@@ -28,6 +32,7 @@ const KnowledgeBasePage = lazy(
 const KnowledgeBaseDetailPage = lazy(
   () => import('../knowledge-base/KnowledgeBaseDetailPage'),
 );
+const ModelCenterPage = lazy(() => import('../settings/model-center/ModelCenterPage'));
 
 export type ManageView =
   | 'chat'
@@ -35,7 +40,46 @@ export type ManageView =
   | 'monitoring'
   | 'retrieval-logs'
   | 'admin-users'
-  | 'knowledge-bases';
+  | 'knowledge-bases'
+  | 'models';
+
+/**
+ * 管理页分派：把 `activeView → 页面` 的映射从主组件里抽出来。
+ * 主组件原本已贴着复杂度上限（15），每加一个页面都会溢出；
+ * 用 switch 集中表达，新增页面只需在这里加一个 case。
+ */
+function ManageViewSwitch({
+  activeView,
+  pathname,
+}: {
+  activeView: ManageView;
+  pathname: string;
+}) {
+  switch (activeView) {
+    case 'knowledgeItems':
+      return pathname.startsWith('/knowledge-items/') ? (
+        <KnowledgeItemDetailPage />
+      ) : (
+        <KnowledgeItemsPage />
+      );
+    case 'monitoring':
+      return <QualityMonitor />;
+    case 'retrieval-logs':
+      return <RetrievalLogPage />;
+    case 'admin-users':
+      return <AdminUsersPage />;
+    case 'models':
+      return <ModelCenterPage />;
+    case 'knowledge-bases':
+      return pathname.startsWith('/knowledge-bases/') ? (
+        <KnowledgeBaseDetailPage />
+      ) : (
+        <KnowledgeBasePage />
+      );
+    default:
+      return null;
+  }
+}
 
 export default function RagBaseWorkstation() {
   const s = useHomeState();
@@ -97,89 +141,119 @@ export default function RagBaseWorkstation() {
     [s],
   );
 
-  const handleCloseApi = useCallback(() => s.setIsApiOpen(false), [s]);
+  /** 模型中心入口：页面化后统一走路由，不再打开弹窗。 */
+  const handleOpenModelCenter = useCallback(
+    () => navigate('/models'),
+    [navigate],
+  );
+
+  const sidebarToggle = useMemo(
+    () => ({ isSidebarOpen: s.isSidebarOpen, onToggle: handleToggleSidebar }),
+    [s.isSidebarOpen, handleToggleSidebar],
+  );
 
   return (
     <div className="h-dvh w-full flex flex-col overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-secondary)]">
-      <div className="flex flex-1 overflow-hidden relative">
-        <RagBaseSidebar
-          conversations={s.conversations}
-          activeConvId={s.activeConvId}
-          isUserMenuOpen={s.isUserMenuOpen}
-          setIsUserMenuOpen={s.setIsUserMenuOpen}
-          setIsSettingsOpen={s.setIsSettingsOpen}
-          setIsApiOpen={s.setIsApiOpen}
-          setActiveConvId={handleSetActiveConvId}
-          onDeleteConversation={s.handleDeleteConversation}
-          onRenameConversation={s.handleRenameConversation}
-          onPinConversation={s.handlePinConversation}
-          onNewChat={handleNewChat}
-          isSidebarOpen={s.isSidebarOpen}
-          onToggleSidebar={handleToggleSidebar}
-          isMobile={isMobile}
-          onCloseSidebar={handleCloseSidebar}
-          activeView={activeView}
-          onNavigate={navigateToView}
-        />
+      <SidebarToggleProvider value={sidebarToggle}>
+        <div className="flex flex-1 overflow-hidden relative">
+          <RagBaseSidebar
+            conversations={s.conversations}
+            activeConvId={s.activeConvId}
+            isUserMenuOpen={s.isUserMenuOpen}
+            setIsUserMenuOpen={s.setIsUserMenuOpen}
+            setIsSettingsOpen={s.setIsSettingsOpen}
+            onOpenModelCenter={handleOpenModelCenter}
+            setActiveConvId={handleSetActiveConvId}
+            onDeleteConversation={s.handleDeleteConversation}
+            onRenameConversation={s.handleRenameConversation}
+            onPinConversation={s.handlePinConversation}
+            onNewChat={handleNewChat}
+            isSidebarOpen={s.isSidebarOpen}
+            onToggleSidebar={handleToggleSidebar}
+            isMobile={isMobile}
+            onCloseSidebar={handleCloseSidebar}
+            activeView={activeView}
+            onNavigate={navigateToView}
+          />
 
-        <div className="flex flex-col flex-1 overflow-hidden">
-          {/* 管理页在桌面侧栏展开时不再保留空的顶部条，让内容直接顶到页面顶部；
-              侧栏收起或聊天页仍保留 header，提供打开侧栏入口。 */}
-          {(activeView === 'chat' || !s.isSidebarOpen) && (
-            <WorkstationHeader
-              isSidebarOpen={s.isSidebarOpen}
-              onToggleSidebar={handleToggleSidebar}
-            />
-          )}
-
-          <main
-            className={`flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[var(--color-surface)] ${isPageDragOver ? 'ring-2 ring-inset ring-[var(--color-accent)]' : ''}`}
-            id="main-content"
-            onDragOver={handlePageDragOver}
-            onDragLeave={handlePageDragLeave}
-            onDrop={handlePageDrop}
-          >
-            {isPageDragOver && (
-              <div className="fixed inset-0 flex items-center justify-center bg-[var(--accent-8-on-overlay)] border-[3px] border-dashed border-[var(--color-accent)] z-[var(--z-modal-backdrop)] text-xl font-bold text-[var(--color-accent)] pointer-events-none animate-[fadeIn_0.15s_ease]">
-                <span>{s.t('fileAttach.dropHere')}</span>
-              </div>
+          <div className="flex flex-col flex-1 overflow-hidden">
+            {/* 管理页不再保留顶部通栏：内容直接顶到页面顶部，侧栏收起时的
+              「打开侧栏」入口并入各页页头标题行（见 SidebarToggle）。
+              聊天页仍保留 header —— 消息区需要顶部留白，也是那里唯一的侧栏入口。 */}
+            {activeView === 'chat' && (
+              <WorkstationHeader
+                isSidebarOpen={s.isSidebarOpen}
+                onToggleSidebar={handleToggleSidebar}
+              />
             )}
-            {s.apiStatus === 'error' && s.apiError && (
-              <div
-                className="px-4 py-2 bg-[var(--color-danger-strong)] text-[var(--color-text-on-accent)] text-center text-sm font-medium animate-[fadeIn_0.3s_ease] flex items-center justify-center gap-3"
-                role="alert"
-              >
-                {s.apiError}
-                <UiButton
-                  type="button"
-                  className="bg-[var(--color-surface)] text-[var(--color-danger)] border-none py-px px-3 rounded text-sm cursor-pointer font-semibold leading-[1.6] hover:opacity-80"
-                  onClick={() => void s.retryApi()}
+
+            <main
+              className={`flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[var(--color-surface)] ${isPageDragOver ? 'ring-2 ring-inset ring-[var(--color-accent)]' : ''}`}
+              id="main-content"
+              onDragOver={handlePageDragOver}
+              onDragLeave={handlePageDragLeave}
+              onDrop={handlePageDrop}
+            >
+              {isPageDragOver && (
+                <div className="fixed inset-0 flex items-center justify-center bg-[var(--accent-8-on-overlay)] border-[3px] border-dashed border-[var(--color-accent)] z-[var(--z-modal-backdrop)] text-xl font-bold text-[var(--color-accent)] pointer-events-none animate-[fadeIn_0.15s_ease]">
+                  <span>{s.t('fileAttach.dropHere')}</span>
+                </div>
+              )}
+              {s.apiStatus === 'error' && s.apiError && (
+                <div
+                  className="px-4 py-2 bg-[var(--color-danger-strong)] text-[var(--color-text-on-accent)] text-center text-sm font-medium animate-[fadeIn_0.3s_ease] flex items-center justify-center gap-3"
+                  role="alert"
                 >
-                  {s.t('common.retry')}
-                </UiButton>
-              </div>
-            )}
-            {activeView === 'chat' ? (
-              <div className="flex-1 flex flex-col overflow-hidden">
-                <div className="flex-1 flex flex-col bg-[var(--color-surface)]">
-                  {s.hasMessages ? (
-                    <MessagesPanel
-                      hasMessages={s.hasMessages}
-                      displayMessages={s.displayMessages}
-                      messagesEndRef={messagesEndRef}
-                      onSwitchBranch={s.handleSwitchBranch}
-                      virtuosoRef={virtuosoRef}
-                      scrollerRef={chatScrollerRef}
-                    />
-                  ) : (
-                    <HomeScreen
-                      conversationKey={0}
+                  {s.apiError}
+                  <UiButton
+                    type="button"
+                    className="bg-[var(--color-surface)] text-[var(--color-danger)] border-none py-px px-3 rounded text-sm cursor-pointer font-semibold leading-[1.6] hover:opacity-80"
+                    onClick={() => void s.retryApi()}
+                  >
+                    {s.t('common.retry')}
+                  </UiButton>
+                </div>
+              )}
+              {activeView === 'chat' ? (
+                <div className="flex-1 flex flex-col overflow-hidden">
+                  <div className="flex-1 flex flex-col bg-[var(--color-surface)]">
+                    {s.hasMessages ? (
+                      <MessagesPanel
+                        hasMessages={s.hasMessages}
+                        displayMessages={s.displayMessages}
+                        messagesEndRef={messagesEndRef}
+                        onSwitchBranch={s.handleSwitchBranch}
+                        virtuosoRef={virtuosoRef}
+                        scrollerRef={chatScrollerRef}
+                      />
+                    ) : (
+                      <HomeScreen
+                        conversationKey={0}
+                        models={s.models}
+                        selectedModel={s.selectedModel}
+                        onModelChange={s.setSelectedModel}
+                        onSend={(text, files) => s.handleSend(text, files)}
+                        onConfigureModels={handleOpenModelCenter}
+                        inputToolbarRef={inputToolbarRef}
+                        isRunning={s.isRunning}
+                        onStop={s.handleStop}
+                        sessionId={s.activeConvId}
+                        knowledgeBaseIds={s.sessionKBIds}
+                        onKBChange={s.setSessionKBIds}
+                      />
+                    )}
+                  </div>
+
+                  {s.hasMessages && (
+                    <InputToolbar
+                      ref={inputToolbarRef}
+                      onSend={(text, files) => s.handleSend(text, files)}
                       models={s.models}
                       selectedModel={s.selectedModel}
                       onModelChange={s.setSelectedModel}
-                      onSend={(text, files) => s.handleSend(text, files)}
-                      onConfigureModels={() => s.setIsApiOpen(true)}
-                      inputToolbarRef={inputToolbarRef}
+                      placeholder={s.t('home.placeholder')}
+                      commands={[]}
+                      onConfigureModels={handleOpenModelCenter}
                       isRunning={s.isRunning}
                       onStop={s.handleStop}
                       sessionId={s.activeConvId}
@@ -188,56 +262,30 @@ export default function RagBaseWorkstation() {
                     />
                   )}
                 </div>
-
-                {s.hasMessages && (
-                  <InputToolbar
-                    ref={inputToolbarRef}
-                    onSend={(text, files) => s.handleSend(text, files)}
-                    models={s.models}
-                    selectedModel={s.selectedModel}
-                    onModelChange={s.setSelectedModel}
-                    placeholder={s.t('home.placeholder')}
-                    commands={[]}
-                    onConfigureModels={() => s.setIsApiOpen(true)}
-                    isRunning={s.isRunning}
-                    onStop={s.handleStop}
-                    sessionId={s.activeConvId}
-                    knowledgeBaseIds={s.sessionKBIds}
-                    onKBChange={s.setSessionKBIds}
-                  />
-                )}
-              </div>
-            ) : (
-              <div className="flex-1 overflow-hidden">
-                <Suspense
-                  fallback={
-                    <div className="h-full flex items-center justify-center text-sm text-[var(--color-text-muted)]">
-                      {s.t('common.loading')}
-                    </div>
-                  }
-                >
-                  {activeView === 'knowledgeItems' && <KnowledgeItemsPage />}
-                  {activeView === 'monitoring' && <QualityMonitor />}
-                  {activeView === 'retrieval-logs' && <RetrievalLogPage />}
-                  {activeView === 'admin-users' && <AdminUsersPage />}
-                  {activeView === 'knowledge-bases' &&
-                    (location.pathname.startsWith('/knowledge-bases/') ? (
-                      <KnowledgeBaseDetailPage />
-                    ) : (
-                      <KnowledgeBasePage />
-                    ))}
-                </Suspense>
-              </div>
-            )}
-          </main>
+              ) : (
+                <div className="flex-1 overflow-hidden">
+                  <Suspense
+                    fallback={
+                      <div className="h-full flex items-center justify-center text-sm text-[var(--color-text-muted)]">
+                        {s.t('common.loading')}
+                      </div>
+                    }
+                  >
+                    <ManageViewSwitch
+                      activeView={activeView}
+                      pathname={location.pathname}
+                    />
+                  </Suspense>
+                </div>
+              )}
+            </main>
+          </div>
         </div>
-      </div>
+      </SidebarToggleProvider>
 
       <Modals
         isSettingsOpen={s.isSettingsOpen}
-        isApiOpen={s.isApiOpen}
         onCloseSettings={handleCloseSettings}
-        onCloseApi={handleCloseApi}
       />
     </div>
   );

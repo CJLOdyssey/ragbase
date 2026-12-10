@@ -138,13 +138,24 @@ def _indexing_signature(config: dict[str, Any] | None) -> dict[str, Any]:
 
     文本/图片理解模型（text_model / image_model）与头像（avatar）只影响
     展示或后续解析，不应触发已索引资源的重建。
+    title_index / image_index / auto_supp_index 当前是详情页展示开关，
+    尚未接入索引管线（docs/knowledge_item_detail_ui_plan.md §5.5），改动
+    它们同样不应使已有向量过期；Phase 2 接入管线时需从豁免集中移除对应键。
     """
     if not config:
         return {}
     return {
         key: value
         for key, value in config.items()
-        if key not in {"text_model", "image_model", "avatar"}
+        if key
+        not in {
+            "text_model",
+            "image_model",
+            "avatar",
+            "title_index",
+            "image_index",
+            "auto_supp_index",
+        }
     }
 
 

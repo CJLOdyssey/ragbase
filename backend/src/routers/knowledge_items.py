@@ -841,3 +841,18 @@ async def add_qa_chunks(knowledge_item_id: str, req: ChunkBatchQAIn, request: Re
         "QA chunks imported | user=%s | knowledge_item=%s | n=%d", user_id, knowledge_item_id, len(ids)
     )
     return {"created": len(ids)}
+
+
+@router.get("/api/knowledge-items/{knowledge_item_id}", response_model=KnowledgeItem)
+async def get_knowledge_item_detail(knowledge_item_id: str, request: Request) -> Any:
+    """获取单个知识条目详情（含分块数）——资源详情页的数据源。
+
+    放在所有静态子路由（/progress/batch、/chunks 等）之后注册，
+    避免 ``{knowledge_item_id}`` 路径参数吞噬这些固定路径。
+    """
+    user_id = get_user_id(request)
+    item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    counts = await _chunk_counts_for([knowledge_item_id])
+    return _to_item(item, counts.get(knowledge_item_id, 0))

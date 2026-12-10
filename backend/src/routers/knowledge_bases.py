@@ -33,6 +33,14 @@ class KBParserConfig(BaseModel):
     chunk_size: int = Field(default=512, ge=50, le=2000)
     overlap: int = Field(default=64, ge=0, le=500)
     contextual_retrieval: bool = Field(default=False)
+    # 详情页展示用的三个解析开关（存 parser_config JSON，无数据库迁移）。
+    # 当前仅存储 + 展示；接入索引管线见 docs/knowledge_item_detail_ui_plan.md §5.5。
+    # title_index: 分块入库时把标题写入 chunk metadata；
+    # image_index: 文档图片走 OCR/图片理解通道；
+    # auto_supp_index: 索引完成后自动生成 QA 补充对。
+    title_index: bool = Field(default=False)
+    image_index: bool = Field(default=False)
+    auto_supp_index: bool = Field(default=False)
     # 知识库级模型选择与头像保存在 parser_config JSON 中，避免为展示配置
     # 引入数据库迁移；空值表示“跟随对话模型 / 未配置 / 默认图标”。
     text_model: str | None = Field(default=None, max_length=255)

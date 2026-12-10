@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import ConfirmDialog from '../shared/ConfirmDialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Switch, Tabs } from 'antd';
-import { FileText, Pencil, Plus, RotateCcw, Trash2 } from '@/components/icons/modules';
+import { Tabs } from 'antd';
+import { FileText, Plus, RotateCcw } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import MobileModal from '../shared/MobileModal';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
@@ -13,6 +13,7 @@ import {
   toggleKnowledgeItemChunk,
   updateKnowledgeItemChunk,
 } from '@/data/knowledge_items';
+import ChunkCard from './ChunkCard';
 import QaImportPanel from './QaImportPanel';
 import UiButton from '@/ui/button';
 import UiTextarea from '@/ui/textarea';
@@ -161,105 +162,34 @@ export default function KnowledgeItemChunksModal({
           <ul className="flex flex-col gap-2" data-testid="chunk-list">
             {pageChunks.map((chunk, index) => {
               const globalIdx = (page - 1) * pageSize + index;
-              const isEditing = editingId === chunk.id;
-              const disabledByUser = chunk.enabled === false;
               return (
-                <li
-                  key={chunk.id ?? `${knowledge_item.id}-${globalIdx}`}
-                  className={`flex flex-col gap-1 p-3 rounded-lg border bg-[var(--color-surface-raised)] ${
-                    disabledByUser
-                      ? 'border-dashed border-[var(--color-border)] opacity-60'
-                      : 'border-[var(--color-border)]'
-                  }`}
-                  data-testid={`chunk-${globalIdx}`}
-                >
-                  <div className="flex items-center gap-2 text-2xs font-mono text-[var(--color-text-tertiary)]">
-                    <span>CHUNK #{globalIdx + 1}</span>
-                    {chunk.metadata?.manual === true && (
-                      <span>{t('knowledgeItems.chunks.manualTag')}</span>
-                    )}
-                    {chunk.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-1.5 py-0.5 rounded bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                    <span className="flex-1" />
-                    <Switch
-                      size="small"
-                      checked={disabledByUser !== true}
-                      disabled={!chunk.id || toggleMutation.isPending}
-                      onChange={(v) =>
-                        toggleMutation.mutate({
-                          chunkId: chunk.id!,
-                          enabled: v,
-                        })
+                <li key={chunk.id ?? `${knowledge_item.id}-${globalIdx}`} className="list-none">
+                  <ChunkCard
+                    chunk={chunk}
+                    index={globalIdx}
+                    togglePending={toggleMutation.isPending}
+                    isEditing={editingId === chunk.id}
+                    editValue={editText}
+                    onEditValueChange={setEditText}
+                    onEditCancel={() => setEditingId(null)}
+                    onEditSave={() => {
+                      if (chunk.id) {
+                        editMutation.mutate({ chunkId: chunk.id, text: editText.trim() });
                       }
-                      aria-label={t('knowledgeItems.chunks.toggle')}
-                    />
-                    <UiButton
-                      type="button"
-                      aria-label={t('knowledgeItems.chunks.edit')}
-                      title={t('knowledgeItems.chunks.edit')}
-                      disabled={!chunk.id}
-                      onClick={() => {
-                        setEditingId(chunk.id!);
-                        setEditText(chunk.text);
-                      }}
-                      className="bg-transparent border-none cursor-pointer p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-accent)] disabled:opacity-40"
-                    >
-                      <Pencil size={12} />
-                    </UiButton>
-                    <UiButton
-                      type="button"
-                      aria-label={t('confirm.delete')}
-                      title={t('confirm.delete')}
-                      disabled={!chunk.id}
-                      onClick={() => setDeleteTarget(chunk.id!)}
-                      className="bg-transparent border-none cursor-pointer p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] disabled:opacity-40"
-                    >
-                      <Trash2 size={12} />
-                    </UiButton>
-                  </div>
-
-                  {isEditing ? (
-                    <div className="flex flex-col gap-2">
-                      <UiTextarea
-                        value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
-                        rows={4}
-                        className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)] resize-y font-mono leading-[1.6]"
-                      />
-                      <div className="flex justify-end gap-1.5">
-                        <UiButton
-                          type="button"
-                          className="px-2.5 py-1 text-xs rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-secondary)] cursor-pointer"
-                          onClick={() => setEditingId(null)}
-                        >
-                          {t('confirm.cancel')}
-                        </UiButton>
-                        <UiButton
-                          type="button"
-                          disabled={!editText.trim() || editMutation.isPending}
-                          className="px-2.5 py-1 text-xs rounded-md border-none bg-[var(--color-accent)] text-white cursor-pointer disabled:opacity-50"
-                          onClick={() =>
-                            editMutation.mutate({
-                              chunkId: chunk.id!,
-                              text: editText.trim(),
-                            })
-                          }
-                        >
-                          {t('knowledgeItems.chunks.save')}
-                        </UiButton>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap break-words leading-[1.6] m-0">
-                      {chunk.text}
-                    </p>
-                  )}
+                    }}
+                    onToggle={(c, enabled) => {
+                      if (c.id) {
+                        toggleMutation.mutate({ chunkId: c.id, enabled });
+                      }
+                    }}
+                    onEdit={(c) => {
+                      if (c.id) {
+                        setEditingId(c.id);
+                        setEditText(c.text);
+                      }
+                    }}
+                    onDelete={(c) => c.id && setDeleteTarget(c.id)}
+                  />
                 </li>
               );
             })}

@@ -371,7 +371,7 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     expect(within(item).getByTestId('status-failed')).toBeTruthy();
   });
 
-  it('surfaces the index error reason inside the preview dialog', async () => {
+  it('opens the detail page instead of the preview dialog on item click', async () => {
     mocks.listKnowledgeItems.mockResolvedValue([
       {
         ...DOC,
@@ -380,9 +380,9 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     ]);
     renderPage();
     fireEvent.click(await screen.findByTestId('knowledge_item-item-a1'));
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('索引失败');
-    expect(alert.textContent).toContain('BAAI/bge-m3');
+    // 点击文件现在跳转到独立详情页，不再打开预览弹窗：
+    // 原弹窗里的「索引失败 / BAAI/bge-m3」alert 不应再出现在列表页。
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('banner click enters unassigned filter with chip', async () => {

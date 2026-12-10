@@ -144,6 +144,12 @@ return (
           algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
           token: {
             colorPrimary: accentColor,
+            colorInfo: accentColor,
+            // 语义三色必须由令牌接管：否则 antd 的 Alert / Tag / message 用 antd 自带
+            // 红绿灯，和列表里的状态徽标（--color-*）形成两套语义色，亮色下还会打架。
+            colorError: colors.danger,
+            colorSuccess: colors.success,
+            colorWarning: colors.warning,
             colorBgContainer: colors.surface,
             colorBgElevated: colors.surfaceRaised,
             colorText: colors.textPrimary,

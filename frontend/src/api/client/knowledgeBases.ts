@@ -10,6 +10,12 @@ export interface KbParserConfig {
   text_model?: string | null;
   /** 图片理解模型；空值表示未配置。 */
   image_model?: string | null;
+  /** 详情页展示开关：将标题加入索引（当前仅存储 + 展示）。 */
+  title_index?: boolean;
+  /** 详情页展示开关：图片索引（当前仅存储 + 展示）。 */
+  image_index?: boolean;
+  /** 详情页展示开关：自动生成补充索引（当前仅存储 + 展示）。 */
+  auto_supp_index?: boolean;
 }
 
 export interface KnowledgeBase {
@@ -31,6 +37,9 @@ export interface ParserConfigForm {
   avatar?: string | null;
   textModel?: string | null;
   imageModel?: string | null;
+  titleIndex?: boolean;
+  imageIndex?: boolean;
+  autoSuppIndex?: boolean;
 }
 
 function toBackendConfig(c: ParserConfigForm): KbParserConfig {
@@ -42,6 +51,11 @@ function toBackendConfig(c: ParserConfigForm): KbParserConfig {
     ...(c.textModel !== undefined ? { text_model: c.textModel || null } : {}),
     ...(c.imageModel !== undefined
       ? { image_model: c.imageModel || null }
+      : {}),
+    ...(c.titleIndex !== undefined ? { title_index: c.titleIndex } : {}),
+    ...(c.imageIndex !== undefined ? { image_index: c.imageIndex } : {}),
+    ...(c.autoSuppIndex !== undefined
+      ? { auto_supp_index: c.autoSuppIndex }
       : {}),
   };
 }

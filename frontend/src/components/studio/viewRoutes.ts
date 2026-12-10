@@ -15,6 +15,7 @@ const VIEW_PATH_MAP: Record<ManageView, string> = {
   'retrieval-logs': '/retrieval-logs',
   'admin-users': '/admin-users',
   'knowledge-bases': '/knowledge-bases',
+  models: '/models',
 };
 
 /** ManageView → URL 路径 */
@@ -34,6 +35,9 @@ export function pathToView(pathname: string): ManageView {
 
   // /knowledge-bases/:kbId → 知识库详情（仍归属知识库管理视图）
   if (pathname.startsWith('/knowledge-bases/')) return 'knowledge-bases';
+
+  // /knowledge-items/:id → 资源详情（仍归属知识条目视图）
+  if (pathname.startsWith('/knowledge-items/')) return 'knowledgeItems';
 
   return 'chat';
 }

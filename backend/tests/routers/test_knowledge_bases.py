@@ -298,7 +298,15 @@ async def test_create_knowledge_base_with_parser_config(client: TestClient):
     )
     assert response.status_code == 201
     data = response.json()
-    assert data["parserConfig"] == {"chunk_size": 256, "overlap": 32, "contextual_retrieval": False}
+    # 展示开关（title/image/auto_supp_index）默认 False，随 parserConfig 一起返回
+    assert data["parserConfig"] == {
+        "chunk_size": 256,
+        "overlap": 32,
+        "contextual_retrieval": False,
+        "title_index": False,
+        "image_index": False,
+        "auto_supp_index": False,
+    }
 
 
 @pytest.mark.asyncio

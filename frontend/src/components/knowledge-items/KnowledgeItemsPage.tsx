@@ -15,6 +15,7 @@ import {
 } from '@/data/knowledge_items';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsDefaultView from './KnowledgeItemsDefaultView';
 import KnowledgeItemsDialogs from './KnowledgeItemsDialogs';
@@ -47,6 +48,7 @@ export function KnowledgeItemsWorkspace({
 }: KnowledgeItemsWorkspaceProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ViewMode>(isMobile ? 'grid' : 'table');
@@ -209,8 +211,9 @@ export function KnowledgeItemsWorkspace({
   const { bump } = useKnowledgeItemBump(scrollRef);
 
   const handlePreview = (knowledge_item: KnowledgeItem) => {
-    setPreviewTarget(knowledge_item);
+    // 点击文件改为跳转独立详情页（不再打开预览弹窗）。
     bump(knowledge_item);
+    navigate(`/knowledge-items/${knowledge_item.id}`);
   };
 
   const [tagTarget, setTagTarget] = useState<KnowledgeItem | null>(null);

@@ -16,6 +16,11 @@ export async function listKnowledgeItems(params?: KnowledgeItemListParams): Prom
   return data.items;
 }
 
+export async function getKnowledgeItem(id: string): Promise<KnowledgeItem> {
+  const { data } = await api.get(`/knowledge-items/${id}`);
+  return data;
+}
+
 export async function uploadKnowledgeItem(
   file: File,
   name?: string,

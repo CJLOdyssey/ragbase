@@ -411,12 +411,14 @@ export default function KnowledgeItemsTable({
         return (
           <div className="flex items-center gap-2 min-w-0">
             <KnowledgeFileIcon name={knowledge_item.name} size={18} />
-            <span
-              className="truncate text-sm font-medium text-[var(--color-text-primary)]"
-              title={knowledge_item.name}
+            <a
+              href={`/knowledge-items/${knowledge_item.id}`}
+              className="truncate text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:underline hover:text-[var(--color-accent)]"
+              title={t('knowledgeItems.detail.openDetail')}
+              onClick={(e) => e.stopPropagation()}
             >
               {knowledge_item.name}
-            </span>
+            </a>
             {knowledge_item.knowledgeItemType === 'qa' && (
               <span className="shrink-0 rounded bg-[var(--color-accent-soft)] px-1.5 py-0.5 text-2xs font-semibold text-[var(--color-accent)]">
                 QA
