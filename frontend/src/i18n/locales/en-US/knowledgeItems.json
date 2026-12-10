@@ -160,6 +160,12 @@
         "uploading": "Uploading…",
         "done": "Done",
         "close": "Close"
+      },
+      "page": {
+        "breadcrumbLabel": "Import path",
+        "current": "File import",
+        "backToDataset": "Back to dataset",
+        "expired": "The files from your unfinished import are gone — please pick them again"
       }
     },
     "chunks": {

@@ -13,7 +13,7 @@ import {
   listKnowledgeItems,
   type IndexProgress,
 } from '@/data/knowledge_items';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
@@ -23,7 +23,6 @@ import KnowledgeItemsFastGptView from './KnowledgeItemsFastGptView';
 import type { ViewMode } from './KnowledgeItemsHeader';
 import { type IndexingEntry } from './knowledgeItemUtils';
 import { useKnowledgeItemActions } from './useKnowledgeItemActions';
-import ImportWizardHost from './import-wizard/ImportWizardHost';
 import { useKnowledgeItemBump } from './useKnowledgeItemBump';
 import { useKnowledgeItemSelection } from './useKnowledgeItemSelection';
 import { useIsMobile } from '../../hooks/useMediaQuery';
@@ -50,7 +49,6 @@ export function KnowledgeItemsWorkspace({
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ViewMode>(isMobile ? 'grid' : 'table');
@@ -220,8 +218,6 @@ export function KnowledgeItemsWorkspace({
 
   const [tagTarget, setTagTarget] = useState<KnowledgeItem | null>(null);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
-  // 四步导入向导：只在数据集视图（已归属知识库）可打开。
-  const [wizardOpen, setWizardOpen] = useState(false);
 
   useEffect(() => {
     setNewMenuOpen(false);
@@ -303,65 +299,50 @@ export function KnowledgeItemsWorkspace({
     />
   );
 
-  // 向导只在打开时挂载：每次打开都是全新的空向导，避免上一次的文件残留。
-  const scopedKb = scopeKbId
-    ? kbs.find((kb) => kb.id === scopeKbId)
+  // 向导已改为独立页面（/knowledge-bases/:kbId/import）：
+  // 参数设置是库级配置，只有已归属知识库的数据集视图才有入口。
+  const openImportPage = scopeKbId
+    ? () => navigate(`/knowledge-bases/${scopeKbId}/import`)
     : undefined;
-  const wizardNode =
-    wizardOpen && scopeKbId ? (
-      <ImportWizardHost
-        kbId={scopeKbId}
-        initialConfig={scopedKb?.parserConfig}
-        onClose={() => setWizardOpen(false)}
-        onFinished={() => {
-          setWizardOpen(false);
-          queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
-          queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
-        }}
-      />
-    ) : null;
 
   if (fastgpt) {
     return (
-      <>
-        <KnowledgeItemsFastGptView
-          knowledgeItems={knowledgeItems}
-          scopeKbName={scopeKbName}
-          scopeKbId={scopeKbId}
-          search={search}
-          onSearch={setSearch}
-          newMenuOpen={newMenuOpen}
-          onNewMenu={setNewMenuOpen}
-          uploadPending={uploadMutation.isPending}
-          dragging={dragging}
-          onDragging={setDragging}
-          onDrop={handleDrop}
-          isLoading={isLoading}
-          visibleItems={visibleItems}
-          datasetEmptyMessage={datasetEmptyMessage}
-          indexing={indexing}
-          progressMap={progressMap}
-          sortField={sortField}
-          sortDir={sortDir}
-          onSort={handleSort}
-          onPreview={handlePreview}
-          onChunks={handleChunks}
-          onRename={handleRenameStart}
-          onDelete={setDeleteTarget}
-          onDownload={handleDownloadWithBump}
-          onIndex={(id) => indexMutation.mutate(id)}
-          onRetry={(id) => retryIndexMutation.mutate(id)}
-          onUrlImport={() => setUrlImportOpen(true)}
-          kbs={kbs}
-          onAssign={(knowledgeItemId, kbId) =>
-            assignMutation.mutate({ knowledgeItemId, kbId })
-          }
-          validateAndUpload={validateAndUpload}
-          onTextDataset={scopeKbId ? () => setWizardOpen(true) : undefined}
-          dialogs={dialogs}
-        />
-        {wizardNode}
-      </>
+      <KnowledgeItemsFastGptView
+        knowledgeItems={knowledgeItems}
+        scopeKbName={scopeKbName}
+        scopeKbId={scopeKbId}
+        search={search}
+        onSearch={setSearch}
+        newMenuOpen={newMenuOpen}
+        onNewMenu={setNewMenuOpen}
+        uploadPending={uploadMutation.isPending}
+        dragging={dragging}
+        onDragging={setDragging}
+        onDrop={handleDrop}
+        isLoading={isLoading}
+        visibleItems={visibleItems}
+        datasetEmptyMessage={datasetEmptyMessage}
+        indexing={indexing}
+        progressMap={progressMap}
+        sortField={sortField}
+        sortDir={sortDir}
+        onSort={handleSort}
+        onPreview={handlePreview}
+        onChunks={handleChunks}
+        onRename={handleRenameStart}
+        onDelete={setDeleteTarget}
+        onDownload={handleDownloadWithBump}
+        onIndex={(id) => indexMutation.mutate(id)}
+        onRetry={(id) => retryIndexMutation.mutate(id)}
+        onUrlImport={() => setUrlImportOpen(true)}
+        kbs={kbs}
+        onAssign={(knowledgeItemId, kbId) =>
+          assignMutation.mutate({ knowledgeItemId, kbId })
+        }
+        validateAndUpload={validateAndUpload}
+        onTextDataset={openImportPage}
+        dialogs={dialogs}
+      />
     );
   }
 

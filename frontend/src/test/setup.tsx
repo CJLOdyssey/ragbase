@@ -107,11 +107,18 @@ function createTestQueryClient() {
   });
 }
 
-export function TestProviders({ children }: { children: ReactNode }) {
+export function TestProviders({
+  children,
+  initialEntries,
+}: {
+  children: ReactNode;
+  /** 需要带路由参数的页面（如 /knowledge-bases/:kbId/import）用它指定初始地址。 */
+  initialEntries?: string[];
+}) {
   const queryClient = createTestQueryClient();
   return (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <SettingsProvider>
           <ToastProvider>
             <VirtuosoMockContext.Provider

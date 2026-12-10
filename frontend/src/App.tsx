@@ -221,6 +221,10 @@ return (
                         element={<RagBaseWorkstation />}
                       />
                       <Route
+                        path="/knowledge-bases/:kbId/import"
+                        element={<RagBaseWorkstation />}
+                      />
+                      <Route
                         path="/knowledge-bases/:kbId"
                         element={<RagBaseWorkstation />}
                       />

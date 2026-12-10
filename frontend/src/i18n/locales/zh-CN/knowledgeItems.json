@@ -160,6 +160,12 @@
         "uploading": "上传中…",
         "done": "完成",
         "close": "关闭"
+      },
+      "page": {
+        "breadcrumbLabel": "导入路径",
+        "current": "文件导入",
+        "backToDataset": "返回数据集",
+        "expired": "上次未完成的导入文件已失效，请重新选择"
       }
     },
     "chunks": {

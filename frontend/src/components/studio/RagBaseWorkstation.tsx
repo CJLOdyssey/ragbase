@@ -32,6 +32,9 @@ const KnowledgeBasePage = lazy(
 const KnowledgeBaseDetailPage = lazy(
   () => import('../knowledge-base/KnowledgeBaseDetailPage'),
 );
+const KnowledgeImportPage = lazy(
+  () => import('../knowledge-items/import-page/KnowledgeImportPage'),
+);
 const ModelCenterPage = lazy(() => import('../settings/model-center/ModelCenterPage'));
 
 export type ManageView =
@@ -71,6 +74,9 @@ function ManageViewSwitch({
     case 'models':
       return <ModelCenterPage />;
     case 'knowledge-bases':
+      if (pathname.endsWith('/import')) {
+        return <KnowledgeImportPage />;
+      }
       return pathname.startsWith('/knowledge-bases/') ? (
         <KnowledgeBaseDetailPage />
       ) : (
