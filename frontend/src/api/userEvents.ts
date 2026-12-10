@@ -81,10 +81,29 @@ export function disconnectUserEvents(
   if (onReconnect) reconnectHandlers.delete(onReconnect);
   if (listeners.size === 0 && ws) {
     stopped = true;
-    ws.close();
+    const socket = ws;
     ws = null;
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = undefined;
+    // CONNECTING 状态下调用 close() 会抛
+    // "WebSocket is closed before the connection is established"
+    //（React StrictMode 快速挂载/卸载时出现）。尚未打开时改为待 open 后关闭，
+    // 其余状态直接 close，并统一吞掉异常，避免影响卸载流程。
+    try {
+      if (socket.readyState === WebSocket.CONNECTING) {
+        socket.onopen = () => {
+          try {
+            socket.close();
+          } catch {
+            /* noop */
+          }
+        };
+      } else {
+        socket.close();
+      }
+    } catch {
+      /* noop */
+    }
   }
 }
 
