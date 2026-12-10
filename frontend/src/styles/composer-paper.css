@@ -21,6 +21,16 @@
   --color-surface-raised: #ffffff;
 }
 
+/* 浅色模式下主区域本身就是白，白纸必须靠「描边 + 常驻投影」浮起来，
+   否则输入框和页面糊成一片。双层投影：2px 贴边交代轮廓，
+   20px 大扩散交代悬浮高度，比只加描边更容易一眼看出这里是输入区。 */
+:root:not(.dark) .da-composer [data-input-wrapper] {
+  border-color: #dfe3e8;
+  box-shadow:
+    0 2px 4px rgba(17, 18, 20, 0.05),
+    0 20px 40px rgba(17, 18, 20, 0.14);
+}
+
 /* 深色模式：比页面抬一档，靠极细白边和背景分开 */
 :root.dark .da-composer {
   --color-surface-raised: var(--color-surface-card);
@@ -36,9 +46,12 @@
   border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
-/* 聚焦投影按主题分开：浅色用淡灰投影，深色用暗投影 */
+/* 聚焦：在常驻投影上再抬一层，并收一圈主题色描边 */
 :root:not(.dark) .da-composer [data-input-wrapper]:focus-within {
-  box-shadow: 0 6px 20px rgba(17, 18, 20, 0.08);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, #ffffff);
+  box-shadow:
+    0 3px 6px rgba(17, 18, 20, 0.06),
+    0 26px 52px rgba(17, 18, 20, 0.18);
 }
 
 :root.dark .da-composer [data-input-wrapper]:focus-within {
