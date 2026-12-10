@@ -7,6 +7,7 @@ import {
 } from '@/data/knowledge_bases';
 import {
   getIndexProgressBatch,
+  getKnowledgeItem,
   indexKnowledgeItem,
   previewKnowledgeItemParse,
   uploadKnowledgeItem,
@@ -25,6 +26,11 @@ import {
   type WizardParserConfig,
   type WizardStep,
 } from './import_wizard_types';
+import {
+  clearImportWizardState,
+  loadImportWizardState,
+  saveImportWizardState,
+} from './import_session_storage';
 
 const INDEX_POLL_MS = 2000;
 const PREVIEW_LIMIT = 10;
@@ -51,6 +57,8 @@ export interface UseImportWizardOptions {
   onClose: () => void;
   /** 全部索引跑完后点「完成」：由页面刷新列表并关闭向导。 */
   onFinished: () => void;
+  /** 页面模式下开启断点续填（sessionStorage）；弹窗/测试默认关闭。 */
+  persist?: boolean;
 }
 
 /**
@@ -66,16 +74,40 @@ export function useImportWizard({
   initialConfig,
   onClose,
   onFinished,
+  persist = false,
 }: UseImportWizardOptions) {
   const { t } = useTranslation();
   const { toast } = useToast();
 
-  const [step, setStep] = useState<WizardStep>(1);
-  const [entries, setEntries] = useState<WizardFileEntry[]>([]);
-  const [config, setConfig] = useState<WizardParserConfig>(() =>
-    toWizardConfig(initialConfig),
+  // 断点续填只在首次挂载读一次：后续步骤变化都写回，不反向覆盖用户操作。
+  const restored = useMemo(
+    () => (persist ? loadImportWizardState(kbId) : null),
+    [persist, kbId],
   );
-  const [activeUid, setActiveUid] = useState<string | null>(null);
+
+  const [step, setStep] = useState<WizardStep>(() => {
+    if (!restored) return 1;
+    // 没有可续填的文件时，停在第 1 步比停在空白的第 3 步更合理。
+    return restored.entries.length > 0 ? restored.step : 1;
+  });
+  const [entries, setEntries] = useState<WizardFileEntry[]>(() =>
+    (restored?.entries ?? []).map((entry) => ({
+      uid: entry.uid,
+      name: entry.name,
+      size: entry.size,
+      item: entry.item,
+      uploadStatus: 'uploaded',
+      uploadProgress: 100,
+      previewStatus: 'idle',
+      indexStatus: 'waiting',
+    })),
+  );
+  const [config, setConfig] = useState<WizardParserConfig>(
+    () => restored?.config ?? toWizardConfig(initialConfig),
+  );
+  const [activeUid, setActiveUid] = useState<string | null>(
+    () => restored?.activeUid ?? null,
+  );
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const toastRef = useRef(toast);
@@ -92,6 +124,15 @@ export function useImportWizard({
 
   const uploadOne = useCallback(
     async (entry: WizardFileEntry) => {
+      if (!entry.file) {
+        patchEntry(entry.uid, {
+          uploadStatus: 'failed',
+          uploadError: t('knowledgeItems.wizard.select.uploadFailed', {
+            defaultValue: '上传失败',
+          }),
+        });
+        return;
+      }
       try {
         const item = await uploadKnowledgeItem(entry.file, entry.name, (percent) =>
           patchEntry(entry.uid, { uploadProgress: percent }),
@@ -381,6 +422,56 @@ export function useImportWizard({
     [entries],
   );
 
+  // 每步/每次改参数都写回，刷新后还能接着填。
+  useEffect(() => {
+    if (!persist) return;
+    saveImportWizardState(kbId, { step, entries, config, activeUid });
+  }, [activeUid, config, entries, kbId, persist, step]);
+
+  // 恢复出来的条目可能已被删除或清理：只留仍能取到的；全失效则退回第 1 步。
+  const restoreCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!persist || restoreCheckedRef.current) return;
+    restoreCheckedRef.current = true;
+    const snapshot = entries.filter((entry) => entry.item);
+    if (snapshot.length === 0) return;
+    void (async () => {
+      const results = await Promise.allSettled(
+        snapshot.map((entry) => getKnowledgeItem(entry.item!.id)),
+      );
+      const alive = new Set(
+        snapshot
+          .filter((_, index) => results[index].status === 'fulfilled')
+          .map((entry) => entry.uid),
+      );
+      if (alive.size === snapshot.length) return;
+      setEntries((prev) =>
+        prev.filter((entry) => !entry.item || alive.has(entry.uid)),
+      );
+      if (alive.size === 0) {
+        setStep(1);
+        setActiveUid(null);
+        toastRef.current(
+          t('knowledgeItems.wizard.page.expired', {
+            defaultValue: '上次未完成的导入文件已失效，请重新选择',
+          }),
+          'error',
+        );
+      }
+    })();
+  }, [entries, persist, t]);
+
+  /** 离开页面/放弃导入：清掉续填缓存，避免下次进来恢复出半截任务。 */
+  const close = useCallback(() => {
+    if (persist) clearImportWizardState(kbId);
+    onClose();
+  }, [kbId, onClose, persist]);
+
+  const finish = useCallback(() => {
+    if (persist) clearImportWizardState(kbId);
+    onFinished();
+  }, [kbId, onFinished, persist]);
+
   return {
     step,
     entries,
@@ -400,8 +491,8 @@ export function useImportWizard({
     goNext,
     goBack,
     startUpload,
-    close: onClose,
-    finish: onFinished,
+    close,
+    finish,
     defaultConfig: DEFAULT_WIZARD_CONFIG,
     formatSize: formatFileSize,
     resolveFileMime: resolveMime,

@@ -12,7 +12,11 @@ export type WizardPreviewStatus = 'idle' | 'loading' | 'ready' | 'error';
 export interface WizardFileEntry {
   /** 前端本地 id（上传前就存在，用于列表 key 与删除）。 */
   uid: string;
-  file: File;
+  /**
+   * 原始 File 对象；断点续填恢复出来的条目没有本地文件句柄
+   * （已上传成功，不再需要重传），因此可缺省。
+   */
+  file?: File;
   name: string;
   size: number;
   uploadStatus: WizardUploadStatus;
