@@ -21,6 +21,13 @@ def _resolve_backend(backend: str | None, dsn: str | None) -> tuple[str, str | N
         backend = os.environ.get("CHECKPOINTER_BACKEND", "sqlite")
     if dsn is None:
         dsn = os.environ.get("CHECKPOINTER_DSN")
+    # 未显式设置 CHECKPOINTER_BACKEND 时，从 DSN 前缀自动推断后端：
+    # 避免默认 sqlite 把 postgresql:// 连接串当成本地文件路径打开而报
+    # 「unable to open database file」，导致 run 永久卡在 running。
+    if not os.environ.get("CHECKPOINTER_BACKEND") and dsn and dsn.startswith(
+        ("postgresql://", "postgres://")
+    ):
+        backend = "postgres"
     return backend, dsn
 
 
@@ -136,6 +143,10 @@ async def close_checkpointer(saver: BaseCheckpointSaver[Any]) -> None:
     if close is None:
         return
     try:
-        await close()
+        # aiosqlite 的 close() 是协程；psycopg AsyncConnection.close() 是同步方法。
+        # 统一兼容两种语义，避免 PG 连接泄漏。
+        result = close()
+        if hasattr(result, "__await__"):
+            await result
     except Exception:
         logger.debug("checkpointer close failed", exc_info=True)
