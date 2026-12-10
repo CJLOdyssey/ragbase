@@ -80,7 +80,10 @@ async def user_events_ws(websocket: WebSocket) -> Any:
         # 关键：取消 pump → subscribe_user_events 的 finally close pubsub →
         # Redis 连接归还池，不累积。
         pump_task.cancel()
-        with contextlib.suppress(Exception):
+        # CancelledError 在 Py3.8+ 继承自 BaseException（非 Exception），
+        # suppress(Exception) 无法吞掉它，会向上抛成 "Exception in ASGI
+        # application"，导致 WS 异常断开并刷爆 err 日志；这里显式一并抑制。
+        with contextlib.suppress(asyncio.CancelledError, Exception):
             await pump_task
         logger.info(
             "User events WS closed | user=%s | client=%s",
