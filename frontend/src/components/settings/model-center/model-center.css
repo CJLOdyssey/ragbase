@@ -2009,7 +2009,11 @@
   z-index: 55;
   display: flex;
   flex-direction: column;
-  width: 326px;
+  /* 宽度跟随触发按钮（.v7-ua-pillwrap 的宽度 = pill 宽度），并保底一个可读宽度。
+     与共享组件 FilterMenu（styles/filter-menu.css）同一套规则：弹层不再写死 326px，
+     避免「按钮很窄、弹层很宽」的失衡；最小值由 --mc-filter-menu-min-w 统一。 */
+  width: max(100%, var(--mc-filter-menu-min-w, 260px));
+  max-width: calc(100vw - 24px);
   max-height: 384px;
   padding: 6px;
   border: 1px solid var(--color-border);
@@ -2069,7 +2073,10 @@
 }
 .mc7-root .v7-ua-fnm {
   flex: none;
-  max-width: 56%;
+  /* 弹层宽度改为跟随触发按钮并收窄后，模型名这类长标签需要吃满行宽，
+     否则 260px 下只剩 145px，出现「deepseek-ai/Deep…」全都一样的截断。
+     带副标题的行（API Key 的掩码）仍保留 56%，给副标题让位。 */
+  max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2084,6 +2091,9 @@
   text-overflow: ellipsis;
   font-size: 11.5px;
   color: var(--color-text-muted);
+}
+.mc7-root .v7-ua-frow:has(.v7-ua-fsub) .v7-ua-fnm {
+  max-width: 56%;
 }
 .mc7-root .v7-ua-fck {
   flex: none;
@@ -2160,7 +2170,7 @@
     width: calc(100vw - 32px);
   }
   .mc7-root .v7-ua-menu {
-    width: min(326px, calc(100vw - 32px));
+    width: min(var(--mc-filter-menu-min-w, 260px), calc(100vw - 32px));
     max-height: 340px;
   }
   .mc7-root #paneUsage .v7-ua-sec:last-child .v7-ua-card {
