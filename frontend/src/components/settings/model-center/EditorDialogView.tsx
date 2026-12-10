@@ -22,7 +22,7 @@ export default function EditorDialogView({
     filteredProviders, providerGroups, savedKeyHint, savedKeyTail, savedKeyLabel,
     renaming, renameValue, renameNotice, renameDuplicate, renameBusy,
     setRenameValue, startRename, cancelRename, commitRename,
-    selectedModels, modelOptions, loadModels, runTest, changeType,
+    selectedModels, modelOptions, loadModels, runTest, keyTest, runKeyTest, changeType,
     selectEditModel, submit, handleCardKeyDown, startThumbDrag, moveThumbDrag, endThumbDrag, jumpToTrackPoint,
   } = view;
 
@@ -241,14 +241,26 @@ export default function EditorDialogView({
                       </UiButton>
                     </>
                   ) : (
-                    <UiButton
-                      type="button"
-                      className="v6-rename-btn"
-                      aria-label="重命名密钥"
-                      onClick={startRename}
-                    >
-                      重命名
-                    </UiButton>
+                    <>
+                      <UiButton
+                        type="button"
+                        className="v6-rename-btn"
+                        aria-label="重命名密钥"
+                        onClick={startRename}
+                      >
+                        重命名
+                      </UiButton>
+                      <UiButton
+                        type="button"
+                        className="v6-rename-btn is-quiet"
+                        aria-label="测试密钥"
+                        disabled={keyTest.status === 'testing'}
+                        title="不依赖模型，只验证这把密钥能否连通"
+                        onClick={() => void runKeyTest()}
+                      >
+                        {keyTest.status === 'testing' ? '验证中…' : '测试密钥'}
+                      </UiButton>
+                    </>
                   )}
                 </div>
               ) : null}
@@ -261,6 +273,21 @@ export default function EditorDialogView({
                 aria-live="polite"
               >
                 {renameNotice || '同供应商下已有同名密钥，建议换一个名称'}
+              </p>
+            ) : null}
+            {keyTest.status !== 'idle' ? (
+              <p
+                className={`v6-keytest is-${keyTest.status}`}
+                role="status"
+                aria-live="polite"
+              >
+                {keyTest.status === 'testing' ? null : (
+                  <Icon
+                    name={keyTest.status === 'ok' ? 'i-check' : 'i-alert'}
+                    className="i-12"
+                  />
+                )}
+                {keyTest.message}
               </p>
             ) : null}
             <div className="v6-keyrow">

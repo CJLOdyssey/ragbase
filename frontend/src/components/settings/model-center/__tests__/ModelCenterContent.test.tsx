@@ -128,17 +128,20 @@ describe('ModelCenterContent', () => {
     });
   });
 
-  it('renders model rows with a provider column and no key columns', async () => {
+  it('renders model rows with key and provider columns but no key tab', async () => {
     renderModal();
     expect(await screen.findByText('gpt-4o')).toBeInTheDocument();
     expect(screen.getByText('gpt-4o-mini')).toBeInTheDocument();
     expect(screen.getByText('deepseek-chat')).toBeInTheDocument();
+    expect(screen.getByText('密钥')).toBeInTheDocument();
     expect(screen.getByText('供应商')).toBeInTheDocument();
     expect(screen.getAllByText('状态').length).toBeGreaterThan(0);
     expect(screen.getAllByText('已启用').length).toBeGreaterThan(0);
     expect(screen.getAllByText('OpenAI').length).toBeGreaterThan(0);
     expect(screen.getAllByText('DeepSeek').length).toBeGreaterThan(0);
-    expect(screen.queryByText('OpenAI 主')).not.toBeInTheDocument();
+    // 密钥归属：列表直接显示密钥名称，避免同供应商多把钥匙时无法分辨。
+    expect(screen.getAllByText('OpenAI 主').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('DeepSeek 团队').length).toBeGreaterThan(0);
     expect(screen.queryByRole('tab', { name: /密钥/ })).not.toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(2);
     expect(screen.queryByText('密钥名称')).not.toBeInTheDocument();
@@ -209,8 +212,26 @@ describe('ModelCenterContent', () => {
     expect(screen.getByText('deepseek-chat')).toBeInTheDocument();
   });
 
-  it('filters models by provider alone, without choosing a model', async () => {
+  it('filters models by their owning key', async () => {
     renderModal();
+    await screen.findByText('gpt-4o');
+
+    const trigger = screen.getByRole('button', { name: '密钥' });
+    expect(trigger).toHaveTextContent('全部密钥');
+    fireEvent.click(trigger);
+
+    const pop = document.querySelector('.ui-filter-pop') as HTMLElement;
+    fireEvent.click(within(pop).getByRole('option', { name: /DeepSeek 团队/ }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('gpt-4o')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText('gpt-4o-mini')).not.toBeInTheDocument();
+    expect(screen.getByText('deepseek-chat')).toBeInTheDocument();
+    expect(trigger).toHaveTextContent('DeepSeek 团队');
+  });
+
+  it('filters models by provider alone, without choosing a model', async () => {    renderModal();
     await screen.findByText('gpt-4o');
 
     const trigger = screen.getByRole('button', { name: '模型提供商' });
@@ -1025,5 +1046,43 @@ describe('ModelCenterContent', () => {
     const toast = document.querySelector('.v6-toast');
     expect(toast).toHaveTextContent('连接成功');
     expect(toast?.querySelector('.v6-toast-icon')).toBeTruthy();
+  });
+
+  it('tests the saved key itself without selecting a model', async () => {
+    renderModal();
+    await screen.findByText('gpt-4o');
+    fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
+    await screen.findByRole('heading', { name: '编辑模型' });
+
+    fireEvent.click(screen.getByRole('button', { name: '测试密钥' }));
+
+    await waitFor(() => {
+      expect(apiMocks.testKeyConnection).toHaveBeenCalledWith('k-openai');
+    });
+    const result = await waitFor(() => {
+      const node = document.querySelector('.v6-keytest');
+      expect(node).toBeTruthy();
+      return node as HTMLElement;
+    });
+    expect(result).toHaveTextContent('连接正常');
+    expect(result).toHaveClass('is-ok');
+  });
+
+  it('names the owning key and remaining models in the delete dialog', async () => {
+    renderModal();
+    await screen.findByText('gpt-4o');
+    fireEvent.click(screen.getByRole('button', { name: '删除 gpt-4o' }));
+
+    expect(screen.getAllByText(/删除后仅从密钥/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/OpenAI 主/).length).toBeGreaterThan(0);
+  });
+
+  it('warns that the last model removal also drops the key', async () => {
+    renderModal();
+    await screen.findByText('deepseek-chat');
+    fireEvent.click(screen.getByRole('button', { name: '删除 deepseek-chat' }));
+
+    expect(screen.getAllByText(/最后一个模型/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/kuv4/).length).toBeGreaterThan(0);
   });
 });

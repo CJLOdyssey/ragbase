@@ -52,6 +52,9 @@ export interface EditorDialogViewProps extends Props {
   setParamError: (value: string) => void;
   test: TestState;
   setTest: (value: TestState) => void;
+  /** 密钥级（不绑定模型）连通测试的状态与触发入口。 */
+  keyTest: TestState;
+  runKeyTest: () => Promise<void>;
   providerRef: RefObject<HTMLDivElement | null>;
   cardRef: RefObject<HTMLDivElement | null>;
   formRef: RefObject<HTMLFormElement | null>;

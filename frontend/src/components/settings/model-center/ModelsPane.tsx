@@ -46,6 +46,7 @@ export default function ModelsPane({
   const [query, setQuery] = useState('');
   const [purpose, setPurpose] = useState<'all' | ModelPurpose>('all');
   const [providerFilter, setProviderFilter] = useState('all');
+  const [keyFilter, setKeyFilter] = useState('all');
   const [status, setStatus] = useState<'all' | 'enabled' | 'disabled'>('all');
   const [pendingDelete, setPendingDelete] = useState<ModelRow | null>(null);
 
@@ -69,8 +70,19 @@ export default function ModelsPane({
     return [{ value: 'all', label: '全部供应商' }, ...items];
   }, [rows]);
 
-  const typeOptions = useMemo<FilterOption[]>(
-    () => [
+  // 密钥筛选：多把钥匙时才出现，单把钥匙下它只是噪音。
+  const keyOptions = useMemo<FilterOption[]>(() => {
+    const found = new Map<string, string>();
+    rows.forEach((row) => {
+      if (!found.has(row.keyId)) found.set(row.keyId, row.keyLabel);
+    });
+    return [
+      { value: 'all', label: '全部密钥' },
+      ...Array.from(found, ([value, label]) => ({ value, label })),
+    ];
+  }, [rows]);
+
+  const typeOptions = useMemo<FilterOption[]>(    () => [
       { value: 'all', label: '全部类型' },
       ...MODEL_PURPOSES.map((item) => ({
         value: item.value,
@@ -95,28 +107,31 @@ export default function ModelsPane({
       if (purpose !== 'all' && row.purpose !== purpose) return false;
       if (status === 'enabled' && !row.enabled) return false;
       if (status === 'disabled' && row.enabled) return false;
+      if (keyFilter !== 'all' && row.keyId !== keyFilter) return false;
       if (
         providerFilter !== 'all' &&
         providerMeta(row.provider, row.providerLabel).key !== providerFilter
       )
         return false;
       if (!keyword) return true;
-      return [row.model, row.providerLabel, PURPOSE_LABEL[row.purpose]]
+      return [row.model, row.providerLabel, row.keyLabel, PURPOSE_LABEL[row.purpose]]
         .join(' ')
         .toLowerCase()
         .includes(keyword);
     });
-  }, [providerFilter, purpose, query, rows, status]);
+  }, [keyFilter, providerFilter, purpose, query, rows, status]);
 
   const filtering =
     Boolean(query.trim()) ||
     providerFilter !== 'all' ||
+    keyFilter !== 'all' ||
     purpose !== 'all' ||
     status !== 'all';
 
   const clearFilters = () => {
     setQuery('');
     setProviderFilter('all');
+    setKeyFilter('all');
     setPurpose('all');
     setStatus('all');
   };
@@ -147,6 +162,18 @@ export default function ModelsPane({
           searchPlaceholder="搜索供应商"
           reserveMark
         />
+        {keyOptions.length > 2 && (
+          <FilterMenu
+            label="密钥"
+            showLabel={false}
+            className="mc-key-filter"
+            value={keyFilter}
+            options={keyOptions}
+            onChange={setKeyFilter}
+            searchable
+            searchPlaceholder="搜索密钥"
+          />
+        )}
         <FilterMenu
           label="模型类型"
           showLabel={false}
@@ -179,6 +206,7 @@ export default function ModelsPane({
         <div className="v6-list">
           <div className="v7-cols" id="listCols">
             <span>模型</span>
+            <span>密钥</span>
             <span>供应商</span>
             <span>模型类型</span>
             <span>状态</span>
@@ -210,6 +238,9 @@ export default function ModelsPane({
                   <span className="v6-row-name" title={row.model}>
                     {row.model}
                   </span>
+                </div>
+                <div className="v6-row-key" title={`${row.keyLabel}${row.keyTail ? ` ····${row.keyTail}` : ''}`}>
+                  <span className="v6-row-key-name">{row.keyLabel}</span>
                 </div>
                 <div className="v6-row-provider" title={row.providerLabel}>
                   {row.providerLabel}
@@ -294,6 +325,11 @@ export default function ModelsPane({
                   清除筛选
                 </UiButton>
               )}
+              {!filtering && (
+                <UiButton type="button" className="v6-mini" onClick={onAdd}>
+                  添加模型
+                </UiButton>
+              )}
             </div>
           )}
         </div>
@@ -304,10 +340,11 @@ export default function ModelsPane({
         <ConfirmDialog
           title="删除模型"
           message={
-            <>
-              确定要删除「{pendingDelete.model}」吗？删除后该模型会从当前
-              Key 中移除；如果它是该 Key 的最后一个模型，Key 也会一并删除。
-            </>
+            pendingDelete.keyModelCount > 1
+              ? `确定要删除「${pendingDelete.model}」吗？删除后仅从密钥「${pendingDelete.keyLabel}」中移除该模型，该密钥下其余 ${pendingDelete.keyModelCount - 1} 个模型不受影响。`
+              : `确定要删除「${pendingDelete.model}」吗？它是密钥「${pendingDelete.keyLabel}${
+                  pendingDelete.keyTail ? ` ····${pendingDelete.keyTail}` : ''
+                }」下的最后一个模型，删除后该密钥也会一并移除，且不可恢复。`
           }
           confirmLabel="删除"
           danger

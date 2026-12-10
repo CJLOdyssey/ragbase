@@ -14,6 +14,7 @@ import {
   type ProvidersMap,
 } from '@/data/providers';
 import {
+  keyTail,
   modelTypeForApi,
   normalizeProvider,
   providerLabel,
@@ -30,6 +31,12 @@ export interface ModelRow {
   model: string;
   purpose: ModelPurpose;
   enabled: boolean;
+  /** 所属密钥的展示名：模型行本身不带密钥语义，靠这一列建立归属。 */
+  keyLabel: string;
+  /** 密钥尾号，用于同供应商多把钥匙时区分；解密失败时为空。 */
+  keyTail: string;
+  /** 该密钥下挂的模型总数，用于删除前的影响提示。 */
+  keyModelCount: number;
 }
 
 export interface SaveKeyValues {
@@ -119,8 +126,10 @@ export default function useModelCenter() {
 
   const rows = useMemo<ModelRow[]>(
     () =>
-      keys.flatMap((key) =>
-        key.models.map((model) => {
+      keys.flatMap((key) => {
+        const label = key.label?.trim() || '未命名密钥';
+        const tail = keyTail(key.key_masked);
+        return key.models.map((model) => {
           const provider = normalizeProvider(key.provider);
           const providerInfo =
             providers[provider] || providers[key.provider] || null;
@@ -135,9 +144,12 @@ export default function useModelCenter() {
             model,
             purpose: purposeOfModel(model, key.model_types?.[model]),
             enabled: key.advanced_config?.[model]?.enabled !== false,
+            keyLabel: label,
+            keyTail: tail === '····' ? '' : tail,
+            keyModelCount: key.models.length,
           };
-        }),
-      ),
+        });
+      }),
     [keys, providers],
   );
 

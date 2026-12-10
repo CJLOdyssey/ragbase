@@ -80,6 +80,11 @@ export default function EditorDialog({
     status: 'idle',
     message: '',
   });
+  // 密钥级连通测试：不依赖模型，单独验证凭证本身（编辑已保存的密钥时可用）。
+  const [keyTest, setKeyTest] = useState<TestState>({
+    status: 'idle',
+    message: '',
+  });
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState('');
   const [renameNotice, setRenameNotice] = useState('');
@@ -160,6 +165,7 @@ export default function EditorDialog({
     modelFetchSeq.current += 1;
     setFormError('');
     setTest({ status: 'idle', message: '' });
+    setKeyTest({ status: 'idle', message: '' });
     setProviderOpen(false);
     window.setTimeout(() => keyRef.current?.focus(), 0);
   }, [focusModel, initialKey, mode, presetBaseUrl, presetProvider]);
@@ -345,6 +351,27 @@ export default function EditorDialog({
       });
     } catch {
       setTest({ status: 'fail', message: '连接失败，请检查密钥与接口地址' });
+    }
+  };
+
+  /**
+   * 只验证密钥本身（不传 model）：用于凭证轮换后确认 Key 仍然有效，
+   * 或在怀疑某个模型被供应商下线时把「凭证坏」和「模型坏」区分开。
+   */
+  const runKeyTest = async () => {
+    if (!initialKey || keyTest.status === 'testing') return;
+    setModelFetchError('');
+    setKeyTest({ status: 'testing', message: '正在验证密钥…' });
+    try {
+      const result = await testKeyConnection(initialKey.id);
+      const latency =
+        typeof result.latency_ms === 'number' ? ` · ${result.latency_ms}ms` : '';
+      setKeyTest({
+        status: result.success ? 'ok' : 'fail',
+        message: `${result.message || (result.success ? '密钥可用' : '密钥不可用')}${latency}`,
+      });
+    } catch {
+      setKeyTest({ status: 'fail', message: '密钥验证失败，请稍后重试' });
     }
   };
 
@@ -571,7 +598,7 @@ export default function EditorDialog({
     setFormError, paramError, setParamError, test, setTest, providerRef, cardRef, formRef,
     railRef, keyRef, onBumpModelFetchSeq, selectedProvider, filteredProviders, providerGroups, savedKeyHint, savedKeyTail, savedKeyLabel,
     renaming, renameValue, renameNotice, renameDuplicate, renameBusy, startRename, cancelRename, commitRename, setRenameValue,
-    selectedModels, modelOptions, loadModels, runTest, changeType, toggleCap, selectEditModel, submit,
+    selectedModels, modelOptions, loadModels, runTest, keyTest, runKeyTest, changeType, toggleCap, selectEditModel, submit,
     handleCardKeyDown, startThumbDrag, moveThumbDrag, endThumbDrag, jumpToTrackPoint,
   };
 

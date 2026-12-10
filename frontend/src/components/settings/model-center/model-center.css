@@ -524,14 +524,14 @@
   justify-content: flex-start;
 }
 .mc7-root .v6-row {
-  grid-template-columns: minmax(0, 1fr) 138px 96px 80px 92px;
+  grid-template-columns: minmax(0, 1fr) 118px 118px 96px 80px 92px;
 }
 .mc7-root .v7-cols {
   position: sticky;
   top: 0;
   z-index: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 138px 96px 80px 92px;
+  grid-template-columns: minmax(0, 1fr) 118px 118px 96px 80px 92px;
   align-items: center;
   gap: 14px;
   height: 28px;
@@ -543,13 +543,27 @@
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-surface-card);
 }
-.mc7-root .v7-cols > span:nth-child(3),
 .mc7-root .v7-cols > span:nth-child(4),
-.mc7-root .v7-cols > span:nth-child(5) {
+.mc7-root .v7-cols > span:nth-child(5),
+.mc7-root .v7-cols > span:nth-child(6) {
   text-align: center;
 }
 .mc7-root .v7-cols > span:nth-child(2) {
   padding-left: 2px;
+}
+.mc7-root .v6-row-key {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-left: 2px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.mc7-root .v6-row-key-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mc7-root .v6-row-provider {
   min-width: 0;
@@ -859,11 +873,14 @@
     padding: 0 6px;
   }
   .mc7-root .v6-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) 84px 92px;
     gap: 6px;
     padding: 0 8px;
   }
   .mc7-root .v6-row-provider {
+    display: none;
+  }
+  .mc7-root .v6-row-key {
     display: none;
   }
   .mc7-root .v6-row-status {
@@ -2554,20 +2571,23 @@
 @media (max-width: 640px) {
   .mc7-root .v7-cols {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 68px 84px;
+    grid-template-columns: minmax(0, 1fr) 84px 92px;
     gap: 6px;
     padding: 0 8px;
   }
   .mc7-root .v7-cols > span:nth-child(2) {
     display: none;
   }
-  .mc7-root .v7-cols > span:nth-child(4) {
+  .mc7-root .v7-cols > span:nth-child(3) {
     display: none;
   }
-  .mc7-root .v7-cols > span:nth-child(3) {
+  .mc7-root .v7-cols > span:nth-child(5) {
+    display: none;
+  }
+  .mc7-root .v7-cols > span:nth-child(4) {
     text-align: right;
   }
-  .mc7-root .v7-cols > span:nth-child(5) {
+  .mc7-root .v7-cols > span:nth-child(6) {
     text-align: right;
   }
   .mc7-root .v7-ua-datepop.is-menu {
