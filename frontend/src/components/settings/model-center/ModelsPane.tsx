@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Tag } from 'antd';
+import { AppTag } from '@/components/common/app_tag';
 import { BrandMark, Icon, TypeBadge } from './Icon';
 import FilterMenu, { type FilterOption } from './FilterMenu';
 import {
@@ -265,14 +265,14 @@ export default function ModelsPane({
                     disabled={statusBusyId === row.id}
                     onClick={() => onToggleEnabled(row)}
                   >
-                    <Tag
+                    <AppTag
                       className={`v6-status-tag ${
                         row.enabled ? 'is-on' : 'is-off'
                       }`}
                     >
                       <span className="v6-status-dot" aria-hidden="true" />
                       {row.enabled ? '已启用' : '已禁用'}
-                    </Tag>
+                    </AppTag>
                   </UiButton>
                 </div>
                 <div className="v6-row-ops">

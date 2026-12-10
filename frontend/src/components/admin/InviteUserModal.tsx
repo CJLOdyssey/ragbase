@@ -2,7 +2,7 @@ import { useState } from 'react';
 import MobileModal, { ModalFooter } from '../shared/MobileModal';
 import { Mail } from '@/components/icons/modules';
 import type { AdminUserRole } from '@/data/admin_users';
-import { Input } from 'antd';
+import { AppInput } from '../common/app_input';
 import { AppSelect } from '../common/app_select';
 import { useTranslation } from 'react-i18next';
 import { ROLE_META } from './userMeta';
@@ -70,7 +70,7 @@ export default function InviteUserModal({
               size={14}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
             />
-            <Input
+            <AppInput
               id="invite-email"
               size="large"
               placeholder="user@example.com"
@@ -79,7 +79,7 @@ export default function InviteUserModal({
                 setEmail(event.target.value);
                 if (emailError) setEmailError(null);
               }}
-              status={emailError ? 'error' : undefined}
+              invalid={Boolean(emailError)}
               className="!pl-9"
             />
           </div>
@@ -100,7 +100,7 @@ export default function InviteUserModal({
           >
             {t('admin.invite.nameLabel')}
           </label>
-          <Input
+          <AppInput
             id="invite-name"
             size="large"
             placeholder={t('admin.invite.namePlaceholder')}

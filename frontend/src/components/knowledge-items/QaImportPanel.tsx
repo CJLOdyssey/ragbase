@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Input } from 'antd';
+import { AppInput, AppTextArea } from '@/components/common/app_input';
 import { Plus, Trash2 } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import { addQaChunks, type QAPair } from '@/data/knowledge_items';
@@ -59,7 +59,7 @@ export default function QaImportPanel({ knowledgeItemId, onDone }: QaImportPanel
             <span className="text-xs font-mono text-[var(--color-text-tertiary)]">
               Q
             </span>
-            <Input
+            <AppInput
               value={row.question}
               onChange={(e) => update(row.key, { question: e.target.value })}
               placeholder={t('knowledgeItems.chunks.qa.questionPlaceholder')}
@@ -77,7 +77,7 @@ export default function QaImportPanel({ knowledgeItemId, onDone }: QaImportPanel
               <Trash2 size={13} />
             </UiButton>
           </div>
-          <Input.TextArea
+          <AppTextArea
             value={row.answer}
             onChange={(e) => update(row.key, { answer: e.target.value })}
             placeholder={t('knowledgeItems.chunks.qa.answerPlaceholder')}

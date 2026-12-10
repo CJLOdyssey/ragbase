@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Input } from 'antd';
+import { AppInput } from '@/components/common/app_input';
 import { Plus, Trash2 } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import MobileModal from '../shared/MobileModal';
@@ -241,7 +241,7 @@ export default function InsertIndexModal({
               <label className="text-xs font-medium text-[var(--color-text-secondary)]">
                 {t('knowledgeItems.chunks.qa.questionPlaceholder').replace('，如：支持哪些部署方式？', '') || '问题'}
               </label>
-              <Input
+              <AppInput
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder={t('knowledgeItems.chunks.qa.questionPlaceholder')}

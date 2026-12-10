@@ -14,7 +14,10 @@ import {
 } from '@/data/retrieval_logs';
 import UiButton from '@/ui/button';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Checkbox, DatePicker, Input, InputNumber, Tag } from 'antd';
+import { DatePicker, InputNumber } from 'antd';
+import Checkbox from '@/ui/checkbox';
+import { AppInput } from '@/components/common/app_input';
+import { AppTag } from '@/components/common/app_tag';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -189,7 +192,7 @@ function QuerySearch({ q }: { q: string }) {
   };
 
   return (
-    <Input
+    <AppInput
       allowClear
       value={draft}
       prefix={<Search size={14} className="text-[var(--color-text-muted)]" />}
@@ -296,9 +299,9 @@ function LogsToolbar({
         </div>
         <div className="ml-auto flex items-center gap-2">
           {maxLatency && (
-            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+            <AppTag tone="info" style={{ marginInlineEnd: 0 }}>
               {t('retrievalLogs.latencyFilterTag', { maxLatency })}
-            </Tag>
+            </AppTag>
           )}
           {exportState === 'error' && (
             <span className="text-xs" style={{ color: 'var(--color-danger)' }}>

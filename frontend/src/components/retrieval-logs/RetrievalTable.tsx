@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Tag } from 'antd';
+import { AppTag } from '@/components/common/app_tag';
 import { ChevronDown } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';
@@ -132,9 +132,9 @@ export default function RetrievalTable({
                   </span>
                 )}
                 <div className="flex flex-col items-start gap-0.5">
-                  <Tag style={pillStyle(hitColor)}>
+                  <AppTag style={pillStyle(hitColor)}>
                     {t('retrievalLogs.hitCountTag', { count: item.hitCount })}
-                  </Tag>
+                  </AppTag>
                   {lowRelevance && (
                     <span
                       className="text-2xs leading-none"
@@ -147,9 +147,9 @@ export default function RetrievalTable({
                     </span>
                   )}
                 </div>
-                <Tag style={pillStyle(latencyColor(item.latencyMs))}>
+                <AppTag style={pillStyle(latencyColor(item.latencyMs))}>
                   {item.latencyMs}ms
-                </Tag>
+                </AppTag>
                 <span className="text-xs text-[var(--color-text-muted)] font-mono">
                   {formatTime(item.createdAt)}
                 </span>
@@ -290,9 +290,9 @@ function RelevanceSummary({ item }: { item: RetrievalLogItem }) {
           {t('retrievalLogs.avgSimilarity')} {percent(average)}
         </span>
         {lowRelevance && (
-          <Tag style={pillStyle(LATENCY_AMBER)}>
+          <AppTag style={pillStyle(LATENCY_AMBER)}>
             {t('retrievalLogs.lowRelevance')}
-          </Tag>
+          </AppTag>
         )}
       </div>
       {lowRelevance && (
