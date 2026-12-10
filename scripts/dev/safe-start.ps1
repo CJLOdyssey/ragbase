@@ -103,10 +103,15 @@ foreach ($d in $drives) {
     Write-Host ("  disk {0}: free {1} GB" -f $d.Name, $free)
     if ($free -lt 5) { throw "磁盘 {0} 剩余不足 5 GB，拒绝启动" -f $d.Name }
 }
-$os = Get-CimInstance Win32_OperatingSystem
-$memFree = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
-Write-Host ("  memory free: {0} GB" -f $memFree)
-if ($memFree -lt 1) { throw '可用内存不足 1 GB，拒绝启动' }
+$os = Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 5 -ErrorAction SilentlyContinue
+if ($os) {
+    $memFree = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
+    Write-Host ("  memory free: {0} GB" -f $memFree)
+    if ($memFree -lt 1) { throw '可用内存不足 1 GB，拒绝启动' }
+} else {
+    # WMI 仓库异常时 Get-CimInstance 会挂起/超时：预检本身不能成为启动阻塞点。
+    Write-Host '  [warn] 内存水位查询不可用（WMI 异常），跳过该检查' -ForegroundColor Yellow
+}
 $handles = (Get-Process | Measure-Object -Property HandleCount -Sum).Sum
 Write-Host ("  handles: {0}" -f $handles)
 if ($handles -gt 200000) { Write-Host '  [warn] 句柄数偏高，PG 子进程 fork 可能失败' -ForegroundColor Yellow }
@@ -160,7 +165,9 @@ if (Test-Port -Port $ApiPort) {
     $py = Join-Path $VenvDir 'Scripts\python.exe'
     if (-not (Test-Path $py)) { throw "未找到 $py，请设置 VENV_DIR" }
     $env:PYTHONPATH = Join-Path $Root 'backend\src'
-    $id = Start-Detached -FilePath $py -ArgumentList @('-m','uvicorn','core.app:app','--host','127.0.0.1','--port',"$ApiPort") -WorkDir $Root -Name 'api'
+    # 走 run_api.py 而不是直接 uvicorn：它会在 import 前处理本机 WMI 故障
+    # （platform.* 依赖 WMI，仓库异常时 sqlalchemy import 会永久挂起）。
+    $id = Start-Detached -FilePath $py -ArgumentList @('-u', (Join-Path $Root 'scripts\dev\run_api.py'), '--port', "$ApiPort") -WorkDir $Root -Name 'api'
     if (-not (Wait-Port -Port $ApiPort -TimeoutSec 45)) { throw "API 启动超时，请查看 logs\safe-start-api-*$Tag.err.log (PID $id)" }
     Write-Host ("[start]  API         127.0.0.1:{0} (PID {1})" -f $ApiPort, $id) -ForegroundColor Cyan
 }
