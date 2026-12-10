@@ -133,6 +133,9 @@ describe('RagBaseSidebar', () => {
     renderSidebar({ onDeleteConversation });
     fireEvent.click(screen.getByRole('button', { name: 'sidebar.more' }));
     fireEvent.click(screen.getByText('confirm.delete'));
+    // 删除会话改为「菜单 → 二次确认」：确认前不得直接删，避免误触丢会话。
+    expect(onDeleteConversation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'confirm.delete' }));
     expect(onDeleteConversation).toHaveBeenCalledWith('c1');
   });
 

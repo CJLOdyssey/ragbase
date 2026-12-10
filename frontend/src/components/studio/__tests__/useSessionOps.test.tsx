@@ -6,6 +6,7 @@ import {
   renameSession,
 } from '../../../api/client/sessions';
 import { useSessionOps } from '../useSessionOps';
+import { useChatStore } from '../../../stores/chatStore';
 import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,6 +84,29 @@ describe('useSessionOps', () => {
     act(() => result.current.handleNewChat());
     expect(setRestoring).toHaveBeenCalledWith(false);
     expect(localStorage.getItem('ragbase-active-conv-id')).toBeNull();
+  });
+
+  it('handleNewChat clears chat store even when already on "/"', () => {
+    // 从首页发送首问后 URL 停在 "/"，navigate('/') 不触发路由 effect，
+    // 必须显式 reset，否则点「新建对话」没有任何反应。
+    useChatStore.setState({
+      messages: [
+        {
+          id: 'm1',
+          role: 'user',
+          agent_name: '我',
+          content: '旧会话内容',
+          round_number: 0,
+          created_at: '2026-08-01T00:00:00Z',
+        },
+      ],
+      currentSessionId: 's1',
+      status: 'done',
+    });
+    const { result } = makeParams();
+    act(() => result.current.handleNewChat());
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(useChatStore.getState().currentSessionId).toBeNull();
   });
 
   it('handleDeleteConversation removes the row, writes cache and calls API', () => {

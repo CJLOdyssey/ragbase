@@ -20,6 +20,7 @@ import {
   writeSessionsCache,
 } from '../../stores/sessionCache';
 import { mergeSessions } from '../../stores/sessionMerge';
+import { useChatStore } from '../../stores/chatStore';
 import Logger from '../../utils/logger';
 
 interface SessionOpsParams {
@@ -97,14 +98,27 @@ export function useSessionOps({
   const handleNewChat = useCallback(() => {
     persistActiveConvId(null);
     setRestoring(false);
+    // 从首页发送首问后 URL 一直停在 `/`，此时 navigate('/') 是空操作、
+    // 不触发路由 effect 的 reset，点「新建对话」看起来毫无反应。
+    // 这里显式 reset，保证任何入口下都能真正回到空态。
+    useChatStore.getState().reset();
     navigate('/');
   }, [navigate, setRestoring]);
 
   const handleDeleteConversation = useCallback(
     (convId: string) => {
-      if (activeConvId === convId) {
+      // 当前展示的会话有两种来源：URL（/chat/:id）或 store.currentSessionId
+      // （从首页发送首问后 URL 仍停在 /，消息区却展示该会话）。仅看 activeConvId
+      // 会漏掉后者，导致「删除当前打开会话后消息区不清空」。
+      const isCurrent =
+        activeConvId === convId ||
+        useChatStore.getState().currentSessionId === convId;
+      if (isCurrent) {
         persistActiveConvId(null);
         setRestoring(false);
+        // 立即清空当前消息面板：navigate('/') 经 effect 延迟 reset，
+        // 这里显式 reset 保证删除当前打开会话后消息区不会残留旧会话内容。
+        useChatStore.getState().reset();
         navigate('/');
       }
       setDeletedIds((prev) => new Set(prev).add(convId));

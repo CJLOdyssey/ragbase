@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 import { readSessionsCache, toConversation } from '../../../stores/sessionCache';
+import ConfirmDialog from '../../shared/ConfirmDialog';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 
@@ -53,6 +54,7 @@ const ConversationsList = memo(function ConversationsList({
 }: ConversationsListProps) {
   const { t } = useTranslation();
   const [openMenuConvId, setOpenMenuConvId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   // 更多菜单用 portal 渲染到 body（fixed 定位）：会话列表是可滚动容器，
   // absolute 弹窗在列表底部会被 overflow 裁剪。下方空间不足时向上展开。
   const [menuAnchor, setMenuAnchor] = useState<{
@@ -370,7 +372,7 @@ const ConversationsList = memo(function ConversationsList({
                 className={`${MENU_ITEM} text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10`}
                 onClick={() => {
                   setOpenMenuConvId(null);
-                  onDelete(conv.id);
+                  setDeleteTarget(conv);
                 }}
               >
                 <Trash2 size={13} />
@@ -409,26 +411,41 @@ const ConversationsList = memo(function ConversationsList({
   }
 
   return (
-    <div className="flex flex-col gap-2 mb-1 min-h-0 flex-1">
-      <Virtuoso
-        style={{ height: '100%' }}
-        data={flatItems}
-        itemContent={(index: number, item: (typeof flatItems)[number]) =>
-          item.type === 'group' ? (
-            <div
-              data-ai="session.group"
-              className={`shrink-0 px-2 pb-0.5 text-xs font-medium leading-[1.4] tracking-[0.03em] text-[var(--color-text-subtle)] ${
-                index === 0 ? 'pt-0.5' : 'pt-2.5'
-              }`}
-            >
-              {item.label}
-            </div>
-          ) : (
-            renderConversationItem(item.conv)
-          )
-        }
-      />
-    </div>
+    <>
+      <div className="flex flex-col gap-2 mb-1 min-h-0 flex-1">
+        <Virtuoso
+          style={{ height: '100%' }}
+          data={flatItems}
+          itemContent={(index: number, item: (typeof flatItems)[number]) =>
+            item.type === 'group' ? (
+              <div
+                data-ai="session.group"
+                className={`shrink-0 px-2 pb-0.5 text-xs font-medium leading-[1.4] tracking-[0.03em] text-[var(--color-text-subtle)] ${
+                  index === 0 ? 'pt-0.5' : 'pt-2.5'
+                }`}
+              >
+                {item.label}
+              </div>
+            ) : (
+              renderConversationItem(item.conv)
+            )
+          }
+        />
+      </div>
+      {deleteTarget && (
+        <ConfirmDialog
+          danger
+          title={t('confirm.title')}
+          message={t('sidebar.deleteConfirm')}
+          confirmLabel={t('confirm.delete')}
+          onConfirm={() => {
+            onDelete(deleteTarget.id);
+            setDeleteTarget(null);
+          }}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
+    </>
   );
 });
 
