@@ -3,6 +3,8 @@ import ConfirmDialog from '../shared/ConfirmDialog';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
 import PageHeader from '../shared/PageHeader';
+import PageShell from '../shared/PageShell';
+import SidebarToggle from '../studio/SidebarToggle';
 import {
   CheckSquare,
   ChevronDown,
@@ -259,125 +261,133 @@ export default function KnowledgeBasePage() {
   };
 
   return (
-    <div className="kb-list-page relative flex h-full flex-col overflow-hidden bg-[var(--color-canvas)]">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="kb-list-content page-content w-full px-4 pb-8 pt-6 sm:px-6 lg:px-10">
-          <PageHeader
-            variant="inline"
-            flush
-            className="mx-auto w-full max-w-[1520px]"
-            title={t('kb.title')}
-            actions={
-              <div className="kb-list-header__actions">
-                <UiButton
-                  type="button"
-                  onClick={handleToggleBatch}
-                  aria-pressed={batchMode}
-                  className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors ${
-                    batchMode
-                      ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                      : 'border-[var(--color-accent-soft)] bg-[var(--kb-card-bg)] text-[var(--color-accent)] hover:bg-[var(--color-surface-hover)]'
-                  }`}
-                >
-                  <CheckSquare size={16} />
-                  {t('kb.list.batch')}
-                </UiButton>
-                <UiButton
-                  type="button"
-                  onClick={() => setForm({ mode: 'create' })}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border-none bg-[var(--color-accent)] px-2.5 text-sm font-medium text-white hover:bg-[var(--color-accent-hover)]"
-                >
-                  <Plus size={15} strokeWidth={2.4} />
-                  {t('kb.create')}
-                </UiButton>
-              </div>
-            }
-          >
-            <div className="kb-list-header__filters">
-              <div className="kb-list-header__search">
-                <Search
-                  size={16}
-                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--kb-muted)]"
-                />
-                <UiInput
-                  type="text"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t('kb.list.searchPlaceholder')}
-                  aria-label={t('kb.list.searchPlaceholder')}
-                  className="h-9 w-full rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] pl-8 pr-3 text-sm text-[var(--kb-text)] outline-none transition-colors placeholder:text-[var(--kb-muted)] focus:border-[var(--color-accent)]"
-                />
-              </div>
+    <div className="kb-list-page relative h-full overflow-hidden">
+      <PageShell>
+        {/* pt-3 而非 pt-6：页头是 flush 版（自身无内边距），标题行的上方留白
+            全靠这里。标题 28 行高在 36 高的操作按钮行里垂直居中，会再下沉 4px，
+            12 + 4 = 16，正好与其他页头的 padT 16 一致，全站标题上边距统一。 */}
+        <div className="page-content page-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 sm:px-6 lg:px-10">
+          <div className="kb-list-content w-full">
+            <PageHeader
+              variant="inline"
+              flush
+              className="w-full"
+              leading={<SidebarToggle />}
+              title={t('kb.title')}
+              actions={
+                <div className="kb-list-header__actions">
+                  <UiButton
+                    type="button"
+                    onClick={handleToggleBatch}
+                    aria-pressed={batchMode}
+                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors ${
+                      batchMode
+                        ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                        : 'border-[var(--color-accent-soft)] bg-[var(--kb-card-bg)] text-[var(--color-accent)] hover:bg-[var(--color-surface-hover)]'
+                    }`}
+                  >
+                    <CheckSquare size={16} />
+                    {t('kb.list.batch')}
+                  </UiButton>
+                  <UiButton
+                    type="button"
+                    onClick={() => setForm({ mode: 'create' })}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border-none bg-[var(--color-accent)] px-2.5 text-sm font-medium text-white hover:bg-[var(--color-accent-hover)]"
+                  >
+                    <Plus size={15} strokeWidth={2.4} />
+                    {t('kb.create')}
+                  </UiButton>
+                </div>
+              }
+            >
+              <div className="kb-list-header__filters">
+                <div className="kb-list-header__search">
+                  <Search
+                    size={16}
+                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--kb-muted)]"
+                  />
+                  <UiInput
+                    type="text"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t('kb.list.searchPlaceholder')}
+                    aria-label={t('kb.list.searchPlaceholder')}
+                    className="h-9 w-full rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] pl-8 pr-3 text-sm text-[var(--kb-text)] outline-none transition-colors placeholder:text-[var(--kb-muted)] focus:border-[var(--color-accent)]"
+                  />
+                </div>
 
-              <FilterButton
-                prefix={t('kb.list.sort')}
-                value={sortLabel}
-                items={[
-                  { key: 'update', label: t('kb.list.recent') },
-                  { key: 'create', label: t('kb.list.oldest') },
-                  { key: 'name', label: t('kb.list.name') },
-                ]}
-                onSelect={(key) => setSortKey(key as SortKey)}
-              />
+                <FilterButton
+                  prefix={t('kb.list.sort')}
+                  value={sortLabel}
+                  items={[
+                    { key: 'update', label: t('kb.list.recent') },
+                    { key: 'create', label: t('kb.list.oldest') },
+                    { key: 'name', label: t('kb.list.name') },
+                  ]}
+                  onSelect={(key) => setSortKey(key as SortKey)}
+                />
+              </div>
+            </PageHeader>
+
+            <div className="mt-3 w-full">
+              {isLoading ? (
+                <LoadingState centered={true} />
+              ) : filteredKbs.length === 0 ? (
+                <div className="py-16">
+                  <EmptyState
+                    icon={<Database size={24} />}
+                    title={
+                      kbs.length === 0 ? t('kb.noKbs') : t('kb.list.noMatch')
+                    }
+                    description={
+                      kbs.length === 0
+                        ? t('kb.createDesc')
+                        : t('kb.list.noMatchDesc')
+                    }
+                    action={
+                      kbs.length === 0 ? (
+                        <UiButton
+                          type="button"
+                          onClick={() => setForm({ mode: 'create' })}
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
+                        >
+                          <Plus size={14} />
+                          {t('kb.create')}
+                        </UiButton>
+                      ) : (
+                        <UiButton
+                          type="button"
+                          onClick={() => setQuery('')}
+                          className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                        >
+                          {t('common.clearFilters', {
+                            defaultValue: '清除筛选',
+                          })}
+                        </UiButton>
+                      )
+                    }
+                    centered={true}
+                  />
+                </div>
+              ) : (
+                <KbCardGrid
+                  kbs={filteredKbs}
+                  perKb={perKb}
+                  batchMode={batchMode}
+                  selected={selected}
+                  onOpen={(kb) =>
+                    navigate(`/knowledge-bases/${kb.id}?tab=dataset`)
+                  }
+                  onEdit={(kb) => setInfoTarget(kb)}
+                  onExport={(kb) => void handleExport(kb)}
+                  onDelete={setDeleteTarget}
+                  onToggleSelect={handleToggleSelect}
+                />
+              )}
             </div>
-          </PageHeader>
-
-          <div className="mx-auto mt-3 w-full max-w-[1520px]">
-            {isLoading ? (
-              <LoadingState centered={true} />
-            ) : filteredKbs.length === 0 ? (
-              <div className="py-16">
-                <EmptyState
-                  icon={<Database size={24} />}
-                  title={
-                    kbs.length === 0 ? t('kb.noKbs') : t('kb.list.noMatch')
-                  }
-                  description={
-                    kbs.length === 0
-                      ? t('kb.createDesc')
-                      : t('kb.list.noMatchDesc')
-                  }
-                  action={
-                    kbs.length === 0 ? (
-                      <UiButton
-                        type="button"
-                        onClick={() => setForm({ mode: 'create' })}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
-                      >
-                        <Plus size={14} />
-                        {t('kb.create')}
-                      </UiButton>
-                    ) : (
-                      <UiButton
-                        type="button"
-                        onClick={() => setQuery('')}
-                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
-                      >
-                        {t('common.clearFilters', { defaultValue: '清除筛选' })}
-                      </UiButton>
-                    )
-                  }
-                  centered={true}
-                />
-              </div>
-            ) : (
-              <KbCardGrid
-                kbs={filteredKbs}
-                perKb={perKb}
-                batchMode={batchMode}
-                selected={selected}
-                onOpen={(kb) =>
-                  navigate(`/knowledge-bases/${kb.id}?tab=dataset`)
-                }
-                onEdit={(kb) => setInfoTarget(kb)}
-                onExport={(kb) => void handleExport(kb)}
-                onDelete={setDeleteTarget}
-                onToggleSelect={handleToggleSelect}
-              />
-            )}
           </div>
         </div>
-      </div>
+      </PageShell>
 
       {batchMode && (
         <div className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:bottom-4">

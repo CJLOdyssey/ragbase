@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import PageHeader from '../shared/PageHeader';
+import PageShell from '../shared/PageShell';
+import SidebarToggle from '../studio/SidebarToggle';
 import { ApiError } from '@/api/client/errors';
 import { Power, Trash2, UserPlus } from '@/components/icons/modules';
 import {
@@ -32,8 +34,8 @@ import AdminUsersToolbar, {
   type RoleFilter,
   type StatusFilter,
 } from './AdminUsersToolbar';
-import UserStatCards from './UserStatCards';
 import type { InviteRole } from './InviteUserModal';
+import UserStatCards from './UserStatCards';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useToast } from '../../utils/useToast';
 
@@ -249,7 +251,8 @@ export default function AdminUsersPage() {
       );
       success = ids.length - failedIds.length;
       const firstFailure = results.find(
-        (result): result is PromiseRejectedResult => result.status === 'rejected',
+        (result): result is PromiseRejectedResult =>
+          result.status === 'rejected',
       );
       reason = firstFailure ? errorMessage(firstFailure.reason, '') : '';
     } else {
@@ -312,96 +315,99 @@ export default function AdminUsersPage() {
   ];
 
   return (
-    <div className="relative flex h-full flex-col bg-[var(--color-canvas)]">
-      <PageHeader
-        variant="inline"
-        className="admin-users-page-header"
-        title={t('admin.users.title')}
-        description={t('admin.users.subtitle')}
-        actions={
-          <UiButton
-            variant="primary"
-            leadingIcon={<UserPlus size={15} />}
-            onClick={() => setInviteOpen(true)}
-            className="shrink-0"
-          >
-            {t('admin.users.invite')}
-          </UiButton>
-        }
-        // ≥1024px：读数带插在标题与筛选之间，形成「全景 → 筛选 → 明细」；
-        // 窄屏不占固定区，回落到滚动区首块。
-        extra={isWideViewport ? <UserStatCards stats={stats} /> : undefined}
-      >
-        <AdminUsersToolbar
-          search={searchInput}
-          roleFilter={roleFilter}
-          statusFilter={statusFilter}
-          filtersActive={filtersActive}
-          onSearchChange={handleSearchChange}
-          onRoleChange={handleRoleChange}
-          onStatusChange={handleStatusChange}
-          onClearFilters={handleClearFilters}
-        />
-      </PageHeader>
+    <div className="relative h-full">
+      <PageShell>
+        <PageHeader
+          variant="inline"
+          className="admin-users-page-header"
+          leading={<SidebarToggle />}
+          title={t('admin.users.title')}
+          description={t('admin.users.subtitle')}
+          actions={
+            <UiButton
+              variant="primary"
+              leadingIcon={<UserPlus size={15} />}
+              onClick={() => setInviteOpen(true)}
+              className="shrink-0"
+            >
+              {t('admin.users.invite')}
+            </UiButton>
+          }
+          // ≥1024px：读数带插在标题与筛选之间，形成「全景 → 筛选 → 明细」；
+          // 窄屏不占固定区，回落到滚动区首块。
+          extra={isWideViewport ? <UserStatCards stats={stats} /> : undefined}
+        >
+          <AdminUsersToolbar
+            search={searchInput}
+            roleFilter={roleFilter}
+            statusFilter={statusFilter}
+            filtersActive={filtersActive}
+            onSearchChange={handleSearchChange}
+            onRoleChange={handleRoleChange}
+            onStatusChange={handleStatusChange}
+            onClearFilters={handleClearFilters}
+          />
+        </PageHeader>
 
-      <div
-        className={`page-content min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3 sm:px-6 sm:py-6 lg:px-10${
-          isWideViewport ? ' lg:pt-3' : ''
-        }`}
-      >
-        <AdminUsersTableSection
-          isLoading={isLoading}
-          isError={isError}
-          users={data?.users ?? []}
-          total={data?.total ?? 0}
-          stats={stats}
-          showStats={!isWideViewport}
-          page={page}
-          pageSize={PAGE_SIZE}
-          selectedIds={selectedIds}
-          sortField={sortBy === 'last_active' ? 'lastActive' : 'createdAt'}
-          sortDir={sortOrder}
-          filtersActive={filtersActive}
-          onInvite={() => setInviteOpen(true)}
-          onSort={handleSort}
-          onToggleSelect={(userId, checked) =>
-            setSelectedIds((prev) => {
-              const next = new Set(prev);
-              if (checked) next.add(userId);
-              else next.delete(userId);
-              return next;
-            })
-          }
-          onToggleSelectAll={(checked) =>
-            setSelectedIds((prev) => {
-              const next = new Set(prev);
-              (data?.users ?? []).forEach((user) => {
-                if (checked) next.add(user.userId);
-                else next.delete(user.userId);
-              });
-              return next;
-            })
-          }
-          onPrev={() => {
-            setSelectedIds(new Set());
-            setPage((current) => Math.max(1, current - 1));
-          }}
-          onNext={() => {
-            setSelectedIds(new Set());
-            setPage((current) => Math.min(totalPages, current + 1));
-          }}
-          onClearFilters={handleClearFilters}
-          onRetry={() => void refetch()}
-          onEditRole={(user) => setRoleTarget(user)}
-          onToggleStatus={(user) => setStatusTarget(user)}
-          onResetPassword={(user) => setResetPasswordUser(user)}
-          onView={(user) => setSelectedUser(user)}
-          onDelete={(user) => setDeleteUser(user)}
-        />
-        {selectedIds.size > 0 ? (
-          <div aria-hidden className="h-[72px]" />
-        ) : null}
-      </div>
+        <div
+          className={`page-content page-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3 sm:px-6 sm:py-6 lg:px-10${
+            isWideViewport ? ' lg:pt-3' : ''
+          }`}
+        >
+          <AdminUsersTableSection
+            isLoading={isLoading}
+            isError={isError}
+            users={data?.users ?? []}
+            total={data?.total ?? 0}
+            stats={stats}
+            showStats={!isWideViewport}
+            page={page}
+            pageSize={PAGE_SIZE}
+            selectedIds={selectedIds}
+            sortField={sortBy === 'last_active' ? 'lastActive' : 'createdAt'}
+            sortDir={sortOrder}
+            filtersActive={filtersActive}
+            onInvite={() => setInviteOpen(true)}
+            onSort={handleSort}
+            onToggleSelect={(userId, checked) =>
+              setSelectedIds((prev) => {
+                const next = new Set(prev);
+                if (checked) next.add(userId);
+                else next.delete(userId);
+                return next;
+              })
+            }
+            onToggleSelectAll={(checked) =>
+              setSelectedIds((prev) => {
+                const next = new Set(prev);
+                (data?.users ?? []).forEach((user) => {
+                  if (checked) next.add(user.userId);
+                  else next.delete(user.userId);
+                });
+                return next;
+              })
+            }
+            onPrev={() => {
+              setSelectedIds(new Set());
+              setPage((current) => Math.max(1, current - 1));
+            }}
+            onNext={() => {
+              setSelectedIds(new Set());
+              setPage((current) => Math.min(totalPages, current + 1));
+            }}
+            onClearFilters={handleClearFilters}
+            onRetry={() => void refetch()}
+            onEditRole={(user) => setRoleTarget(user)}
+            onToggleStatus={(user) => setStatusTarget(user)}
+            onResetPassword={(user) => setResetPasswordUser(user)}
+            onView={(user) => setSelectedUser(user)}
+            onDelete={(user) => setDeleteUser(user)}
+          />
+          {selectedIds.size > 0 ? (
+            <div aria-hidden className="h-[72px]" />
+          ) : null}
+        </div>
+      </PageShell>
 
       <AdminUsersBatchBar
         selectedCount={selectedIds.size}

@@ -1,29 +1,27 @@
-import type { ComponentType } from 'react';
-import { useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useMemo, useState, type ComponentType } from 'react';
+import { useAuth } from '../auth/AuthContext';
+import PageHeader from '../shared/PageHeader';
+import PageShell from '../shared/PageShell';
+import SidebarToggle from '../studio/SidebarToggle';
+import { SlidersHorizontal } from '@/components/icons/modules';
+import { listKnowledgeBases } from '@/data/knowledge_bases';
+import UiButton from '@/ui/button';
 import { useQuery } from '@tanstack/react-query';
 import { DatePicker, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { SlidersHorizontal } from '@/components/icons/modules';
+import { useTranslation } from 'react-i18next';
 import type { MonitoringScope, TimeRangeQuery } from '../../types/monitoring';
-import { listKnowledgeBases } from '@/data/knowledge_bases';
-import PageHeader from '../shared/PageHeader';
+import MonitoringSettingsModal from './MonitoringSettingsModal';
 import MonitoringTabs from './MonitoringTabs';
-import OverviewPanel from './panels/OverviewPanel';
 import ConversionPanel from './panels/ConversionPanel';
 import DiagnosisPanel from './panels/DiagnosisPanel';
 import FeedbackPanel from './panels/FeedbackPanel';
-import MonitoringSettingsModal from './MonitoringSettingsModal';
+import OverviewPanel from './panels/OverviewPanel';
 import {
   useMonitoringSettingsQuery,
   useUpdateMonitoringSettings,
 } from './useMonitoringQueries';
-import {
-  useMonitoringTab,
-  type MonitoringTabKey,
-} from './useMonitoringTab';
-import UiButton from '@/ui/button';
-import { useAuth } from '../auth/AuthContext';
+import { useMonitoringTab, type MonitoringTabKey } from './useMonitoringTab';
 
 const WINDOWS = [
   { hours: 24, key: 'monitoring.windowDay' },
@@ -104,117 +102,120 @@ export default function QualityMonitor() {
   const canEdit = Boolean(settingsQuery.data?.can_edit);
 
   return (
-    <div className="flex flex-col h-full bg-[var(--color-canvas)]">
-      <PageHeader title={t('monitoring.title')}>
-        <DatePicker.RangePicker
-          popupClassName="mobile-picker"
-          showTime={{ format: 'HH:mm' }}
-          format="YYYY-MM-DD HH:mm"
-          value={range}
-          allowClear
-          disabledDate={(d) => d.isAfter(dayjs(), 'day')}
-          onChange={(v) =>
-            setRange(
-              v && v[0] && v[1] ? ([v[0], v[1]] as [Dayjs, Dayjs]) : null,
-            )
-          }
-          placeholder={[
-            t('monitoring.rangeStart'),
-            t('monitoring.rangeEnd'),
-          ]}
-          data-testid="custom-range"
-        />
-        <div className="hidden md:block flex-1" />
+    <div className="flex h-full flex-col">
+      <PageShell>
+        <PageHeader leading={<SidebarToggle />} title={t('monitoring.title')}>
+          <DatePicker.RangePicker
+            popupClassName="mobile-picker"
+            showTime={{ format: 'HH:mm' }}
+            format="YYYY-MM-DD HH:mm"
+            value={range}
+            allowClear
+            disabledDate={(d) => d.isAfter(dayjs(), 'day')}
+            onChange={(v) =>
+              setRange(
+                v && v[0] && v[1] ? ([v[0], v[1]] as [Dayjs, Dayjs]) : null,
+              )
+            }
+            placeholder={[t('monitoring.rangeStart'), t('monitoring.rangeEnd')]}
+            data-testid="custom-range"
+          />
+          <div className="hidden md:block flex-1" />
 
-        {isAdmin ? (
-          <div
-            className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0"
-            aria-label={t('monitoring.scopeLabel', { defaultValue: '数据范围' })}
+          {isAdmin ? (
+            <div
+              className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0"
+              aria-label={t('monitoring.scopeLabel', {
+                defaultValue: '数据范围',
+              })}
+            >
+              {(['me', 'all'] as MonitoringScope[]).map((value) => (
+                <UiButton
+                  key={value}
+                  className={`px-2 py-1.5 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 sm:px-3 sm:text-sm ${
+                    scope === value
+                      ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
+                      : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                  onClick={() => setScope(value)}
+                  aria-pressed={scope === value}
+                  data-testid={`scope-${value}`}
+                >
+                  {value === 'me'
+                    ? t('monitoring.scopeMe', { defaultValue: '本人' })
+                    : t('monitoring.scopeAll', { defaultValue: '全站' })}
+                </UiButton>
+              ))}
+            </div>
+          ) : (
+            <span
+              className="whitespace-nowrap text-xs text-[var(--color-text-muted)]"
+              data-testid="scope-self-hint"
+            >
+              {t('monitoring.scopeSelfOnly', {
+                defaultValue: '数据范围：仅本人',
+              })}
+            </span>
+          )}
+
+          <Select
+            className="min-w-[150px] max-w-[210px]"
+            popupClassName="mobile-picker"
+            value={knowledgeBaseId}
+            allowClear
+            options={(kbQuery.data ?? []).map((kb) => ({
+              value: kb.id,
+              label: kb.name,
+            }))}
+            placeholder={t('monitoring.kbAll', { defaultValue: '全部知识库' })}
+            onChange={(value) => setKnowledgeBaseId(value || undefined)}
+            data-testid="kb-filter"
+          />
+
+          <UiButton
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] sm:text-sm"
+            onClick={() => setSettingsOpen(true)}
+            data-testid="threshold-settings"
           >
-            {(['me', 'all'] as MonitoringScope[]).map((value) => (
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            {t('monitoring.thresholds', { defaultValue: '阈值' })}
+          </UiButton>
+
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0">
+            {WINDOWS.map((w) => (
               <UiButton
-                key={value}
+                key={w.hours}
                 className={`px-2 py-1.5 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 sm:px-3 sm:text-sm ${
-                  scope === value
+                  !range && windowHours === w.hours
                     ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
                     : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                 }`}
-                onClick={() => setScope(value)}
-                aria-pressed={scope === value}
-                data-testid={`scope-${value}`}
+                onClick={() => {
+                  setRange(null);
+                  setWindowHours(w.hours);
+                }}
+                data-testid={`window-${w.hours}`}
               >
-                {value === 'me'
-                  ? t('monitoring.scopeMe', { defaultValue: '本人' })
-                  : t('monitoring.scopeAll', { defaultValue: '全站' })}
+                {t(w.key)}
               </UiButton>
             ))}
           </div>
-        ) : (
-          <span
-            className="whitespace-nowrap text-xs text-[var(--color-text-muted)]"
-            data-testid="scope-self-hint"
-          >
-            {t('monitoring.scopeSelfOnly', { defaultValue: '数据范围：仅本人' })}
-          </span>
-        )}
+        </PageHeader>
 
-        <Select
-          className="min-w-[150px] max-w-[210px]"
-          popupClassName="mobile-picker"
-          value={knowledgeBaseId}
-          allowClear
-          options={(kbQuery.data ?? []).map((kb) => ({
-            value: kb.id,
-            label: kb.name,
-          }))}
-          placeholder={t('monitoring.kbAll', { defaultValue: '全部知识库' })}
-          onChange={(value) => setKnowledgeBaseId(value || undefined)}
-          data-testid="kb-filter"
-        />
-
-        <UiButton
-          type="button"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] sm:text-sm"
-          onClick={() => setSettingsOpen(true)}
-          data-testid="threshold-settings"
-        >
-          <SlidersHorizontal size={14} aria-hidden="true" />
-          {t('monitoring.thresholds', { defaultValue: '阈值' })}
-        </UiButton>
-
-        <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0">
-          {WINDOWS.map((w) => (
-            <UiButton
-              key={w.hours}
-              className={`px-2 py-1.5 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 sm:px-3 sm:text-sm ${
-                !range && windowHours === w.hours
-                  ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-                  : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-              }`}
-              onClick={() => {
+        <div className="page-content page-scroll flex-1 overflow-y-auto min-h-0 px-4 pb-6 pt-4 sm:px-6 sm:pb-6 sm:pt-5 lg:px-10">
+          <div className="flex flex-col gap-4">
+            <MonitoringTabs tab={tab} onChange={setTab} />
+            <ActivePanel
+              timeQuery={timeQuery}
+              onWindowChange={(hours) => {
                 setRange(null);
-                setWindowHours(w.hours);
+                setWindowHours(hours);
               }}
-              data-testid={`window-${w.hours}`}
-            >
-              {t(w.key)}
-            </UiButton>
-          ))}
+            />
+          </div>
         </div>
-      </PageHeader>
-
-      <div className="page-content flex-1 overflow-y-auto min-h-0 p-4 sm:p-6">
-        <div className="flex flex-col gap-4">
-          <MonitoringTabs tab={tab} onChange={setTab} />
-          <ActivePanel
-            timeQuery={timeQuery}
-            onWindowChange={(hours) => {
-              setRange(null);
-              setWindowHours(hours);
-            }}
-          />
-        </div>
-      </div>
+      </PageShell>
 
       {settingsOpen && thresholds && defaults ? (
         <MonitoringSettingsModal

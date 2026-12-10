@@ -1,12 +1,17 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCheck, MessageSquareWarning, X } from '@/components/icons/modules';
-import { useTranslation } from 'react-i18next';
+import EmptyState from '../shared/EmptyState';
 import {
-  fetchBadFeedback,
-  reviewBadFeedback,
-} from '@/data/monitoring';
+  CheckCheck,
+  MessageSquareWarning,
+  X,
+} from '@/components/icons/modules';
+import { fetchBadFeedback, reviewBadFeedback } from '@/data/monitoring';
+import UiButton from '@/ui/button';
+import UiInput from '@/ui/input';
+import UiSelect from '@/ui/select';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Link, useSearchParams } from 'react-router-dom';
 import type {
   BadFeedbackItem,
   FeedbackSource,
@@ -14,30 +19,13 @@ import type {
   ReviewStatus,
   TimeRangeQuery,
 } from '../../types/monitoring';
-import EmptyState from '../shared/EmptyState';
+import {
+  CauseFilter,
+  causeLabel,
+  CAUSES,
+  StatusFilter,
+} from './bad_feedback_filters';
 import { useToast } from '../../utils/useToast';
-import UiButton from '@/ui/button';
-import UiInput from '@/ui/input';
-import UiSelect from '@/ui/select';
-
-const CAUSES: Array<{ value: ReviewRootCause; key: string }> = [
-  { value: 'retrieval_miss', key: 'causeRetrievalMiss' },
-  { value: 'wrong_answer', key: 'causeWrongAnswer' },
-  { value: 'bad_format', key: 'causeBadFormat' },
-  { value: 'other', key: 'causeOther' },
-];
-
-const STATUS_FILTERS: Array<{ value: ReviewStatus | 'all'; key: string }> = [
-  { value: 'pending', key: 'statusPending' },
-  { value: 'resolved', key: 'statusResolved' },
-  { value: 'dismissed', key: 'statusDismissed' },
-  { value: 'all', key: 'filterAll' },
-];
-
-function causeLabel(cause: ReviewRootCause): string {
-  const item = CAUSES.find((c) => c.value === cause);
-  return item ? item.key : 'causeOther';
-}
 
 function sourceKey(itemId: string, index: number): string {
   return `${itemId}:${index}`;
@@ -418,7 +406,8 @@ export default function BadFeedbackPanel({
     reviewMutation.mutate({
       feedbackId: item.feedback_id,
       status: 'dismissed',
-      rootCause: draftMap[item.feedback_id] ?? item.review?.root_cause ?? undefined,
+      rootCause:
+        draftMap[item.feedback_id] ?? item.review?.root_cause ?? undefined,
       note: notes[item.feedback_id] ?? item.review?.note ?? undefined,
     });
 
@@ -437,60 +426,10 @@ export default function BadFeedbackPanel({
             </span>
           )}
         </h2>
-        <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] p-0.5">
-          {STATUS_FILTERS.map((s) => (
-            <UiButton
-              key={s.value}
-              type="button"
-              onClick={() => setStatusFilter(s.value)}
-              className={`px-2 py-1 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 ${
-                statusFilter === s.value
-                  ? 'bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]'
-                  : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
-              }`}
-              data-testid={`review-status-${s.value}`}
-            >
-              {t(`monitoring.review.${s.key}`)}
-            </UiButton>
-          ))}
-        </div>
+        <StatusFilter value={statusFilter} onChange={setStatusFilter} />
       </div>
 
-      <div
-        className="mb-3 flex flex-wrap items-center gap-1.5"
-        data-testid="review-cause-filter"
-      >
-        <span className="font-mono text-2xs text-[var(--color-text-muted)]">
-          {t('monitoring.review.causeFilterLabel', {
-            defaultValue: '根因筛选',
-          })}
-        </span>
-        <UiButton
-          type="button"
-          onClick={() => applyCauseFilter('')}
-          className={`rounded-md border px-2 py-0.5 text-2xs ${
-            causeFilter === ''
-              ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
-              : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
-          }`}
-        >
-          {t('monitoring.review.filterAll')}
-        </UiButton>
-        {CAUSES.map((cause) => (
-          <UiButton
-            key={cause.value}
-            type="button"
-            onClick={() => applyCauseFilter(cause.value)}
-            className={`rounded-md border px-2 py-0.5 text-2xs ${
-              causeFilter === cause.value
-                ? 'border-[var(--color-accent)] text-[var(--color-accent)]'
-                : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
-            }`}
-          >
-            {t(`monitoring.review.${cause.key}`)}
-          </UiButton>
-        ))}
-      </div>
+      <CauseFilter value={causeFilter} onChange={applyCauseFilter} />
 
       {isLoading ? (
         <div className="py-6 text-center text-xs text-[var(--color-text-muted)]">
@@ -503,7 +442,10 @@ export default function BadFeedbackPanel({
           centered
         />
       ) : (
-        <ul className="flex flex-col gap-2 m-0 p-0 list-none" data-testid="review-list">
+        <ul
+          className="flex flex-col gap-2 m-0 p-0 list-none"
+          data-testid="review-list"
+        >
           {items.map((item) => (
             <BadFeedbackRow
               key={item.feedback_id}

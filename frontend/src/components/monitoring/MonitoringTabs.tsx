@@ -15,7 +15,7 @@ export default function MonitoringTabs({ tab, onChange }: Props) {
   return (
     <div
       role="tablist"
-      className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1"
+      className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1"
       data-testid="monitoring-tabs"
     >
       {MONITORING_TABS.map(({ key, labelKey }) => {

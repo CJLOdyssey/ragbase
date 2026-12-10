@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
 import PageHeader from '../shared/PageHeader';
-import { useAuth } from '../auth/AuthContext';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Checkbox, DatePicker, Input, InputNumber, Tag } from 'antd';
-import dayjs, { type Dayjs } from 'dayjs';
+import PageShell from '../shared/PageShell';
+import SidebarToggle from '../studio/SidebarToggle';
 import { Download, FileSearch, Search } from '@/components/icons/modules';
-import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
 import {
   exportRetrievalLogs,
   getRetrievalStats,
   listRetrievalLogs,
   type RetrievalScope,
 } from '@/data/retrieval_logs';
+import UiButton from '@/ui/button';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Checkbox, DatePicker, Input, InputNumber, Tag } from 'antd';
+import dayjs, { type Dayjs } from 'dayjs';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import LatencyBar from './LatencyBar';
 import LogsPagination from './LogsPagination';
 import RetrievalStatsCharts from './RetrievalStatsCharts';
 import RetrievalTable from './RetrievalTable';
-import UiButton from '@/ui/button';
 
 type ApiWindow = { since: string; until: string } | { since_hours?: number };
 
@@ -218,9 +220,9 @@ function LogsToolbar({
 }) {
   const { t } = useTranslation();
   const writeParams = useUrlWriter();
-  const [exportState, setExportState] = useState<
-    'idle' | 'loading' | 'error'
-  >('idle');
+  const [exportState, setExportState] = useState<'idle' | 'loading' | 'error'>(
+    'idle',
+  );
 
   // 输入框绑定本地草稿态：URL 逐键写入不再打断 rc-input-number 的内部缓冲
   // （直接受控于 URL 时首键重渲染会吞掉后续按键，500 只剩 5）。
@@ -262,7 +264,7 @@ function LogsToolbar({
   };
 
   return (
-    <div className="mb-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-2.5">
+    <div className="mb-4 border-b border-[var(--color-border-subtle)] pb-3">
       <div className="flex flex-wrap items-center gap-3">
         <QuerySearch q={q} />
         <Checkbox
@@ -606,52 +608,55 @@ export default function RetrievalLogPage() {
     setExpandedId((cur) => (cur === id ? null : id));
 
   return (
-    <div className="flex flex-col h-full bg-[var(--color-canvas)]">
-      <PageHeader
-        title={t('retrievalLogs.title')}
-        description={
-          scope === 'all'
-            ? t('retrievalLogs.scopeAllHint')
-            : t('retrievalLogs.scopeMineHint')
-        }
-      >
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {canViewAll && <ScopeSwitch scope={scope} />}
-          <TimeControls sinceHours={sinceHours} range={range} />
-        </div>
-      </PageHeader>
+    <div className="flex h-full flex-col">
+      <PageShell>
+        <PageHeader
+          leading={<SidebarToggle />}
+          title={t('retrievalLogs.title')}
+          description={
+            scope === 'all'
+              ? t('retrievalLogs.scopeAllHint')
+              : t('retrievalLogs.scopeMineHint')
+          }
+        >
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {canViewAll && <ScopeSwitch scope={scope} />}
+            <TimeControls sinceHours={sinceHours} range={range} />
+          </div>
+        </PageHeader>
 
-      <div className="page-content flex-1 overflow-y-auto min-h-0 px-4 py-6 sm:px-6 lg:px-8">
-        {!isLoading && (
-          <LogsToolbar
-            emptyOnly={emptyOnly}
-            maxLatency={maxLatency}
-            q={q}
+        <div className="page-content page-scroll flex-1 overflow-y-auto min-h-0 px-4 py-6 sm:px-6 lg:px-10">
+          {!isLoading && (
+            <LogsToolbar
+              emptyOnly={emptyOnly}
+              maxLatency={maxLatency}
+              q={q}
+              scope={scope}
+              apiWindow={apiWindow}
+              total={total}
+            />
+          )}
+          <RetrievalLogResults
+            isLoading={isLoading}
+            isError={isError}
+            items={items}
+            stats={stats}
+            rangeLabel={rangeLabel}
+            expandedId={expandedId}
+            onToggle={toggleRow}
             scope={scope}
-            apiWindow={apiWindow}
-            total={total}
+            filtersActive={filtersActive}
           />
-        )}
-        <RetrievalLogResults
-          isLoading={isLoading}
-          isError={isError}
-          items={items}
-          stats={stats}
-          rangeLabel={rangeLabel}
-          expandedId={expandedId}
-          onToggle={toggleRow}
-          scope={scope}
-          filtersActive={filtersActive}
-        />
-        {!isLoading && (
-          <LogsPagination
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            onPageChange={handlePageChange}
-          />
-        )}
-      </div>
+          {!isLoading && (
+            <LogsPagination
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              onPageChange={handlePageChange}
+            />
+          )}
+        </div>
+      </PageShell>
     </div>
   );
 }

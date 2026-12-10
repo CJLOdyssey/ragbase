@@ -73,7 +73,7 @@ function StatCell({
   return (
     <div
       data-testid={testId}
-      className="flex min-h-[92px] min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] px-4 py-3.5"
+      className="flex min-h-[92px] min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3.5"
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <StatIcon icon={icon} color={color} />

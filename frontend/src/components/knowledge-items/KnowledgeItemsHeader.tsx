@@ -1,9 +1,10 @@
 import type { RefObject } from 'react';
-import { FileText, FileUp, LayoutGrid, Link, Table2 } from '@/components/icons/modules';
-import { useTranslation } from 'react-i18next';
 import PageHeader from '../shared/PageHeader';
+import SidebarToggle from '../studio/SidebarToggle';
+import { FileUp, LayoutGrid, Link, Table2 } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
+import { useTranslation } from 'react-i18next';
 import { ALL_ACCEPT } from './knowledge_item_formats';
 
 export type ViewMode = 'table' | 'grid';
@@ -34,13 +35,7 @@ export default function KnowledgeItemsHeader({
     <PageHeader
       title={hideTitle ? undefined : t('knowledgeItems.title')}
       description={hideTitle ? undefined : t('knowledgeItems.subtitle')}
-      leading={
-        hideTitle ? undefined : (
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center border text-[var(--color-accent-soft)] bg-[var(--accent-12)] border-[var(--accent-22)] shrink-0">
-            <FileText size={14} />
-          </div>
-        )
-      }
+      leading={hideTitle ? undefined : <SidebarToggle />}
     >
       {/* URL导入 + 上传知识条目 + 视图切换 */}
       <div className="flex w-full items-center justify-between gap-2">
@@ -71,11 +66,17 @@ export default function KnowledgeItemsHeader({
                 type="button"
                 onClick={() => onViewChange(v)}
                 aria-label={
-                  v === 'table' ? t('knowledgeItems.viewTable') : t('knowledgeItems.viewGrid')
+                  v === 'table'
+                    ? t('knowledgeItems.viewTable')
+                    : t('knowledgeItems.viewGrid')
                 }
                 className={`min-w-[44px] min-h-[44px] rounded-md border-none cursor-pointer inline-flex items-center justify-center transition-colors ${view === v ? 'bg-[var(--color-surface-overlay)] text-[var(--color-text-primary)] shadow-sm' : 'bg-transparent text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]'}`}
               >
-                {v === 'table' ? <Table2 size={14} /> : <LayoutGrid size={14} />}
+                {v === 'table' ? (
+                  <Table2 size={14} />
+                ) : (
+                  <LayoutGrid size={14} />
+                )}
               </UiButton>
             ))}
           </div>

@@ -1,0 +1,96 @@
+/* ============================================
+   PageShell — 一级管理页统一外壳
+   12px 灰框 + 一整块白色圆角面板：页头、筛选、列表都落在同一块白板里，
+   页面底色（--color-canvas）只在最外圈露一圈细边。
+   目的：避免「灰底 + 若干独立白卡」把页面切成一块块，右侧还留出大片裸灰。
+   对应的知识库详情页外壳见 knowledge-base-detail.css 的 .kb-workbench-page。
+   ============================================ */
+/* 侧栏品牌行（Logo + 折叠按钮）与一级页页头标题同轴：
+   侧栏在面板外，只隔 12px 外壳内边距 + 1px 面板边框；
+   标题行中心 = 12 + 1 + 16（页头内边距）+ 14（28 行高的一半）≈ 43px，
+   品牌行里的按钮高 40，padding-top 取 23 后其中心正好落在 43，
+   折叠前（侧栏按钮）与折叠后（页头按钮）都和标题在同一条水平线上。 */
+.sidebar-brand-row {
+  padding-top: 23px;
+}
+
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+  overflow: hidden;
+  background: var(--color-canvas);
+}
+
+.page-shell__panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 面板内部不再做版心收缩：白卡的边缘本身就是内容边界，
+   1520px 上限只在「整页灰底」布局下才需要。 */
+.page-shell .page-header,
+.page-shell .page-content {
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* 滚动条两侧各预留一条等宽槽位：左右留白恒等，
+   滚动条出现 / 消失都不会让内容横向跳动。
+   `--scrollbar-size` 见 tailwind-entry.css（亮/暗都是 12px）。 */
+.page-shell {
+  --shell-gutter: var(--scrollbar-size, 12px);
+  /* 面板左缘 → 页头内容列左缘：页头自带内边距 + 滚动条槽位。
+     侧栏收起按钮用这个值把自己塞回内边距里（见 sidebar-toggle.css）。 */
+  --sidebar-toggle-inset: calc(16px + var(--shell-gutter));
+}
+
+@media (min-width: 640px) {
+  .page-shell {
+    --sidebar-toggle-inset: calc(24px + var(--shell-gutter));
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-shell {
+    --sidebar-toggle-inset: calc(40px + var(--shell-gutter));
+  }
+}
+
+.page-shell .page-scroll {
+  scrollbar-gutter: stable both-edges;
+}
+
+/* 页头不滚动、没有滚动条槽位，必须自己补上同样的留白，
+   否则标题/主按钮会比下面的列表卡片各宽出 12px（左右各差一条滚动条）。
+   三档基础内边距与 page-header.css 保持一致（16 / 24 / 40）。
+   flush 页头（版心由外层滚动容器提供）不参与这条规则。 */
+.page-shell .page-header:not(.page-header--flush) {
+  padding-left: calc(16px + var(--shell-gutter));
+  padding-right: calc(16px + var(--shell-gutter));
+}
+
+@media (min-width: 640px) {
+  .page-shell .page-header:not(.page-header--flush) {
+    padding-left: calc(24px + var(--shell-gutter));
+    padding-right: calc(24px + var(--shell-gutter));
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-shell .page-header:not(.page-header--flush) {
+    padding-left: calc(40px + var(--shell-gutter));
+    padding-right: calc(40px + var(--shell-gutter));
+  }
+}

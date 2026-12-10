@@ -55,7 +55,7 @@ export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }
                 className="inline-block w-2 h-2 rounded-full"
                 style={{
                   background: statusColor(alert.level),
-                  boxShadow: `0 0 5px ${statusColor(alert.level)}80`,
+                  boxShadow: `0 0 5px ${withAlpha(statusColor(alert.level), 0.5)}`,
                 }}
               />
             </li>

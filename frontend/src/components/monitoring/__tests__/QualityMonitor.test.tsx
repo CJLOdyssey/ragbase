@@ -427,13 +427,14 @@ describe('QualityMonitor', { tags: ['unit'] }, () => {
     renderPage();
     expect(await screen.findByTestId('health-score-card')).toBeTruthy();
     // 总分位于仪表图的 accessible label，不能与因子文本混测。
-    // 图表经 EChartLazy 动态加载，全量并行跑时首次 import 可能超过 5s。
+    // 图表经 EChartLazy 动态加载：全量并行跑（118 个文件同时 import echarts）
+    // 时首次解析可能超过 10s，超时给到 20s，避免用偶发失败掩盖真实回归。
     await waitFor(
       () =>
         expect(
           screen.getByTestId('health-gauge').getAttribute('aria-label'),
         ).toContain('71'),
-      { timeout: 10000 },
+      { timeout: 20000 },
     );
     expect(screen.getByTestId('health-factor-satisfaction')).toBeTruthy();
     expect(screen.getByTestId('health-factor-retrieval').textContent).toContain(

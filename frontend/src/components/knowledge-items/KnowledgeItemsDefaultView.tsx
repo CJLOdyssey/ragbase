@@ -1,10 +1,12 @@
 import type { DragEvent, ReactNode, RefObject } from 'react';
-import { useTranslation } from 'react-i18next';
-import { FileText, Plus } from '@/components/icons/modules';
 import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
+import PageShell from '../shared/PageShell';
+import { FileText, Plus } from '@/components/icons/modules';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
 import type { IndexProgress } from '@/data/knowledge_items';
+import UiButton from '@/ui/button';
+import { useTranslation } from 'react-i18next';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KbFilterChip from './KbFilterChip';
 import KnowledgeItemsGrid from './KnowledgeItemsGrid';
@@ -14,7 +16,6 @@ import KnowledgeItemsTable from './KnowledgeItemsTable';
 import KnowledgeItemsToolbar from './KnowledgeItemsToolbar';
 import KnowledgeItemsUncategorizedBanner from './KnowledgeItemsUncategorizedBanner';
 import type { IndexingEntry, TimeRange } from './knowledgeItemUtils';
-import UiButton from '@/ui/button';
 
 interface Stats {
   total: number;
@@ -133,165 +134,167 @@ export default function KnowledgeItemsDefaultView({
 
   return (
     <div
-      className="flex flex-col h-full bg-[var(--color-canvas)]"
+      className="h-full"
       data-scope-kb={scopeKbName || scopeKbId || undefined}
     >
-      <KnowledgeItemsHeader
-        view={view}
-        onViewChange={onViewChange}
-        onUrlImport={onUrlImport}
-        fileInputRef={fileInputRef}
-        uploadPending={uploadPending}
-        onFileSelect={onFileSelect}
-        hideTitle={embedded}
-      />
+      <PageShell>
+        <KnowledgeItemsHeader
+          view={view}
+          onViewChange={onViewChange}
+          onUrlImport={onUrlImport}
+          fileInputRef={fileInputRef}
+          uploadPending={uploadPending}
+          onFileSelect={onFileSelect}
+          hideTitle={embedded}
+        />
 
-      <div
-        ref={scrollRef as RefObject<HTMLDivElement>}
-        className="page-content flex-1 overflow-y-auto min-h-0 relative px-4 sm:px-6 lg:px-8 py-6"
-        onDragOver={(e) => {
-          e.preventDefault();
-          onDragging(true);
-        }}
-        onDragLeave={() => onDragging(false)}
-        onDrop={onDrop}
-      >
-        {dragging && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--accent-8)] border-2 border-dashed border-[var(--color-accent)] rounded-xl pointer-events-none m-6">
-            <span className="text-sm font-bold text-[var(--color-accent)]">
-              松手上传知识条目
-            </span>
-          </div>
-        )}
-        {isLoading ? (
-          <LoadingState centered />
-        ) : showEmpty ? (
-          <div className="kb-fast-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
-            <EmptyState
-              icon={<FileText size={24} />}
-              title={t('knowledgeItems.list.empty')}
-              description={t('knowledgeItems.list.emptyDesc')}
-              action={
-                <UiButton
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
-                >
-                  <Plus size={14} />
-                  {t('knowledgeItems.upload.button')}
-                </UiButton>
-              }
-            />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-5">
-            {!scopeKbId && (
-              <KnowledgeItemsUncategorizedBanner
-                count={uncategorizedCount}
-                onHandle={() => {
-                  onViewChange('table');
-                  onKbFilter('unassigned');
-                }}
+        <div
+          ref={scrollRef as RefObject<HTMLDivElement>}
+          className="page-content page-scroll flex-1 overflow-y-auto min-h-0 relative px-4 sm:px-6 lg:px-10 py-6"
+          onDragOver={(e) => {
+            e.preventDefault();
+            onDragging(true);
+          }}
+          onDragLeave={() => onDragging(false)}
+          onDrop={onDrop}
+        >
+          {dragging && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--accent-8)] border-2 border-dashed border-[var(--color-accent)] rounded-xl pointer-events-none m-6">
+              <span className="text-sm font-bold text-[var(--color-accent)]">
+                松手上传知识条目
+              </span>
+            </div>
+          )}
+          {isLoading ? (
+            <LoadingState centered />
+          ) : showEmpty ? (
+            <div className="kb-fast-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+              <EmptyState
+                icon={<FileText size={24} />}
+                title={t('knowledgeItems.list.empty')}
+                description={t('knowledgeItems.list.emptyDesc')}
+                action={
+                  <UiButton
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-none bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)]"
+                  >
+                    <Plus size={14} />
+                    {t('knowledgeItems.upload.button')}
+                  </UiButton>
+                }
               />
-            )}
-
-            {!scopeKbId && kbFilter !== 'all' && (
-              <KbFilterChip
-                kbFilter={kbFilter}
-                kbName={kbs.find((k) => k.id === kbFilter)?.name}
-                onClear={() => onKbFilter('all')}
-              />
-            )}
-
-            <KnowledgeItemsStats
-              total={stats.total}
-              indexed={stats.indexed}
-              processing={stats.processing}
-              failed={stats.failed}
-              totalBytes={stats.totalBytes}
-              filteredCount={filteredCount}
-            />
-
-            <KnowledgeItemsToolbar
-              search={search}
-              onSearch={onSearch}
-              formats={formats}
-              onFormatsChange={onFormatsChange}
-              statuses={statuses}
-              onStatusesChange={onStatusesChange}
-              kbFilter={kbFilter}
-              onKbFilterChange={onKbFilter}
-              kbs={kbs}
-              timeRange={timeRange}
-              onTimeRangeChange={onTimeRangeChange}
-              customFrom={customFrom}
-              customTo={customTo}
-              onCustomTimeChange={onCustomTimeChange}
-              hideKbFilter={Boolean(scopeKbId)}
-            />
-
-            {showFilteredEmpty ? (
-              <div className="kb-fast-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
-                <EmptyState
-                  icon={<FileText size={24} />}
-                  title={t('knowledgeItems.noMatch')}
-                  description={t('knowledgeItems.noMatchDesc')}
-                  action={
-                    <UiButton
-                      type="button"
-                      onClick={() => {
-                        onSearch('');
-                        onFormatsChange([]);
-                        onStatusesChange([]);
-                        onKbFilter('all');
-                        onTimeRangeChange('all');
-                        onCustomTimeChange('', '');
-                      }}
-                      className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
-                    >
-                      {t('common.clearFilters', { defaultValue: '清除筛选' })}
-                    </UiButton>
-                  }
+            </div>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {!scopeKbId && (
+                <KnowledgeItemsUncategorizedBanner
+                  count={uncategorizedCount}
+                  onHandle={() => {
+                    onViewChange('table');
+                    onKbFilter('unassigned');
+                  }}
                 />
-              </div>
-            ) : view === 'table' ? (
-              <KnowledgeItemsTable
-                knowledgeItems={visibleItems}
-                variant="default"
-                indexing={indexing}
-                progressMap={progressMap}
-                sortField={sortField}
-                sortDir={sortDir}
-                onSort={onSort}
-                onPreview={onPreview}
-                onChunks={onChunks}
-                onRename={onRename}
-                onTags={onTags}
-                onDelete={onDelete}
-                onDownload={onDownload}
-                onIndex={onIndex}
-                onRetry={onRetry}
+              )}
+
+              {!scopeKbId && kbFilter !== 'all' && (
+                <KbFilterChip
+                  kbFilter={kbFilter}
+                  kbName={kbs.find((k) => k.id === kbFilter)?.name}
+                  onClear={() => onKbFilter('all')}
+                />
+              )}
+
+              <KnowledgeItemsStats
+                total={stats.total}
+                indexed={stats.indexed}
+                processing={stats.processing}
+                failed={stats.failed}
+                totalBytes={stats.totalBytes}
+                filteredCount={filteredCount}
+              />
+
+              <KnowledgeItemsToolbar
+                search={search}
+                onSearch={onSearch}
+                formats={formats}
+                onFormatsChange={onFormatsChange}
+                statuses={statuses}
+                onStatusesChange={onStatusesChange}
+                kbFilter={kbFilter}
+                onKbFilterChange={onKbFilter}
                 kbs={kbs}
-                onAssign={onAssign}
+                timeRange={timeRange}
+                onTimeRangeChange={onTimeRangeChange}
+                customFrom={customFrom}
+                customTo={customTo}
+                onCustomTimeChange={onCustomTimeChange}
+                hideKbFilter={Boolean(scopeKbId)}
               />
-            ) : (
-              <KnowledgeItemsGrid
-                knowledgeItems={sortedKnowledgeItems}
-                indexing={indexing}
-                progressMap={progressMap}
-                onPreview={onPreview}
-                onChunks={onChunks}
-                onRename={onRename}
-                onTags={onTags}
-                onDelete={onDelete}
-                onDownload={onDownload}
-                onIndex={onIndex}
-                onRetry={onRetry}
-              />
-            )}
-          </div>
-        )}
-      </div>
+
+              {showFilteredEmpty ? (
+                <div className="kb-fast-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+                  <EmptyState
+                    icon={<FileText size={24} />}
+                    title={t('knowledgeItems.noMatch')}
+                    description={t('knowledgeItems.noMatchDesc')}
+                    action={
+                      <UiButton
+                        type="button"
+                        onClick={() => {
+                          onSearch('');
+                          onFormatsChange([]);
+                          onStatusesChange([]);
+                          onKbFilter('all');
+                          onTimeRangeChange('all');
+                          onCustomTimeChange('', '');
+                        }}
+                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                      >
+                        {t('common.clearFilters', { defaultValue: '清除筛选' })}
+                      </UiButton>
+                    }
+                  />
+                </div>
+              ) : view === 'table' ? (
+                <KnowledgeItemsTable
+                  knowledgeItems={visibleItems}
+                  variant="default"
+                  indexing={indexing}
+                  progressMap={progressMap}
+                  sortField={sortField}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                  onPreview={onPreview}
+                  onChunks={onChunks}
+                  onRename={onRename}
+                  onTags={onTags}
+                  onDelete={onDelete}
+                  onDownload={onDownload}
+                  onIndex={onIndex}
+                  onRetry={onRetry}
+                  kbs={kbs}
+                  onAssign={onAssign}
+                />
+              ) : (
+                <KnowledgeItemsGrid
+                  knowledgeItems={sortedKnowledgeItems}
+                  indexing={indexing}
+                  progressMap={progressMap}
+                  onPreview={onPreview}
+                  onChunks={onChunks}
+                  onRename={onRename}
+                  onTags={onTags}
+                  onDelete={onDelete}
+                  onDownload={onDownload}
+                  onIndex={onIndex}
+                  onRetry={onRetry}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      </PageShell>
 
       {dialogs}
     </div>

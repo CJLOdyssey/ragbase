@@ -11,7 +11,7 @@ interface StatCardProps {
 
 function StatCard({ label, value, unit, color }: StatCardProps) {
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3.5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3.5">
       <div className="text-2xs font-mono font-semibold tracking-[0.07em] uppercase text-[var(--color-text-tertiary)] mb-2">
         {label}
       </div>
@@ -49,7 +49,7 @@ function TotalCard({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] px-4 py-3.5">
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3.5">
       <div className="text-2xs font-mono font-semibold tracking-[0.07em] uppercase text-[var(--color-text-tertiary)] mb-2">
         {t('knowledgeItems.stat.total')}
       </div>

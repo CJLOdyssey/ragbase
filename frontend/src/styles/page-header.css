@@ -36,9 +36,27 @@
 }
 .page-header__heading {
   display: flex;
-  align-items: center;
+  /* 标题行按「第一行」对齐，不跟着「标题 + 副标题」整块居中：
+     否则带副标题的页头（模型中心、用户管理）会把左侧图标/侧栏按钮
+     压到副标题那一行，和标题错开约 10px。 */
+  align-items: flex-start;
   gap: 12px;
   min-width: 0;
+}
+/* 侧栏按钮 32px、标题行高 28px：上移 2px 让两者中心落在同一条水平线上
+   （折叠前侧栏在、折叠后按钮在，两种情况标题行都不动）。 */
+.page-header__heading > .sidebar-toggle {
+  margin-block-start: -2px;
+}
+/* 折叠侧栏后按钮挤进页头内边距，但它的 32px 宽度 + 12px 间距会把标题往右推
+   约 16px，标题就离开内容列了。用一个等量的负右外边距把它「还回去」：
+   40（按钮）+ 12（间距）= 52 恰好等于 lg 档的导轨宽度，因此
+   margin = inset - 52 在 52/36 两档都让标题回到导轨上。
+   窄屏（<640，导轨 28px）放不下 40px 的按钮，保持原有「按钮占位、标题让位」。 */
+@media (min-width: 640px) {
+  .page-header__heading > .sidebar-toggle {
+    margin-inline-end: calc(var(--sidebar-toggle-inset, 52px) - 40px - 12px);
+  }
 }
 .page-header__titles {
   min-width: 0;
