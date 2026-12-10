@@ -44,8 +44,12 @@ def build_llm_request_body(
     temperature: float = 0.7,
     max_tokens: int = 16384,
     tool_definitions: list[dict[str, Any]] | None = None,
+    enable_thinking: bool = True,
 ) -> tuple[str, dict[str, str], dict[str, Any]]:
     """为 LLM 聊天补全构建 HTTP 请求 URL、请求头和 JSON 请求体。
+
+    ``enable_thinking=False`` 用于「思考占满输出预算导致正文为空」时的
+    降级重试：关闭 reasoning，让模型直接产出正文。
 
     返回 ``(url, headers, body)``。
     """
@@ -69,7 +73,9 @@ def build_llm_request_body(
 
     is_deepseek = "deepseek" in (base_url or "").lower() or "deepseek" in model.lower()
     if is_deepseek and not tool_definitions:
-        body["thinking"] = {"type": "enabled"}
+        # 显式下发 enabled/disabled：仅「不传字段」时服务端仍会默认开启思考，
+        # 降级重试就起不到作用（实测仍返回 reasoning_content）。
+        body["thinking"] = {"type": "enabled" if enable_thinking else "disabled"}
 
     logger.info(
         "LLM request | model=%s | msgs=%d | tools=%d | thinking=%s",

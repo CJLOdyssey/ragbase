@@ -15,6 +15,7 @@ from broker import publish_run_message, publish_user_event
 from checkpoint import close_checkpointer, create_checkpointer_async
 from core.config import load_config
 from core.infra.logging_config import get_logger
+from graph.errors import EmptyCompletionError
 from graph.graph import SingleAgentGraph
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from repository import (
@@ -291,24 +292,34 @@ async def _run_agent_pipeline(
         except Exception:
             logger.warning("Failed to load branch history for run %s", run_id)
 
-    checkpointer = await create_checkpointer_async()
-    emitter = StreamEmitter(run_id, sources=rag_sources)
-    # 上下文窗口：模型级 context.input 换算成字符预算（约 4 字符/token），
-    # 超出部分截断，避免超出供应商上下文导致 400。
-    context_input = (model_settings or {}).get("context", {}).get("input")
-    max_chars = _context_char_budget(context_input)
-    if max_chars and len(session_context) > max_chars:
-        session_context = (
-            session_context[:max_chars] + "\n[上下文已按模型窗口截断]"
+    try:
+        checkpointer = await create_checkpointer_async()
+        emitter = StreamEmitter(run_id, sources=rag_sources)
+        # 上下文窗口：模型级 context.input 换算成字符预算（约 4 字符/token），
+        # 超出部分截断，避免超出供应商上下文导致 400。
+        context_input = (model_settings or {}).get("context", {}).get("input")
+        max_chars = _context_char_budget(context_input)
+        if max_chars and len(session_context) > max_chars:
+            session_context = (
+                session_context[:max_chars] + "\n[上下文已按模型窗口截断]"
+            )
+        graph = SingleAgentGraph(
+            model=effective_model,
+            api_key=effective_api_key or "",
+            base_url=effective_api_base,
+            checkpointer=checkpointer,
+            model_settings=model_settings,
         )
-    graph = SingleAgentGraph(
-        model=effective_model,
-        api_key=effective_api_key or "",
-        base_url=effective_api_base,
-        checkpointer=checkpointer,
-        model_settings=model_settings,
-    )
-    graph.set_stream_callback(emitter)
+        graph.set_stream_callback(emitter)
+    except Exception as exc:
+        # checkpointer / graph 构建失败同样不能让 run 卡在 running：
+        # 此前该异常未被捕获（Task exception was never retrieved），run 会永久
+        # 停在 running 且没有任何消息。这里统一标记 error 并发出错误事件。
+        logger.error("[TASKS] Agent pipeline setup failed (run=%s): %s", run_id, exc)
+        await publish_run_message(run_id, {"type": "error", "message": "执行失败，请查看服务日志"})
+        await update_run_status(run_id, "error")
+        await _notify_session_changed(user_id, session_id)
+        return {"run_id": run_id, "status": "error"}
 
     try:
         async with asyncio.timeout(_AGENT_TIMEOUT):
@@ -342,6 +353,24 @@ async def _run_agent_pipeline(
         with contextlib.suppress(Exception):
             await publish_run_message(run_id, {"type": "cancelled", "run_id": run_id})
         raise
+    except EmptyCompletionError as exc:
+        # 思考占满输出预算、且关闭思考重试后仍无正文：这是「模型没给出回答」，
+        # 不能当成功。给出明确可操作的提示，而不是笼统的「执行失败」。
+        logger.error(
+            "[TASKS] Agent pipeline got empty answer (run=%s, finish=%s, thinking=%d chars)",
+            run_id, exc.finish_reason, exc.thinking_chars,
+        )
+        await publish_run_message(
+            run_id,
+            {
+                "type": "error",
+                "code": "LLM_EMPTY_COMPLETION",
+                "message": "模型本次没有生成回答（思考内容占满了输出上限）。请重试，或换用其他模型。",
+            },
+        )
+        await update_run_status(run_id, "error")
+        await _notify_session_changed(user_id, session_id)
+        return {"run_id": run_id, "status": "error"}
     except Exception as exc:
         # LLM API 失败（HTTPStatusError 402/401/429 等）不得泄漏到
         # 任务外（“Task exception was never retrieved”），也不得让 run
@@ -372,6 +401,22 @@ async def _run_agent_pipeline(
         if hasattr(m, "content") and m.content:
             last_content = str(m.content)
             break
+
+    # 输出上限截断提示：finish_reason=length 且有正文时，回答在句子中途被切断，
+    # 需要让用户知道「还能继续生成」，而不是以为这就是完整答案。
+    if getattr(graph, "_last_finish_reason", None) == "length" and last_content.strip():
+        logger.warning(
+            "[TASKS] Answer truncated by output limit (run=%s, %d chars)", run_id, len(last_content)
+        )
+        with contextlib.suppress(Exception):
+            await publish_run_message(
+                run_id,
+                {
+                    "type": "warning",
+                    "code": "LLM_OUTPUT_TRUNCATED",
+                    "message": "回答已达模型输出上限，内容可能不完整，可点击「继续生成」补全。",
+                },
+            )
 
     # OWASP LLM01 输出过滤：被投毒的文档可能诱导模型
     # 输出指令——标记以审计并发出警告事件。

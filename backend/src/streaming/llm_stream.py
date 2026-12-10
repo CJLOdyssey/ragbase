@@ -216,6 +216,15 @@ async def stream_llm_response(
 
     # 记录应用层指标
     _elapsed = time.time() - _start_time
+    # 上游在流式过程中断开（EOF 但既没有 [DONE] 也没有 finish_reason）时，
+    # 循环会自然结束、内容为半截，容易被误当成正常完成落库（用户只看到半句话）。
+    # 这里显式告警，便于据此定位"回答突然中断"类问题。
+    if finish_reason is None and content_chunks:
+        logger.warning(
+            "LLM stream ended without finish_reason — 回答可能不完整 | model=%s | content=%d chunks",
+            _model_name,
+            len(content_chunks),
+        )
     if finish_reason == "stop":
         llm_requests_total.labels(model=_model_name, status="success").inc()
     else:

@@ -28,6 +28,7 @@ from streaming.llm_stream import (
     stream_llm_response,
 )
 
+from graph.errors import EmptyCompletionError
 from graph.graph_state import AgentState
 from graph.helpers import (
     CONTEXT_GUARD_PROMPT,
@@ -61,6 +62,8 @@ class GraphNodesMixin:
         self,
         messages: list[BaseMessage],
         _stream_handler: StreamResponseHandler = stream_llm_response,
+        *,
+        enable_thinking: bool = True,
     ) -> tuple[str, str, list[dict[str, Any]]]:
         """异步原始 HTTP 流式传输 —— 捕获 content + reasoning_content + tool_calls。"""
         api_messages = convert_messages_to_api(messages)
@@ -72,6 +75,7 @@ class GraphNodesMixin:
             temperature=self.temperature,
             max_tokens=self.max_tokens,
             tool_definitions=self._tool_definitions,
+            enable_thinking=enable_thinking,
         )
 
         try:
@@ -103,6 +107,15 @@ class GraphNodesMixin:
             "Raw LLM | content=%d chars | thinking=%d chars | tool_calls=%d | finish=%s",
             len(full_content), len(thinking), len(final_tool_calls), finish_reason,
         )
+        # 空正文守卫：思考占满输出预算（finish_reason=length）时正文为 0 字符，
+        # 若继续往下走，run 会以 converged 收尾却没有任何回答，前端表现为
+        # 「发送后无响应」。这里显式抛错，让流水线标记失败并给出用户可读提示。
+        if not full_content.strip() and not final_tool_calls:
+            logger.error(
+                "LLM returned empty content | finish=%s | thinking=%d chars | model=%s",
+                finish_reason, len(thinking), self.model,
+            )
+            raise EmptyCompletionError(finish_reason, len(thinking))
         if final_tool_calls:
             for tc in final_tool_calls:
                 logger.info(
@@ -111,6 +124,7 @@ class GraphNodesMixin:
                     json.dumps(tc.get("args", {}), ensure_ascii=False)[:200],
                 )
         self._last_usage = usage_info
+        self._last_finish_reason = finish_reason
         return full_content, thinking, final_tool_calls
 
     # ── Graph nodes ────────────────────────────────────────────
@@ -158,7 +172,19 @@ class GraphNodesMixin:
                 content = safe_ctx
             full_messages.append(SystemMessage(content=content))
         full_messages.extend(messages)
-        content, thinking, raw_tool_calls = await self._raw_llm_stream(full_messages)
+        try:
+            content, thinking, raw_tool_calls = await self._raw_llm_stream(full_messages)
+        except EmptyCompletionError:
+            # 推理模型的思考把输出预算吃满时正文为 0 字符。这里先做一次
+            # 降级重试（关闭 thinking，直接产出正文），避免用户看到空回答；
+            # 若重试仍为空，才把异常抛给流水线做「失败 + 可读提示」。
+            logger.warning(
+                "Empty content with thinking enabled — retrying with thinking disabled (run=%s)",
+                state.get("run_id", "?"),
+            )
+            content, thinking, raw_tool_calls = await self._raw_llm_stream(
+                full_messages, enable_thinking=False
+            )
 
         kwargs: dict[str, Any] = {"content": content}
         if raw_tool_calls:

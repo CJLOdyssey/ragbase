@@ -62,6 +62,8 @@ class SingleAgentGraph(GraphNodesMixin):
         self.max_tokens = max_tokens
         self._run_id = None
         self._last_usage: dict[str, Any] = {}
+        # 最近一次 LLM 调用的 finish_reason —— 供流水线判断回答是否被输出上限截断
+        self._last_finish_reason: str | None = None
 
         llm_kwargs: dict[str, Any] = {
             "model": model,
