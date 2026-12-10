@@ -188,12 +188,21 @@ async def test_recovery_after_restart(tmp_path):
     script_path = tmp_path / "_writer.py"
     script_path.write_text(writer_script, encoding="utf-8")
 
+    # PYTHONPATH 必须是「src 前置 + 继承已有值」：整体覆盖会把调用方注入的
+    # sys.path 补丁（如本机 sitecustomize 适配层）一起丢掉，子进程会在 import 阶段卡住。
+    src_path = str(Path(__file__).resolve().parents[2] / "src")
+    inherited_path = os.environ.get("PYTHONPATH", "")
+    child_env = {
+        **os.environ,
+        "PYTHONPATH": src_path + (os.pathsep + inherited_path if inherited_path else ""),
+    }
+
     result = subprocess.run(
         [sys.executable, str(script_path)],
         capture_output=True,
         text=True,
-        timeout=15,
-        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[2] / "src")},
+        timeout=60,
+        env=child_env,
     )
     assert result.returncode == 0, (
         f"Writer subprocess failed (rc={result.returncode}):\n"

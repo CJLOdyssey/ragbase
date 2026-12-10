@@ -28,8 +28,12 @@ def mock_store():
 
 
 class TestDebugRouter:
+    @patch("observability.router.guard_health")
     @patch("observability.router.get_store")
-    def test_debug_health_endpoint(self, mock_get_store, mock_store, client):
+    def test_debug_health_endpoint(self, mock_get_store, mock_guard, mock_store, client):
+        # startup_guard 是进程级全局状态：xdist 并行时同进程的其他用例可能已
+        # record_crash，导致 status 变成 degraded。这里显式固定为「未崩溃」。
+        mock_guard.return_value = {"status": "ok", "crashed": False, "started_at": 0}
         mock_get_store.return_value = mock_store
         resp = client.get("/api/debug/health")
         assert resp.status_code == 200
@@ -38,6 +42,18 @@ class TestDebugRouter:
         assert data["events_stored"] == 0
         assert "startup" in data
         assert "write_errors" in data
+
+    @patch("observability.router.guard_health")
+    @patch("observability.router.get_store")
+    def test_debug_health_reports_degraded_when_crashed(
+        self, mock_get_store, mock_guard, mock_store, client
+    ):
+        """启动守卫报告崩溃时，健康状态必须降级为 degraded。"""
+        mock_guard.return_value = {"status": "ok", "crashed": True, "started_at": 0}
+        mock_get_store.return_value = mock_store
+        resp = client.get("/api/debug/health")
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "degraded"
 
     @patch("observability.router.get_store")
     def test_debug_events_endpoint(self, mock_get_store, mock_store, client):

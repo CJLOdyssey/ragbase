@@ -268,17 +268,40 @@ class TestKeys:
             assert resp.json()["success"] is False
             assert resp.json()["message"] == "Connection refused"
 
-    def test_key_usage(self, client):
-        with patch("routers.keys.get_key_usage_stats", new_callable=AsyncMock) as mock_stats:
-            mock_stats.return_value = {"total_tokens": 1000, "total_cost": 0.5}
-            resp = client.get("/api/keys/usage", headers={"X-User-ID": "admin"})
+    def test_key_usage_daily(self, client):
+        """GET /api/keys/usage/daily 透传仓储层聚合结果。"""
+        with patch("routers.keys.get_key_usage_daily", new_callable=AsyncMock) as mock_stats:
+            mock_stats.return_value = {
+                "days": [{"date": "2026-01-01", "calls": 2, "tokens": 1000}],
+                "total": {"calls": 2, "tokens": 1000},
+            }
+            resp = client.get(
+                "/api/keys/usage/daily?from=2026-01-01&to=2026-01-31",
+                headers={"X-User-ID": "admin"},
+            )
             assert resp.status_code == 200
+            assert resp.json()["total"]["tokens"] == 1000
+            assert mock_stats.await_count == 1
 
-    def test_key_usage_error(self, client):
-        with patch("routers.keys.get_key_usage_stats", new_callable=AsyncMock) as mock_stats:
+    def test_key_usage_daily_error(self, client):
+        """仓储层抛错时返回 500 而不是 200。"""
+        with patch("routers.keys.get_key_usage_daily", new_callable=AsyncMock) as mock_stats:
             mock_stats.side_effect = RuntimeError("db error")
-            resp = client.get("/api/keys/usage", headers={"X-User-ID": "admin"})
+            resp = client.get(
+                "/api/keys/usage/daily?from=2026-01-01&to=2026-01-31",
+                headers={"X-User-ID": "admin"},
+            )
             assert resp.status_code == 500
+
+    def test_key_usage_daily_rejects_inverted_range(self, client):
+        """结束日期早于开始日期时直接校验失败，不落到仓储层。"""
+        with patch("routers.keys.get_key_usage_daily", new_callable=AsyncMock) as mock_stats:
+            resp = client.get(
+                "/api/keys/usage/daily?from=2026-02-01&to=2026-01-01",
+                headers={"X-User-ID": "admin"},
+            )
+            assert resp.status_code >= 400
+            assert mock_stats.await_count == 0
 
 
 class TestKeysIntegration:
