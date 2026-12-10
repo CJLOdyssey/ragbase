@@ -13,6 +13,7 @@ export interface KeyItem {
   id: string;
   provider: string;
   capabilities: string[];
+  /** 密钥显示名（资源标识，可在编辑弹窗重命名；不参与模型路由） */
   label: string;
   key_masked: string;
   base_url: string | null;
@@ -43,7 +44,8 @@ export async function listKeys(): Promise<KeyItem[]> {
 export async function createKey(cfg: {
   provider: string;
   capabilities?: string[];
-  label: string;
+  /** 可选：缺省时由服务端按供应商生成默认显示名 */
+  label?: string;
   api_key: string;
   base_url?: string;
   models?: string[];

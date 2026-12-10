@@ -32,9 +32,42 @@ from repository.keys_crud_core import (
     mask_api_key_status,
     set_model_enabled,
 )
+from routers.providers import PROVIDERS
 
 logger = get_logger(__name__)
 router = APIRouter(tags=["keys"])
+
+
+def _derive_display_name(
+    provider: str,
+    explicit: str | None,
+    existing: list[dict[str, Any]],
+) -> str:
+    """为未命名的密钥生成稳定显示名：供应商中文名，同名追加 -2/-3。
+
+    名字只用于界面辨识与审计，不参与任何业务路由。
+    """
+    named = explicit.strip() if explicit else ""
+    if named:
+        return named
+    base = PROVIDERS.get(provider, {}).get("name") or provider.title() or "API Key"
+    used = {str(key.get("label") or "").strip() for key in existing}
+    if base not in used:
+        return base
+    index = 2
+    while f"{base}-{index}" in used:
+        index += 1
+    return f"{base}-{index}"
+
+
+def _audit_name(key: dict[str, Any]) -> str:
+    """审计主体优先用显示名，缺失时回退到掩码，避免写成空串。"""
+    return (
+        str(key.get("label") or "").strip()
+        or str(key.get("key_masked") or "").strip()
+        or str(key.get("id") or "")
+        or "未命名密钥"
+    )
 
 
 class ModelAdvancedConfig(BaseModel):
@@ -71,7 +104,8 @@ class ModelAdvancedConfig(BaseModel):
 class KeyCreateRequest(BaseModel):
     provider: str = Field(..., min_length=1, max_length=32, pattern=r"^[a-z_]+$")
     capabilities: list[str] = Field(default_factory=lambda: ["llm"])
-    label: str = Field(..., min_length=1, max_length=64)
+    # 显示名可选：缺失时由服务端按供应商生成，前端不再要求用户填写。
+    label: str | None = Field(default=None, max_length=64)
     api_key: str = Field(
         ..., min_length=1, description="Plaintext API key — encrypted before storage"
     )
@@ -107,7 +141,7 @@ class KeyCreateRequest(BaseModel):
 
 class KeyUpdateRequest(BaseModel):
     capabilities: list[str] | None = Field(default=None)
-    label: str | None = None
+    label: str | None = Field(default=None, max_length=64)
     api_key: str | None = Field(default=None, description="New plaintext key (optional)")
     base_url: str | None = None
     models: list[str] | None = None
@@ -228,11 +262,17 @@ async def list_keys(request: Request) -> Any:
 async def add_key(req: KeyCreateRequest, request: Request) -> Any:
     """保存新的 API Key 和用户明确选择的模型，不自动写入供应商全量模型。"""
     user_id = get_user_id(request)
+    try:
+        existing = await get_api_keys(user_id)
+    except Exception as e:
+        logger.error("Error listing keys for user %s: %s", user_id, e, exc_info=True)
+        raise error_response(ErrorCode.INTERNAL_ERROR) from e
+    label = _derive_display_name(req.provider, req.label, existing)
     logger.info(
         "Key creation requested | user=%s | provider=%s | label=%s",
         user_id,
         req.provider,
-        req.label,
+        label,
     )
 
     try:
@@ -240,7 +280,7 @@ async def add_key(req: KeyCreateRequest, request: Request) -> Any:
             user_id=user_id,
             provider=req.provider,
             capabilities=req.capabilities,
-            label=req.label,
+            label=label,
             plaintext_key=req.api_key,
             base_url=req.base_url,
             models=req.models,
@@ -254,7 +294,7 @@ async def add_key(req: KeyCreateRequest, request: Request) -> Any:
             detail=f"该供应商下模型「{', '.join(exc.models)}」已存在，请编辑现有模型或更换供应商",
         ) from exc
 
-    await log_audit("create", "api_key", obj.label, "创建成功")
+    await log_audit("create", "api_key", _audit_name({"label": obj.label, "id": obj.id}), "创建成功")
 
     key_masked, decryption_error = mask_api_key_status(obj.encrypted_key)
     if decryption_error:
@@ -282,12 +322,14 @@ async def add_key(req: KeyCreateRequest, request: Request) -> Any:
 async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
     """更新 API Key 和模型列表，不自动用供应商全量模型覆盖用户选择。"""
     user_id = get_user_id(request)
+    # 空白名称视为“不改名”，避免把历史名称覆盖成空串（审计主体不能为空）。
+    label = req.label.strip() if isinstance(req.label, str) else None
     try:
         result = await update_api_key(
             key_id=key_id,
             user_id=user_id,
             capabilities=req.capabilities,
-            label=req.label,
+            label=label or None,
             plaintext_key=req.api_key,
             base_url=req.base_url,
             models=req.models,
@@ -304,7 +346,7 @@ async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
     if not result:
         raise error_response(ErrorCode.KEY_NOT_FOUND, detail="密钥不存在或无权访问")
 
-    await log_audit("update", "api_key", result["label"], "更新成功")
+    await log_audit("update", "api_key", _audit_name(result), "更新成功")
     return KeyResponse(
         id=result["id"],
         provider=result["provider"],
@@ -344,7 +386,7 @@ async def update_model_status(
     await log_audit(
         "update",
         "api_key",
-        result["label"],
+        _audit_name(result),
         f"模型 {result['model']} 状态更新为 {'启用' if result['enabled'] else '禁用'}",
     )
     return {
@@ -362,7 +404,7 @@ async def remove_key(key_id: str, request: Request) -> Any:
     # 删除前先取出标签
     keys = await get_api_keys(user_id)
     target = next((k for k in keys if k["id"] == key_id), None)
-    key_label = target["label"] if target else key_id
+    key_label = _audit_name(target) if target else key_id
     deleted = await delete_api_key(key_id, user_id)
     if not deleted:
         raise error_response(ErrorCode.KEY_NOT_FOUND, detail="密钥不存在或无权访问")

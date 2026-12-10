@@ -26,6 +26,12 @@ class TestKeysModels:
         assert req.models == []
         assert req.is_default is False
 
+    def test_key_create_request_without_label(self):
+        from routers.keys import KeyCreateRequest
+
+        req = KeyCreateRequest(provider="deepseek", api_key="sk-test")
+        assert req.label is None
+
     def test_key_create_request_with_all_fields(self):
         from routers.keys import KeyCreateRequest
 
