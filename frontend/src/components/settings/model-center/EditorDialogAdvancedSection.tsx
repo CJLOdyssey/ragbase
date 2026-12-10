@@ -268,7 +268,7 @@ export default function EditorDialogAdvancedSection({
             <div className="v6-field v6-audio-test">
               <span className="v6-label">语音识别测试</span>
               <div className="v6-audio-row">
-                <input
+                <UiInput
                   className="v6-audio-file"
                   type="file"
                   accept="audio/*"

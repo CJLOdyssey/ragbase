@@ -6,7 +6,6 @@ import commonZh from './locales/zh-CN/common.json';
 type Translation = Record<string, unknown>;
 
 const NAMESPACES = [
-  'api',
   'knowledgeItems',
   'settings',
   'monitoring',
@@ -17,14 +16,12 @@ const NAMESPACES = [
 type Namespace = (typeof NAMESPACES)[number];
 
 const loaders: Record<string, () => Promise<{ default: Translation }>> = {
-  'zh-CN/api': () => import('./locales/zh-CN/api.json'),
   'zh-CN/knowledgeItems': () => import('./locales/zh-CN/knowledgeItems.json'),
   'zh-CN/settings': () => import('./locales/zh-CN/settings.json'),
   'zh-CN/monitoring': () => import('./locales/zh-CN/monitoring.json'),
   'zh-CN/knowledge-base': () => import('./locales/zh-CN/knowledge-base.json'),
   'zh-CN/retrieval-logs': () => import('./locales/zh-CN/retrieval-logs.json'),
   'zh-CN/admin': () => import('./locales/zh-CN/admin.json'),
-  'en-US/api': () => import('./locales/en-US/api.json'),
   'en-US/knowledgeItems': () => import('./locales/en-US/knowledgeItems.json'),
   'en-US/settings': () => import('./locales/en-US/settings.json'),
   'en-US/monitoring': () => import('./locales/en-US/monitoring.json'),

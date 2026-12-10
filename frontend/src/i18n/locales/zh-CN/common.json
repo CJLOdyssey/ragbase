@@ -199,6 +199,9 @@
       "userManagement": "用户管理"
     }
   },
+  "modelCenterPage": {
+    "description": "管理你接入的模型、连接状态与调用用量"
+  },
   "teamMessage": {
     "copy": "复制",
     "copied": "已复制",

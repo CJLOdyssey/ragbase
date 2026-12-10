@@ -59,26 +59,57 @@ export default function useModelCenter() {
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setLoadError(false);
-    try {
-      const [nextKeys, nextProviders] = await Promise.all([
-        listKeys(),
-        listProviders(),
-      ]);
-      setKeys(nextKeys);
-      setProviders(nextProviders);
-    } catch {
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
+  /** 纯取数：不碰任何 state，供「挂载时自动加载」与「手动刷新」共用。 */
+  const loadFromServer = useCallback(async () => {
+    const [nextKeys, nextProviders] = await Promise.all([
+      listKeys(),
+      listProviders(),
+    ]);
+    return { nextKeys, nextProviders };
   }, []);
 
+  const refresh = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent) {
+        setLoading(true);
+        setLoadError(false);
+      }
+      try {
+        const { nextKeys, nextProviders } = await loadFromServer();
+        setKeys(nextKeys);
+        setProviders(nextProviders);
+      } catch {
+        setLoadError(true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loadFromServer],
+  );
+
+  // 挂载时自动加载。
+  // 不能在 effect 里同步调用 refresh()：它内部会 setState，触发级联渲染
+  // （react-hooks/set-state-in-effect）。这里只调用纯取数函数，状态更新全部
+  // 落在 await 之后，并用 alive 标记避免卸载后回写 —— 顺带修掉了一直存在的
+  // 「切页后仍 setState」的告警来源。
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let alive = true;
+    loadFromServer()
+      .then(({ nextKeys, nextProviders }) => {
+        if (!alive) return;
+        setKeys(nextKeys);
+        setProviders(nextProviders);
+      })
+      .catch(() => {
+        if (alive) setLoadError(true);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [loadFromServer]);
 
   useEffect(() => {
     if (!toast) return;
@@ -139,11 +170,6 @@ export default function useModelCenter() {
         );
       }
 
-      const providerInfo = providers[providerKey] || providers[provider] || null;
-      const label =
-        editing?.label?.trim() ||
-        `${providerLabel(provider, providerInfo?.name || provider)} · ${models[0]}`;
-
       const modelTypes: Record<string, string> = {};
       const apiType = modelTypeForApi(values.type);
       models.forEach((model) => {
@@ -166,7 +192,6 @@ export default function useModelCenter() {
       try {
         if (editing) {
           await updateKey(editing.id, {
-            label,
             api_key: values.apiKey.trim() || undefined,
             base_url: values.baseUrl.trim(),
             models,
@@ -177,7 +202,6 @@ export default function useModelCenter() {
         } else {
           await createKey({
             provider,
-            label,
             api_key: values.apiKey.trim(),
             base_url: values.baseUrl.trim() || undefined,
             models,
@@ -191,7 +215,24 @@ export default function useModelCenter() {
         setBusy(false);
       }
     },
-    [notify, providers, refresh, rows],
+    [notify, refresh, rows],
+  );
+
+  const renameKey = useCallback(
+    async (id: string, label: string) => {
+      const name = label.trim();
+      if (!name) throw new Error('请输入密钥名称');
+      if (name.length > 64) throw new Error('密钥名称不能超过 64 个字符');
+      setBusy(true);
+      try {
+        await updateKey(id, { label: name });
+        notify('ok', '密钥已重命名');
+        await refresh();
+      } finally {
+        setBusy(false);
+      }
+    },
+    [notify, refresh],
   );
 
   const removeModel = useCallback(
@@ -291,6 +332,7 @@ export default function useModelCenter() {
     toast,
     refresh,
     save,
+    renameKey,
     removeModel,
     toggleEnabled,
     test,

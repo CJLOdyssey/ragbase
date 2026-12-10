@@ -57,12 +57,24 @@ export interface EditorDialogViewProps extends Props {
   formRef: RefObject<HTMLFormElement | null>;
   railRef: RefObject<HTMLDivElement | null>;
   keyRef: RefObject<HTMLInputElement | null>;
-  modelFetchSeq: { current: number };
+  /** 使进行中的「拉取模型列表」请求作废；ref 只在 EditorDialog 内部持有，
+      视图层通过回调触发，避免直接改写 props 上的 ref（React 编译器规则禁止）。 */
+  onBumpModelFetchSeq: () => void;
   selectedProvider: ProviderOption;
   filteredProviders: ProviderOption[];
   providerGroups: Array<{ name: string; options: ProviderOption[] }>;
   savedKeyHint: string;
   savedKeyTail: string;
+  savedKeyLabel: string;
+  renaming: boolean;
+  renameValue: string;
+  renameNotice: string;
+  renameDuplicate: boolean;
+  renameBusy: boolean;
+  setRenameValue: (value: string) => void;
+  startRename: () => void;
+  cancelRename: () => void;
+  commitRename: () => Promise<void>;
   selectedModels: string[];
   modelOptions: string[];
   loadModels: () => Promise<void>;

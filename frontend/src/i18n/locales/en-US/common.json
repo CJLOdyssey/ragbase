@@ -199,6 +199,9 @@
       "userManagement": "User Management"
     }
   },
+  "modelCenterPage": {
+    "description": "Manage the models you connected, their status and usage"
+  },
   "teamMessage": {
     "copy": "Copy",
     "copied": "Copied",

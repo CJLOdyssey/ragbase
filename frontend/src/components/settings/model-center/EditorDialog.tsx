@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -49,6 +50,8 @@ export default function EditorDialog({
   onClose,
   onSwitchToCreate,
   onSubmit,
+  onRenameKey,
+  knownKeys,
 }: Props) {
   const [provider, setProvider] = useState('deepseek');
   const [apiKey, setApiKey] = useState('');
@@ -77,6 +80,10 @@ export default function EditorDialog({
     status: 'idle',
     message: '',
   });
+  const [renaming, setRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [renameNotice, setRenameNotice] = useState('');
+  const [renameBusy, setRenameBusy] = useState(false);
   const providerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -91,6 +98,11 @@ export default function EditorDialog({
   } = useEditorScrollbar(formRef, railRef);
   const keyRef = useRef<HTMLInputElement>(null);
   const modelFetchSeq = useRef(0);
+  // 视图层改地址 / Key / 供应商时需要作废「拉取模型列表」的进行中请求。
+  // ref 留在本组件，对外只暴露这个回调，避免子组件直接写 props.current。
+  const onBumpModelFetchSeq = useCallback(() => {
+    modelFetchSeq.current += 1;
+  }, []);
   const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -483,6 +495,57 @@ export default function EditorDialog({
     }
   };
 
+  const startRename = () => {
+    setRenameValue(initialKey?.label?.trim() || '');
+    setRenameNotice('');
+    setRenaming(true);
+  };
+
+  const cancelRename = () => {
+    setRenaming(false);
+    setRenameNotice('');
+  };
+
+  const commitRename = async () => {
+    const name = renameValue.trim();
+    if (!name) {
+      setRenameNotice('请输入密钥名称');
+      return;
+    }
+    if (name.length > 64) {
+      setRenameNotice('名称不能超过 64 个字符');
+      return;
+    }
+    if (!initialKey || !onRenameKey) return;
+    setRenameBusy(true);
+    try {
+      await onRenameKey(initialKey.id, name);
+      setRenaming(false);
+      setRenameNotice('');
+    } catch (error) {
+      setRenameNotice(
+        error instanceof Error && error.message
+          ? error.message
+          : '重命名失败，请重试',
+      );
+    } finally {
+      setRenameBusy(false);
+    }
+  };
+
+  const renameDuplicate = Boolean(
+    renaming &&
+      initialKey &&
+      renameValue.trim() &&
+      knownKeys?.some(
+        (key) =>
+          key.id !== initialKey.id &&
+          normalizeProvider(key.provider) ===
+            normalizeProvider(initialKey.provider) &&
+          key.label.trim().toLowerCase() === renameValue.trim().toLowerCase(),
+      ),
+  );
+
   const modelOptions = buildModelOptions({
     mode,
     selectedModel,
@@ -493,8 +556,10 @@ export default function EditorDialog({
   const selectedModels =
     mode === 'edit' ? (selectedModel ? [selectedModel] : []) : models;
   const savedKeyTail = keyTail(initialKey?.key_masked || '');
-  const savedKeyHint =
-    savedKeyTail === '····' ? '已保存' : `已保存 ····${savedKeyTail}`;
+  const savedKeyLabel = initialKey?.label?.trim() || '未命名密钥';
+  const savedKeyHint = `${savedKeyLabel}${
+    savedKeyTail === '····' ? '' : ` ····${savedKeyTail}`
+  }`;
 
   const view: EditorDialogViewProps = {
     mode, initialKey, focusModel, providers, presetProvider, presetBaseUrl, takenModels, busy,
@@ -504,7 +569,8 @@ export default function EditorDialog({
     ctxIn, setCtxIn, ctxOut, setCtxOut, params, setParams, showParams, setShowParams,
     scrollbar, showKey, setShowKey, providerOpen, setProviderOpen, providerQuery, setProviderQuery, formError,
     setFormError, paramError, setParamError, test, setTest, providerRef, cardRef, formRef,
-    railRef, keyRef, modelFetchSeq, selectedProvider, filteredProviders, providerGroups, savedKeyHint, savedKeyTail,
+    railRef, keyRef, onBumpModelFetchSeq, selectedProvider, filteredProviders, providerGroups, savedKeyHint, savedKeyTail, savedKeyLabel,
+    renaming, renameValue, renameNotice, renameDuplicate, renameBusy, startRename, cancelRename, commitRename, setRenameValue,
     selectedModels, modelOptions, loadModels, runTest, changeType, toggleCap, selectEditModel, submit,
     handleCardKeyDown, startThumbDrag, moveThumbDrag, endThumbDrag, jumpToTrackPoint,
   };

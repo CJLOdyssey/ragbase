@@ -511,7 +511,7 @@ export default function SettingsModal({ onClose }: Props) {
                             {t('settings.data.resetAll')}
                           </UiButton>
                         </div>
-                        <input
+                        <UiInput
                           ref={fileInputRef}
                           type="file"
                           accept="application/json,.json"

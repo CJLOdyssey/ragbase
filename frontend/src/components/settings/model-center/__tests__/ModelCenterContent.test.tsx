@@ -1,7 +1,7 @@
 import type { KeyItem } from '../../../../api/client/keys';
 import { expectNoA11yViolations } from '../../../../test/a11y-setup';
 import { TestProviders } from '../../../../test/setup';
-import ApiManagementModal from '../../ApiManagementModal';
+import ModelCenterContent from '../ModelCenterContent';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiMocks = vi.hoisted(() => ({
@@ -64,12 +64,12 @@ function localToday(): string {
 function renderModal() {
   return render(
     <TestProviders>
-      <ApiManagementModal onClose={vi.fn()} />
+      <ModelCenterContent />
     </TestProviders>,
   );
 }
 
-describe('ModelCenterModal', () => {
+describe('ModelCenterContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     apiMocks.listKeys.mockResolvedValue([KEY_OPENAI, KEY_DEEPSEEK]);
@@ -380,7 +380,7 @@ describe('ModelCenterModal', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('creates a model and generates its label automatically', async () => {
+  it('creates a model without sending a key label', async () => {
     renderModal();
     await screen.findByText('gpt-4o');
     fireEvent.click(screen.getByRole('button', { name: /添加模型/ }));
@@ -410,32 +410,32 @@ describe('ModelCenterModal', () => {
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
 
     await waitFor(() => {
-      expect(apiMocks.createKey).toHaveBeenCalledWith(
-        expect.objectContaining({
-          provider: 'deepseek',
-          label: 'DeepSeek · deepseek-reasoner',
-          api_key: 'sk-test-123',
-          base_url: 'https://api.deepseek.com/v1',
-          models: ['deepseek-reasoner'],
-          model_types: { 'deepseek-reasoner': 'llm' },
-          advanced_config: {
-            'deepseek-reasoner': {
-              caps: [],
-              context: { input: '128K', output: '16K' },
-              params: {
-                rpm: '600',
-                tpm: '200000',
-                timeout: '60',
-                retry: '2',
-                temperature: '0.7',
-                max_tokens: '2048',
-              },
-              enabled: true,
-            },
-          },
-        }),
-      );
+      expect(apiMocks.createKey).toHaveBeenCalled();
     });
+    const payload = apiMocks.createKey.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      provider: 'deepseek',
+      api_key: 'sk-test-123',
+      base_url: 'https://api.deepseek.com/v1',
+      models: ['deepseek-reasoner'],
+      model_types: { 'deepseek-reasoner': 'llm' },
+      advanced_config: {
+        'deepseek-reasoner': {
+          caps: [],
+          context: { input: '128K', output: '16K' },
+          params: {
+            rpm: '600',
+            tpm: '200000',
+            timeout: '60',
+            retry: '2',
+            temperature: '0.7',
+            max_tokens: '2048',
+          },
+          enabled: true,
+        },
+      },
+    });
+    expect(payload).not.toHaveProperty('label');
   });
 
   it('rejects a duplicate model before creating a key', async () => {
@@ -671,8 +671,8 @@ describe('ModelCenterModal', () => {
     fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
     await screen.findByRole('heading', { name: '编辑模型' });
     const card = document.querySelector('.v6-dialog-card') as HTMLElement;
-    expect(within(card).getByText('已保存')).toBeInTheDocument();
-    expect(within(card).queryByText(/^已保存 ····/)).not.toBeInTheDocument();
+    expect(within(card).getByText('OpenAI 主')).toBeInTheDocument();
+    expect(within(card).queryByText(/····/)).not.toBeInTheDocument();
   });
 
   it('switches an edit dialog into create mode when the provider changes', async () => {
@@ -916,7 +916,7 @@ describe('ModelCenterModal', () => {
     expect(within(card).getByText('gpt-4o')).toBeInTheDocument();
     expect(within(card).queryByText('gpt-4o-mini')).not.toBeInTheDocument();
     expect(
-      within(card).getByText('已保存 ····1234'),
+      within(card).getByText('OpenAI 主 ····1234'),
     ).toBeInTheDocument();
     expect(
       within(card).getByPlaceholderText('输入 API Key'),
@@ -927,11 +927,63 @@ describe('ModelCenterModal', () => {
       expect(apiMocks.updateKey).toHaveBeenCalledWith(
         'k-openai',
         expect.objectContaining({
-          label: 'OpenAI 主',
           models: ['gpt-4o', 'gpt-4o-mini'],
         }),
       );
+      expect(apiMocks.updateKey.mock.calls[0][1]).not.toHaveProperty('label');
     });
+  });
+
+  it('renames a key from the saved-key state and refreshes the usage filter', async () => {
+    apiMocks.updateKey.mockImplementation(async (_id: string, cfg: { label?: string }) => ({
+      ...KEY_OPENAI,
+      label: cfg.label || KEY_OPENAI.label,
+    }));
+    renderModal();
+    await screen.findByText('gpt-4o');
+    fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
+    await screen.findByRole('heading', { name: '编辑模型' });
+
+    fireEvent.click(screen.getByRole('button', { name: '重命名密钥' }));
+    const input = screen.getByLabelText('密钥名称') as HTMLInputElement;
+    expect(input).toHaveValue('OpenAI 主');
+    apiMocks.listKeys.mockResolvedValue([
+      { ...KEY_OPENAI, label: '主力 OpenAI' },
+      KEY_DEEPSEEK,
+    ]);
+    fireEvent.change(input, { target: { value: '主力 OpenAI' } });
+    const keyMeta = document.querySelector('.v6-key-meta') as HTMLElement;
+    fireEvent.click(within(keyMeta).getByRole('button', { name: '保存' }));
+
+    await waitFor(() => {
+      expect(apiMocks.updateKey).toHaveBeenCalledWith('k-openai', {
+        label: '主力 OpenAI',
+      });
+    });
+    expect(await screen.findByText(/主力 OpenAI ····1234/)).toBeInTheDocument();
+    expect(apiMocks.listKeys).toHaveBeenCalledTimes(2);
+  });
+
+  it('warns about a duplicate key name without blocking the rename', async () => {
+    apiMocks.listKeys.mockResolvedValue([
+      KEY_OPENAI,
+      { ...KEY_OPENAI, id: 'k-openai-2', label: 'OpenAI 备用', models: ['o3'] },
+      KEY_DEEPSEEK,
+    ]);
+    renderModal();
+    await screen.findByText('gpt-4o');
+    fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
+    await screen.findByRole('heading', { name: '编辑模型' });
+
+    fireEvent.click(screen.getByRole('button', { name: '重命名密钥' }));
+    fireEvent.change(screen.getByLabelText('密钥名称'), {
+      target: { value: 'OpenAI 备用' },
+    });
+    expect(
+      await screen.findByText(/同供应商下已有同名密钥/),
+    ).toBeInTheDocument();
+    const keyMeta = document.querySelector('.v6-key-meta') as HTMLElement;
+    expect(within(keyMeta).getByRole('button', { name: '保存' })).toBeEnabled();
   });
 
   it('reads real daily usage for the usage tab', async () => {

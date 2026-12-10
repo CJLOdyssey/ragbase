@@ -18,8 +18,11 @@ export default function EditorDialogView({
     provider, setProvider, apiKey, setApiKey, baseUrl, setBaseUrl, setModels, selectedModel,
     setModelSuggestions, modelSelectOpen, setModelSelectOpen, fetchingModels, setFetchingModels, modelFetchError, setModelFetchError, type,
     scrollbar, showKey, setShowKey, providerOpen, setProviderOpen, providerQuery, setProviderQuery, formError, setFormError,
-    test, setTest, providerRef, cardRef, formRef, railRef, keyRef, modelFetchSeq, selectedProvider,
-    filteredProviders, providerGroups, savedKeyHint, savedKeyTail, selectedModels, modelOptions, loadModels, runTest, changeType,
+    test, setTest, providerRef, cardRef, formRef, railRef, keyRef, onBumpModelFetchSeq, selectedProvider,
+    filteredProviders, providerGroups, savedKeyHint, savedKeyTail, savedKeyLabel,
+    renaming, renameValue, renameNotice, renameDuplicate, renameBusy,
+    setRenameValue, startRename, cancelRename, commitRename,
+    selectedModels, modelOptions, loadModels, runTest, changeType,
     selectEditModel, submit, handleCardKeyDown, startThumbDrag, moveThumbDrag, endThumbDrag, jumpToTrackPoint,
   } = view;
 
@@ -130,7 +133,7 @@ export default function EditorDialogView({
                               setModelSelectOpen(false);
                               setFetchingModels(false);
                               setModelFetchError('');
-                              modelFetchSeq.current += 1;
+                              onBumpModelFetchSeq();
                               setTest({ status: 'idle', message: '' });
                               setProviderOpen(false);
                             }}
@@ -171,7 +174,7 @@ export default function EditorDialogView({
                 setModelSelectOpen(false);
                 setFetchingModels(false);
                 setModelFetchError('');
-                modelFetchSeq.current += 1;
+                onBumpModelFetchSeq();
                 if (test.status !== 'idle') {
                   setTest({ status: 'idle', message: '' });
                 }
@@ -186,16 +189,80 @@ export default function EditorDialogView({
             <div className="v6-label-row">
               <span className="v6-label">API Key</span>
               {mode === 'edit' ? (
-                <span
-                  className="v6-key-state"
-                  aria-label={`已保存的 Key${
-                    savedKeyTail === '····' ? '' : ` 尾号 ${savedKeyTail}`
-                  }，留空保持不变`}
-                >
-                  {savedKeyHint}
-                </span>
+                <div className="v6-key-meta">
+                  {renaming ? (
+                    <UiInput
+                      className="v6-input v6-key-rename-input"
+                      type="text"
+                      value={renameValue}
+                      maxLength={64}
+                      autoFocus
+                      aria-label="密钥名称"
+                      onChange={(event) => setRenameValue(event.target.value)}
+                      onKeyDown={(event) => {
+                        event.stopPropagation();
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          void commitRename();
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault();
+                          cancelRename();
+                        }
+                      }}
+                    />
+                  ) : (
+                    <span
+                      className="v6-key-state"
+                      aria-label={`密钥名称 ${savedKeyLabel}，${
+                        savedKeyTail === '····'
+                          ? '无尾号'
+                          : `尾号 ${savedKeyTail}`
+                      }，可重命名`}
+                    >
+                      {savedKeyHint}
+                    </span>
+                  )}
+                  {renaming ? (
+                    <>
+                      <UiButton
+                        type="button"
+                        className="v6-rename-btn"
+                        disabled={renameBusy}
+                        onClick={() => void commitRename()}
+                      >
+                        保存
+                      </UiButton>
+                      <UiButton
+                        type="button"
+                        className="v6-rename-btn is-quiet"
+                        onClick={cancelRename}
+                      >
+                        取消
+                      </UiButton>
+                    </>
+                  ) : (
+                    <UiButton
+                      type="button"
+                      className="v6-rename-btn"
+                      aria-label="重命名密钥"
+                      onClick={startRename}
+                    >
+                      重命名
+                    </UiButton>
+                  )}
+                </div>
               ) : null}
             </div>
+            {mode === 'edit' && renaming && (renameNotice || renameDuplicate) ? (
+              <p
+                className={`v6-rename-hint ${
+                  renameDuplicate && !renameNotice ? 'is-warn' : 'is-error'
+                }`}
+                aria-live="polite"
+              >
+                {renameNotice || '同供应商下已有同名密钥，建议换一个名称'}
+              </p>
+            ) : null}
             <div className="v6-keyrow">
               <div className="v6-keywrap">
                 <UiInput
@@ -210,7 +277,7 @@ export default function EditorDialogView({
                     setModelSelectOpen(false);
                     setFetchingModels(false);
                     setModelFetchError('');
-                    modelFetchSeq.current += 1;
+                    onBumpModelFetchSeq();
                     if (test.status !== 'idle') {
                       setTest({ status: 'idle', message: '' });
                     }
