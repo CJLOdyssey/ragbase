@@ -53,6 +53,8 @@ interface KnowledgeItemsFastGptViewProps {
   kbs: KnowledgeBase[];
   onAssign: (knowledgeItemId: string, kbId: string) => void;
   validateAndUpload: (file: File) => void;
+  /** 已归属知识库时打开四步导入向导；未提供则回退到文件选择器直传。 */
+  onTextDataset?: () => void;
   dialogs: ReactNode;
 }
 
@@ -87,6 +89,7 @@ export default function KnowledgeItemsFastGptView({
   kbs,
   onAssign,
   validateAndUpload,
+  onTextDataset,
   dialogs,
 }: KnowledgeItemsFastGptViewProps) {
   const { t } = useTranslation();
@@ -158,7 +161,10 @@ export default function KnowledgeItemsFastGptView({
                   type="button"
                   onClick={() => {
                     onNewMenu(false);
-                    pickFile(DOCUMENT_ACCEPT);
+                    // 已归属知识库 → 四步导入向导（参数设置是库级配置）；
+                    // 独立条目页没有库可写参数，回退到文件直传。
+                    if (onTextDataset) onTextDataset();
+                    else pickFile(DOCUMENT_ACCEPT);
                   }}
                 >
                   <FileText size={13} aria-hidden="true" />

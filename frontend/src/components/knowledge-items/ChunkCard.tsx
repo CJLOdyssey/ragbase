@@ -26,6 +26,8 @@ export interface ChunkCardProps {
   onDelete?: (chunk: KnowledgeItemChunk) => void;
   /** 点击卡片正文（详情页：打开编辑弹窗）。 */
   onOpen?: (chunk: KnowledgeItemChunk) => void;
+  /** 覆盖右上角状态徽标（导入向导的数据预览用「预览」而非「已索引」）。 */
+  statusOverride?: { label: string; color: string };
   className?: string;
   testId?: string;
 }
@@ -50,30 +52,40 @@ export default function ChunkCard({
   onEdit,
   onDelete,
   onOpen,
+  statusOverride,
   className = '',
   testId,
 }: ChunkCardProps) {
   const { t } = useTranslation();
   const disabledByUser = chunk.enabled === false;
+  // 正文字号 15 / 行高 27、段间距 14：与参考稿的等宽文本节拍一致。
+  const paragraphs = chunk.text.split(/\n+/).filter((line) => line.trim() !== '');
 
   return (
     <div
       data-testid={testId ?? `chunk-${index}`}
-      className={`flex flex-col gap-2 p-4 rounded-lg border bg-[var(--color-surface-raised)] transition-colors ${
+      className={`group flex flex-col rounded-xl border bg-[var(--color-accent-container)] transition-colors ${
         disabledByUser
           ? 'border-dashed border-[var(--color-border)] opacity-60'
           : 'border-[var(--color-border)]'
       } ${onOpen && !isEditing ? 'hover:border-[var(--color-border-strong)]' : ''} ${className}`.trim()}
     >
-      <div className="flex items-center gap-2 text-2xs font-mono text-[var(--color-text-tertiary)]">
-        <span>CHUNK #{index + 1}</span>
+      <div className="flex items-center gap-2 px-4 pb-[5px] pt-[11px]">
+        <span className="font-mono text-[12px] font-semibold tracking-[1.2px] text-[var(--color-text-subtle)]">
+          CHUNK
+        </span>
+        <span className="font-mono text-[13px] tracking-[0.4px] text-[var(--color-text-subtle)]">
+          #{index + 1}
+        </span>
         {chunk.metadata?.manual === true && (
-          <span>{t('knowledgeItems.chunks.manualTag')}</span>
+          <span className="text-[13px] text-[var(--color-text-subtle)]">
+            {t('knowledgeItems.chunks.manualTag')}
+          </span>
         )}
         {chunk.tags.map((tag) => (
           <span
             key={tag}
-            className="px-1.5 py-0.5 rounded bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] font-sans"
+            className="inline-flex h-[23px] items-center rounded-md bg-[var(--color-surface)] px-2.5 text-[13px] text-[var(--color-text-secondary)]"
           >
             {tag}
           </span>
@@ -81,51 +93,60 @@ export default function ChunkCard({
         <span className="flex-1" />
         <StatusPill
           label={
-            disabledByUser
-              ? t('knowledgeItems.detail.chunkDisabled')
-              : t('knowledgeItems.detail.chunkIndexed')
+            statusOverride
+              ? statusOverride.label
+              : disabledByUser
+                ? t('knowledgeItems.detail.chunkDisabled')
+                : t('knowledgeItems.detail.chunkIndexed')
           }
-          color={statusColor(disabledByUser ? 'disabled' : 'indexed')}
+          color={
+            statusOverride
+              ? statusOverride.color
+              : statusColor(disabledByUser ? 'disabled' : 'indexed')
+          }
         />
-        {onToggle && (
-          <UiSwitch
-            size="sm"
-            checked={disabledByUser !== true}
-            disabled={!chunk.id || togglePending}
-            onCheckedChange={(v) => onToggle(chunk, v)}
-            aria-label={t('knowledgeItems.chunks.toggle')}
-          />
-        )}
-        {onEdit && (
-          <UiButton
-            type="button"
-            variant="ghost"
-            aria-label={t('knowledgeItems.chunks.edit')}
-            title={t('knowledgeItems.chunks.edit')}
-            disabled={!chunk.id}
-            onClick={() => onEdit(chunk)}
-            className="h-7 w-7 p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-accent)] disabled:opacity-40"
-          >
-            <Pencil size={13} />
-          </UiButton>
-        )}
-        {onDelete && (
-          <UiButton
-            type="button"
-            variant="ghost"
-            aria-label={t('confirm.delete')}
-            title={t('confirm.delete')}
-            disabled={!chunk.id}
-            onClick={() => onDelete(chunk)}
-            className="h-7 w-7 p-0.5 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] disabled:opacity-40"
-          >
-            <Trash2 size={13} />
-          </UiButton>
-        )}
+        {/* 行内操作：默认让位给内容，悬停/聚焦时浮现（移动端常驻） */}
+        <div className="flex max-md:opacity-100 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+          {onToggle && (
+            <UiSwitch
+              size="sm"
+              checked={disabledByUser !== true}
+              disabled={!chunk.id || togglePending}
+              onCheckedChange={(v) => onToggle(chunk, v)}
+              aria-label={t('knowledgeItems.chunks.toggle')}
+            />
+          )}
+          {onEdit && (
+            <UiButton
+              type="button"
+              variant="unstyled"
+              aria-label={t('knowledgeItems.chunks.edit')}
+              title={t('knowledgeItems.chunks.edit')}
+              disabled={!chunk.id}
+              onClick={() => onEdit(chunk)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Pencil size={13} />
+            </UiButton>
+          )}
+          {onDelete && (
+            <UiButton
+              type="button"
+              variant="unstyled"
+              aria-label={t('confirm.delete')}
+              title={t('confirm.delete')}
+              disabled={!chunk.id}
+              onClick={() => onDelete(chunk)}
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-danger)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 size={13} />
+            </UiButton>
+          )}
+        </div>
       </div>
 
       {isEditing ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 px-[13px] pb-5 pt-1.5">
           <UiTextarea
             value={editValue ?? ''}
             onChange={(e) => onEditValueChange?.(e.target.value)}
@@ -154,7 +175,7 @@ export default function ChunkCard({
         </div>
       ) : (
         <div
-          className={onOpen ? 'cursor-pointer text-left' : ''}
+          className={`px-[13px] pb-5 pt-1.5 ${onOpen ? 'cursor-pointer text-left' : ''}`}
           onClick={onOpen ? () => onOpen(chunk) : undefined}
           role={onOpen ? 'button' : undefined}
           tabIndex={onOpen ? 0 : undefined}
@@ -170,9 +191,14 @@ export default function ChunkCard({
           }
           aria-label={onOpen ? t('knowledgeItems.detail.openChunkEditor') : undefined}
         >
-          <p className="text-sm text-[var(--color-text-primary)] whitespace-pre-wrap break-words leading-[1.6] m-0">
-            {chunk.text}
-          </p>
+          {paragraphs.map((line, i) => (
+            <p
+              key={i}
+              className="m-0 mb-3.5 whitespace-pre-wrap break-words font-mono text-[15px] leading-[27px] text-[var(--color-text-primary)] last:mb-0"
+            >
+              {line}
+            </p>
+          ))}
         </div>
       )}
     </div>

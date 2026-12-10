@@ -171,7 +171,7 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     const input = screen.getByTestId('knowledge_item-file-input');
     fireEvent.change(input, {
       target: {
-        files: [makeFile('big.pdf', 'application/pdf', 25 * 1024 * 1024)],
+        files: [makeFile('big.pdf', 'application/pdf', 55 * 1024 * 1024)],
       },
     });
     expect(await screen.findByText('"big.pdf" 超过大小限制')).toBeTruthy();

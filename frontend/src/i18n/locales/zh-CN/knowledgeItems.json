@@ -37,7 +37,7 @@
     "viewTable": "表格视图",
     "viewGrid": "卡片视图",
     "dropHint": "拖拽文件到此处上传",
-    "dropFormats": "支持 .pdf .docx .pptx .xlsx .csv .txt .md .html 与常见图片格式，单文件不超过 20 MB（图片 10 MB）",
+    "dropFormats": "支持 .pdf .docx .pptx .xlsx .csv .txt .md .html 与常见图片格式，单文件不超过 50 MB（图片 10 MB）",
     "noMatch": "无匹配知识条目",
     "noMatchDesc": "调整搜索或筛选条件",
     "more": "更多",
@@ -92,6 +92,75 @@
       "importing": "导入中…",
       "invalidUrl": "请输入合法的 http/https 链接",
       "failed": "导入失败，请检查链接是否可访问"
+    },
+    "wizard": {
+      "title": "导入文件",
+      "steps": {
+        "select": "选择文件",
+        "config": "参数设置",
+        "preview": "数据预览",
+        "confirm": "确认上传"
+      },
+      "titles": {
+        "select": "选择文件",
+        "config": "参数设置",
+        "preview": "数据预览",
+        "confirm": "确认上传"
+      },
+      "select": {
+        "dropTitle": "点击或拖拽文件到此处上传",
+        "dropHint": "支持 PDF、Word、PPT、Excel、TXT、Markdown、HTML、ipynb 等格式；单次最多 {{max}} 个文件，单个文件不超过 {{size}} MB",
+        "uploaded": "已上传",
+        "uploadFailed": "上传失败",
+        "tooMany": "单次最多上传 {{max}} 个文件"
+      },
+      "config": {
+        "pdfEnhanced": "PDF 增强解析",
+        "pdfEnhancedHint": "对扫描件/图片版 PDF 走 OCR 解析，耗时更长但能保留完整正文",
+        "processingMode": "处理方式",
+        "processingModeHint": "分块存储按段落切分；问答对提取会让模型把分块改写成 Q/A，检索更贴口语提问",
+        "chunkCondition": "分块条件",
+        "conditionLength": "原文长度大于阈值时分块",
+        "conditionModelPct": "超过模型上下文 70% 时分块",
+        "conditionForce": "强制分块",
+        "indexBoost": "索引增强",
+        "chunkParams": "分块处理参数",
+        "paramDefault": "默认",
+        "paramCustom": "自定义",
+        "chunkSizeHint": "50 – 2000，中文按字符计",
+        "overlapHint": "0 – 500，相邻分块的重叠量",
+        "saveFailed": "参数保存失败，请重试"
+      },
+      "preview": {
+        "chunkCountShort": "{{count}} 块",
+        "noFile": "请先在第一步上传文件",
+        "loading": "正在解析并预览分块…",
+        "failed": "解析失败，请调整参数后重试",
+        "count": "共 {{count}} 个分块，最多展示 {{shown}} 个",
+        "textLength": "原文 {{length}} 字符",
+        "badge": "预览"
+      },
+      "confirm": {
+        "source": "来源名",
+        "size": "大小",
+        "status": "状态",
+        "action": "操作",
+        "waiting": "等待中",
+        "indexing": "处理中",
+        "done": "已完成",
+        "skipped": "无需索引",
+        "failed": "索引失败",
+        "indexFailed": "索引启动失败"
+      },
+      "footer": {
+        "summary": "共 {{count}} 个文件",
+        "back": "上一步",
+        "next": "下一步",
+        "start": "开始上传",
+        "uploading": "上传中…",
+        "done": "完成",
+        "close": "关闭"
+      }
     },
     "chunks": {
       "button": "分块",
@@ -251,7 +320,8 @@
       "exportCsv": "CSV（表格）",
       "exportMarkdown": "Markdown（阅读）",
       "trainParamsDisabled": "暂未开放",
-      "noSearchMatch": "没有匹配的分块"
+      "noSearchMatch": "没有匹配的分块",
+      "allLoaded": "已加载全部"
     }
   }
 }

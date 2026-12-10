@@ -37,7 +37,7 @@
     "viewTable": "Table view",
     "viewGrid": "Card view",
     "dropHint": "Drag files here to upload",
-    "dropFormats": "Supports .pdf .docx .pptx .xlsx .csv .txt .md .html and common image formats, up to 20 MB (10 MB for images)",
+    "dropFormats": "Supports .pdf .docx .pptx .xlsx .csv .txt .md .html and common image formats, up to 50 MB (10 MB for images)",
     "noMatch": "No matching knowledge items",
     "noMatchDesc": "Adjust your search or filters",
     "more": "More",
@@ -92,6 +92,75 @@
       "importing": "Importing…",
       "invalidUrl": "Please enter a valid http/https URL",
       "failed": "Import failed. Check if the URL is accessible."
+    },
+    "wizard": {
+      "title": "Import files",
+      "steps": {
+        "select": "Select files",
+        "config": "Settings",
+        "preview": "Preview",
+        "confirm": "Confirm"
+      },
+      "titles": {
+        "select": "Select files",
+        "config": "Settings",
+        "preview": "Preview",
+        "confirm": "Confirm upload"
+      },
+      "select": {
+        "dropTitle": "Click or drop files here to upload",
+        "dropHint": "PDF, Word, PPT, Excel, TXT, Markdown, HTML, ipynb and more; up to {{max}} files per import, {{size}} MB each",
+        "uploaded": "Uploaded",
+        "uploadFailed": "Upload failed",
+        "tooMany": "Up to {{max}} files per import"
+      },
+      "config": {
+        "pdfEnhanced": "Enhanced PDF parsing",
+        "pdfEnhancedHint": "Run OCR on scanned or image-only PDFs — slower, but keeps the full text",
+        "processingMode": "Processing mode",
+        "processingModeHint": "Chunk storage splits by section; Q&A extraction rewrites chunks as question/answer pairs",
+        "chunkCondition": "Chunking condition",
+        "conditionLength": "Chunk when text is longer than the threshold",
+        "conditionModelPct": "Chunk when over 70% of the model context",
+        "conditionForce": "Always chunk",
+        "indexBoost": "Index boost",
+        "chunkParams": "Chunking parameters",
+        "paramDefault": "Default",
+        "paramCustom": "Custom",
+        "chunkSizeHint": "50 – 2000; counted in characters for Chinese",
+        "overlapHint": "0 – 500; overlap between adjacent chunks",
+        "saveFailed": "Failed to save settings, please retry"
+      },
+      "preview": {
+        "chunkCountShort": "{{count}} chunks",
+        "noFile": "Upload a file in step 1 first",
+        "loading": "Parsing and previewing chunks…",
+        "failed": "Parsing failed, adjust the settings and retry",
+        "count": "{{count}} chunks in total, showing up to {{shown}}",
+        "textLength": "{{length}} characters of source text",
+        "badge": "Preview"
+      },
+      "confirm": {
+        "source": "Source",
+        "size": "Size",
+        "status": "Status",
+        "action": "Actions",
+        "waiting": "Waiting",
+        "indexing": "Processing",
+        "done": "Done",
+        "skipped": "No index needed",
+        "failed": "Index failed",
+        "indexFailed": "Failed to start indexing"
+      },
+      "footer": {
+        "summary": "{{count}} file(s)",
+        "back": "Back",
+        "next": "Next",
+        "start": "Start upload",
+        "uploading": "Uploading…",
+        "done": "Done",
+        "close": "Close"
+      }
     },
     "chunks": {
       "button": "Chunks",
@@ -251,7 +320,8 @@
       "exportCsv": "CSV (spreadsheet)",
       "exportMarkdown": "Markdown (readable)",
       "trainParamsDisabled": "Not available yet",
-      "noSearchMatch": "No matching chunks"
+      "noSearchMatch": "No matching chunks",
+      "allLoaded": "All chunks loaded"
     }
   }
 }
