@@ -253,7 +253,7 @@ const ConversationsList = memo(function ConversationsList({
         data-ai="session.row"
         className={`group relative flex items-center mb-0.5 rounded-md transition-colors duration-150 ${
           isActive
-            ? 'bg-[var(--color-accent)]/8'
+            ? 'bg-[var(--color-accent)]/10'
             : 'hover:bg-[var(--color-surface-hover)]'
         }`}
       >

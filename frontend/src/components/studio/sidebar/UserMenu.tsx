@@ -15,7 +15,8 @@ interface Props {
   isUserMenuOpen: boolean;
   setIsUserMenuOpen: (v: boolean) => void;
   setIsSettingsOpen: (v: boolean) => void;
-  setIsApiOpen: (v: boolean) => void;
+  /** 打开模型中心页面（/models）。由外层注入，菜单内不直接依赖路由。 */
+  onOpenModelCenter: () => void;
 }
 
 function PopoverItem({
@@ -113,7 +114,7 @@ export default function UserMenu({
   isUserMenuOpen,
   setIsUserMenuOpen,
   setIsSettingsOpen,
-  setIsApiOpen,
+  onOpenModelCenter,
 }: Props) {
   const { t } = useTranslation();
   const {
@@ -198,7 +199,7 @@ export default function UserMenu({
             icon={<Server size={16} className="w-4 h-4 mr-1" />}
             label={t('sidebar.modelCenter')}
             aiId="userMenu.modelCenter"
-            onClick={() => handleItemClick(() => setIsApiOpen(true))}
+            onClick={() => handleItemClick(onOpenModelCenter)}
           />
           <PopoverItem
             icon={<Settings size={16} className="w-4 h-4 mr-1" />}

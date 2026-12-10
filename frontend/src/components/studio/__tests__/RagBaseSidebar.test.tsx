@@ -42,7 +42,7 @@ const baseProps = {
   isUserMenuOpen: false,
   setIsUserMenuOpen: vi.fn(),
   setIsSettingsOpen: vi.fn(),
-  setIsApiOpen: vi.fn(),
+  onOpenModelCenter: vi.fn(),
   setActiveConvId: vi.fn(),
   onDeleteConversation: vi.fn(),
   onRenameConversation: vi.fn(),

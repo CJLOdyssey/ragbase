@@ -1,0 +1,36 @@
+/* ============================================
+   侧栏收起后的「打开侧栏」按钮
+   —— 不再占一条通栏 header，而是并入页头标题行的最左侧。
+   `--sidebar-toggle-inset` = 从面板左缘到页头内容列左缘的距离，
+   由外壳提供（.page-shell 见 page-shell.css，知识库详情页见 knowledge-base-detail.css）。
+   按钮靠负的外边距落进这段内边距里，标题因此保持在原来的 40px 内容列上。
+   ============================================ */
+.sidebar-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  /* 8px = 按钮距面板边的最小留白；剩余的偏移由负外边距吃掉 */
+  margin-inline-start: calc(8px - var(--sidebar-toggle-inset, 52px));
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sidebar-toggle:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.sidebar-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

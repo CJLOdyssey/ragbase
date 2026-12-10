@@ -11,13 +11,13 @@ import {
   Users,
   type LucideIcon,
 } from '@/components/icons/modules';
+import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';
 import type { Conversation } from '../../types/studio';
 import MemoryPanel from './MemoryPanel';
 import type { ManageView } from './RagBaseWorkstation';
 import ConversationsList from './sidebar/ConversationsList';
 import UserMenu from './sidebar/UserMenu';
-import UiButton from '@/ui/button';
 
 interface RagBaseSidebarProps {
   conversations: Conversation[];
@@ -25,7 +25,8 @@ interface RagBaseSidebarProps {
   isUserMenuOpen: boolean;
   setIsUserMenuOpen: (open: boolean) => void;
   setIsSettingsOpen: (open: boolean) => void;
-  setIsApiOpen: (open: boolean) => void;
+  /** 打开模型中心页面（/models）；页面化后不再用弹窗。 */
+  onOpenModelCenter: () => void;
   setActiveConvId: (id: string | null) => void;
   onDeleteConversation: (convId: string) => void;
   onRenameConversation: (convId: string, title: string) => void;
@@ -97,7 +98,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
   isUserMenuOpen,
   setIsUserMenuOpen,
   setIsSettingsOpen,
-  setIsApiOpen,
+  onOpenModelCenter,
   setActiveConvId,
   onDeleteConversation,
   onRenameConversation,
@@ -170,7 +171,8 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
   const visibleItems = useMemo(() => {
     return NAV_ITEMS.filter(
       (item) =>
-        (!item.adminOnly || isAdmin) && (!item.auditOnly || isAdmin || isAuditor),
+        (!item.adminOnly || isAdmin) &&
+        (!item.auditOnly || isAdmin || isAuditor),
     );
   }, [isAdmin, isAuditor]);
 
@@ -203,8 +205,10 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
         ref={asideRef}
         role={isMobile && isSidebarOpen ? 'dialog' : undefined}
         aria-modal={isMobile && isSidebarOpen ? true : undefined}
-        aria-label={isMobile && isSidebarOpen ? t('sidebar.ariaLabel') : undefined}
-        className={`flex flex-col h-full bg-[var(--color-canvas)] border-r border-r-[var(--color-border-subtle)] shrink-0 overflow-hidden transition-[width,min-width,opacity,border-width,transform] duration-200 ease-in-out ${
+        aria-label={
+          isMobile && isSidebarOpen ? t('sidebar.ariaLabel') : undefined
+        }
+        className={`flex flex-col h-full bg-[var(--color-surface-sidebar)] border-r border-r-[var(--color-border)] shrink-0 overflow-hidden transition-[width,min-width,opacity,border-width,transform] duration-200 ease-in-out ${
           isMobile
             ? `fixed inset-y-0 left-0 z-50 w-[280px] max-[399px]:w-[min(88vw,calc(100vw-56px))] ${
                 isSidebarOpen
@@ -218,8 +222,8 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
               }`
         }`}
       >
-        {/* 头部：logo + 切换按钮 */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 shrink-0 mb-4">
+        {/* 头部：logo + 切换按钮。padding-top 由 .sidebar-brand-row 提供（与页头标题同轴） */}
+        <div className="sidebar-brand-row flex items-center justify-between gap-3 px-4 pb-3 shrink-0 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0">
               <AppLogo size={40} />
@@ -240,7 +244,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
         {/* 新建聊天 —— 主要操作 */}
         <div className="px-4 shrink-0">
           <UiButton
-            className="w-full flex items-center justify-center gap-2 h-10 px-4 bg-[var(--color-surface-card)] border border-[var(--color-border)] rounded-full text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:bg-[var(--color-surface-hover)] active:scale-[0.98] transition-[transform,background] duration-150"
+            className="w-full flex items-center justify-center gap-2 h-10 px-4 bg-[var(--color-surface-control)] border border-[var(--color-border)] rounded-full text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:bg-[var(--color-surface-hover)] active:scale-[0.98] transition-[transform,background] duration-150"
             onClick={onNewChat}
             data-ai="sidebar.newChat"
           >
@@ -309,7 +313,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
 
         {/* 记忆面板遮罩 */}
         {memorySessionId && (
-          <div className="absolute inset-0 z-10 bg-[var(--color-canvas)] flex flex-col">
+          <div className="absolute inset-0 z-10 bg-[var(--color-surface-sidebar)] flex flex-col">
             <MemoryPanel
               sessionId={memorySessionId}
               onClose={() => setMemorySessionId(null)}
@@ -322,7 +326,7 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
           isUserMenuOpen={isUserMenuOpen}
           setIsUserMenuOpen={setIsUserMenuOpen}
           setIsSettingsOpen={setIsSettingsOpen}
-          setIsApiOpen={setIsApiOpen}
+          onOpenModelCenter={onOpenModelCenter}
         />
       </aside>
     </>

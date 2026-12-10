@@ -58,7 +58,6 @@ export function useHomeState() {
   }, [isMobile]);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isApiOpen, setIsApiOpen] = useState(false);
   // 会话标识单一事实源 = URL 路由 /chat/:sessionId（对齐 DeepSeek：可分享/
   // 收藏/多标签独立/前进后退）；localStorage 仅作 fallback（直达 / 时恢复）。
   const { sessionId } = useParams();
@@ -457,8 +456,6 @@ export function useHomeState() {
     setIsUserMenuOpen,
     isSettingsOpen,
     setIsSettingsOpen,
-    isApiOpen,
-    setIsApiOpen,
     isRunning,
     apiStatus,
     apiError,

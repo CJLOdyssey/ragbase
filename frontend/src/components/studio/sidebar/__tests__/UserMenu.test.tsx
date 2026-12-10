@@ -36,7 +36,7 @@ function renderMenu(extra: Record<string, unknown> = {}) {
       isUserMenuOpen
       setIsUserMenuOpen={vi.fn()}
       setIsSettingsOpen={vi.fn()}
-      setIsApiOpen={vi.fn()}
+      onOpenModelCenter={vi.fn()}
       {...extra}
     />,
   );
@@ -49,19 +49,19 @@ describe('UserMenu', () => {
         isUserMenuOpen={false}
         setIsUserMenuOpen={vi.fn()}
         setIsSettingsOpen={vi.fn()}
-        setIsApiOpen={vi.fn()}
+        onOpenModelCenter={vi.fn()}
       />,
     );
     expect(screen.queryByText('sidebar.modelCenter')).not.toBeInTheDocument();
   });
 
-  it('opens model center via menu item', () => {
+  it('opens model center page via menu item', () => {
     authMock.isAuthenticated = true;
     authMock.user = { username: 'alice', email: 'alice@example.com' };
-    const setIsApiOpen = vi.fn();
-    renderMenu({ setIsApiOpen });
+    const onOpenModelCenter = vi.fn();
+    renderMenu({ onOpenModelCenter });
     fireEvent.click(screen.getByText('sidebar.modelCenter'));
-    expect(setIsApiOpen).toHaveBeenCalledWith(true);
+    expect(onOpenModelCenter).toHaveBeenCalledTimes(1);
   });
 
   it('opens settings via menu item', () => {
@@ -92,7 +92,7 @@ describe('UserMenu', () => {
         isUserMenuOpen={false}
         setIsUserMenuOpen={vi.fn()}
         setIsSettingsOpen={vi.fn()}
-        setIsApiOpen={vi.fn()}
+        onOpenModelCenter={vi.fn()}
       />,
     );
     expect(document.querySelector('[data-ai="userMenu.popover"]')).toBeNull();
@@ -162,7 +162,7 @@ describe('UserMenu', () => {
         isUserMenuOpen={false}
         setIsUserMenuOpen={setIsUserMenuOpen}
         setIsSettingsOpen={vi.fn()}
-        setIsApiOpen={vi.fn()}
+        onOpenModelCenter={vi.fn()}
       />,
     );
     const btn = screen.getByRole('button', { name: /ali\*+ce@example\.com/ });
