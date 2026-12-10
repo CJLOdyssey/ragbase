@@ -38,9 +38,17 @@ interface MobileModalProps {
   footer?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** 透传 antd body 样式；Settings 等需要自定义 flex 布局的弹窗使用。 */
-  styles?: { body?: CSSProperties; container?: CSSProperties };
-  classNames?: { container?: string };
+  /** 透传 antd body/container/mask 样式；Settings、认证弹窗等自定义外壳使用。 */
+  styles?: {
+    body?: CSSProperties;
+    container?: CSSProperties;
+    mask?: CSSProperties;
+  };
+  classNames?: { container?: string; header?: string; wrapper?: string };
+  /** 关闭按钮：默认跟随 loading（提交中隐藏）；认证弹窗自绘关闭按钮时传 false。 */
+  closable?: boolean;
+  /** 动画结束回调：需要在弹窗打开后聚焦首个输入框时使用。 */
+  afterOpenChange?: (open: boolean) => void;
   /** 提交中：禁止关闭并展示加载骨架。 */
   loading?: boolean;
   /** 提交失败：在内容区顶部展示统一错误条。 */
@@ -257,6 +265,8 @@ export default function MobileModal({
   className,
   styles,
   classNames,
+  closable,
+  afterOpenChange,
   loading = false,
   error,
 }: MobileModalProps) {
@@ -299,17 +309,18 @@ export default function MobileModal({
       style={align === 'top' ? { top: 56 } : undefined}
       width={width ?? MODAL_WIDTH[size]}
       title={title}
-      footer={footer}
-      closable={!loading}
+      footer={footer ?? null}
+      closable={closable ?? !loading}
       mask={{ closable: !loading }}
       className={modalClassName || undefined}
+      afterOpenChange={afterOpenChange}
       classNames={{
+        ...classNames,
         wrapper: isSheet
           ? 'mobile-sheet-wrap'
           : align === 'top'
             ? 'mobile-align-top-wrap'
-            : undefined,
-        ...classNames,
+            : classNames?.wrapper,
       }}
       styles={{
         ...(isFullscreen || isSheet ? mobileLayoutStyles : {}),

@@ -1,4 +1,3 @@
-import { Modal } from 'antd';
 import { X } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext';
@@ -8,6 +7,7 @@ import LoginPanel from './LoginPanel';
 import RegisterPanel from './RegisterPanel';
 import { useAuthDialog } from './useAuthDialog';
 import UiButton from '@/ui/button';
+import MobileModal from '../shared/MobileModal';
 
 interface Props {
   onClose: () => void;
@@ -37,15 +37,13 @@ export default function LoginModal({ onClose }: Props) {
       : t('auth.loginTitle');
 
   return (
-    <Modal
+    <MobileModal
       open
-      onCancel={onClose}
-      footer={null}
-      closable={false}
-      centered
+      onClose={onClose}
       width={isReset ? 460 : 520}
       className="auth-modal"
       classNames={{ header: 'sr-only' }}
+      closable={false}
       title={<span id="auth-modal-title">{accessibleTitle}</span>}
       styles={{
         container: {
@@ -71,7 +69,6 @@ export default function LoginModal({ onClose }: Props) {
           backdropFilter: 'blur(6px)',
         },
       }}
-      mask={{ closable: true }}
       afterOpenChange={(open) => {
         if (!open) return;
         contentRef.current
@@ -146,6 +143,6 @@ export default function LoginModal({ onClose }: Props) {
           </>
         )}
       </div>
-    </Modal>
+    </MobileModal>
   );
 }
