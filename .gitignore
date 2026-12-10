@@ -147,3 +147,8 @@ tls/
 
 # QA checklists (working docs, never commit)
 qa/
+
+# AI 工具本地审计/截图/临时验证产物（不入库）
+frontend/.workbuddy/
+frontend/shots/
+frontend/tmp/
