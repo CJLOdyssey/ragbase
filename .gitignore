@@ -8,6 +8,11 @@ dist/
 .ruff_cache/
 *.whl
 
+# ── 本机开发/联调产物（临时脚本、日志、截图、导出结果，随时可清空）─────────
+/tmp/
+/output/
+/ragbase_pytest_out.txt
+
 # ── pytest-testmon 增量测试本地缓存（机器相关，不入库）─────────────────────
 .testmondata
 .testmondata-*
