@@ -173,7 +173,9 @@ class PgVectorStore(CurationMixin):
                     "emb": _vector_literal(chunk.embedding),
                     "uid": user_id,
                     "aid": metadata.get("knowledge_item_id"),
-                    "meta": json.dumps(metadata, ensure_ascii=False),
+                    # default=str 兜底：文档元数据可能含 datetime 等非 JSON 类型，
+                    # 不能让单个字段类型让整批向量写入失败。
+                    "meta": json.dumps(metadata, ensure_ascii=False, default=str),
                     "em": metadata.get("embed_model"),
                 }
             )

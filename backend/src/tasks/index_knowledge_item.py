@@ -14,6 +14,26 @@ from typing import Any
 _ACTIVE_INDEX_STAGES = frozenset({"parsing", "chunking", "contextual", "embedding", "storing"})
 
 
+def _is_pdf(storage_path: str) -> bool:
+    """按扩展名判断是否为 PDF（供扫描件 OCR 兜底判断）。"""
+    return str(storage_path).lower().endswith(".pdf")
+
+
+def _chunk_unit_for(text: str) -> str:
+    """按文本的语言特征选择分块口径：中文主导用 char，否则用 word。
+
+    中文没有空格分词，若仍用 word 口径，整篇文档会被切成极少几个巨型
+    块，检索粒度严重退化。以 CJK 字符占比判断，超过约 1/4 即视为中文主导。
+    """
+    if not text:
+        return "word"
+    sample = text[:20000]
+    if not sample.strip():
+        return "word"
+    cjk = sum(1 for ch in sample if "\u4e00" <= ch <= "\u9fff")
+    return "char" if cjk / len(sample) >= 0.25 else "word"
+
+
 async def is_index_in_flight(knowledge_item_id: str) -> bool:
     """当该资源似乎已有另一个索引任务在运行时返回 True。
 
@@ -71,6 +91,14 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
         await set_index_progress(knowledge_item_id, "parsing", 10, "Extracting text...")
 
         text = extract_text(knowledge_item.storage_path)
+        # 扫描件兜底：pypdf 对纯图片 PDF 抽不出文字，尝试 OCR。
+        if not text.strip() and _is_pdf(knowledge_item.storage_path):
+            await set_index_progress(
+                knowledge_item_id, "parsing", 20, "PDF is scanned — running OCR..."
+            )
+            from rag.rag_ocr import ocr_pdf
+
+            text = await ocr_pdf(knowledge_item.storage_path, user_id)
         if not text.strip():
             raise ValueError("knowledge_item has no text content — cannot index")
 
@@ -109,12 +137,16 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
             if isinstance(raw_overlap, int):
                 overlap = max(0, min(chunk_size - 1, raw_overlap))
 
+        # 中文主导的文档按字符分块（中文无空格分词，word 分块会把整篇
+        # 当成极少几个巨型块，检索粒度退化）；其余保持词分块。
+        unit = _chunk_unit_for(text)
         chunks = semantic_chunk(
             text,
             session_id=f"knowledge_item:{knowledge_item.id}",
             run_id=None,
             chunk_size=chunk_size,
             overlap=overlap,
+            unit=unit,
         )
         # 用户维护的知识条目标签随每个分块保存，使检索能够
         # 按标签过滤（存储的 tag_filter 腿）。
