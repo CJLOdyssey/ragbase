@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
  * 自动生成，请勿手改。
- * 源：design/tokens.json v1.0.0
+ * 源：design/tokens.json v1.2.0
  * 重新生成：npm run tokens:build    校验：npm run tokens:check
  * ───────────────────────────────────────────────────────────── */
 
@@ -29,7 +29,43 @@
   --ref-brand-26: #10253b; /* 暗色选中容器（比画布亮一档，靠色相区分） */
 }
 
-/* Layer 0 · 品牌与语义基色（不随主题变化） */
+/* 语义色阶 · danger（文字 text/strong、容器 tint、边框 border，亮暗各一套） */
+@theme {
+  --ref-danger-95: #fdeceb; /* 亮色容器：错误药丸底、告警条底 */
+  --ref-danger-83: #ffc0bc; /* 暗色强调文字（落在暗容器上 9:1） */
+  --ref-danger-80: #f2b8b5; /* 亮色边框 */
+  --ref-danger-75: #ff9d99; /* 暗色文字：画布 9.5 / 卡片 7.7 / 浮层 7.0 */
+  --ref-danger-40: #b42318; /* 亮色文字：白卡 6.6 / 画布 5.9 / 灰底 6.2 */
+  --ref-danger-35: #a01d13; /* 亮色强调文字（落在亮容器上 6.9） */
+  --ref-danger-29: #6b3331; /* 暗色边框 */
+  --ref-danger-15: #3a1d1e; /* 暗色容器：比卡片亮一档，靠色相区分 */
+}
+
+/* 语义色阶 · success（文字 text/strong、容器 tint、边框 border，亮暗各一套） */
+@theme {
+  --ref-success-96: #e9f7f0; /* 亮色容器 */
+  --ref-success-85: #a7dfc6; /* 亮色边框 */
+  --ref-success-78: #6ed3a1; /* 暗色强调文字 */
+  --ref-success-71: #4cc38a; /* 暗色文字：画布 8.5 / 卡片 6.9 / 浮层 6.3 */
+  --ref-success-40: #0f6b45; /* 亮色文字：白卡 6.5 / 画布 5.9；徽标 12% 底仍 5.0 */
+  --ref-success-33: #265741; /* 暗色边框 */
+  --ref-success-32: #0a5636; /* 亮色强调文字 */
+  --ref-success-17: #172e21; /* 暗色容器 */
+}
+
+/* 语义色阶 · warning（文字 text/strong、容器 tint、边框 border，亮暗各一套） */
+@theme {
+  --ref-warning-96: #fdf3e2; /* 亮色容器 */
+  --ref-warning-86: #ffd07a; /* 暗色强调文字 */
+  --ref-warning-85: #f0d19a; /* 亮色边框 */
+  --ref-warning-82: #f5c451; /* 暗色文字：画布 11.6 / 卡片 9.4 / 浮层 8.6 */
+  --ref-warning-40: #825400; /* 亮色文字：白卡 6.5 / 画布 5.9；徽标 12% 底仍 5.0 */
+  --ref-warning-33: #5f4a1d; /* 暗色边框 */
+  --ref-warning-32: #6b4400; /* 亮色强调文字 */
+  --ref-warning-17: #332714; /* 暗色容器 */
+}
+
+/* Layer 0 · 品牌基色（不随主题变化；语义色已下沉到角色层，随主题翻转） */
 @theme {
   --color-accent: #2b5fd9;
   --color-accent-hover: #1e4fc4;
@@ -37,17 +73,15 @@
   --color-accent-muted: #9db9f2;
   --color-text-on-accent: #ffffff;
 
-  --color-danger: #ff4444;
-  --color-danger-strong: #b42318;
-  --color-success: #34d399;
-  --color-warning: #f59e0b;
 }
 
 /* Layer 2 · 系统角色：此处只注册 Tailwind 工具类，值由下方 :root 提供 */
 @theme {
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
+  --color-surface-sidebar: var(--color-surface-sidebar);
   --color-surface-card: var(--color-surface-card);
+  --color-surface-control: var(--color-surface-control);
   --color-surface-low: var(--color-surface-low);
   --color-surface-overlay: var(--color-surface-overlay);
   --color-surface-elevated: var(--color-surface-elevated);
@@ -59,6 +93,18 @@
   --color-text-subtle: var(--color-text-subtle);
   --color-accent-on-tint: var(--color-accent-on-tint);
   --color-accent-container: var(--color-accent-container);
+  --color-danger: var(--color-danger);
+  --color-danger-strong: var(--color-danger-strong);
+  --color-danger-tint: var(--color-danger-tint);
+  --color-danger-border: var(--color-danger-border);
+  --color-success: var(--color-success);
+  --color-success-strong: var(--color-success-strong);
+  --color-success-tint: var(--color-success-tint);
+  --color-success-border: var(--color-success-border);
+  --color-warning: var(--color-warning);
+  --color-warning-strong: var(--color-warning-strong);
+  --color-warning-tint: var(--color-warning-tint);
+  --color-warning-border: var(--color-warning-border);
   --color-border: var(--color-border);
   --color-border-subtle: var(--color-border-subtle);
   --color-border-strong: var(--color-border-strong);
@@ -72,7 +118,6 @@
   --color-text-secondary: var(--color-text-secondary);
   --color-text-tertiary: var(--color-text-tertiary);
   --color-text-dim: var(--color-text-dim);
-  --color-surface-sidebar: var(--color-surface-sidebar);
 }
 
 :root {
@@ -81,7 +126,9 @@
   /* 系统角色（引用色阶） */
   --color-bg: var(--ref-neutral-5);
   --color-surface: var(--ref-neutral-5);
+  --color-surface-sidebar: var(--ref-neutral-5);
   --color-surface-card: var(--ref-neutral-15);
+  --color-surface-control: var(--ref-neutral-15);
   --color-surface-low: var(--ref-neutral-11);
   --color-surface-overlay: var(--ref-neutral-15);
   --color-surface-elevated: var(--ref-neutral-18);
@@ -93,6 +140,18 @@
   --color-text-subtle: var(--ref-neutral-58);
   --color-accent-on-tint: var(--color-accent-soft);
   --color-accent-container: var(--ref-brand-26);
+  --color-danger: var(--ref-danger-75);
+  --color-danger-strong: var(--ref-danger-83);
+  --color-danger-tint: var(--ref-danger-15);
+  --color-danger-border: var(--ref-danger-29);
+  --color-success: var(--ref-success-71);
+  --color-success-strong: var(--ref-success-78);
+  --color-success-tint: var(--ref-success-17);
+  --color-success-border: var(--ref-success-33);
+  --color-warning: var(--ref-warning-82);
+  --color-warning-strong: var(--ref-warning-86);
+  --color-warning-tint: var(--ref-warning-17);
+  --color-warning-border: var(--ref-warning-33);
   --color-border: rgba(255, 255, 255, 0.12);
   --color-border-subtle: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.2);
@@ -110,7 +169,6 @@
   --color-text-secondary: var(--color-text-variant);
   --color-text-tertiary: var(--color-text-subtle);
   --color-text-dim: var(--color-text-subtle);
-  --color-surface-sidebar: var(--color-bg);
 }
 
 :root:not(.dark) {
@@ -119,7 +177,9 @@
   /* 系统角色（引用色阶） */
   --color-bg: var(--ref-neutral-96);
   --color-surface: var(--ref-neutral-100);
+  --color-surface-sidebar: var(--ref-neutral-100);
   --color-surface-card: var(--ref-neutral-100);
+  --color-surface-control: var(--ref-neutral-96);
   --color-surface-low: var(--ref-neutral-98);
   --color-surface-overlay: var(--ref-neutral-100);
   --color-surface-elevated: var(--ref-neutral-100);
@@ -131,6 +191,18 @@
   --color-text-subtle: var(--ref-neutral-45);
   --color-accent-on-tint: var(--color-accent-hover);
   --color-accent-container: var(--ref-brand-96);
+  --color-danger: var(--ref-danger-40);
+  --color-danger-strong: var(--ref-danger-35);
+  --color-danger-tint: var(--ref-danger-95);
+  --color-danger-border: var(--ref-danger-80);
+  --color-success: var(--ref-success-40);
+  --color-success-strong: var(--ref-success-32);
+  --color-success-tint: var(--ref-success-96);
+  --color-success-border: var(--ref-success-85);
+  --color-warning: var(--ref-warning-40);
+  --color-warning-strong: var(--ref-warning-32);
+  --color-warning-tint: var(--ref-warning-96);
+  --color-warning-border: var(--ref-warning-85);
   --color-border: rgba(0, 0, 0, 0.08);
   --color-border-subtle: rgba(0, 0, 0, 0.05);
   --color-border-strong: rgba(0, 0, 0, 0.12);
@@ -148,5 +220,4 @@
   --color-text-secondary: var(--color-text-variant);
   --color-text-tertiary: var(--color-text-subtle);
   --color-text-dim: var(--color-text-subtle);
-  --color-surface-sidebar: var(--color-bg);
 }

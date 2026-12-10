@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contrast, isAlphaColor, lstar } from './lib/color.mjs';
+import { contrast, isAlphaColor, lstar, mixOver } from './lib/color.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(here, '..');
@@ -20,11 +20,28 @@ export const OUT = {
 
 const IND = '  ';
 const TEXT_ROLES = ['--color-text', '--color-text-variant', '--color-text-muted', '--color-text-subtle'];
-const SURFACE_ROLES = ['--color-bg', '--color-surface', '--color-surface-low', '--color-surface-overlay'];
+/**
+ * 断言矩阵覆盖的"表面"。凡是能被当成底的角色都必须在这里，
+ * 否则该角色一旦换档位就无人复核 —— 侧栏长期等于画布色、亮色徽标掉到
+ * 1.96:1 都是这一类漏检。白卡 / 侧栏 / 控件底已补齐。
+ */
+const SURFACE_ROLES = [
+  '--color-bg',
+  '--color-surface',
+  '--color-surface-card',
+  '--color-surface-sidebar',
+  '--color-surface-control',
+  '--color-surface-low',
+  '--color-surface-overlay',
+];
+/** 语义意图：每个意图必须有 text / strong / tint / border 四类角色，亮暗各一套。 */
+const INTENTS = ['danger', 'success', 'warning'];
+/** 徽标底色由"文字色 12% 叠表面"合成（见 StatusPill），断言必须按合成后的实际底色算。 */
+const BADGE_ALPHA = 0.12;
 
 export function generate({ write = false } = {}) {
   const tokens = JSON.parse(readFileSync(TOKENS_PATH, 'utf8'));
-  const { version, neutral, brand, semantic, system, alias, antd } = tokens;
+  const { version, neutral, brand, semanticStops, system, alias, antd } = tokens;
 
   const errors = [];
   const fail = (msg) => errors.push(msg);
@@ -69,16 +86,47 @@ export function generate({ write = false } = {}) {
     if (lc >= lp) fail(`品牌色阶单调性破坏：tone ${brandStops[i].tone} 不比上一档暗`);
   }
 
+  /* ── 1c. 语义色阶（danger / success / warning，亮暗同构） ── */
+  // 与中性/品牌同构：tone = 实测 L*，档位只能被角色引用。
+  // 与它们不同的是"一个意图横跨两套主题"：tone 40 是亮色文字、tone 75 是暗色文字，
+  // 所以单调性只在单个意图内部成立，不能跨意图比较 L*。
+  const intentStops = new Map();
+  for (const intent of INTENTS) {
+    const raw = semanticStops?.[intent]?.stops;
+    if (!Array.isArray(raw)) {
+      fail(`semanticStops.${intent}.stops 缺失`);
+      continue;
+    }
+    const list = [...raw].sort((a, b) => b.tone - a.tone);
+    const byTone = new Map();
+    for (const s of list) {
+      if (byTone.has(s.tone)) fail(`semanticStops.${intent} tone ${s.tone} 重复`);
+      byTone.set(s.tone, s);
+    }
+    for (let i = 1; i < list.length; i += 1) {
+      const lp = lstar(list[i - 1].hex);
+      const lc = lstar(list[i].hex);
+      if (lc >= lp) {
+        fail(
+          `语义色阶单调性破坏（${intent}）：tone ${list[i].tone}(${list[i].hex}, L*=${lc.toFixed(1)}) ` +
+            `应比 tone ${list[i - 1].tone}(${list[i - 1].hex}, L*=${lp.toFixed(1)}) 暗`,
+        );
+      }
+    }
+    intentStops.set(intent, { list, byTone });
+  }
+
   /* ── 2. 引用完整性 ─────────────────────────────────────── */
   // 支持三种取值：n<tone> 中性档位、b<tone> 品牌档位、@brandKey 品牌/语义色、以及直接的颜色字面量。
   // @ 引用是为了让「同一品牌色派生多个角色」时不必把 hex 抄第二遍。
   const resolveBrand = (key) => {
     const name = `--color-${key}`;
-    const hex = brand[name] ?? semantic[name];
-    if (!hex) fail(`引用了不存在的品牌/语义色 @${key}`);
+    const hex = brand[name];
+    if (!hex) fail(`引用了不存在的品牌色 @${key}`);
     return hex;
   };
 
+  const INTENT_REF = new RegExp(`^(${INTENTS.join('|')})-(\\d+)$`);
   const resolveRef = (ref) => {
     if (typeof ref !== 'string') return null;
     const m = /^n(\d+)$/.exec(ref);
@@ -91,6 +139,13 @@ export function generate({ write = false } = {}) {
     if (bm) {
       const stop = brandByTone.get(Number(bm[1]));
       if (!stop) fail(`引用了不存在的品牌档位 b${bm[1]}（不在这里编新色，先在 brandStops 立档）`);
+      return stop ? stop.hex : null;
+    }
+    const sm = INTENT_REF.exec(ref);
+    if (sm) {
+      const [, intent, tone] = sm;
+      const stop = intentStops.get(intent)?.byTone.get(Number(tone));
+      if (!stop) fail(`引用了不存在的语义档位 ${intent}-${tone}（先在该意图的 stops 里立档）`);
       return stop ? stop.hex : null;
     }
     const b = /^@([a-z0-9-]+)$/.exec(ref);
@@ -122,12 +177,20 @@ export function generate({ write = false } = {}) {
     const used = new Set();
     for (const theme of ['dark', 'light']) {
       for (const ref of Object.values(system[theme] ?? {})) {
-        const m = typeof ref === 'string' ? /^([nb])(\d+)$/.exec(ref) : null;
+        if (typeof ref !== 'string') continue;
+        const m = /^([nb])(\d+)$/.exec(ref);
         if (m) used.add(`${m[1]}${m[2]}`);
+        const sm = INTENT_REF.exec(ref);
+        if (sm) used.add(`${sm[1]}-${sm[2]}`);
       }
     }
     for (const s of stops) if (!used.has(`n${s.tone}`)) fail(`中性档位 n${s.tone} 没有任何角色引用（死档位）`);
     for (const s of brandStops) if (!used.has(`b${s.tone}`)) fail(`品牌档位 b${s.tone} 没有任何角色引用（死档位）`);
+    for (const [intent, { list }] of intentStops) {
+      for (const s of list) {
+        if (!used.has(`${intent}-${s.tone}`)) fail(`语义档位 ${intent}-${s.tone} 没有任何角色引用（死档位）`);
+      }
+    }
   }
 
   /* ── 3. 对比度矩阵 ─────────────────────────────────────── */
@@ -157,6 +220,46 @@ export function generate({ write = false } = {}) {
       contrastRows.push({ theme, t: '--color-accent-on-tint', s: '--color-accent-container', r });
       if (r < 4.5) fail(`对比度不足：${theme} accent-on-tint on accent-container = ${r.toFixed(2)} < 4.5`);
     }
+
+    /* 语义色：文字档/强调档必须同时活在「四个中性表面」和「自己的容器」上。
+     * 这是上一版漏掉的整类：语义色只按暗色验，亮色主题下状态文字全部掉到 AA 以下。 */
+    for (const intent of INTENTS) {
+      const textRole = `--color-${intent}`;
+      const strongRole = `--color-${intent}-strong`;
+      const tintRole = `--color-${intent}-tint`;
+      if (!(textRole in system[theme]) || !(strongRole in system[theme]) || !(tintRole in system[theme])) {
+        fail(`${theme}: 语义意图 ${intent} 缺少 text/strong/tint 角色`);
+        continue;
+      }
+      for (const role of [textRole, strongRole]) {
+        for (const s of SURFACE_ROLES) {
+          const fg = val(role);
+          const bg = val(s);
+          if (isAlphaColor(fg) || isAlphaColor(bg)) continue;
+          const r = contrast(fg, bg);
+          contrastRows.push({ theme, t: role, s, r });
+          if (r < 4.5) fail(`对比度不足：${theme} ${role} on ${s} = ${r.toFixed(2)} < 4.5`);
+        }
+        const fg = val(role);
+        const bg = val(tintRole);
+        if (isAlphaColor(fg) || isAlphaColor(bg)) continue;
+        const r = contrast(fg, bg);
+        contrastRows.push({ theme, t: role, s: tintRole, r });
+        if (r < 4.5) fail(`对比度不足：${theme} ${role} on ${tintRole} = ${r.toFixed(2)} < 4.5`);
+      }
+
+      /* 徽标：StatusPill 的底色是"文字色 12% 叠在表面上"，不是 tint 角色。
+       * 验 tint 会漏掉这条真实路径 —— 亮色下绿徽标就是这么掉到 4.1 的。 */
+      for (const s of SURFACE_ROLES) {
+        const fg = val(textRole);
+        const bg = val(s);
+        if (isAlphaColor(fg) || isAlphaColor(bg)) continue;
+        const badgeBg = mixOver(fg, BADGE_ALPHA, bg);
+        const r = contrast(fg, badgeBg);
+        contrastRows.push({ theme, t: `${textRole}(badge12%)`, s, r });
+        if (r < 4.5) fail(`对比度不足：${theme} ${textRole} on 12%-tint over ${s} = ${r.toFixed(2)} < 4.5`);
+      }
+    }
   }
 
   if (errors.length) return { ok: false, errors, contrastRows };
@@ -170,11 +273,23 @@ export function generate({ write = false } = {}) {
     .map((s) => `${IND}--ref-brand-${s.tone}: ${s.hex};${s.note ? ` /* ${s.note} */` : ''}`)
     .join('\n');
 
+  // 语义色阶单独成块：一个意图一套，tone 语义与中性/品牌不同（横跨两套主题）。
+  const intentRefBlocks = INTENTS.map((intent) => {
+    const block = intentStops.get(intent);
+    if (!block) return '';
+    const lines = block.list
+      .map((s) => `${IND}--ref-${intent}-${s.tone}: ${s.hex};${s.note ? ` /* ${s.note} */` : ''}`)
+      .join('\n');
+    return `/* 语义色阶 · ${intent}（文字 text/strong、容器 tint、边框 border，亮暗各一套） */\n@theme {\n${lines}\n}`;
+  })
+    .filter(Boolean)
+    .join('\n\n');
+
   const brandLines = Object.entries(brand)
     .map(([k, v]) => `${IND}${k}: ${v};`)
     .join('\n');
 
-  const semanticLines = Object.entries(semantic)
+  const semanticLines = Object.entries(tokens.semantic ?? {})
     .map(([k, v]) => `${IND}${k}: ${v};`)
     .join('\n');
 
@@ -192,6 +307,8 @@ export function generate({ write = false } = {}) {
       if (m) return `${IND}${name}: var(--ref-neutral-${m[1]});`;
       const bm = /^b(\d+)$/.exec(ref);
       if (bm) return `${IND}${name}: var(--ref-brand-${bm[1]});`;
+      const sm = INTENT_REF.exec(ref);
+      if (sm) return `${IND}${name}: var(--ref-${sm[1]}-${sm[2]});`;
       const b = /^@([a-z0-9-]+)$/.exec(ref);
       if (b) return `${IND}${name}: var(--color-${b[1]});`;
       return `${IND}${name}: ${ref};`;
@@ -229,10 +346,11 @@ ${refLines}
 ${brandRefLines}
 }
 
-/* Layer 0 · 品牌与语义基色（不随主题变化） */
+${intentRefBlocks}
+
+/* Layer 0 · 品牌基色（不随主题变化；语义色已下沉到角色层，随主题翻转） */
 @theme {
 ${brandLines}
-
 ${semanticLines}
 }
 
@@ -277,6 +395,9 @@ export interface ThemePalette {
   textSecondary: string;
   border: string;
   surfaceHover: string;
+  danger: string;
+  success: string;
+  warning: string;
 }
 
 export const palette: Record<ThemeMode, ThemePalette> = ${JSON.stringify(
@@ -292,12 +413,21 @@ export const palette: Record<ThemeMode, ThemePalette> = ${JSON.stringify(
     writeFileSync(OUT.ts, ts, 'utf8');
   }
 
+  const semanticStopCount = [...intentStops.values()].reduce((n, s) => n + s.list.length, 0);
+
   return {
     ok: true,
     css,
     ts,
     contrastRows,
-    summary: { version, stops: stops.length, roles: roleNames.length, aliases: aliasNames.length },
+    summary: {
+      version,
+      stops: stops.length,
+      intentStops: semanticStopCount,
+      intents: intentStops.size,
+      roles: roleNames.length,
+      aliases: aliasNames.length,
+    },
   };
 }
 
@@ -310,8 +440,8 @@ if (isMain) {
     for (const e of result.errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  const { version, stops, roles, aliases } = result.summary;
-  console.log(`✓ tokens v${version} → ${stops} 档色阶，${roles} 个角色，${aliases} 个别名`);
+  const { version, stops, intentStops, intents, roles, aliases } = result.summary;
+  console.log(`✓ tokens v${version} → ${stops} 档中性色阶 + ${intentStops} 档语义色阶（${intents} 意图），${roles} 个角色，${aliases} 个别名`);
   console.log('\n对比度矩阵（文字 × 表面，门槛 4.5:1）');
   console.log('theme  pair                                        ratio');
   for (const row of [...result.contrastRows].sort((a, b) => a.r - b.r).slice(0, 6)) {

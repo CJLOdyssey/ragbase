@@ -1,13 +1,12 @@
 /// <reference types="vitest/config" />
+import { execSync } from 'child_process';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
-import { defineConfig, loadEnv } from 'vite';
-import type { Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import csp from 'vite-plugin-csp';
-import { existsSync, readFileSync, writeFileSync } from 'fs';
-import { execSync } from 'child_process';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -156,7 +155,8 @@ export default defineConfig(({ mode }) => {
       },
       testTimeout: 15000,
       hookTimeout: 15000,
-      exclude: ['e2e/**', 'node_modules/**'],
+      // scripts/ 下是 Node 内置门禁测试，由 npm run test:guard 单独运行。
+      exclude: ['e2e/**', 'node_modules/**', 'scripts/**'],
       coverage: {
         provider: 'v8',
         reporter: ['text', 'lcov', 'html'],

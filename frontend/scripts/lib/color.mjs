@@ -31,3 +31,15 @@ export const lstar = (hex) => {
 };
 
 export const isAlphaColor = (value) => /^(rgba?|hsla?)\(/i.test(value.trim());
+
+/**
+ * sRGB 直通道 alpha 合成：把 fg 以 alpha 叠在 bg 上，返回不透明 hex。
+ * 用来复现徽标的 "color-mix(in srgb, color 12%, transparent)" 效果 ——
+ * 徽标底色不是独立的 token，而是文字色自身叠在表面上，必须按合成后算对比度。
+ */
+export const mixOver = (fg, alpha, bg) => {
+  const f = hex2rgb(fg);
+  const b = hex2rgb(bg);
+  const out = f.map((c, i) => Math.round(c * alpha + b[i] * (1 - alpha)));
+  return `#${out.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+};

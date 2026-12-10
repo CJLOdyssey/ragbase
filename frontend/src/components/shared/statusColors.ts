@@ -2,22 +2,38 @@
 // 替代散落在各页面中的临时内联 `rgba(...)` 字面量（DRY / 合成复用）。
 // 表面色与文字色仍使用 CSS 变量（var(--color-*)）；这里只集中
 // 管理语义状态色。
+//
+// 语义三色（green/red/amber）已改为引用令牌角色，随亮暗主题翻转 ——
+// 旧版写死 #10b981 / #ef4444 / #f59e0b，只对暗色达标，亮色主题下
+// 徽标文字最低掉到 1.96:1（见 design/tokens.json 的 semanticStops 与断言矩阵）。
+//
+// TODO(P2)：cyan / violet 属于"分类色"而非"状态色"，需要一套独立的
+// categorical 色阶（亮暗两档），暂保留原值，不要再往语义角色里硬塞。
 
 export const STATUS_COLORS = {
-  green: '#10b981',
-  red: '#ef4444',
-  amber: '#f59e0b',
-  blue: '#3b82f6',
+  green: 'var(--color-success)',
+  red: 'var(--color-danger)',
+  amber: 'var(--color-warning)',
+  blue: 'var(--color-accent)',
   cyan: '#06b6d4',
   violet: '#8b5cf6',
-  gray: '#8a8f98',
+  gray: 'var(--color-text-muted)',
 } as const;
 
 export type StatusColorName = keyof typeof STATUS_COLORS;
 
-/** 将十六进制颜色转换为带指定 alpha 的 rgba() 字符串。 */
-export function withAlpha(hex: string, alpha: number): string {
-  const h = hex.replace('#', '');
+/**
+ * 给颜色加 alpha。
+ *
+ * 入参可能是 hex（历史分类色），也可能是 CSS 变量（语义角色）——
+ * 后者无法在 JS 里拼 8 位 hex，改用 color-mix；12% 叠在表面上与
+ * rgba(…, 12%) 视觉等价，且会跟随主题重新计算。
+ */
+export function withAlpha(color: string, alpha: number): string {
+  if (color.trim().startsWith('var(')) {
+    return `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
+  }
+  const h = color.replace('#', '');
   const r = parseInt(h.slice(0, 2), 16);
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
@@ -37,12 +53,14 @@ const STATUS_COLOR_NAME: Record<string, StatusColorName> = {
   warning: 'amber',
   disabled: 'gray',
   inactive: 'gray',
-  error: 'gray',
-  failed: 'gray',
   archived: 'gray',
   draft: 'amber',
-  empty: 'red',
+  // 失败/错误必须是红：旧版映射到 gray，与 KnowledgeItemBadges 的
+  // failed → red 冲突，同一状态会在不同页面读成两种语义。
+  error: 'red',
+  failed: 'red',
   critical: 'red',
+  empty: 'red',
 };
 
 /** 将语义状态映射到其规范的状态颜色。 */

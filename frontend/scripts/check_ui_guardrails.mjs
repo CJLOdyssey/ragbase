@@ -29,7 +29,8 @@ for (const file of tsxFiles) {
   const source = fs.readFileSync(file, 'utf8');
   let hit = false;
   for (const tag of Object.keys(rawTags)) {
-    const count = (source.match(new RegExp(`<${tag}(?=[\\s/>])`, 'g')) ?? []).length;
+    const count = (source.match(new RegExp(`<${tag}(?=[\\s/>])`, 'g')) ?? [])
+      .length;
     rawTags[tag] += count;
     if (count > 0) hit = true;
   }
@@ -50,18 +51,69 @@ const forbiddenColorHits = Object.fromEntries(
 
 const cssMetrics = cssFiles.map((file) => {
   const lines = fs.readFileSync(file, 'utf8').split('\n').length;
-  const important = (fs.readFileSync(file, 'utf8').match(/!important/g) ?? []).length;
+  const important = (fs.readFileSync(file, 'utf8').match(/!important/g) ?? [])
+    .length;
   return { file: path.relative(root, file), lines, important };
 });
 const cssTotal = cssMetrics.reduce((sum, item) => sum + item.lines, 0);
 const cssImportant = cssMetrics.reduce((sum, item) => sum + item.important, 0);
 const cssMax = cssMetrics.sort((a, b) => b.lines - a.lines)[0];
 
+const toPosix = (value) => value.split(path.sep).join('/');
 const tsxMetrics = walk(root, (file) => file.endsWith('.tsx')).map((file) => ({
-  file: path.relative(root, file),
+  file: toPosix(path.relative(root, file)),
   lines: fs.readFileSync(file, 'utf8').split('\n').length,
 }));
-const largeTsx = tsxMetrics.filter((item) => item.lines > 500);
+const largeTsx = tsxMetrics
+  .filter((item) => item.lines > 500)
+  .sort((a, b) => b.lines - a.lines);
+
+// large TSX 采用文件级棘轮：只允许既有文件被拆分或保持不变。
+// 仅收紧数量不够——拆掉一个再新增一个会保持数量不变，但债务已被置换。
+const baselinePath = path.resolve('design/ui-guard-baseline.json');
+const updateBaseline = process.argv.includes('--update-baseline');
+let baseline;
+try {
+  baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+} catch (error) {
+  console.error(
+    `无法读取 large TSX 基线 ${baselinePath}；请恢复该文件后再运行门禁。`,
+  );
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
+if (
+  !Number.isInteger(baseline.largeTsxCount) ||
+  baseline.largeTsxCount < 0 ||
+  !baseline.files ||
+  typeof baseline.files !== 'object' ||
+  Array.isArray(baseline.files)
+) {
+  console.error(`large TSX 基线格式无效：${baselinePath}`);
+  process.exit(1);
+}
+
+const baselineFiles = new Map(Object.entries(baseline.files));
+const baselineFileCount = Object.keys(baseline.files).length;
+if (baselineFileCount !== baseline.largeTsxCount) {
+  console.error(
+    `large TSX 基线自检失败：largeTsxCount=${baseline.largeTsxCount}，files=${baselineFileCount}`,
+  );
+  process.exit(1);
+}
+for (const [file, lines] of baselineFiles) {
+  if (!Number.isInteger(lines) || lines <= 500) {
+    console.error(`large TSX 基线条目无效：${file} (${lines})`);
+    process.exit(1);
+  }
+}
+
+const newLargeTsx = largeTsx.filter((item) => !baselineFiles.has(item.file));
+const grownLargeTsx = largeTsx.filter((item) => {
+  const baselineLines = baselineFiles.get(item.file);
+  return baselineLines !== undefined && item.lines > baselineLines;
+});
+const countIncreased = largeTsx.length > baseline.largeTsxCount;
 
 const budgets = {
   // ratchet：10800 → 10750（工作区实测 10608）。
@@ -70,7 +122,7 @@ const budgets = {
   cssTotal: 10750,
   cssMaxFile: 3000,
   cssImportant: 66,
-  largeTsxCount: 0,
+  largeTsxCount: baseline.largeTsxCount,
 };
 
 const report = {
@@ -88,12 +140,26 @@ const report = {
   largeTsx: {
     count: largeTsx.length,
     budget: budgets.largeTsxCount,
-    files: largeTsx.sort((a, b) => b.lines - a.lines),
+    baselineFile: toPosix(path.relative(process.cwd(), baselinePath)),
+    newFiles: newLargeTsx,
+    grownFiles: grownLargeTsx,
+    canTighten:
+      largeTsx.length < baseline.largeTsxCount &&
+      newLargeTsx.length === 0 &&
+      grownLargeTsx.length === 0,
+    files: largeTsx,
   },
 };
 
 fs.writeFileSync(
-  path.resolve('..', '..', 'docs', 'test-evidence', 'ui_audit_after', 'ui_guardrails.json'),
+  path.resolve(
+    '..',
+    '..',
+    'docs',
+    'test-evidence',
+    'ui_audit_after',
+    'ui_guardrails.json',
+  ),
   JSON.stringify(report, null, 2),
 );
 
@@ -106,18 +172,47 @@ for (const [color, count] of Object.entries(forbiddenColorHits)) {
 if (/Great Vibes/.test(allSource)) {
   violations.push('legacy handwritten brand font still referenced');
 }
-if (cssTotal > budgets.cssTotal) violations.push(`CSS lines ${cssTotal} > ${budgets.cssTotal}`);
+if (cssTotal > budgets.cssTotal)
+  violations.push(`CSS lines ${cssTotal} > ${budgets.cssTotal}`);
 if (cssMax.lines > budgets.cssMaxFile)
   violations.push(`largest CSS ${cssMax.lines} > ${budgets.cssMaxFile}`);
 if (cssImportant > budgets.cssImportant)
   violations.push(`!important ${cssImportant} > ${budgets.cssImportant}`);
-if (largeTsx.length > budgets.largeTsxCount)
-  violations.push(`large TSX ${largeTsx.length} > ${budgets.largeTsxCount}`);
+if (countIncreased)
+  violations.push(
+    `large TSX count ${largeTsx.length} > baseline ${baseline.largeTsxCount}`,
+  );
+for (const item of newLargeTsx) {
+  violations.push(
+    `new large TSX ${item.file} (${item.lines} lines) is not in baseline`,
+  );
+}
+for (const item of grownLargeTsx) {
+  violations.push(
+    `large TSX ${item.file} grew ${baselineFiles.get(item.file)} -> ${item.lines} lines`,
+  );
+}
 
 console.log(JSON.stringify(report, null, 2));
 if (violations.length > 0) {
   console.error('\nUI guardrail violations:');
   for (const item of violations) console.error(`- ${item}`);
   process.exit(1);
+}
+
+if (updateBaseline) {
+  const nextBaseline = {
+    $comment: baseline.$comment,
+    largeTsxCount: largeTsx.length,
+    files: Object.fromEntries(largeTsx.map((item) => [item.file, item.lines])),
+  };
+  fs.writeFileSync(baselinePath, `${JSON.stringify(nextBaseline, null, 2)}\n`);
+  console.log(
+    `\nlarge TSX baseline tightened: ${baseline.largeTsxCount} -> ${largeTsx.length}`,
+  );
+} else if (report.largeTsx.canTighten) {
+  console.log(
+    `\nlarge TSX improved ${baseline.largeTsxCount} -> ${largeTsx.length}; run npm run ui:guard:update-baseline to tighten the committed baseline.`,
+  );
 }
 console.log('\nUI guardrails passed.');

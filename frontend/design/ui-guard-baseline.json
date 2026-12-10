@@ -1,0 +1,9 @@
+{
+  "$comment": "large TSX 棘轮基线：已登记文件只允许拆分或保持不变，不允许新增文件、增加行数或扩大数量。拆分后运行 npm run ui:guard:update-baseline 显式收紧。",
+  "largeTsxCount": 3,
+  "files": {
+    "components/retrieval-logs/RetrievalLogPage.tsx": 663,
+    "components/settings/SettingsModal.tsx": 617,
+    "components/settings/model-center/EditorDialog.tsx": 580
+  }
+}
