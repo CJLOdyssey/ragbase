@@ -1,5 +1,5 @@
 import { Download, X } from '@/components/icons/modules';
-import { Select } from 'antd';
+import { AppSelect } from '../../common/app_select';
 import { BrandMark, Icon } from './Icon';
 import { MODEL_PURPOSES, normalizeProvider } from './meta';
 import UiButton from '@/ui/button';
@@ -365,7 +365,7 @@ export default function EditorDialogView({
                 {fetchingModels ? '获取中…' : '获取模型列表'}
               </UiButton>
             </div>
-            <Select
+            <AppSelect
               mode="multiple"
               value={selectedModels}
               onChange={(next: string[]) => {

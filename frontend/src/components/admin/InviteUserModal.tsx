@@ -2,7 +2,8 @@ import { useState } from 'react';
 import MobileModal, { ModalFooter } from '../shared/MobileModal';
 import { Mail } from '@/components/icons/modules';
 import type { AdminUserRole } from '@/data/admin_users';
-import { Input, Select } from 'antd';
+import { Input } from 'antd';
+import { AppSelect } from '../common/app_select';
 import { useTranslation } from 'react-i18next';
 import { ROLE_META } from './userMeta';
 
@@ -116,7 +117,7 @@ export default function InviteUserModal({
           >
             {t('admin.invite.role')}
           </label>
-          <Select<InviteRole>
+          <AppSelect<InviteRole>
             id="invite-role"
             size="large"
             value={role}

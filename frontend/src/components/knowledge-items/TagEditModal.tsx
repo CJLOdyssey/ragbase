@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Select } from 'antd';
+import { AppSelect } from '../common/app_select';
 import { useTranslation } from 'react-i18next';
 import MobileModal from '../shared/MobileModal';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
@@ -56,7 +56,7 @@ export default function TagEditModal({
       }
     >
       <div className="flex flex-col gap-2 py-1">
-        <Select
+        <AppSelect
           mode="tags"
           value={tags}
           onChange={(v: string[]) =>

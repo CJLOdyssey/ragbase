@@ -7,7 +7,8 @@ import { SlidersHorizontal } from '@/components/icons/modules';
 import { listKnowledgeBases } from '@/data/knowledge_bases';
 import UiButton from '@/ui/button';
 import { useQuery } from '@tanstack/react-query';
-import { DatePicker, Select } from 'antd';
+import { DatePicker } from 'antd';
+import { AppSelect } from '../common/app_select';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import type { MonitoringScope, TimeRangeQuery } from '../../types/monitoring';
@@ -158,7 +159,7 @@ export default function QualityMonitor() {
             </span>
           )}
 
-          <Select
+          <AppSelect
             className="min-w-[150px] max-w-[210px]"
             popupClassName="mobile-picker"
             value={knowledgeBaseId}
