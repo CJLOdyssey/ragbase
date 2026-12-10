@@ -2745,6 +2745,11 @@
 .mc7-root.is-page #paneUsage .v7-ua-sec {
   padding-inline: var(--mc-page-gutter);
 }
+/* 顶部「时间维度 / API Key / 模型」筛选栏也回到同一条左导轨，
+   否则“时间维度”会比模型页签的搜索框更靠左，两个页签首屏不齐。 */
+.mc7-root.is-page #paneUsage .v7-ua-top {
+  padding-inline: var(--mc-page-gutter);
+}
 /* ===== 用量时间维度：预设 + 双月区间日历 ===== */
 .mc7-root .v7-ua-datepop.is-menu {
   width: auto;
