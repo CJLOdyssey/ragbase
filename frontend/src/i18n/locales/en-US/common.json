@@ -6,6 +6,7 @@
     "close": "Close",
     "error": "An error occurred",
     "retry": "Retry",
+    "reload": "Reload",
     "loading": "Loading...",
     "connecting": "Reconnecting",
     "show": "Show",
@@ -58,6 +59,7 @@
     "example3": "Summarize why the last retrieval failed",
     "send": "Send",
     "stop": "Stop",
+    "generating": "Generating a response — please stop or wait for it to finish",
     "kbLabelAll": "All knowledge bases",
     "kbCount": "{{n}} knowledge bases",
     "kbMenuHead": "Select knowledge bases",
@@ -192,6 +194,7 @@
     "rename": "Rename",
     "pin": "Pin",
     "unpin": "Unpin",
+    "deleteConfirm": "This conversation will be permanently deleted. Continue?",
     "nav": {
       "knowledgeBases": "Knowledge Bases",
       "qualityReport": "Quality Monitoring",

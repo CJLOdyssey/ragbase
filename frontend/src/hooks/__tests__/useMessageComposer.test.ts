@@ -44,6 +44,20 @@ describe('useMessageComposer', { tags: ['unit'] }, () => {
     expect(result.current.value).toBe('');
   });
 
+  it('keeps input when onSend returns false (running/attachment-pending)', () => {
+    // BUG-04 回归：onSend 明确拒绝（如运行中/附件未就绪）时不得清空输入。
+    const onSend = vi.fn().mockReturnValue(false);
+    const { result } = renderHook(() => useMessageComposer({ onSend }));
+    act(() => result.current.setValue('hello'));
+    let ok = true;
+    act(() => {
+      ok = result.current.submit();
+    });
+    expect(ok).toBe(false);
+    expect(onSend).toHaveBeenCalledWith('hello');
+    expect(result.current.value).toBe('hello');
+  });
+
   it('Enter sends in enter mode', () => {
     const onSend = vi.fn();
     const { result } = renderHook(() =>

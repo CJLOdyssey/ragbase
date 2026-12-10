@@ -23,6 +23,7 @@ import { useCommandPalette } from '../../hooks/useCommandPalette';
 import { useMessageComposer } from '../../hooks/useMessageComposer';
 import { useToast } from '../../utils/useToast';
 import { useSettings } from '../../contexts/SettingsContext';
+import { useChatStore } from '../../stores/chatStore';
 import UiButton from '@/ui/button';
 import UiTextarea from '@/ui/textarea';
 
@@ -85,6 +86,19 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
 
     const composer = useMessageComposer({
       onSend: (text) => {
+        // 提交中/生成中锁定发送入口（与 useHomeState.handleSend 的并发防护一致）：
+        // 保留输入并提示，避免「回车被静默吞掉、输入框却被清空」。
+        const status = useChatStore.getState().status;
+        if (status === 'loading' || status === 'running') {
+          toast(
+            t(
+              'home.generating',
+              'Generating a response, please stop or wait for it to finish',
+            ),
+            'info',
+          );
+          return false;
+        }
         // 附件未就绪（上传中/失败）时不发送——失败需移除，进行中需等待
         const pending = files.filter((f) => f.status !== 'done');
         if (pending.length > 0) {
@@ -98,10 +112,11 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
               : t('home.uploading', 'Uploading files, please wait'),
             'error',
           );
-          return;
+          return false;
         }
         onSend(text, files);
         setFiles([]);
+        return true;
       },
       maxLength,
       sendMode: settings.sendMode,

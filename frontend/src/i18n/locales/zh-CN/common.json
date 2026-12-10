@@ -6,6 +6,7 @@
     "close": "关闭",
     "error": "出错了",
     "retry": "重试",
+    "reload": "刷新页面",
     "loading": "加载中...",
     "connecting": "正在重新连接",
     "show": "显示",
@@ -58,6 +59,7 @@
     "example3": "帮我总结最近一次检索失败的原因",
     "send": "发送",
     "stop": "停止",
+    "generating": "正在生成回答，请先停止或等待完成",
     "kbLabelAll": "全部知识库",
     "kbCount": "{{n}} 个知识库",
     "kbMenuHead": "选择知识库",
@@ -192,6 +194,7 @@
     "rename": "重命名",
     "pin": "顶置",
     "unpin": "取消顶置",
+    "deleteConfirm": "删除后不可恢复，确认删除该对话？",
     "nav": {
       "knowledgeBases": "知识库",
       "qualityReport": "质量监控",

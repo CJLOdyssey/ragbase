@@ -3,8 +3,8 @@ import type * as React from 'react';
 import { validateInput } from '../utils/validation';
 
 interface UseMessageComposerOptions {
-  /** 外部提交处理器 —— 接收经过净化的文本 */
-  onSend: (text: string) => void;
+  /** 外部提交处理器 —— 接收经过净化的文本；返回 false 表示拒绝提交（保留输入） */
+  onSend: (text: string) => boolean | void;
   /** 允许的最大字符数 */
   maxLength?: number;
   /** 发送模式：'enter' = Enter 发送，'ctrl-enter' = Ctrl+Enter 发送 */
@@ -49,8 +49,10 @@ export function useMessageComposer({
       if (!text.trim()) setValue('');
       return false;
     }
+    // 仅当 onSend 明确返回 false（如运行中/附件未就绪被拒绝）时保留输入，
+    // 避免「输入框被清空但消息未发出」。
+    if (onSend(sanitized) === false) return false;
     setValue('');
-    onSend(sanitized);
     return true;
   }, [onSend]);
 
