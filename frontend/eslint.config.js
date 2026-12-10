@@ -38,6 +38,34 @@ export default tseslint.config(
     },
   },
   {
+    // AntD 只能从统一入口进：基础控件（Input/Select/Checkbox/Tag/Modal/Button）
+    // 一律走 components/common 或 shared 壳层，避免同一控件出现第二套用法。
+    // 复杂控件（Table/DatePicker/Tabs/Dropdown/Tooltip/Avatar/InputNumber/ConfigProvider）
+    // 没有项目等价物，允许业务侧直接用。
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/components/common/**',
+      'src/components/shared/MobileModal.tsx',
+      'src/components/shared/list/**',
+      'src/App.tsx',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'antd',
+              importNames: ['Input', 'Select', 'Checkbox', 'Tag', 'Modal', 'Button'],
+              message:
+                '基础控件请走统一入口：Input → @/components/common/app_input、Select → app_select、Tag → app_tag、Checkbox → @/ui/checkbox、Modal → shared/MobileModal、Button → @/ui/button。',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Test files: any/unused-vars relaxed (mocks & test patterns)
     files: ['src/**/__tests__/**', 'src/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/*.spec.ts', 'src/**/*.spec.tsx'],
     rules: {
