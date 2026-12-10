@@ -1698,164 +1698,6 @@
 .mc7-root .v7-ua-datepop.hidden {
   display: none;
 }
-.mc7-root #usageModelPop {
-  top: auto;
-  bottom: calc(100% + 6px);
-  max-height: 300px;
-  max-height: 196px;
-  overflow-y: auto;
-  left: 0;
-  right: auto;
-  top: calc(100% + 6px);
-  bottom: auto;
-  width: min(340px, calc(100vw - 48px));
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  max-height: none;
-  overflow: visible;
-}
-.mc7-root #usageModelPop .v7-filter-item {
-  min-width: 0;
-}
-.mc7-root #usageModelPop .v7-filter-item span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.mc7-root #usageModelPop .v7-filter-item:first-child {
-  grid-column: 1 / -1;
-}
-.mc7-root #usageModelPop.v7-ua-mpanel {
-  position: fixed;
-  z-index: 80;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  width: 300px;
-  max-height: none;
-  padding: 0 0 6px;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface-card);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-}
-.mc7-root #usageModelPop.hidden {
-  display: none;
-}
-.mc7-root .v7-ua-mhead {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  height: 42px;
-  padding: 0 8px 0 14px;
-}
-.mc7-root .v7-ua-mtitle {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-.mc7-root .v7-ua-mtools {
-  display: flex;
-  gap: 2px;
-}
-.mc7-root .v7-ua-micon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-.mc7-root .v7-ua-micon:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
-}
-.mc7-root .v7-ua-msearch {
-  flex: none;
-  padding: 0 10px 8px;
-}
-.mc7-root .v7-ua-msearch input {
-  width: 100%;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 7px;
-  outline: none;
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--color-text-primary);
-  font-size: 12.5px;
-}
-.mc7-root .v7-ua-msearch input:focus {
-  border-color: var(--color-accent);
-}
-.mc7-root .v7-ua-mlist {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: 256px;
-  padding: 0 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.mc7-root .v7-ua-mrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-.mc7-root .v7-ua-mrow:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
-}
-.mc7-root .v7-ua-mrow.is-on {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  color: var(--color-text-primary);
-}
-.mc7-root .v7-ua-mico {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  color: var(--color-text-secondary);
-  font-style: normal;
-}
-.mc7-root .v7-ua-mico .v6-mark {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-}
-.mc7-root .v7-ua-mnm {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.mc7-root .v7-ua-mck {
-  flex: none;
-  color: var(--color-accent-soft);
-}
-.mc7-root .v7-ua-mempty {
-  padding: 10px 8px;
-  color: var(--color-text-muted);
-  font-size: 12.5px;
-}
 .mc7-root #paneUsage {
   display: flex;
   flex-direction: column;
@@ -1918,9 +1760,6 @@
   }
   .mc7-root #paneUsage .v7-ua-kpi-v {
     font-size: 22px;
-  }
-  .mc7-root #paneUsage .v7-ua-mck {
-    flex: none;
   }
 }
 .mc7-root .v7-ua-top {
@@ -2105,22 +1944,6 @@
   text-align: center;
   font-size: 12px;
   color: var(--color-text-muted);
-}
-.mc7-root #usageKeyPop,
-.mc7-root #usageModelPop {
-  left: 0;
-  right: auto;
-  top: calc(100% + 6px);
-  bottom: auto;
-  display: flex;
-  grid-template-columns: none;
-  width: min(326px, calc(100vw - 24px));
-  max-height: 384px;
-  overflow: hidden;
-}
-.mc7-root #usageKeyPop.hidden,
-.mc7-root #usageModelPop.hidden {
-  display: none;
 }
 .mc7-root .v7-ua-chead {
   display: flex;
@@ -2627,7 +2450,6 @@
 .mc7-root .v7-ua-clear,
 .mc7-root .v7-ua-date,
 .mc7-root .v7-ua-quickbtn,
-.mc7-root .v7-ua-msearch input,
 .mc7-root .v7-ua-dmi,
 .mc7-root .v7-ua-dqbtn,
 .mc7-root .v7-ua-fsearch input,
@@ -2650,7 +2472,6 @@
 .mc7-root .v7-filter-btn,
 .mc7-root .v7-filter-item,
 .mc7-root .v7-mopt,
-.mc7-root .v7-ua-mrow,
 .mc7-root .v7-ua-chead-v,
 .mc7-root .v7-ua-tip-d,
 .mc7-root .mc7-date-custom input,
