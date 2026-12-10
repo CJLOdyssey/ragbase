@@ -318,12 +318,38 @@ async def add_key(req: KeyCreateRequest, request: Request) -> Any:
     )
 
 
+def _model_change_detail(before: set[str], after: list[str]) -> str:
+    """把模型增删写进审计详情，便于回查“这次编辑到底动了什么”。
+
+    只描述变化，不写密钥内容；无变化时保持原来的「更新成功」。
+    """
+    after_set = set(after or [])
+    removed = sorted(before - after_set)
+    added = sorted(after_set - before)
+    parts: list[str] = []
+    if removed:
+        parts.append(f"移除模型 {', '.join(removed)}")
+    if added:
+        parts.append(f"新增模型 {', '.join(added)}")
+    return "更新成功" + ("；" + "；".join(parts) if parts else "")
+
+
 @router.put("/api/keys/{key_id}", response_model=KeyResponse)
 async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
     """更新 API Key 和模型列表，不自动用供应商全量模型覆盖用户选择。"""
     user_id = get_user_id(request)
     # 空白名称视为“不改名”，避免把历史名称覆盖成空串（审计主体不能为空）。
     label = req.label.strip() if isinstance(req.label, str) else None
+    # 先记下更新前的模型集合，仅用于审计详情；读取失败不影响主流程。
+    previous_models: set[str] = set()
+    try:
+        previous = next(
+            (k for k in await get_api_keys(user_id) if k["id"] == key_id), None
+        )
+        if previous:
+            previous_models = set(previous.get("models") or [])
+    except Exception as e:  # noqa: BLE001 - 审计细节不应阻断编辑
+        logger.warning("Read keys before edit failed | key=%s: %s", key_id, e)
     try:
         result = await update_api_key(
             key_id=key_id,
@@ -346,7 +372,12 @@ async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
     if not result:
         raise error_response(ErrorCode.KEY_NOT_FOUND, detail="密钥不存在或无权访问")
 
-    await log_audit("update", "api_key", _audit_name(result), "更新成功")
+    await log_audit(
+        "update",
+        "api_key",
+        _audit_name(result),
+        _model_change_detail(previous_models, result.get("models") or []),
+    )
     return KeyResponse(
         id=result["id"],
         provider=result["provider"],
@@ -470,7 +501,8 @@ async def key_usage_daily(
 ) -> Any:
     """按日返回调用次数与 token，用于模型中心用量图。
 
-    只读聚合，不改变既有 /api/keys/usage 的今日/本月口径。
+    只读聚合，不写任何用量明细；旧的 /api/keys/usage 汇总接口已移除，
+    用量统一由本接口按区间聚合。
     """
     if to_date < from_date:
         raise error_response(ErrorCode.VALIDATION_ERROR, detail="结束日期不能早于开始日期")
