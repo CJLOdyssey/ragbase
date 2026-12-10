@@ -68,12 +68,20 @@ function Fallback({ error, resetErrorBoundary }: FallbackProps) {
     >
       <h2>{t('common.appError')}</h2>
       <p>{message}</p>
-      <button
-        className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-hover)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)] disabled:bg-[var(--color-surface-hover)] disabled:text-[var(--color-text-muted)] disabled:cursor-not-allowed"
-        onClick={resetErrorBoundary}
-      >
-        {t('common.retry')}
-      </button>
+      <div className="flex items-center justify-center gap-3">
+        <button
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-hover)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]"
+          onClick={resetErrorBoundary}
+        >
+          {t('common.retry')}
+        </button>
+        <button
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-accent)] text-[var(--color-text-on-accent)] hover:brightness-110"
+          onClick={() => window.location.reload()}
+        >
+          {t('common.reload')}
+        </button>
+      </div>
     </div>
   );
 }

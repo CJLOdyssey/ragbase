@@ -115,9 +115,22 @@
     transform: translateY(0);
   }
 }
-/* 输入行入场：淡入 + 轻微上移；跟随系统「减弱动态效果」 */
+/* 输入行入场：仅做轻微位移，**不改 opacity**。
+   opacity 动画有两个坑，都会让输入区「DOM 存在但整块看不见」：
+   ① animation-fill-mode: both 的 backwards 填充，在动画未启动时把元素钉在 from 帧；
+   ② 即使不设 fill-mode，只要动画的 startTime 一直 pending（合成层拿不到渲染帧，
+      如后台标签页、无绘制的自动化环境），元素就永久停留在 from 帧 opacity:0。
+   因此这里的入场效果只用 transform，可见性完全由元素自身样式保证。 */
 .da-input-enter {
-  animation: fadeSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: slideEnterUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes slideEnterUp {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .da-input-enter {
