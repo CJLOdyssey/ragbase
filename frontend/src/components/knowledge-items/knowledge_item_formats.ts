@@ -1,6 +1,8 @@
 /**
- * 知识条目上传格式白名单 —— 菜单选择器、拖拽上传与后端校验共用一份定义。
+ * 知识条目上传格式白名单 —— 菜单选择器、拖拽上传、导入向导与后端校验共用一份定义。
  * 旧版 .doc/.xls/.ppt 不具备可靠解析能力，不再作为可上传格式暴露。
+ * 只有 rag_parsing 真正能抽出文本的格式才进入白名单：接收了却解析不出来的
+ * 文件会变成一个永远索引失败的条目，比直接拒绝更糟。
  */
 export const IMAGE_TYPES = [
   'image/png',
@@ -19,6 +21,7 @@ export const DOC_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/x-ipynb+json',
 ] as const;
 
 export const IMAGE_TYPE_SET = new Set<string>(IMAGE_TYPES);
@@ -27,6 +30,20 @@ export const DOC_TYPE_SET = new Set<string>(DOC_TYPES);
 export const DOCUMENT_ACCEPT = DOC_TYPES.join(',');
 export const IMAGE_ACCEPT = IMAGE_TYPES.join(',');
 export const ALL_ACCEPT = [...DOC_TYPES, ...IMAGE_TYPES].join(',');
+
+/** 导入向导文件选择框的 accept —— 扩展名更直观（含 .ipynb）。 */
+export const DOCUMENT_ACCEPT_WITH_EXTENSIONS = [
+  ...DOC_TYPES,
+  '.pdf',
+  '.docx',
+  '.txt',
+  '.md',
+  '.csv',
+  '.html',
+  '.pptx',
+  '.xlsx',
+  '.ipynb',
+].join(',');
 
 /** MIME 缺失时按扩展名补全；仅覆盖当前白名单中的扩展名。 */
 export const EXTENSION_MIME: Record<string, string> = {
@@ -39,6 +56,7 @@ export const EXTENSION_MIME: Record<string, string> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  ipynb: 'application/x-ipynb+json',
   png: 'image/png',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -46,3 +64,34 @@ export const EXTENSION_MIME: Record<string, string> = {
   gif: 'image/gif',
   bmp: 'image/bmp',
 };
+
+/** 导入向导限制：单次最多 5 个文件，单文件 ≤ 50 MB（图片 10 MB）。 */
+export const WIZARD_MAX_FILES = 5;
+export const WIZARD_MAX_DOC_BYTES = 50 * 1024 * 1024;
+export const WIZARD_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+/** 把浏览器可能给出的空 MIME 补全为白名单里的 MIME。 */
+export function resolveMime(file: File): string {
+  const raw = file.type;
+  if (raw && raw !== 'application/octet-stream') return raw;
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  return EXTENSION_MIME[ext] || raw || '';
+}
+
+/** 校验单个文件；返回错误码（供 i18n 提示），通过则返回 null。 */
+export function validateWizardFile(
+  file: File,
+): 'typeDenied' | 'tooLarge' | null {
+  const mime = resolveMime(file);
+  const isImage = IMAGE_TYPE_SET.has(mime);
+  if (!isImage && !DOC_TYPE_SET.has(mime)) return 'typeDenied';
+  const limit = isImage ? WIZARD_MAX_IMAGE_BYTES : WIZARD_MAX_DOC_BYTES;
+  return file.size > limit ? 'tooLarge' : null;
+}
+
+/** 人类可读的文件大小（导入向导列表用）。 */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

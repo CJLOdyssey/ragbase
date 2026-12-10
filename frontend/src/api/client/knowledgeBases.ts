@@ -16,6 +16,14 @@ export interface KbParserConfig {
   image_index?: boolean;
   /** 详情页展示开关：自动生成补充索引（当前仅存储 + 展示）。 */
   auto_supp_index?: boolean;
+  /** PDF 增强解析：显式走 OCR（影响索引结果）。 */
+  pdf_enhanced_parsing?: boolean;
+  /** 处理方式：分块存储 / 问答对提取（影响索引结果）。 */
+  processing_mode?: 'chunk' | 'qa';
+  /** 分块条件：原文长度阈值 / 模型上下文 70% / 强制分块。 */
+  chunk_condition?: 'length' | 'model_pct' | 'force';
+  /** 分块条件的长度阈值（chunk_condition = length 时生效）。 */
+  chunk_length_threshold?: number;
 }
 
 export interface KnowledgeBase {
@@ -40,6 +48,10 @@ export interface ParserConfigForm {
   titleIndex?: boolean;
   imageIndex?: boolean;
   autoSuppIndex?: boolean;
+  pdfEnhancedParsing?: boolean;
+  processingMode?: 'chunk' | 'qa';
+  chunkCondition?: 'length' | 'model_pct' | 'force';
+  chunkLengthThreshold?: number;
 }
 
 function toBackendConfig(c: ParserConfigForm): KbParserConfig {
@@ -56,6 +68,18 @@ function toBackendConfig(c: ParserConfigForm): KbParserConfig {
     ...(c.imageIndex !== undefined ? { image_index: c.imageIndex } : {}),
     ...(c.autoSuppIndex !== undefined
       ? { auto_supp_index: c.autoSuppIndex }
+      : {}),
+    ...(c.pdfEnhancedParsing !== undefined
+      ? { pdf_enhanced_parsing: c.pdfEnhancedParsing }
+      : {}),
+    ...(c.processingMode !== undefined
+      ? { processing_mode: c.processingMode }
+      : {}),
+    ...(c.chunkCondition !== undefined
+      ? { chunk_condition: c.chunkCondition }
+      : {}),
+    ...(c.chunkLengthThreshold !== undefined
+      ? { chunk_length_threshold: c.chunkLengthThreshold }
       : {}),
   };
 }
@@ -97,6 +121,17 @@ export async function updateKnowledgeBase(
     description,
     ...(embedModel != null && embedModel !== '' ? { embedModel } : {}),
     ...(parserConfig && { parserConfig: toBackendConfig(parserConfig) }),
+  });
+  return data;
+}
+
+/** 只更新解析参数（导入向导第 2 步）：不动名称/描述/嵌入模型。 */
+export async function updateKbParserConfig(
+  id: string,
+  parserConfig: ParserConfigForm,
+): Promise<KnowledgeBase> {
+  const { data } = await api.put(`/knowledge-bases/${id}`, {
+    parserConfig: toBackendConfig(parserConfig),
   });
   return data;
 }

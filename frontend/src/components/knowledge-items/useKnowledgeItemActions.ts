@@ -16,14 +16,16 @@ import {
 import type { IndexingEntry } from './knowledgeItemUtils';
 import {
   DOC_TYPE_SET,
-  EXTENSION_MIME,
   IMAGE_TYPE_SET,
+  resolveMime,
+  WIZARD_MAX_DOC_BYTES,
+  WIZARD_MAX_IMAGE_BYTES,
 } from './knowledge_item_formats';
 import { useToast } from '../../utils/useToast';
 
 const INDEX_POLL_TIMEOUT_MS = 120_000;
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_DOC_BYTES = 20 * 1024 * 1024;
+const MAX_IMAGE_BYTES = WIZARD_MAX_IMAGE_BYTES;
+const MAX_DOC_BYTES = WIZARD_MAX_DOC_BYTES;
 
 export function useKnowledgeItemActions(
   setIndexing: React.Dispatch<React.SetStateAction<IndexingEntry[]>>,
@@ -226,12 +228,8 @@ export function useKnowledgeItemActions(
   });
 
   const validateAndUpload = (file: File) => {
-    let mime = file.type;
-    if (!mime || mime === 'application/octet-stream') {
-      const ext = file.name.split('.').pop()?.toLowerCase() || '';
-      // MIME 缺失时按扩展名补全；白名单与菜单使用同一份定义。
-      mime = EXTENSION_MIME[ext] || mime;
-    }
+    // MIME 缺失时按扩展名补全；白名单与菜单使用同一份定义。
+    const mime = resolveMime(file);
     const allowed = IMAGE_TYPE_SET.has(mime) || DOC_TYPE_SET.has(mime);
     if (!allowed) {
       toast(

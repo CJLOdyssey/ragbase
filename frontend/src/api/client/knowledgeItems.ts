@@ -24,12 +24,20 @@ export async function getKnowledgeItem(id: string): Promise<KnowledgeItem> {
 export async function uploadKnowledgeItem(
   file: File,
   name?: string,
+  onProgress?: (percent: number) => void,
 ): Promise<KnowledgeItem> {
   const form = new FormData();
   form.append('file', file);
   if (name) form.append('name', name);
   const { data } = await api.post('/knowledge-items', form, {
     headers: { 'Content-Type': undefined },
+    onUploadProgress: (event) => {
+      if (!onProgress) return;
+      const total = event.total ?? file.size;
+      if (total > 0) {
+        onProgress(Math.min(100, Math.round((event.loaded / total) * 100)));
+      }
+    },
   });
   return data;
 }
@@ -149,6 +157,64 @@ export async function getKnowledgeItemContent(
   knowledgeItemId: string,
 ): Promise<{ content: string; truncated: boolean; knowledgeItemType: string }> {
   const { data } = await api.get(`/knowledge-items/${knowledgeItemId}/content`);
+  return data;
+}
+
+export interface ParsePreviewChunk {
+  index: number;
+  text: string;
+  tags: string[];
+  metadata: Record<string, unknown>;
+  length: number;
+}
+
+export interface ParsePreviewResult {
+  total: number;
+  truncated: boolean;
+  textLength: number;
+  chunkSize: number;
+  overlap: number;
+  chunkCondition: string;
+  processingMode: string;
+  chunks: ParsePreviewChunk[];
+}
+
+export interface ParsePreviewOptions {
+  limit?: number;
+  chunkSize?: number;
+  overlap?: number;
+  chunkCondition?: string;
+  chunkLengthThreshold?: number;
+  processingMode?: string;
+  pdfEnhancedParsing?: boolean;
+}
+
+/** 数据预览：只解析分块，不嵌入、不落库（导入向导第 3 步）。 */
+export async function previewKnowledgeItemParse(
+  knowledgeItemId: string,
+  options: ParsePreviewOptions = {},
+): Promise<ParsePreviewResult> {
+  const { data } = await api.post(
+    `/knowledge-items/${knowledgeItemId}/parse-preview`,
+    {
+      limit: options.limit ?? 10,
+      ...(options.chunkSize !== undefined && { chunkSize: options.chunkSize }),
+      ...(options.overlap !== undefined && { overlap: options.overlap }),
+      ...(options.chunkCondition !== undefined && {
+        chunkCondition: options.chunkCondition,
+      }),
+      ...(options.chunkLengthThreshold !== undefined && {
+        chunkLengthThreshold: options.chunkLengthThreshold,
+      }),
+      ...(options.processingMode !== undefined && {
+        processingMode: options.processingMode,
+      }),
+      ...(options.pdfEnhancedParsing !== undefined && {
+        pdfEnhancedParsing: options.pdfEnhancedParsing,
+      }),
+    },
+    { timeout: 120000 },
+  );
   return data;
 }
 
