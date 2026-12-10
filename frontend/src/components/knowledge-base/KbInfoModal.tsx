@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import MobileModal from '../shared/MobileModal';
 import { useTranslation } from 'react-i18next';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
@@ -21,26 +21,26 @@ const DESCRIPTION_MAX = 500;
  * 知识库「编辑信息」弹窗 —— 仅名称 + 介绍。
  * 列表卡片菜单和详情页信息栏铅笔共用这一套表单，避免出现两种编辑入口
  * 却分别修改模型/头像/名称的割裂行为。
+ *
+ * 表单初值直接由 props 初始化，**不再用 effect 回写**：
+ * 关闭时整体卸载（`open ? <Dialog/> : null`），下次打开重新挂载，
+ * 天然拿到最新的 kb 值，也就不会出现「effect 里同步 setState」的级联渲染。
  */
-export default function KbInfoModal({
-  open,
+export default function KbInfoModal({ open, ...rest }: KbInfoModalProps) {
+  return open ? <KbInfoDialog {...rest} /> : null;
+}
+
+function KbInfoDialog({
   kb,
   saving = false,
   onClose,
   onSave,
-}: KbInfoModalProps) {
+}: Omit<KbInfoModalProps, 'open'>) {
   const { t } = useTranslation();
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState(kb?.name ?? '');
+  const [description, setDescription] = useState(kb?.description ?? '');
   const [nameError, setNameError] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setName(kb?.name ?? '');
-    setDescription(kb?.description ?? '');
-    setNameError(false);
-  }, [open, kb]);
 
   const submit = () => {
     const trimmed = name.trim();
@@ -54,7 +54,7 @@ export default function KbInfoModal({
 
   return (
     <MobileModal
-      open={open}
+      open
       onClose={onClose}
       mode="sheet"
       title={t('kb.editInfoTitle', { defaultValue: '编辑信息' })}

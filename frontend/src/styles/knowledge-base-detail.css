@@ -8,20 +8,26 @@
  * 响应式使用容器查询，避免左侧 RagBase 导航展开/折叠影响判断。
  */
 .kb-workbench-page {
+  /* 本页曾自带一套"冷灰"（页面底 / 正文 / 三级灰 / 描边各一档，共 11 个变量），
+     与令牌中性阶是两条不同的灰：同一个产品里出现两种冷暖和两套明度，
+     且这套值只对亮色成立，暗色要靠下面 20 行覆盖去追。
+     现统一收敛为"别名层"：--kbw-* 只指向角色，主题翻转交给角色自己做。
+     后续可直接把 var(--kbw-x) 换成右侧角色名，2027-Q1 一并删除别名。 */
   --kbw-primary: var(--color-accent);
-  --kbw-primary-700: #2b5fd9;
-  --kbw-primary-50: #f0f4ff;
-  --kbw-page-bg: #f4f4f7;
-  --kbw-card: #ffffff;
-  --kbw-text: #111824;
-  --kbw-text-soft: #383f50;
-  --kbw-muted: #667085;
-  --kbw-muted-2: #8a95a7;
-  --kbw-border: #e8ebf0;
-  --kbw-border-subtle: #f0f1f6;
-  --kbw-header: #f7f8fa;
-  --kbw-chip: #f4f4f7;
-  --kbw-hover: #f5f6f8;
+  --kbw-primary-700: var(--color-accent);
+  --kbw-page-bg: var(--color-bg);
+  --kbw-card: var(--color-surface-card);
+  --kbw-text: var(--color-text);
+  --kbw-text-soft: var(--color-text-variant);
+  --kbw-muted: var(--color-text-muted);
+  --kbw-muted-2: var(--color-text-subtle);
+  --kbw-border: var(--color-border);
+  --kbw-border-subtle: var(--color-border-subtle);
+  --kbw-header: var(--color-surface-low);
+  --kbw-chip: var(--color-bg);
+  --kbw-hover: var(--color-surface-high);
+  /* 阴影不进色彩令牌（属效果层）：亮色用冷蓝投影，暗色下几乎不可见，
+     与改前的观感一致，故不设暗色覆盖。 */
   --kbw-shadow:
     0 4px 4px 0 rgba(19, 51, 107, 0.05), 0 0 1px 0 rgba(19, 51, 107, 0.08);
   container-name: kb-workbench;
@@ -34,21 +40,6 @@
   overflow: hidden;
   padding: 12px;
   background: var(--kbw-page-bg);
-}
-:root.dark .kb-workbench-page {
-  --kbw-page-bg: var(--color-surface);
-  --kbw-card: var(--color-surface-raised);
-  --kbw-text: var(--color-text-primary);
-  --kbw-text-soft: var(--color-text-secondary);
-  --kbw-muted: var(--color-text-muted);
-  --kbw-muted-2: var(--color-text-subtle);
-  --kbw-border: var(--color-border);
-  --kbw-border-subtle: var(--color-border-subtle);
-  --kbw-header: var(--color-surface-hover);
-  --kbw-chip: var(--color-surface-hover);
-  --kbw-hover: var(--color-surface-hover);
-  --kbw-shadow:
-    0 4px 4px 0 rgba(19, 51, 107, 0.05), 0 0 1px 0 rgba(19, 51, 107, 0.08);
 }
 .kb-workbench-main {
   display: flex;
@@ -133,7 +124,7 @@
   flex-shrink: 0;
 }
 .kb-workbench-crumbs__sep {
-  color: #c4cbd7;
+  color: var(--kbw-muted-2);
 }
 .kb-workbench-crumbs__current {
   overflow: hidden;
@@ -218,7 +209,7 @@
   position: absolute;
   top: 50%;
   left: 10px;
-  color: #8a95a7;
+  color: var(--kbw-muted-2);
   pointer-events: none;
   transform: translateY(-50%);
 }
@@ -240,7 +231,7 @@
   color: var(--kbw-muted-2);
 }
 .kb-ds-search input:hover {
-  border-color: #94b5ff;
+  border-color: var(--color-accent-muted);
 }
 .kb-ds-search input:focus {
   border-color: var(--kbw-primary);
@@ -269,7 +260,7 @@
 }
 .kb-ds-filter:hover,
 .kb-ds-filter:focus-within {
-  border-color: #94b5ff;
+  border-color: var(--color-accent-muted);
 }
 .kb-ds-filter__prefix {
   color: var(--kbw-muted);
@@ -307,21 +298,21 @@
     color 0.1s;
 }
 .kb-ds-btn--ghost {
-  border: 1px solid #94b5ff;
+  border: 1px solid var(--color-accent-muted);
   background: var(--kbw-card);
   color: var(--kbw-primary);
 }
 .kb-ds-btn--ghost:hover {
   border-color: var(--kbw-primary);
-  background: var(--kbw-primary-50);
+  background: var(--color-accent-container);
 }
 .kb-ds-btn--primary {
   border: 1px solid var(--kbw-primary);
   background: var(--kbw-primary);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 .kb-ds-btn--primary:hover {
-  background: #2861e0;
+  background: var(--color-accent-hover);
 }
 .kb-ds-btn--primary:disabled {
   cursor: not-allowed;
@@ -435,7 +426,7 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #c4cbd7;
+  border: 1.5px solid var(--color-border-strong);
   border-radius: 4px;
   background: var(--kbw-card);
   padding: 0;
@@ -453,7 +444,7 @@
 .kb-ds-check.is-indeterminate {
   border-color: var(--kbw-primary);
   background: var(--kbw-primary);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 .kb-ds-file-icon {
   display: flex;
@@ -518,20 +509,22 @@
   background: currentColor;
 }
 .kb-ds-status--ready {
-  background: #ecfdf3;
-  color: #039855;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 .kb-ds-status--training {
-  background: var(--kbw-primary-50);
-  color: var(--kbw-primary);
+  /* 原为 --kbw-primary-50（写死的近白蓝，无暗色覆盖）：暗色下整块近白，
+     改用品牌容器角色后随主题翻转，且与侧栏选中态同一套蓝。 */
+  background: var(--color-accent-container);
+  color: var(--color-accent-on-tint);
 }
 .kb-ds-status--waiting {
   background: var(--kbw-chip);
   color: var(--kbw-muted);
 }
 .kb-ds-status--error {
-  background: #fef3f2;
-  color: #d92d20;
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
 }
 /* 索引失败原因：预览弹窗顶部常驻，避免只靠 hover title 才能看到。 */
 .kb-ds-index-error {
@@ -540,10 +533,10 @@
   gap: 8px;
   margin-bottom: 12px;
   padding: 10px 12px;
-  border: 1px solid #fecdca;
+  border: 1px solid var(--color-danger-border);
   border-radius: 8px;
-  background: #fef3f2;
-  color: #b42318;
+  background: var(--color-danger-tint);
+  color: var(--color-danger-strong);
   font-size: 12px;
   line-height: 1.6;
   word-break: break-word;
@@ -551,11 +544,6 @@
 .kb-ds-index-error__label {
   flex-shrink: 0;
   font-weight: 600;
-}
-:root.dark .kb-ds-index-error {
-  border-color: rgba(255, 68, 68, 0.35);
-  background: rgba(255, 68, 68, 0.12);
-  color: #ff9b96;
 }
 .kb-ds-more {
   display: flex;
@@ -602,7 +590,7 @@
 }
 .kb-ds-sort svg,
 .kb-info__intro.is-empty {
-  color: #8a95a7;
+  color: var(--kbw-muted-2);
 }
 .kb-ds-empty {
   display: flex;
@@ -619,9 +607,9 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 14px;
-  border: 1px dashed #c4cbd7;
+  border: 1px dashed var(--color-border-strong);
   border-radius: 50%;
-  color: #c4cbd7;
+  color: var(--kbw-muted-2);
 }
 .kb-ds-empty p {
   margin: 0;
@@ -648,7 +636,7 @@
   justify-content: center;
   border-radius: 4px;
   background: var(--kbw-primary);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 .kb-info__name {
   overflow: hidden;
@@ -665,7 +653,7 @@
   border: 0;
   background: transparent;
   padding: 0 0 0 2px;
-  color: #8a95a7;
+  color: var(--kbw-muted-2);
   cursor: pointer;
 }
 .kb-info__edit:hover {
@@ -786,7 +774,7 @@
   white-space: nowrap;
 }
 .kb-info__select:not(:disabled):hover {
-  border-color: #9db8ff;
+  border-color: var(--color-accent-muted);
 }
 .kb-info__select:not(:disabled):focus,
 .kb-info__select.is-open {
@@ -803,7 +791,7 @@
   position: absolute;
   top: 50%;
   right: 8px;
-  color: #8a95a7;
+  color: var(--kbw-muted-2);
   pointer-events: none;
   transform: translateY(-50%);
 }
@@ -858,9 +846,9 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border: 1px solid #c4cbd7;
+  border: 1px solid var(--color-border-strong);
   border-radius: 50%;
-  color: #8a95a7;
+  color: var(--kbw-muted-2);
   font-size: 9px;
   font-weight: 600;
   line-height: 1;
@@ -873,7 +861,9 @@
   margin-left: auto;
   border: 0;
   border-radius: 8px;
-  background: #c4cbd7;
+  /* 开关关闭态轨道：28% 文字色叠卡片 —— 亮色是浅灰、暗色是深灰，
+     单一浅灰 hex 在暗色会变成一条发亮的白杠。 */
+  background: color-mix(in srgb, var(--color-text) 28%, transparent);
   padding: 0;
   cursor: pointer;
   transition: background 150ms ease;
@@ -888,7 +878,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--color-text-on-accent);
   box-shadow: 0 1px 2px rgba(19, 51, 107, 0.2);
   transition: transform 150ms ease;
 }
@@ -910,7 +900,7 @@
   border: 0;
   background: transparent;
   padding: 2px;
-  color: #8a95a7;
+  color: var(--kbw-muted-2);
   cursor: pointer;
 }
 .kb-info__gear:hover {
@@ -979,7 +969,7 @@
   justify-content: center;
   border-radius: 4px;
   background: var(--color-accent);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1035,7 +1025,7 @@
   height: 32px;
   align-items: center;
   gap: 6px;
-  border: 1px solid #dfe2ea;
+  border: 1px solid var(--kbw-border);
   border-radius: 6px;
   background: var(--kbw-card);
   padding: 0 12px;
@@ -1045,7 +1035,7 @@
   font-weight: 500;
 }
 .kb-workbench-page .kb-search-test__config:hover {
-  border-color: #94b5ff;
+  border-color: var(--color-accent-muted);
   color: var(--kbw-primary);
 }
 .kb-workbench-page .kb-search-test__query {
@@ -1092,7 +1082,7 @@
   margin-top: 8px;
   border-radius: 6px;
   background: var(--kbw-primary);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   align-self: stretch;
   font-size: 14px;
 }
@@ -1101,7 +1091,7 @@
 }
 .kb-workbench-page .kb-search-test__run:disabled {
   background: color-mix(in srgb, var(--kbw-primary) 70%, transparent);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
   opacity: 1;
 }
 .kb-workbench-page .kb-search-test__history {
@@ -1118,7 +1108,7 @@
 .kb-workbench-page .kb-search-test__history li button {
   height: 40px;
   border-radius: 8px;
-  background: #f5f7fb;
+  background: var(--kbw-chip);
   padding: 0 12px;
   color: var(--kbw-text-soft);
   font-size: 13px;
@@ -1143,9 +1133,9 @@
   height: 64px;
   align-items: center;
   justify-content: center;
-  border: 1px dashed #c4cbd7;
+  border: 1px dashed var(--color-border-strong);
   border-radius: 50%;
-  color: #c4cbd7;
+  color: var(--kbw-muted-2);
 }
 .kb-dt-empty p {
   margin: 0;
@@ -1394,12 +1384,12 @@
     opacity: 1;
   }
   .kb-ds-table tbody td:nth-child(2)::before {
-    color: #8a95a7;
+    color: var(--kbw-muted-2);
     content: '处理模式';
     font-size: 10px;
   }
   .kb-ds-table tbody td:nth-child(3)::before {
-    color: #8a95a7;
+    color: var(--kbw-muted-2);
     content: '分块数';
     font-size: 10px;
   }
@@ -1415,7 +1405,7 @@
     display: none;
   }
   .kb-ds-table .kb-ds-time__updated::before {
-    color: #8a95a7;
+    color: var(--kbw-muted-2);
     content: '更新于 ';
   }
   .kb-ds-empty {
@@ -1594,7 +1584,7 @@
 .kb-info-avatar-pop__footer button.is-primary {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-on-accent);
 }
 .kb-info-avatar-pop__footer button:disabled {
   cursor: not-allowed;

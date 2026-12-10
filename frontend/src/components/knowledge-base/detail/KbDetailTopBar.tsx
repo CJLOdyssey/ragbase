@@ -1,8 +1,9 @@
-import { useTranslation } from 'react-i18next';
+import SidebarToggle from '../../studio/SidebarToggle';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
+import UiButton from '@/ui/button';
+import { useTranslation } from 'react-i18next';
 import KbDetailTabs from './KbDetailTabs';
 import type { KbDetailTab } from './kbDetailTypes';
-import UiButton from '@/ui/button';
 
 interface KbDetailTopBarProps {
   kb: KnowledgeBase;
@@ -33,6 +34,8 @@ export default function KbDetailTopBar({
           defaultValue: '知识库路径',
         })}
       >
+        {/* 侧栏收起时在此处提供唯一入口，页面因此不再需要顶部通栏 */}
+        <SidebarToggle />
         <UiButton type="button" onClick={onBack}>
           {t('kb.detail.root', { defaultValue: '根目录' })}
         </UiButton>
@@ -44,11 +47,7 @@ export default function KbDetailTopBar({
         </span>
       </nav>
 
-      <KbDetailTabs
-        active={active}
-        onChange={onChange}
-        canSearch={canSearch}
-      />
+      <KbDetailTabs active={active} onChange={onChange} canSearch={canSearch} />
 
       <div className="kb-workbench-nav__tail" aria-hidden="true" />
     </header>

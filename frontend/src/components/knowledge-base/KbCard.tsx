@@ -152,7 +152,14 @@ export default function KbCard({
 }: KbCardProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
+  // container 与坐标一起在「打开菜单」的点击回调里算好：
+  // 渲染期读 moreRef.current 属于渲染阶段访问 ref（React 编译器规则会报错，
+  // 且首帧 ref 尚为 null，portal 会退化挂到 document.body 后不再更新）。
+  const [menuPos, setMenuPos] = useState<{
+    top: number;
+    left: number;
+    container: HTMLElement;
+  } | null>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const accent = accentFor(kb.id);
   const timeLabel = minuteLabel(kb.updatedAt || kb.createdAt, t);
@@ -178,7 +185,9 @@ export default function KbCard({
       Math.max(8, rect.right - menuWidth),
       window.innerWidth - menuWidth - 8,
     );
-    setMenuPos({ top, left });
+    const container =
+      (anchor.closest('.kb-list-page') as HTMLElement | null) ?? document.body;
+    setMenuPos({ top, left, container });
     setMenuOpen(true);
   };
 
@@ -307,8 +316,7 @@ export default function KbCard({
                     }}
                   />
                 </div>,
-                (moreRef.current?.closest('.kb-list-page') as HTMLElement | null) ??
-                  document.body,
+                menuPos.container,
               )}
           </>
         )}

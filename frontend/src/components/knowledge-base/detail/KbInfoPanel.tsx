@@ -147,6 +147,7 @@ function TextModelField({
       value={current}
       icon={modelGlyph(models, current, <Box size={16} strokeWidth={2} />)}
       tone="var(--color-accent)"
+      required
       options={[
         // 空值策略，不是模型：未选具体 LLM 时运行时跟随对话模型。
         {

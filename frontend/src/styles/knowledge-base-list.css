@@ -1,12 +1,12 @@
 /* 知识库列表页 —— 对齐参考截图；颜色随亮/暗主题适配。 */
 .kb-list-page {
-  --kb-page-bg: var(--color-surface);
   --kb-card-bg: var(--color-surface-card);
   --kb-card-border: var(--color-border);
   --kb-text: var(--color-text-primary);
   --kb-muted: var(--color-text-muted);
   --kb-tag-bg: var(--color-surface-hover);
-  background: var(--kb-page-bg);
+  /* 底色交给 PageShell（灰框 + 白面板），这里不再自绘背景，
+     否则面板圆角处会透出一层白色，灰框看上去缺角。 */
 }
 .kb-list-header {
   display: grid;

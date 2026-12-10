@@ -14,6 +14,7 @@ import {
   getInitialFields,
   readAvatarFile,
 } from './kb_new_modal_fields';
+import KbNewModalFooter from './kb_new_modal_footer';
 import ModelSelect, { modelOptions } from './kb_new_modal_model_select';
 
 /** 模型查询状态 — 集中管理加载/错误状态 */
@@ -37,55 +38,6 @@ export interface KbNewModalProps {
     embedModel: string,
     parserConfig: ParserConfigForm,
   ) => void;
-}
-
-/** 弹窗 footer 独立出来，减少主组件的条件分支。 */
-function KbNewModalFooter({
-  mode,
-  saving,
-  canSubmit,
-  onClose,
-  onSubmit,
-}: {
-  mode: 'create' | 'edit';
-  saving: boolean;
-  canSubmit: boolean;
-  onClose: () => void;
-  onSubmit: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <UiButton
-        type="button"
-        className="kb-create__btn kb-create__btn--ghost"
-        onClick={onClose}
-        disabled={saving}
-      >
-        {t('kb.createModal.close', { defaultValue: '关闭' })}
-      </UiButton>
-      <UiButton
-        type="button"
-        className="kb-create__btn kb-create__btn--primary"
-        onClick={onSubmit}
-        disabled={saving || !canSubmit}
-        title={
-          canSubmit
-            ? undefined
-            : t('kb.createModal.embedModelRequired', {
-                defaultValue: '请先在「API 管理」中配置嵌入模型',
-              })
-        }
-      >
-        {saving && <span className="kb-create__spinner" aria-hidden="true" />}
-        {saving
-          ? t('confirm.saving', { defaultValue: '保存中…' })
-          : mode === 'create'
-            ? t('kb.createModal.create', { defaultValue: '创建' })
-            : t('confirm.confirm', { defaultValue: '确定' })}
-      </UiButton>
-    </>
-  );
 }
 
 export default function KbNewModal({
