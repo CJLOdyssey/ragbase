@@ -68,135 +68,121 @@ export default function KnowledgeItemInfoPanel({
   const boolValue = (v?: boolean) =>
     v ? t('knowledgeItems.detail.yes') : t('knowledgeItems.detail.no');
 
-  const labelCls = 'text-xs font-normal text-[var(--color-text-muted)]';
+  // 值域排版：16px→17px 行高 24，与参考稿的字段节奏一致。
+  const valueCls =
+    'm-0 text-[17px] leading-6 text-[var(--color-text-primary)]';
 
   return (
     <aside
-      className={`flex flex-col gap-4 ${className}`.trim()}
+      className={`flex min-h-0 flex-col border-l border-[var(--color-border-subtle)] pl-[38px] ${className}`.trim()}
       data-testid="ki-info-panel"
     >
-      <h2 className="text-base font-semibold text-[var(--color-text-primary)] m-0">
-        {t('knowledgeItems.detail.metaTitle')}
-      </h2>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4 pr-[55px] pt-[23px]">
+        <h2 className="m-0 text-[22px] font-bold leading-[30px] tracking-[0.2px] text-[var(--color-text-primary)]">
+          {t('knowledgeItems.detail.metaTitle')}
+        </h2>
 
-      <Field label={t('knowledgeItems.detail.collectionId')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] break-all m-0 font-mono">
-          {item.id}
-        </p>
-      </Field>
+        {/* 字段标签在这里统一降为常规字重 + 弱化色（对齐参考稿的「标签浅、值深」层级）；
+            字段节拍 61px：标签 20 + 值 24 + 间距 11（补偿 Field 自带 6px gap）。 */}
+        <div className="mt-[18px] flex flex-col gap-[11px] [&_label]:text-[16px] [&_label]:font-normal [&_label]:text-[var(--color-text-subtle)]">
+          <Field label={t('knowledgeItems.detail.collectionId')}>
+            <p className={`${valueCls} break-all font-mono`}>{item.id}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.dataSource')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {item.source === 'upload' || !item.source
-            ? t('knowledgeItems.detail.sourceFile')
-            : item.source}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.dataSource')}>
+            <p className={valueCls}>
+              {item.source === 'upload' || !item.source
+                ? t('knowledgeItems.detail.sourceFile')
+                : item.source}
+            </p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.datasetName')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] break-words m-0">
-          {item.name}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.datasetName')}>
+            <p className={`${valueCls} break-words`}>{item.name}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.sourceSize')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {formatSize(item.sizeBytes)}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.sourceSize')}>
+            <p className={valueCls}>{formatSize(item.sizeBytes)}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.createdAt')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {formatDate(item.createdAt)}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.createdAt')}>
+            <p className={valueCls}>{formatDate(item.createdAt)}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.updatedAt')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {formatDate(item.updatedAt)}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.updatedAt')}>
+            <p className={valueCls}>{formatDate(item.updatedAt)}</p>
+          </Field>
 
-      {item.indexError ? (
-        <p role="alert" className="text-xs text-[var(--color-danger-strong)] m-0">
-          {item.indexError}
-        </p>
-      ) : null}
+          {item.indexError ? (
+            <p role="alert" className="text-xs text-[var(--color-danger-strong)] m-0">
+              {item.indexError}
+            </p>
+          ) : null}
 
-      <Field label={t('knowledgeItems.detail.pdfEnhanced')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {boolValue(pdfEnhanced)}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.pdfEnhanced')}>
+            <p className={valueCls}>{boolValue(pdfEnhanced)}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.textLength')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0 tabular-nums">
-          {textLength ?? '—'}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.textLength')}>
+            <p className={`${valueCls} tabular-nums`}>{textLength ?? '—'}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.processMode')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {t('knowledgeItems.detail.processModeValue')}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.processMode')}>
+            <p className={valueCls}>{t('knowledgeItems.detail.processModeValue')}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.titleIndex')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {boolValue(config?.title_index)}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.titleIndex')}>
+            <p className={valueCls}>{boolValue(config?.title_index)}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.imageIndex')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {boolValue(config?.image_index)}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.imageIndex')}>
+            <p className={valueCls}>{boolValue(config?.image_index)}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.autoSuppIndex')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0">
-          {boolValue(config?.auto_supp_index)}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.autoSuppIndex')}>
+            <p className={valueCls}>{boolValue(config?.auto_supp_index)}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.chunkSizeLabel')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0 tabular-nums">
-          {config?.chunk_size ?? '—'}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.chunkSizeLabel')}>
+            <p className={`${valueCls} tabular-nums`}>{config?.chunk_size ?? '—'}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.indexSize')} labelClassName={labelCls}>
-        <p className="text-sm text-[var(--color-text-primary)] m-0 tabular-nums">
-          {config?.overlap ?? '—'}
-        </p>
-      </Field>
+          <Field label={t('knowledgeItems.detail.indexSize')}>
+            <p className={`${valueCls} tabular-nums`}>{config?.overlap ?? '—'}</p>
+          </Field>
 
-      <Field label={t('knowledgeItems.detail.collectionTags')} labelClassName={labelCls}>
-        {tags.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-2 py-0.5 rounded-full text-2xs bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)]"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-[var(--color-text-muted)] m-0">—</p>
-        )}
-      </Field>
+          <Field label={t('knowledgeItems.detail.collectionTags')}>
+            {tags.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-2 py-0.5 rounded-full text-2xs bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className={`${valueCls} text-[var(--color-text-muted)]`}>—</p>
+            )}
+          </Field>
+        </div>
+      </div>
 
-      <UiButton
-        type="button"
-        variant="secondary"
-        leadingIcon={<Eye size={14} />}
-        onClick={() => setContentOpen(true)}
-        data-testid="view-original-content"
-      >
-        {t('knowledgeItems.detail.viewOriginal')}
-      </UiButton>
+      <div className="shrink-0 pb-9 pr-[55px] pt-3.5">
+        <UiButton
+          type="button"
+          variant="secondary"
+          fullWidth
+          leadingIcon={<Eye size={17} />}
+          onClick={() => setContentOpen(true)}
+          data-testid="view-original-content"
+          className="h-14 gap-2 rounded-[10px] bg-[var(--color-surface)] text-[16px] font-normal"
+        >
+          {t('knowledgeItems.detail.viewOriginal')}
+        </UiButton>
+      </div>
 
       <MobileModal
         open={contentOpen}

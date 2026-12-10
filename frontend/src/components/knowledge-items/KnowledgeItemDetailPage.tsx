@@ -3,14 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Dropdown } from 'antd';
-import {
-  ArrowLeft,
-  ChevronDown,
-  Download,
-  FileText,
-  Plus,
-  Search,
-} from '@/components/icons/modules';
+import { ArrowLeft, FileText, List, Search } from '@/components/icons/modules';
 import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
 import {
   deleteKnowledgeItemChunk,
@@ -21,7 +14,6 @@ import {
 import { useKbDetail } from '../knowledge-base/detail/useKbDetail';
 import { useMutation as useExtraMutation } from '@tanstack/react-query';
 import UiButton from '@/ui/button';
-import UiIconButton from '@/ui/icon_button';
 import UiInput from '@/ui/input';
 import LoadingState from '../shared/LoadingState';
 import EmptyState from '../shared/EmptyState';
@@ -37,11 +29,12 @@ import { exportChunks, type ChunkExportFormat } from './chunkExport';
  * 资源详情页 —— 点击资源后跳转到此独立页面（非弹窗）。
  *
  * 布局（对照参考稿）：
- *   顶栏：返回 / 文件名 + 集合标签 + 统计 + 已就绪徽标 │ 导出分块 ▾ │ 调整训练参数(置灰) │ 插入
- *   左侧：分块卡片区（搜索 + ChunkCard 列表，点击卡片进入编辑弹窗）
- *   右侧：元数据面板（KnowledgeItemInfoPanel，16 字段 + 查看原始内容）
+ *   第一行：返回
+ *   第二行：文件名 + 分隔线以上操作区（导出分块 / 调整训练参数 / 插入）
+ *   第三行：数据统计 + 状态徽标 │ 搜索
+ *   主体：左侧分块列表 + 底部「已加载全部」；右侧元数据面板
  *
- * 全部使用项目原语（src/ui/*）与共享组件（shared/*），无自建样式体系。
+ * 全部使用项目 token（--color-*）与 src/ui、shared 原语，无自建样式体系。
  */
 export default function KnowledgeItemDetailPage() {
   const { t } = useTranslation();
@@ -122,101 +115,112 @@ export default function KnowledgeItemDetailPage() {
   }
 
   const enabledCount = allChunks.filter((c) => c.enabled !== false).length;
-  const tags = item.tags ?? [];
+  // 有分块才显示「已加载全部」；加载中/空态/错误态下不出现。
+  const showList = chunks.length > 0 && !chunksQuery.isLoading;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-[var(--color-canvas)] text-[var(--color-text-primary)]">
-      {/* ── 顶栏 ─────────────────────────────────────────────── */}
-      <header className="flex items-center gap-3 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-        <UiIconButton
-          variant="ghost"
-          aria-label={t('common.back', { defaultValue: '返回' })}
-          onClick={() => navigate(-1)}
-        >
-          <ArrowLeft size={16} />
-        </UiIconButton>
-        <FileText size={18} className="text-[var(--color-text-muted)] shrink-0" />
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <span
-            className="text-[15px] font-medium text-[var(--color-text-primary)] whitespace-nowrap overflow-hidden text-ellipsis"
-            title={item.name}
-          >
-            {item.name}
-          </span>
-          <div className="flex items-center gap-1.5">
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-2 py-0.5 rounded-full text-2xs bg-[var(--color-accent)]/10 text-[var(--color-accent)] border border-[var(--color-accent)]/30"
-              >
-                {tag}
-              </span>
-            ))}
-            <span className="text-xs text-[var(--color-text-muted)]">
-              {t('knowledgeItems.detail.statsLine', {
-                data: allChunks.length,
-                index: enabledCount,
-              })}
-            </span>
-          </div>
-        </div>
-        <StatusPill
-          label={
-            item.indexed
-              ? t('knowledgeItems.dataset.statusReady')
-              : t('knowledgeItems.dataset.statusWaiting')
-          }
-          color={statusColor(item.indexed ? 'indexed' : 'pending')}
-        />
-        <div className="flex-1" />
-        <div className="flex items-center gap-2">
-          <Dropdown
-            trigger={['click']}
-            menu={{
-              items: [
-                { key: 'json', label: t('knowledgeItems.detail.exportJson') },
-                { key: 'csv', label: t('knowledgeItems.detail.exportCsv') },
-                { key: 'markdown', label: t('knowledgeItems.detail.exportMarkdown') },
-              ],
-              onClick: ({ key }) => handleExport(key as ChunkExportFormat),
-            }}
-          >
-            <UiButton variant="secondary" leadingIcon={<Download size={14} />} trailingIcon={<ChevronDown size={12} />}>
-              {t('knowledgeItems.detail.exportChunks')}
-            </UiButton>
-          </Dropdown>
-          <UiButton variant="secondary" disabled title={t('knowledgeItems.detail.trainParamsDisabled')}>
-            {t('knowledgeItems.detail.trainParams')}
-          </UiButton>
+    <div className="flex h-full min-h-0 overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-primary)]">
+      {/* ── 左侧内容列 ───────────────────────────────────────── */}
+      <main className="flex flex-1 min-w-0 flex-col pl-5 pr-6">
+        {/* 顶栏：返回 / 文件名 + 操作（分隔线下沿） */}
+        <header className="shrink-0 border-b border-[var(--color-border-subtle)] pb-5 pl-[7px] pt-3.5">
           <UiButton
-            variant="primary"
-            leadingIcon={<Plus size={14} />}
-            onClick={() => setInsertOpen(true)}
+            type="button"
+            variant="unstyled"
+            onClick={() => navigate(-1)}
+            className="inline-flex h-8 items-center gap-3 rounded-full pr-2 text-[16px] text-[var(--color-text-primary)] transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
           >
-            {t('knowledgeItems.detail.insert')}
+            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)]">
+              <ArrowLeft size={16} />
+            </span>
+            {t('common.back', { defaultValue: '返回' })}
           </UiButton>
-        </div>
-      </header>
 
-      {/* ── 主体：左分块区 + 右元数据面板 ───────────────────── */}
-      <div className="flex flex-1 min-h-0">
-        <main className="flex-1 min-w-0 overflow-y-auto px-6 py-5">
-          <div className="relative mb-4">
+          <div className="mt-[22px] flex items-center gap-3">
+            <FileText size={21} className="shrink-0 text-[var(--color-text-muted)]" />
+            <h1
+              className="m-0 min-w-0 flex-1 truncate text-[21px] font-semibold leading-[1.3] tracking-[0.2px] text-[var(--color-text-primary)]"
+              title={item.name}
+            >
+              {item.name}
+            </h1>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    { key: 'json', label: t('knowledgeItems.detail.exportJson') },
+                    { key: 'csv', label: t('knowledgeItems.detail.exportCsv') },
+                    { key: 'markdown', label: t('knowledgeItems.detail.exportMarkdown') },
+                  ],
+                  onClick: ({ key }) => handleExport(key as ChunkExportFormat),
+                }}
+              >
+                <UiButton
+                  variant="secondary"
+                  className="h-10 px-5 text-[16px] font-normal"
+                >
+                  {t('knowledgeItems.detail.exportChunks')}
+                </UiButton>
+              </Dropdown>
+              <UiButton
+                variant="secondary"
+                disabled
+                title={t('knowledgeItems.detail.trainParamsDisabled')}
+                className="h-10 px-5 text-[16px] font-normal"
+              >
+                {t('knowledgeItems.detail.trainParams')}
+              </UiButton>
+              <UiButton
+                variant="secondary"
+                onClick={() => setInsertOpen(true)}
+                className="h-10 px-5 text-[16px] font-normal"
+              >
+                {t('knowledgeItems.detail.insert')}
+              </UiButton>
+            </div>
+          </div>
+        </header>
+
+        {/* 统计行：组数据 / 状态 │ 搜索 */}
+        <div className="flex shrink-0 items-center gap-2.5 pl-[7px] pt-[22px]">
+          <List
+            size={16}
+            aria-hidden
+            className="shrink-0 text-[var(--color-text-subtle)]"
+          />
+          <span className="text-[16px] text-[var(--color-text-secondary)]">
+            {t('knowledgeItems.detail.statsLine', {
+              data: allChunks.length,
+              index: enabledCount,
+            })}
+          </span>
+          <StatusPill
+            label={
+              item.indexed
+                ? t('knowledgeItems.dataset.statusReady')
+                : t('knowledgeItems.dataset.statusWaiting')
+            }
+            color={statusColor(item.indexed ? 'indexed' : 'pending')}
+          />
+          <div className="relative ml-auto w-[354px] shrink-0">
             <Search
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none"
+              size={16}
+              className="pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-[var(--color-text-subtle)]"
             />
             <UiInput
-              uiSize="md"
               placeholder={t('knowledgeItems.detail.searchPlaceholder')}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              className="pl-8"
+              className="h-[42px] w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-low)] pl-10 pr-3.5 text-[16px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-subtle)] focus-visible:border-[var(--color-accent)] focus-visible:bg-[var(--color-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
               aria-label={t('knowledgeItems.detail.searchPlaceholder')}
               data-testid="detail-chunk-search"
             />
           </div>
+        </div>
 
+        {/* 分块列表 */}
+        <div className="min-h-0 flex-1 overflow-y-auto pt-[18px]">
           {chunksQuery.isLoading ? (
             <LoadingState />
           ) : chunksQuery.isError ? (
@@ -249,15 +253,23 @@ export default function KnowledgeItemDetailPage() {
               ))}
             </div>
           )}
-        </main>
+        </div>
 
-        <KnowledgeItemInfoPanel
-          item={item}
-          chunks={allChunks}
-          kb={kb}
-          className="w-[320px] shrink-0 border-l border-[var(--color-border)] bg-[var(--color-surface)] overflow-y-auto px-5 py-5"
-        />
-      </div>
+        {/* 列表到底提示 */}
+        {showList ? (
+          <p className="shrink-0 py-[18px] pb-6 text-center text-sm text-[var(--color-text-subtle)]">
+            {t('knowledgeItems.detail.allLoaded')}
+          </p>
+        ) : null}
+      </main>
+
+      {/* ── 右侧元数据面板 ───────────────────────────────────── */}
+      <KnowledgeItemInfoPanel
+        item={item}
+        chunks={allChunks}
+        kb={kb}
+        className="w-[340px] 2xl:w-[397px]"
+      />
 
       <InsertIndexModal
         open={insertOpen}
