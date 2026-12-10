@@ -26,6 +26,7 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { useChatStore } from '../../stores/chatStore';
 import UiButton from '@/ui/button';
 import UiTextarea from '@/ui/textarea';
+import '@/styles/composer-paper.css';
 
 export interface InputToolbarHandle {
   addFiles: (files: File[]) => void;
@@ -294,7 +295,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
 
     return (
       <div
-        className="da-input-enter box-border shrink-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 max-w-[900px] mx-auto w-full md:px-6 md:pb-5 md:pt-4"
+        className="da-composer da-input-enter box-border shrink-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 max-w-[900px] mx-auto w-full md:px-6 md:pb-5 md:pt-4"
       >
         {files.length > 0 && (
           <div
@@ -311,7 +312,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
 
         <div
           data-input-wrapper
-          className="relative bg-[var(--color-surface-raised)] border-none rounded-[var(--da-input-radius)] transition-shadow duration-200 shadow-none focus-within:shadow-[0 0 0 2px var(--color-accent)]"
+          className="relative bg-[var(--color-surface-raised)] rounded-[var(--da-input-radius)] transition-shadow duration-200 shadow-none"
         >
           {palette.open && (
             <CommandDropdown
@@ -324,7 +325,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
           )}
 
           <UiTextarea
-            className="w-full bg-transparent border-none px-5 py-5 md:px-6 min-h-[calc(var(--da-input-height)+40px)] max-h-[200px] resize-none text-base md:text-lg font-normal text-[var(--color-text-primary)] leading-[1.5] box-border placeholder:text-[var(--color-text-subtle)] placeholder:font-normal"
+            className="w-full bg-transparent border-none px-5 py-4 md:px-6 md:py-4 min-h-[calc(var(--da-input-height)+24px)] max-h-[200px] resize-none text-base md:text-[17px] font-normal text-[var(--color-text-primary)] leading-[1.55] box-border placeholder:text-[var(--color-text-subtle)] placeholder:font-normal"
             style={{ outline: 'none' }}
             placeholder={placeholder ?? t('home.placeholder')}
             value={composer.value}

@@ -1,0 +1,46 @@
+/**
+ * 首页对话输入框（composer）的主题化外观。
+ *
+ * 尺寸统一在这里收一档；颜色跟随主题：
+ * - 浅色模式：纯白纸（#fff），比页面底色更亮，输入区像一张浮起的纸；
+ * - 深色模式：抬到卡片层（--color-surface-card），比页面高一级，不整块融进背景。
+ *
+ * 只改 --color-surface-raised 与描边，文字/悬浮色沿用主题令牌，
+ * 所以内部的知识库选择、模型选择、附件、增强、发送按钮会自动跟着主题走。
+ * 下拉与弹窗挂在 body 上，不在这个作用域内，不受影响。
+ */
+.da-composer {
+  /* 尺寸：比原来的 56px / 48px 更紧凑一档 */
+  --da-input-radius: 14px;
+  --da-input-height: 50px;
+  --da-toolbar-height: 44px;
+}
+
+/* 浅色模式：纯白 */
+:root:not(.dark) .da-composer {
+  --color-surface-raised: #ffffff;
+}
+
+/* 深色模式：比页面抬一档，靠极细白边和背景分开 */
+:root.dark .da-composer {
+  --color-surface-raised: var(--color-surface-card);
+  --color-border-subtle: rgba(255, 255, 255, 0.1);
+}
+
+/* 输入区描边：白底上要边界，深底上要层次 */
+.da-composer [data-input-wrapper] {
+  border: 1px solid var(--color-border-subtle);
+}
+
+.da-composer [data-input-wrapper]:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+/* 聚焦投影按主题分开：浅色用淡灰投影，深色用暗投影 */
+:root:not(.dark) .da-composer [data-input-wrapper]:focus-within {
+  box-shadow: 0 6px 20px rgba(17, 18, 20, 0.08);
+}
+
+:root.dark .da-composer [data-input-wrapper]:focus-within {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
