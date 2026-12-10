@@ -1,5 +1,6 @@
 """资源库 API 路由——SPEC §3.3 资源 CRUD + 索引。"""
 
+import asyncio
 import os
 import urllib.parse
 import uuid
@@ -32,7 +33,9 @@ KNOWLEDGE_ITEM_DIR = Path(os.environ.get("UPLOAD_DIR", str(Path(__file__).resolv
 KNOWLEDGE_ITEM_DIR.mkdir(parents=True, exist_ok=True)
 
 _MAX_IMAGE_MB = 10
-_MAX_DOC_MB = 20
+# 文档上限对齐导入向导的单文件限制（50 MB）。图片保持 10 MB：
+# 图片走视觉/嵌入输入，超大图没有额外收益，只会拖慢索引。
+_MAX_DOC_MB = 50
 _IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"}
 _DATA_TYPES = {
     "text/csv",
@@ -48,6 +51,8 @@ _DOC_TYPES = {
     "application/vnd.ms-powerpoint",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    # Jupyter Notebook：rag_parsing 已支持按 cell 抽取源码与 markdown。
+    "application/x-ipynb+json",
 }
 
 
@@ -265,6 +270,7 @@ async def upload_knowledge_item(
                 ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                 ".md": "text/markdown",
                 ".txt": "text/plain",
+                ".ipynb": "application/x-ipynb+json",
             }
             content_type = ext_fallback.get(ext, content_type)
     content = await file.read()
@@ -294,6 +300,21 @@ async def upload_knowledge_item(
 class UrlImportIn(BaseModel):
     url: str
     name: str | None = None
+
+
+class ParsePreviewIn(BaseModel):
+    """数据预览请求体：默认全部留空——按所属知识库当前参数预览。"""
+
+    model_config = {"alias_generator": to_camel, "populate_by_name": True}
+
+    limit: int = Field(default=10, ge=1, le=50)
+    # 允许前端传入「尚未保存」的参数，避免预览与刚改的设置不一致。
+    chunk_size: int | None = Field(default=None, ge=50, le=2000)
+    overlap: int | None = Field(default=None, ge=0, le=500)
+    chunk_condition: str | None = None
+    chunk_length_threshold: int | None = Field(default=None, ge=1, le=100_000)
+    processing_mode: str | None = None
+    pdf_enhanced_parsing: bool | None = None
 
 
 def _candidate_import_urls(url: str) -> list[str]:
@@ -563,6 +584,112 @@ async def index_knowledge_item(knowledge_item_id: str, request: Request) -> Any:
 
     index_knowledge_item_task.delay(knowledge_item_id, user_id)
     return {"indexing": True}
+
+
+@router.post("/api/knowledge-items/{knowledge_item_id}/parse-preview")
+async def preview_knowledge_item_parse(
+    knowledge_item_id: str,
+    request: Request,
+    body: ParsePreviewIn | None = None,
+) -> Any:
+    """数据预览：只解析 + 分块，不嵌入、不落库。
+
+    导入向导第 3 步用它在入库前暴露解析质量与分块粒度。分块逻辑与索引
+    任务共用 ``rag.rag_index_config``，保证「预览看到的块就是入库的块」；
+    本接口不写向量、不改条目状态，可安全重复调用。
+    """
+    import dataclasses
+
+    from rag.rag_index_config import build_chunks, resolve_index_plan
+    from rag.rag_parsing import extract_text
+    from repository.knowledge_bases import get_kb
+
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    if knowledge_item.knowledge_item_type != "document":
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="仅文档类知识条目可预览分块")
+
+    opts = body or ParsePreviewIn()
+
+    kb_parser_config: dict[str, Any] | None = None
+    if knowledge_item.knowledge_base_id:
+        kb = await get_kb(knowledge_item.knowledge_base_id, user_id)
+        if kb is not None and isinstance(getattr(kb, "parser_config", None), dict):
+            kb_parser_config = kb.parser_config
+    plan = resolve_index_plan(kb_parser_config)
+    if opts.chunk_size is not None or opts.overlap is not None:
+        plan = dataclasses.replace(
+            plan,
+            chunk_size=opts.chunk_size or plan.chunk_size,
+            overlap=(
+                opts.overlap
+                if opts.overlap is not None
+                else plan.overlap
+            ),
+        )
+        plan = dataclasses.replace(
+            plan, overlap=min(plan.overlap, max(0, plan.chunk_size - 1))
+        )
+    if opts.chunk_condition is not None or opts.chunk_length_threshold is not None:
+        plan = dataclasses.replace(
+            plan,
+            chunk_condition=opts.chunk_condition or plan.chunk_condition,
+            chunk_length_threshold=(
+                opts.chunk_length_threshold or plan.chunk_length_threshold
+            ),
+        )
+    if opts.processing_mode is not None:
+        plan = dataclasses.replace(plan, processing_mode=opts.processing_mode)
+    if opts.pdf_enhanced_parsing is not None:
+        plan = dataclasses.replace(
+            plan, pdf_enhanced_parsing=opts.pdf_enhanced_parsing
+        )
+
+    storage_path = knowledge_item.storage_path
+    # 解析是同步阻塞调用（pdf/pypdf/docx），放到线程池避免卡住事件循环。
+    text = await asyncio.to_thread(extract_text, storage_path)
+    is_pdf = str(storage_path).lower().endswith(".pdf")
+    if is_pdf and (plan.pdf_enhanced_parsing or not text.strip()):
+        try:
+            from rag.rag_ocr import ocr_pdf
+
+            ocr_text = await ocr_pdf(storage_path, user_id)
+            if len(ocr_text.strip()) > len(text.strip()):
+                text = ocr_text
+        except Exception:
+            logger.exception("parse-preview: OCR failed for %s", knowledge_item_id)
+
+    if not text.strip():
+        raise error_response(
+            ErrorCode.INVALID_REQUEST,
+            detail="该文件没有可提取的文本；扫描件请在参数设置中开启「PDF 增强解析」后重试",
+        )
+
+    chunks = build_chunks(
+        text, plan, session_id=f"knowledge_item:{knowledge_item_id}"
+    )
+    limit = opts.limit
+    return {
+        "total": len(chunks),
+        "truncated": len(chunks) > limit,
+        "textLength": len(text),
+        "chunkSize": plan.chunk_size,
+        "overlap": plan.overlap,
+        "chunkCondition": plan.chunk_condition,
+        "processingMode": plan.processing_mode,
+        "chunks": [
+            {
+                "index": index,
+                "text": chunk.text,
+                "tags": list(chunk.tags),
+                "metadata": dict(chunk.metadata or {}),
+                "length": len(chunk.text),
+            }
+            for index, chunk in enumerate(chunks[:limit])
+        ],
+    }
 
 
 @router.get("/api/knowledge-items/progress/batch")

@@ -298,7 +298,8 @@ async def test_create_knowledge_base_with_parser_config(client: TestClient):
     )
     assert response.status_code == 201
     data = response.json()
-    # 展示开关（title/image/auto_supp_index）默认 False，随 parserConfig 一起返回
+    # 展示开关（title/image/auto_supp_index）默认 False，随 parserConfig 一起返回；
+    # 导入向导四项解析参数同样带默认值（见 docs/knowledge_import_wizard_plan.md）。
     assert data["parserConfig"] == {
         "chunk_size": 256,
         "overlap": 32,
@@ -306,6 +307,10 @@ async def test_create_knowledge_base_with_parser_config(client: TestClient):
         "title_index": False,
         "image_index": False,
         "auto_supp_index": False,
+        "pdf_enhanced_parsing": False,
+        "processing_mode": "chunk",
+        "chunk_condition": "length",
+        "chunk_length_threshold": 1000,
     }
 
 

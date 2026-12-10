@@ -117,8 +117,15 @@ class TestValidate:
     def test_doc_too_large(self):
         from fastapi import HTTPException
 
+        # 文档上限已对齐导入向导（50 MB），见 docs/knowledge_import_wizard_plan.md
         with pytest.raises(HTTPException):
-            _validate("application/pdf", 21 * 1024 * 1024)
+            _validate("application/pdf", 51 * 1024 * 1024)
+
+    def test_doc_limit_allows_50mb(self):
+        assert _validate("application/pdf", 50 * 1024 * 1024) == "document"
+
+    def test_notebook_supported(self):
+        assert _validate("application/x-ipynb+json", 1000) == "document"
 
     def test_unsupported_type(self):
         from fastapi import HTTPException
@@ -381,3 +388,93 @@ class TestGetKnowledgeItemFile:
         with patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=None):
             resp = client.get("/api/knowledge-items/a1/file")
         assert resp.status_code == 404
+
+
+# ── 数据预览（导入向导第 3 步）─────────────────────────────────────
+
+
+class TestParsePreview:
+    """POST /api/knowledge-items/{id}/parse-preview —— 只解析分块，不写向量。"""
+
+    def _doc(self, tmp_path, text: str, **overrides):
+        path = tmp_path / "doc.md"
+        path.write_text(text, encoding="utf-8")
+        return _fake_knowledge_item(storage_path=str(path), **overrides)
+
+    def test_returns_chunks_with_meta(self, client, tmp_path):
+        knowledge_item = self._doc(
+            tmp_path, "## 节一\n" + "内容\n" * 50, knowledge_base_id="kb1"
+        )
+        kb = SimpleNamespace(parser_config={"chunk_condition": "force", "chunk_size": 50})
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=knowledge_item,
+            ),
+            patch("repository.knowledge_bases.get_kb", new_callable=AsyncMock, return_value=kb),
+        ):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={"limit": 3})
+        assert resp.status_code == 200
+        payload = resp.json()
+        assert payload["total"] >= 1
+        assert len(payload["chunks"]) <= 3
+        assert payload["truncated"] is (payload["total"] > 3)
+        assert payload["chunkCondition"] == "force"
+        assert payload["chunks"][0]["text"]
+
+    def test_not_found(self, client):
+        with patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=None):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={})
+        assert resp.status_code == 404
+
+    def test_only_documents(self, client, tmp_path):
+        knowledge_item = self._doc(tmp_path, "x", knowledge_item_type="image")
+        with patch(
+            "routers.knowledge_items.get_knowledge_item_for_user",
+            return_value=knowledge_item,
+        ):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={})
+        assert resp.status_code == 400
+
+    def test_empty_text_hints_pdf_enhance(self, client, tmp_path):
+        knowledge_item = self._doc(tmp_path, "   ")
+        with patch(
+            "routers.knowledge_items.get_knowledge_item_for_user",
+            return_value=knowledge_item,
+        ):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={})
+        assert resp.status_code == 400
+        assert "PDF 增强解析" in resp.json()["detail"]["error"]["message"]
+
+    def test_body_overrides_beat_kb_config(self, client, tmp_path):
+        """未保存的参数也要能预览——否则预览与刚改的设置不一致。"""
+        knowledge_item = self._doc(tmp_path, "内容" * 3000, knowledge_base_id="kb1")
+        kb = SimpleNamespace(parser_config={"chunk_condition": "length", "chunk_length_threshold": 99999})
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=knowledge_item,
+            ),
+            patch("repository.knowledge_bases.get_kb", new_callable=AsyncMock, return_value=kb),
+        ):
+            # KB 配置判定「不分块」→ 整篇一块
+            plain = client.post("/api/knowledge-items/a1/parse-preview", json={}).json()
+            # 请求体强制分块 → 多块
+            forced = client.post(
+                "/api/knowledge-items/a1/parse-preview",
+                json={"chunkCondition": "force", "chunkSize": 100, "limit": 50},
+            ).json()
+        assert plain["total"] == 1
+        assert forced["total"] > 1
+        assert forced["chunks"][0]["length"] > 0
+
+    def test_unsplit_chunk_marked(self, client, tmp_path):
+        knowledge_item = self._doc(tmp_path, "短内容")
+        with patch(
+            "routers.knowledge_items.get_knowledge_item_for_user",
+            return_value=knowledge_item,
+        ):
+            payload = client.post("/api/knowledge-items/a1/parse-preview", json={}).json()
+        assert payload["total"] == 1
+        assert payload["chunks"][0]["metadata"]["unsplit"] is True
+

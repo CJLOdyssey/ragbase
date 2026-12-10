@@ -300,6 +300,72 @@ class TestChangeIndexingConfig:
         )
         assert updated is not None and affected == []
 
+    async def test_wizard_defaults_do_not_invalidate_legacy_kb(self):
+        """旧库没有向导四键：写入默认值不得被误判成参数变更。
+
+        否则用户第一次在导入向导里保存设置，就会把整库向量清空重建。
+        """
+        kb = await create_kb(
+            user_id="test_user",
+            name="旧库",
+            description="",
+            embed_model="bge-m3",
+            parser_config={"chunk_size": 512, "overlap": 64},
+        )
+        knowledge_item = await create_knowledge_item(
+            user_id="test_user",
+            name="a.pdf",
+            knowledge_item_type="document",
+            size_bytes=1,
+            storage_path="/tmp/a.pdf",
+        )
+        await set_knowledge_item_index_result(knowledge_item.id, True, None)
+        await assign_knowledge_item_to_kb(knowledge_item.id, kb.id, "test_user")
+
+        _updated, affected = await change_indexing_config(
+            kb.id,
+            "test_user",
+            parser_config={
+                "chunk_size": 512,
+                "overlap": 64,
+                "pdf_enhanced_parsing": False,
+                "processing_mode": "chunk",
+                "chunk_condition": "length",
+                "chunk_length_threshold": 1000,
+            },
+        )
+        assert affected == []
+
+    async def test_processing_mode_change_invalidates(self):
+        """处理方式（分块 / 问答对）改变分块文本，必须重建向量。"""
+        kb = await create_kb(
+            user_id="test_user",
+            name="库",
+            description="",
+            embed_model="bge-m3",
+            parser_config={"chunk_size": 512, "overlap": 64, "processing_mode": "chunk"},
+        )
+        knowledge_item = await create_knowledge_item(
+            user_id="test_user",
+            name="a.pdf",
+            knowledge_item_type="document",
+            size_bytes=1,
+            storage_path="/tmp/a.pdf",
+        )
+        await set_knowledge_item_index_result(knowledge_item.id, True, None)
+        await assign_knowledge_item_to_kb(knowledge_item.id, kb.id, "test_user")
+
+        _updated, affected = await change_indexing_config(
+            kb.id,
+            "test_user",
+            parser_config={
+                "chunk_size": 512,
+                "overlap": 64,
+                "processing_mode": "qa",
+            },
+        )
+        assert affected == [knowledge_item.id]
+
 
 class TestAssignKnowledgeItemsBatch:
     """assign_knowledge_items_to_kb_batch — 单事务批量归属，逐项校验归属权。"""

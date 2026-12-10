@@ -141,12 +141,27 @@ def _indexing_signature(config: dict[str, Any] | None) -> dict[str, Any]:
     title_index / image_index / auto_supp_index 当前是详情页展示开关，
     尚未接入索引管线（docs/knowledge_item_detail_ui_plan.md §5.5），改动
     它们同样不应使已有向量过期；Phase 2 接入管线时需从豁免集中移除对应键。
+
+    导入向导的四项解析参数（pdf_enhanced_parsing / processing_mode /
+    chunk_condition / chunk_length_threshold）会改变解析与分块结果，因此
+    保留在签名里。但旧知识库的 parser_config 里没有这些键——比较前先按
+    默认值补齐，否则「第一次保存向导设置」会被误判成参数变更，
+    把整库向量无谓地全部重建。
     """
     if not config:
         return {}
+    normalized = dict(config)
+    for key, default in (
+        ("pdf_enhanced_parsing", False),
+        ("processing_mode", "chunk"),
+        ("chunk_condition", "length"),
+        ("chunk_length_threshold", 1000),
+    ):
+        if normalized.get(key) is None:
+            normalized[key] = default
     return {
         key: value
-        for key, value in config.items()
+        for key, value in normalized.items()
         if key
         not in {
             "text_model",

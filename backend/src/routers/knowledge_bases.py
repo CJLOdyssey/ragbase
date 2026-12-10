@@ -1,6 +1,6 @@
 """知识库 API 路由 —— 多知识库隔离的 CRUD 操作。"""
 
-from typing import Any
+from typing import Any, Literal
 
 from auth import get_user_id
 from core.audit import log_audit
@@ -41,6 +41,17 @@ class KBParserConfig(BaseModel):
     title_index: bool = Field(default=False)
     image_index: bool = Field(default=False)
     auto_supp_index: bool = Field(default=False)
+    # ---- 导入向导第 2 步的解析参数 ----
+    # 与上面三个「仅展示」开关不同，这四项会改变解析与分块结果，
+    # 因此它们留在索引签名里：改动后会重建该库已有向量。
+    # PDF 增强解析：显式走 OCR 解析 PDF（扫描件/图片版文档），取代
+    # 原先「抽不出文字才 OCR」的隐式兜底。
+    pdf_enhanced_parsing: bool = Field(default=False)
+    # 处理方式：分块存储（chunk）或问答对提取（qa）。
+    processing_mode: Literal["chunk", "qa"] = Field(default="chunk")
+    # 分块条件：原文长度大于阈值 / 超过模型上下文 70% / 强制分块。
+    chunk_condition: Literal["length", "model_pct", "force"] = Field(default="length")
+    chunk_length_threshold: int = Field(default=1000, ge=1, le=100_000)
     # 知识库级模型选择与头像保存在 parser_config JSON 中，避免为展示配置
     # 引入数据库迁移；空值表示“跟随对话模型 / 未配置 / 默认图标”。
     text_model: str | None = Field(default=None, max_length=255)

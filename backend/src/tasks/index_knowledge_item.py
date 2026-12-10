@@ -8,6 +8,10 @@
 
 from typing import Any
 
+from core.infra.logging_config import get_logger
+
+logger = get_logger(__name__)
+
 # 索引任务正在处理某个知识条目时会写入的阶段。
 # "done"/"failed" 属于终态，不得计入处理中（失败的索引
 # 仍须能被巡检任务重试）。
@@ -20,18 +24,14 @@ def _is_pdf(storage_path: str) -> bool:
 
 
 def _chunk_unit_for(text: str) -> str:
-    """按文本的语言特征选择分块口径：中文主导用 char，否则用 word。
+    """按文本的语言特征选择分块口径（实现已收敛到 rag_index_config）。
 
-    中文没有空格分词，若仍用 word 口径，整篇文档会被切成极少几个巨型
-    块，检索粒度严重退化。以 CJK 字符占比判断，超过约 1/4 即视为中文主导。
+    保留此别名是为了既有调用方/测试的兼容；新代码请直接用
+    ``rag.rag_index_config.chunk_unit_for``。
     """
-    if not text:
-        return "word"
-    sample = text[:20000]
-    if not sample.strip():
-        return "word"
-    cjk = sum(1 for ch in sample if "\u4e00" <= ch <= "\u9fff")
-    return "char" if cjk / len(sample) >= 0.25 else "word"
+    from rag.rag_index_config import chunk_unit_for
+
+    return chunk_unit_for(text)
 
 
 async def is_index_in_flight(knowledge_item_id: str) -> bool:
@@ -48,7 +48,6 @@ async def is_index_in_flight(knowledge_item_id: str) -> bool:
 
 
 async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[str, Any]:
-    from rag.rag_chunking import semantic_chunk
     from rag.rag_embedding import EmbeddingProvider
     from rag.rag_store import PgVectorStore
     from repository.knowledge_items import get_knowledge_item, set_knowledge_item_index_result
@@ -74,7 +73,12 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
     kb = await get_kb(kb_id, user_id)
     kb_embed_model: str | None = getattr(kb, "embed_model", None) if kb else None
     kb_parser_config: dict[str, Any] | None = (getattr(kb, "parser_config", None) or None) if kb else None
-    contextual_enabled: bool = bool(kb_parser_config and kb_parser_config.get("contextual_retrieval"))
+
+    # 解析参数 → 强类型计划（非 dict 配置一律回落默认值，绝不因此失败）。
+    from rag.rag_index_config import resolve_index_plan
+
+    plan = resolve_index_plan(kb_parser_config)
+    contextual_enabled: bool = plan.contextual_retrieval
 
     from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document
     from rag.rag_parsing import extract_metadata, extract_text
@@ -91,14 +95,29 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
         await set_index_progress(knowledge_item_id, "parsing", 10, "Extracting text...")
 
         text = extract_text(knowledge_item.storage_path)
-        # 扫描件兜底：pypdf 对纯图片 PDF 抽不出文字，尝试 OCR。
-        if not text.strip() and _is_pdf(knowledge_item.storage_path):
-            await set_index_progress(
-                knowledge_item_id, "parsing", 20, "PDF is scanned — running OCR..."
-            )
-            from rag.rag_ocr import ocr_pdf
+        # PDF 解析：显式开启「PDF 增强解析」时无条件走 OCR 并择优取长文本；
+        # 未开启时维持原有兜底——pypdf 抽不出字（纯图片 PDF）才 OCR。
+        if _is_pdf(knowledge_item.storage_path):
+            want_ocr = plan.pdf_enhanced_parsing
+            if want_ocr or not text.strip():
+                await set_index_progress(
+                    knowledge_item_id, "parsing", 20, "PDF is scanned — running OCR..."
+                )
+                try:
+                    from rag.rag_ocr import ocr_pdf
 
-            text = await ocr_pdf(knowledge_item.storage_path, user_id)
+                    ocr_text = await ocr_pdf(knowledge_item.storage_path, user_id)
+                except Exception:
+                    # OCR 依赖用户的视觉模型配置；不可用时不得让整条索引失败，
+                    # 回落到 pypdf 抽出的文本（可能为空，交给下游报错）。
+                    logger.exception(
+                        "index: OCR failed for %s (pdf_enhanced_parsing=%s)",
+                        knowledge_item.id,
+                        plan.pdf_enhanced_parsing,
+                    )
+                    ocr_text = ""
+                if len(ocr_text.strip()) > len(text.strip()):
+                    text = ocr_text
         if not text.strip():
             raise ValueError("knowledge_item has no text content — cannot index")
 
@@ -126,27 +145,14 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
                 f"嵌入模型「{kb_embed_model or '默认嵌入模型'}」不可用，请在模型管理中启用后重试"
             )
 
-        # 按知识库配置分块参数（如实反映引擎：大小 + 词窗口重叠）。
-        chunk_size = 512
-        overlap = 64
-        if kb_parser_config:
-            raw_size = kb_parser_config.get("chunk_size")
-            raw_overlap = kb_parser_config.get("overlap")
-            if isinstance(raw_size, int):
-                chunk_size = max(50, min(2000, raw_size))
-            if isinstance(raw_overlap, int):
-                overlap = max(0, min(chunk_size - 1, raw_overlap))
+        # 分块：大小/重叠/分块条件统一来自 rag_index_config，与数据预览接口
+        # 共用同一实现（预览看到的块就是入库的块）。
+        from rag.rag_index_config import build_chunks
 
-        # 中文主导的文档按字符分块（中文无空格分词，word 分块会把整篇
-        # 当成极少几个巨型块，检索粒度退化）；其余保持词分块。
-        unit = _chunk_unit_for(text)
-        chunks = semantic_chunk(
+        chunks = build_chunks(
             text,
+            plan,
             session_id=f"knowledge_item:{knowledge_item.id}",
-            run_id=None,
-            chunk_size=chunk_size,
-            overlap=overlap,
-            unit=unit,
         )
         # 用户维护的知识条目标签随每个分块保存，使检索能够
         # 按标签过滤（存储的 tag_filter 腿）。
@@ -154,6 +160,27 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
         if knowledge_item_tags:
             for c in chunks:
                 c.tags = list(dict.fromkeys([*c.tags, *knowledge_item_tags]))
+
+        # 处理方式 = 问答对提取：把分块改写成 Q/A 形式再嵌入，让检索命中
+        # 用户真正会问的句子。生成失败时降级为原文分块（索引不因此失败）。
+        if plan.processing_mode == "qa" and chunks:
+            from rag.rag_qa import apply_qa_pairs, generate_qa_pairs
+
+            await set_index_progress(
+                knowledge_item_id, "chunking", 35, "Extracting Q&A pairs..."
+            )
+            pairs = await generate_qa_pairs(
+                [c.text for c in chunks],
+                api_key=cfg["api_key"],
+                model=cfg["model"],
+                base_url=cfg["base_url"],
+            )
+            applied = apply_qa_pairs(chunks, pairs)
+            if applied == 0:
+                logger.warning(
+                    "index: QA extraction produced no pairs for %s — kept raw chunks",
+                    knowledge_item.id,
+                )
 
         # 上下文检索：在嵌入前为每个分块前置文档级上下文前缀。
         # 据 Anthropic 研究，检索准确率提升约 67%——
