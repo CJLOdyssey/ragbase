@@ -9,6 +9,7 @@ import type {
   WsInfoEvent,
   WsMessageEvent,
   WsOpenUrlEvent,
+  WsWarningEvent,
 } from './wsEvents';
 
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
@@ -75,10 +76,13 @@ export function handleInfoEvent(set: SetFn, msg: WsInfoEvent): void {
 }
 
 export function handleErrorEvent(set: SetFn, msg: WsErrorEvent): void {
-  Logger.error('[chat] error event:', msg.content);
+  // 后端 error 事件把文案放在 message 字段（历史代码读 content），
+  // 两者都兼容，避免用户看到 "Unknown error"。
+  const text = msg.content || msg.message;
+  Logger.error('[chat] error event:', text);
   set((_s) => ({
     status: 'error' as ChatState['status'],
-    error: msg.content || 'Unknown error',
+    error: text || 'Unknown error',
     streamingId: null,
     // 失败即终止流程：清理续写/编辑挂起状态，避免 UI 卡在「继续生成中…」。
     continuingId: null,
@@ -93,10 +97,11 @@ export function handleBalanceWarningEvent(
   set: SetFn,
   msg: WsBalanceWarningEvent,
 ): void {
-  Logger.error('[chat] balance warning:', msg.content);
+  const text = msg.content || msg.message;
+  Logger.error('[chat] balance warning:', text);
   set((_s) => ({
     status: 'error' as ChatState['status'],
-    error: msg.content || i18n.t('chat.insufficientBalance'),
+    error: text || i18n.t('chat.insufficientBalance'),
     streamingId: null,
     continuingId: null,
     editTargetId: null,
@@ -104,6 +109,14 @@ export function handleBalanceWarningEvent(
     pendingThinkingVersions: null,
     wsStatus: 'connected' as ChatState['wsStatus'],
   }));
+}
+
+/** 非阻断提示（如回答被输出上限截断）：只设置 notice，不改运行状态。 */
+export function handleWarningEvent(set: SetFn, msg: WsWarningEvent): void {
+  const text = msg.content || msg.message;
+  if (!text) return;
+  Logger.warn('[chat] warning event:', text);
+  set((_s) => ({ notice: text }));
 }
 
 let _lastBrowserFrame = '';

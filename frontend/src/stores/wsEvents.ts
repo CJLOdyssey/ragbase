@@ -41,11 +41,22 @@ export interface WsInfoEvent {
 export interface WsErrorEvent {
   type: 'error';
   content?: string;
+  /** 后端口径：错误文案放在 message 字段 */
+  message?: string;
+  code?: string;
+}
+
+export interface WsWarningEvent {
+  type: 'warning';
+  content?: string;
+  message?: string;
+  code?: string;
 }
 
 export interface WsBalanceWarningEvent {
   type: 'balance_warning';
   content?: string;
+  message?: string;
 }
 
 export interface WsOpenUrlEvent {
@@ -99,6 +110,7 @@ export type WsEvent =
   | WsThinkingDoneEvent
   | WsInfoEvent
   | WsErrorEvent
+  | WsWarningEvent
   | WsBalanceWarningEvent
   | WsOpenUrlEvent
   | WsBrowserFrameEvent

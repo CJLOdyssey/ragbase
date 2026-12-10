@@ -6,6 +6,7 @@ import {
   handleInfoEvent,
   handleMessageEvent,
   handleOpenUrlEvent,
+  handleWarningEvent,
 } from './messageHandler';
 import {
   handleResultEvent,
@@ -29,6 +30,30 @@ const _activeStreamMsgIds = new Set<string>();
 /** 释放已结束/被取消 run 的流式消息 id 记录（result/error 之外的清理入口）。 */
 export function releaseActiveStreamMsgIds(runId: string): void {
   if (runId) _activeStreamMsgIds.delete(runId);
+}
+
+/**
+ * 次要事件分派（不影响主流程状态机的几类）：warning / open_url / thumbs。
+ *
+ * 单独抽出是为了压住 `createStreamHandler` 的分支复杂度（ESLint complexity
+ * 上限 15）——每新增一种事件都往主函数里塞 if 会很快超限。
+ * 返回 true 表示事件已被消费。
+ */
+function dispatchSecondaryEvent(set: SetFn, msg: WsEvent): boolean {
+  if (msg.type === 'warning') {
+    // 非阻断提示（例如回答被输出上限截断）：不断开 WS，继续接收后续事件。
+    handleWarningEvent(set, msg);
+    return true;
+  }
+  if (msg.type === 'open_url') {
+    handleOpenUrlEvent(msg);
+    return true;
+  }
+  if (msg.type === 'thumbs') {
+    handleThumbsEvent(set, msg);
+    return true;
+  }
+  return false;
 }
 
 export function createStreamHandler(set: SetFn, get: GetFn) {
@@ -69,14 +94,13 @@ export function createStreamHandler(set: SetFn, get: GetFn) {
       return;
     }
 
-    if (msg.type === 'balance_warning') {
-      handleBalanceWarningEvent(set, msg);
-      disconnectRun(get().currentRunId || '');
+    if (dispatchSecondaryEvent(set, msg)) {
       return;
     }
 
-    if (msg.type === 'open_url') {
-      handleOpenUrlEvent(msg);
+    if (msg.type === 'balance_warning') {
+      handleBalanceWarningEvent(set, msg);
+      disconnectRun(get().currentRunId || '');
       return;
     }
 
@@ -93,11 +117,6 @@ export function createStreamHandler(set: SetFn, get: GetFn) {
 
     if (msg.type === 'approval_request') {
       handleApprovalRequest(set, msg);
-      return;
-    }
-
-    if (msg.type === 'thumbs') {
-      handleThumbsEvent(set, msg);
     }
   };
 }

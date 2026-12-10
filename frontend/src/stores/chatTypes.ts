@@ -33,6 +33,8 @@ export interface ChatState {
   wsStatus: WsConnectionStatus;
   /** 提交时的会话 ID */
   submissionConvId: string | null;
+  /** 非阻断提示（如「回答已达输出上限」），显示后由 UI 自动清除 */
+  notice: string | null;
 
   restoreSession: (
     sessionId: string,

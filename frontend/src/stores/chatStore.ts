@@ -29,6 +29,7 @@ const INITIAL_STATE = {
   pendingRegenerate: null,
   wsStatus: 'disconnected' as ChatState['wsStatus'],
   submissionConvId: null,
+  notice: null,
 };
 
 // 版本分页通用计算：方向 → 合法索引（越界夹取），未变时返回 null。
