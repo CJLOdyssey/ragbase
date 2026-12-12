@@ -13,7 +13,6 @@ interface Props {
   keys: KeyItem[];
   keyBusyId: string | null;
   keyTestingId: string | null;
-  onClose: () => void;
   onRename: (id: string, label: string) => Promise<void>;
   onToggleActive: (key: KeyItem, nextActive: boolean) => void;
   onDelete: (key: KeyItem) => void;
@@ -31,12 +30,11 @@ function formatDate(value: string | null): string {
 }
 
 /**
- * 凭据管理抽屉：模型页内的密钥运维入口，不占一级 Tab。
- *
- * 只做密钥自身的属性（名称、启停、连通、删除），模型绑定关系仍在
- * 新建/编辑模型弹窗里处理 —— 两个入口各管一件事，避免「在编辑模型时
- * 顺手改密钥」造成「只改当前模型」的误解。
+ * API 密钥页：集中管理密钥自身的运维属性（重命名、启停、连通测试、删除）。
+ * 模型绑定关系仍在「模型」Tab 的编辑弹窗里处理 —— 两个入口各管一件事，
+ * 避免「在编辑模型时顺手改密钥」造成「只改当前模型」的误解。
  */
+
 /** 列表过滤：关键字命中名称 / 供应商 / 模型名，状态按分段走。 */
 function filterKeys(
   keys: KeyItem[],
@@ -73,7 +71,7 @@ function hasDuplicateName(
 }
 
 /**
- * 单条密钥行。抽成独立组件是为了让主抽屉函数保持低复杂度，
+ * 单条密钥行。抽成独立组件是为了让主面板函数保持低复杂度，
  * 同时把「行级忙碌/测试中」的呈现细节关在一处。
  */
 function KeyVaultRow({
@@ -170,11 +168,10 @@ function KeyVaultRow({
   );
 }
 
-export default function KeyVaultDrawer({
+export default function KeyVaultPane({
   keys,
   keyBusyId,
   keyTestingId,
-  onClose,
   onRename,
   onToggleActive,
   onDelete,
@@ -240,111 +237,90 @@ export default function KeyVaultDrawer({
   };
 
   return (
-    <div
-      className="kv-mask"
-      role="presentation"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <aside
-        className="kv-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="kv-title"
-      >
-        <header className="kv-head">
-          <div className="kv-head-text">
-            <h2 className="kv-title" id="kv-title">
-              凭据管理
-            </h2>
-            <p className="kv-sub">
-              密钥名称为全局别名，重命名后所有关联模型同步显示新名称。
-            </p>
-          </div>
-          <UiButton
-            type="button"
-            className="kv-icon-btn"
-            aria-label="关闭凭据管理"
-            onClick={onClose}
-          >
-            <Icon name="i-x" />
-          </UiButton>
-        </header>
+    <section className="v6-view kv-pane" id="paneCred" data-pane="credential">
+      <div className="kv-head">
+        <div className="kv-head-text">
+          <h2 className="kv-title">
+            API 密钥
+          </h2>
+          <p className="kv-sub">
+            密钥名称为全局别名，重命名后所有关联模型同步显示新名称。
+          </p>
+        </div>
+      </div>
 
-        <div className="kv-tools">
-          <div className="kv-search">
-            <Icon name="i-search" className="i-13" />
-            <UiInput
-              type="text"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索密钥名称、供应商或模型"
-              aria-label="搜索密钥"
-              autoComplete="off"
+      <div className="kv-tools">
+        <div className="kv-search">
+          <Icon name="i-search" className="i-13" />
+          <UiInput
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索密钥名称、供应商或模型"
+            aria-label="搜索密钥"
+            autoComplete="off"
+          />
+        </div>
+        <div className="kv-seg" role="tablist" aria-label="密钥状态筛选">
+          {(
+            [
+              ['all', '全部'],
+              ['enabled', '启用中'],
+              ['disabled', '已禁用'],
+            ] as Array<[Segment, string]>
+          ).map(([value, label]) => (
+            <UiButton
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={segment === value}
+              className={`kv-seg-btn ${segment === value ? 'is-on' : ''}`}
+              onClick={() => setSegment(value)}
+            >
+              {label}
+            </UiButton>
+          ))}
+        </div>
+      </div>
+
+      <div className="kv-table">
+        <div className="kv-cols">
+          <span>密钥</span>
+          <span className="kv-col-provider">供应商</span>
+          <span>状态</span>
+          <span className="kv-col-count">关联模型</span>
+          <span className="kv-col-date">创建时间</span>
+          <span className="kv-col-ops">操作</span>
+        </div>
+
+        {visible.length ? (
+          visible.map((key) => (
+            <KeyVaultRow
+              key={key.id}
+              item={key}
+              busy={keyBusyId === key.id}
+              testing={keyTestingId === key.id}
+              onRename={startRename}
+              onToggleActive={onToggleActive}
+              onDelete={setPendingDelete}
+              onTest={onTest}
             />
+          ))
+        ) : (
+          <div className="kv-empty">
+            <Icon name="i-key-round" className="i-14" />
+            <span>
+              {keys.length
+                ? '没有匹配的密钥，换个关键词或状态'
+                : '还没有任何密钥，去「模型」页录入第一条'}
+            </span>
           </div>
-          <div className="kv-seg" role="tablist" aria-label="密钥状态筛选">
-            {(
-              [
-                ['all', '全部'],
-                ['enabled', '启用中'],
-                ['disabled', '已禁用'],
-              ] as Array<[Segment, string]>
-            ).map(([value, label]) => (
-              <UiButton
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={segment === value}
-                className={`kv-seg-btn ${segment === value ? 'is-on' : ''}`}
-                onClick={() => setSegment(value)}
-              >
-                {label}
-              </UiButton>
-            ))}
-          </div>
-        </div>
+        )}
+      </div>
 
-        <div className="kv-table">
-          <div className="kv-cols">
-            <span>密钥</span>
-            <span className="kv-col-provider">供应商</span>
-            <span>状态</span>
-            <span className="kv-col-count">关联模型</span>
-            <span className="kv-col-date">创建时间</span>
-            <span className="kv-col-ops">操作</span>
-          </div>
-
-          {visible.length ? (
-            visible.map((key) => (
-              <KeyVaultRow
-                key={key.id}
-                item={key}
-                busy={keyBusyId === key.id}
-                testing={keyTestingId === key.id}
-                onRename={startRename}
-                onToggleActive={onToggleActive}
-                onDelete={setPendingDelete}
-                onTest={onTest}
-              />
-            ))
-          ) : (
-            <div className="kv-empty">
-              <Icon name="i-key-round" className="i-14" />
-              <span>
-                {keys.length
-                  ? '没有匹配的密钥，换个关键词或状态'
-                  : '还没有任何密钥，去「添加模型」录入第一条'}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <footer className="kv-foot">
-          共 {keys.length} 把密钥 · 启用中 {enabledCount} 把
-        </footer>
-      </aside>
+      <footer className="kv-foot">
+        共 {keys.length} 把密钥 · 启用中 {enabledCount} 把
+      </footer>
 
       {renaming && (
         <div
@@ -434,6 +410,6 @@ export default function KeyVaultDrawer({
           onCancel={() => setPendingDelete(null)}
         />
       )}
-    </div>
+    </section>
   );
 }

@@ -3,14 +3,14 @@ import type { KeyItem } from '@/data/keys';
 import { useSearchParams } from 'react-router-dom';
 import EditorDialog from './EditorDialog';
 import { Icon } from './Icon';
-import KeyVaultDrawer from './KeyVaultDrawer';
+import KeyVaultPane from './KeyVaultPane';
 import ModelsPane from './ModelsPane';
 import UsagePane from './UsagePane';
 import useModelCenter, { type ModelRow } from './useModelCenter';
 import './model-center.css';
 import UiButton from '@/ui/button';
 
-type Tab = 'models' | 'usage';
+type Tab = 'models' | 'credential' | 'usage';
 
 interface EditorState {
   mode: 'create' | 'edit';
@@ -35,15 +35,19 @@ export default function ModelCenterContent() {
   // Tab 状态放进 URL：/models?tab=usage 可刷新、可分享、可前进后退。
   // 用 replace 避免每次切 Tab 都往历史栈里塞一条。
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab: Tab = searchParams.get('tab') === 'usage' ? 'usage' : 'models';
+  const tabParam = searchParams.get('tab');
+  const tab: Tab =
+    tabParam === 'usage' || tabParam === 'credential'
+      ? tabParam
+      : 'models';
   const setTab = (next: Tab) => {
-    setSearchParams(next === 'usage' ? { tab: 'usage' } : {}, {
-      replace: true,
-    });
+    setSearchParams(
+      next === 'models' ? {} : { tab: next },
+      { replace: true },
+    );
   };
 
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const [vaultOpen, setVaultOpen] = useState(false);
   const [light, setLight] = useState(
     () => !document.documentElement.classList.contains('dark'),
   );
@@ -149,6 +153,15 @@ export default function ModelCenterContent() {
             >
               <span>用量</span>
             </UiButton>
+            <UiButton
+              type="button"
+              className={`v7-tab ${tab === 'credential' ? 'is-on' : ''}`}
+              role="tab"
+              aria-selected={tab === 'credential'}
+              onClick={() => setTab('credential')}
+            >
+              <span>API 密钥</span>
+            </UiButton>
           </div>
 
           {tab === 'models' && (
@@ -165,18 +178,16 @@ export default function ModelCenterContent() {
               onTest={testRow}
               onToggleEnabled={toggleRow}
               onRefresh={() => void refresh()}
-              onOpenVault={() => setVaultOpen(true)}
             />
           )}
 
           {tab === 'usage' && <UsagePane keys={keys} models={modelNames} />}
 
-          {vaultOpen && (
-            <KeyVaultDrawer
+          {tab === 'credential' && (
+            <KeyVaultPane
               keys={keys}
               keyBusyId={keyBusyId}
               keyTestingId={keyTestingId}
-              onClose={() => setVaultOpen(false)}
               onRename={renameKey}
               onToggleActive={(key, next) => void toggleKeyActive(key, next)}
               onDelete={(key) => void removeKey(key)}

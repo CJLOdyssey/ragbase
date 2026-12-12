@@ -142,8 +142,8 @@ describe('ModelCenterContent', () => {
     // 密钥归属：列表直接显示密钥名称，避免同供应商多把钥匙时无法分辨。
     expect(screen.getAllByText('OpenAI 主').length).toBeGreaterThan(0);
     expect(screen.getAllByText('DeepSeek 团队').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('tab', { name: /密钥/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    // 三 Tab：模型 / API 密钥 / 用量；密钥页不在默认模型页渲染。
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.queryByText('密钥名称')).not.toBeInTheDocument();
   });
 
@@ -997,8 +997,8 @@ describe('ModelCenterContent', () => {
     renderModal();
     await screen.findByText('gpt-4o');
 
-    // 重命名入口只存在于凭据抽屉，编辑模型弹窗里不再提供。
-    fireEvent.click(screen.getByRole('button', { name: '凭据管理' }));
+    // 重命名入口只在 API 密钥 Tab，编辑模型弹窗里不再提供。
+    fireEvent.click(screen.getByRole('tab', { name: /API 密钥/ }));
     fireEvent.click(
       await screen.findByRole('button', { name: '重命名密钥 OpenAI 主' }),
     );
@@ -1030,7 +1030,7 @@ describe('ModelCenterContent', () => {
     renderModal();
     await screen.findByText('gpt-4o');
 
-    fireEvent.click(screen.getByRole('button', { name: '凭据管理' }));
+    fireEvent.click(screen.getByRole('tab', { name: /API 密钥/ }));
     fireEvent.click(
       await screen.findByRole('button', { name: '重命名密钥 OpenAI 主' }),
     );
@@ -1047,7 +1047,7 @@ describe('ModelCenterContent', () => {
     renderModal();
     await screen.findByText('gpt-4o');
 
-    fireEvent.click(screen.getByRole('button', { name: '凭据管理' }));
+    fireEvent.click(screen.getByRole('tab', { name: /API 密钥/ }));
     fireEvent.click(
       await screen.findByRole('button', { name: '禁用密钥 OpenAI 主' }),
     );

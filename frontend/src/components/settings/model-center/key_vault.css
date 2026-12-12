@@ -1,68 +1,15 @@
 /**
- * 凭据管理抽屉（模型页内的密钥运维入口）。
+ * API 密钥页（模型中心第三个 Tab）。
  *
  * 选择器统一加 .mc7-root 前缀：model-center-core.css 里 `.mc7-root *`
  * 是全局 reset（margin / padding / border 归零、button 压平），
- * 抽屉渲染在同级 DOM 里，不加前缀会被 reset 吃掉间距。
+ * 页面渲染在同级 DOM 里，不加前缀会被 reset 吃掉间距。
  */
 
-/* 工具栏里的「凭据管理」入口：与主按钮并列，但走次级视觉权重。 */
-.mc7-root .mc-btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  margin-right: 8px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 8px;
-  background: var(--color-surface-card);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.mc7-root .mc-btn-ghost:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
-}
-
-.mc7-root .kv-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  display: flex;
-  justify-content: flex-end;
-  background: rgba(15, 17, 23, 0.32);
-  backdrop-filter: blur(2px);
-}
-
-.mc7-root .kv-drawer {
+.mc7-root .kv-pane {
   display: flex;
   flex-direction: column;
-  width: 760px;
-  max-width: 94vw;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-  border: 0;
-  border-left: 1px solid var(--color-border);
-  box-shadow: -24px 0 60px rgba(17, 18, 20, 0.18);
-  font-family: var(--font-sans);
-  animation: kv-slide-in 0.18s ease-out;
-}
-
-@keyframes kv-slide-in {
-  from {
-    transform: translateX(16px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
+  min-height: 0;
 }
 
 .mc7-root .kv-head {
@@ -414,10 +361,5 @@
   .mc7-root .kv-col-provider,
   .mc7-root .kv-col-date {
     display: none;
-  }
-
-  .mc7-root .kv-drawer {
-    width: 100%;
-    max-width: 100%;
   }
 }
