@@ -7,6 +7,7 @@ import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import { Icon } from './Icon';
 import { keyTail, normalizeProvider, providerLabel } from './meta';
+import './key_vault.css';
 
 type Segment = 'all' | 'enabled' | 'disabled';
 
