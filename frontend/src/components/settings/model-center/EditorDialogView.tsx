@@ -7,6 +7,75 @@ import UiInput from '@/ui/input';
 import EditorDialogAdvancedSection from './EditorDialogAdvancedSection';
 import type { RefObject } from 'react';
 import type { EditorDialogViewProps } from './editor_dialog_view_types';
+import type { TestState } from './editor_dialog_config';
+
+/**
+ * API Key 行右侧的「附加信息」区：
+ * - 新建：可填密钥名称（留空按供应商派生）；
+ * - 编辑：只读展示密钥名 + 尾号，并提供不依赖模型的连通测试。
+ * 密钥改名不放这里 —— 名称是全局别名，只允许在凭据管理抽屉里改。
+ */
+function KeyMetaField({
+  mode,
+  keyLabel,
+  setKeyLabel,
+  savedKeyHint,
+  savedKeyTail,
+  savedKeyLabel,
+  keyTest,
+  runKeyTest,
+}: {
+  mode: 'create' | 'edit';
+  keyLabel: string;
+  setKeyLabel: (value: string) => void;
+  savedKeyHint: string;
+  savedKeyTail: string;
+  savedKeyLabel: string;
+  keyTest: TestState;
+  runKeyTest: () => Promise<void>;
+}) {
+  if (mode === 'create') {
+    return (
+      <div className="v6-key-meta">
+        <UiInput
+          className="v6-input v6-key-name-input"
+          type="text"
+          value={keyLabel}
+          maxLength={64}
+          placeholder="密钥名称（可选）"
+          aria-label="密钥名称"
+          title="给这条密钥起个名字，方便和同供应商的其他密钥区分；留空则按供应商自动命名"
+          onChange={(event) => setKeyLabel(event.target.value)}
+          onKeyDown={(event) => event.stopPropagation()}
+        />
+      </div>
+    );
+  }
+  if (mode !== 'edit') return null;
+  return (
+    <div className="v6-key-meta">
+      <span
+        className="v6-key-state"
+        aria-label={`密钥名称 ${savedKeyLabel}，${
+          savedKeyTail === '····' ? '无尾号' : `尾号 ${savedKeyTail}`
+        }`}
+        title="密钥名称在「凭据管理」中修改，改后所有关联模型同步更新"
+      >
+        {savedKeyHint}
+      </span>
+      <UiButton
+        type="button"
+        className="v6-rename-btn is-quiet"
+        aria-label="测试密钥"
+        disabled={keyTest.status === 'testing'}
+        title="不依赖模型，只验证这把密钥能否连通"
+        onClick={() => void runKeyTest()}
+      >
+        {keyTest.status === 'testing' ? '验证中…' : '测试密钥'}
+      </UiButton>
+    </div>
+  );
+}
 
 export default function EditorDialogView({
   view,
@@ -20,8 +89,7 @@ export default function EditorDialogView({
     scrollbar, showKey, setShowKey, providerOpen, setProviderOpen, providerQuery, setProviderQuery, formError, setFormError,
     test, setTest, providerRef, cardRef, formRef, railRef, keyRef, onBumpModelFetchSeq, selectedProvider,
     filteredProviders, providerGroups, savedKeyHint, savedKeyTail, savedKeyLabel,
-    renaming, renameValue, renameNotice, renameDuplicate, renameBusy,
-    setRenameValue, startRename, cancelRename, commitRename,
+    keyLabel, setKeyLabel,
     selectedModels, modelOptions, loadModels, runTest, keyTest, runKeyTest, changeType,
     selectEditModel, submit, handleCardKeyDown, startThumbDrag, moveThumbDrag, endThumbDrag, jumpToTrackPoint,
   } = view;
@@ -188,93 +256,17 @@ export default function EditorDialogView({
           <div className="v6-field">
             <div className="v6-label-row">
               <span className="v6-label">API Key</span>
-              {mode === 'edit' ? (
-                <div className="v6-key-meta">
-                  {renaming ? (
-                    <UiInput
-                      className="v6-input v6-key-rename-input"
-                      type="text"
-                      value={renameValue}
-                      maxLength={64}
-                      autoFocus
-                      aria-label="密钥名称"
-                      onChange={(event) => setRenameValue(event.target.value)}
-                      onKeyDown={(event) => {
-                        event.stopPropagation();
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          void commitRename();
-                        } else if (event.key === 'Escape') {
-                          event.preventDefault();
-                          cancelRename();
-                        }
-                      }}
-                    />
-                  ) : (
-                    <span
-                      className="v6-key-state"
-                      aria-label={`密钥名称 ${savedKeyLabel}，${
-                        savedKeyTail === '····'
-                          ? '无尾号'
-                          : `尾号 ${savedKeyTail}`
-                      }，可重命名`}
-                    >
-                      {savedKeyHint}
-                    </span>
-                  )}
-                  {renaming ? (
-                    <>
-                      <UiButton
-                        type="button"
-                        className="v6-rename-btn"
-                        disabled={renameBusy}
-                        onClick={() => void commitRename()}
-                      >
-                        保存
-                      </UiButton>
-                      <UiButton
-                        type="button"
-                        className="v6-rename-btn is-quiet"
-                        onClick={cancelRename}
-                      >
-                        取消
-                      </UiButton>
-                    </>
-                  ) : (
-                    <>
-                      <UiButton
-                        type="button"
-                        className="v6-rename-btn"
-                        aria-label="重命名密钥"
-                        onClick={startRename}
-                      >
-                        重命名
-                      </UiButton>
-                      <UiButton
-                        type="button"
-                        className="v6-rename-btn is-quiet"
-                        aria-label="测试密钥"
-                        disabled={keyTest.status === 'testing'}
-                        title="不依赖模型，只验证这把密钥能否连通"
-                        onClick={() => void runKeyTest()}
-                      >
-                        {keyTest.status === 'testing' ? '验证中…' : '测试密钥'}
-                      </UiButton>
-                    </>
-                  )}
-                </div>
-              ) : null}
+              <KeyMetaField
+                mode={mode}
+                keyLabel={keyLabel}
+                setKeyLabel={setKeyLabel}
+                savedKeyHint={savedKeyHint}
+                savedKeyTail={savedKeyTail}
+                savedKeyLabel={savedKeyLabel}
+                keyTest={keyTest}
+                runKeyTest={runKeyTest}
+              />
             </div>
-            {mode === 'edit' && renaming && (renameNotice || renameDuplicate) ? (
-              <p
-                className={`v6-rename-hint ${
-                  renameDuplicate && !renameNotice ? 'is-warn' : 'is-error'
-                }`}
-                aria-live="polite"
-              >
-                {renameNotice || '同供应商下已有同名密钥，建议换一个名称'}
-              </p>
-            ) : null}
             {keyTest.status !== 'idle' ? (
               <p
                 className={`v6-keytest is-${keyTest.status}`}

@@ -50,8 +50,6 @@ export default function EditorDialog({
   onClose,
   onSwitchToCreate,
   onSubmit,
-  onRenameKey,
-  knownKeys,
 }: Props) {
   const [provider, setProvider] = useState('deepseek');
   const [apiKey, setApiKey] = useState('');
@@ -81,14 +79,12 @@ export default function EditorDialog({
     message: '',
   });
   // 密钥级连通测试：不依赖模型，单独验证凭证本身（编辑已保存的密钥时可用）。
+  // 新建时可选填的密钥展示名：留空由服务端按供应商派生。
+  const [keyLabel, setKeyLabel] = useState('');
   const [keyTest, setKeyTest] = useState<TestState>({
     status: 'idle',
     message: '',
   });
-  const [renaming, setRenaming] = useState(false);
-  const [renameValue, setRenameValue] = useState('');
-  const [renameNotice, setRenameNotice] = useState('');
-  const [renameBusy, setRenameBusy] = useState(false);
   const providerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -478,6 +474,7 @@ export default function EditorDialog({
         provider,
         apiKey,
         baseUrl,
+        keyLabel,
         models,
         targetModel,
         type,
@@ -522,57 +519,6 @@ export default function EditorDialog({
     }
   };
 
-  const startRename = () => {
-    setRenameValue(initialKey?.label?.trim() || '');
-    setRenameNotice('');
-    setRenaming(true);
-  };
-
-  const cancelRename = () => {
-    setRenaming(false);
-    setRenameNotice('');
-  };
-
-  const commitRename = async () => {
-    const name = renameValue.trim();
-    if (!name) {
-      setRenameNotice('请输入密钥名称');
-      return;
-    }
-    if (name.length > 64) {
-      setRenameNotice('名称不能超过 64 个字符');
-      return;
-    }
-    if (!initialKey || !onRenameKey) return;
-    setRenameBusy(true);
-    try {
-      await onRenameKey(initialKey.id, name);
-      setRenaming(false);
-      setRenameNotice('');
-    } catch (error) {
-      setRenameNotice(
-        error instanceof Error && error.message
-          ? error.message
-          : '重命名失败，请重试',
-      );
-    } finally {
-      setRenameBusy(false);
-    }
-  };
-
-  const renameDuplicate = Boolean(
-    renaming &&
-      initialKey &&
-      renameValue.trim() &&
-      knownKeys?.some(
-        (key) =>
-          key.id !== initialKey.id &&
-          normalizeProvider(key.provider) ===
-            normalizeProvider(initialKey.provider) &&
-          key.label.trim().toLowerCase() === renameValue.trim().toLowerCase(),
-      ),
-  );
-
   const modelOptions = buildModelOptions({
     mode,
     selectedModel,
@@ -597,7 +543,7 @@ export default function EditorDialog({
     scrollbar, showKey, setShowKey, providerOpen, setProviderOpen, providerQuery, setProviderQuery, formError,
     setFormError, paramError, setParamError, test, setTest, providerRef, cardRef, formRef,
     railRef, keyRef, onBumpModelFetchSeq, selectedProvider, filteredProviders, providerGroups, savedKeyHint, savedKeyTail, savedKeyLabel,
-    renaming, renameValue, renameNotice, renameDuplicate, renameBusy, startRename, cancelRename, commitRename, setRenameValue,
+    keyLabel, setKeyLabel,
     selectedModels, modelOptions, loadModels, runTest, keyTest, runKeyTest, changeType, toggleCap, selectEditModel, submit,
     handleCardKeyDown, startThumbDrag, moveThumbDrag, endThumbDrag, jumpToTrackPoint,
   };

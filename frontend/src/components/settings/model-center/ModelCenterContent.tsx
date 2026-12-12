@@ -3,6 +3,7 @@ import type { KeyItem } from '@/data/keys';
 import { useSearchParams } from 'react-router-dom';
 import EditorDialog from './EditorDialog';
 import { Icon } from './Icon';
+import KeyVaultDrawer from './KeyVaultDrawer';
 import ModelsPane from './ModelsPane';
 import UsagePane from './UsagePane';
 import useModelCenter, { type ModelRow } from './useModelCenter';
@@ -42,6 +43,7 @@ export default function ModelCenterContent() {
   };
 
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const [vaultOpen, setVaultOpen] = useState(false);
   const [light, setLight] = useState(
     () => !document.documentElement.classList.contains('dark'),
   );
@@ -54,6 +56,8 @@ export default function ModelCenterContent() {
     busy,
     testingId,
     statusBusyId,
+    keyBusyId,
+    keyTestingId,
     toast,
     refresh,
     save,
@@ -61,6 +65,9 @@ export default function ModelCenterContent() {
     removeModel,
     toggleEnabled,
     test,
+    toggleKeyActive,
+    removeKey,
+    testKey,
   } = useModelCenter();
 
   useEffect(() => {
@@ -158,10 +165,24 @@ export default function ModelCenterContent() {
               onTest={testRow}
               onToggleEnabled={toggleRow}
               onRefresh={() => void refresh()}
+              onOpenVault={() => setVaultOpen(true)}
             />
           )}
 
           {tab === 'usage' && <UsagePane keys={keys} models={modelNames} />}
+
+          {vaultOpen && (
+            <KeyVaultDrawer
+              keys={keys}
+              keyBusyId={keyBusyId}
+              keyTestingId={keyTestingId}
+              onClose={() => setVaultOpen(false)}
+              onRename={renameKey}
+              onToggleActive={(key, next) => void toggleKeyActive(key, next)}
+              onDelete={(key) => void removeKey(key)}
+              onTest={(key) => void testKey(key)}
+            />
+          )}
 
           {editor && (
             <EditorDialog
@@ -182,12 +203,6 @@ export default function ModelCenterContent() {
               onClose={() => setEditor(null)}
               onSwitchToCreate={switchEditorToCreate}
               onSubmit={(values) => save(values, editor.key)}
-              onRenameKey={renameKey}
-              knownKeys={keys.map((key) => ({
-                id: key.id,
-                provider: key.provider,
-                label: key.label,
-              }))}
             />
           )}
         </div>

@@ -69,15 +69,9 @@ export interface EditorDialogViewProps extends Props {
   savedKeyHint: string;
   savedKeyTail: string;
   savedKeyLabel: string;
-  renaming: boolean;
-  renameValue: string;
-  renameNotice: string;
-  renameDuplicate: boolean;
-  renameBusy: boolean;
-  setRenameValue: (value: string) => void;
-  startRename: () => void;
-  cancelRename: () => void;
-  commitRename: () => Promise<void>;
+  /** 新建模型时可选填的密钥名称（留空由服务端派生）。 */
+  keyLabel: string;
+  setKeyLabel: (value: string) => void;
   selectedModels: string[];
   modelOptions: string[];
   loadModels: () => Promise<void>;

@@ -15,7 +15,6 @@ export interface Props {
   onClose: () => void;
   onSwitchToCreate?: (provider: string, baseUrl: string) => void;
   onSubmit: (values: SaveKeyValues) => Promise<void>;
-  onRenameKey?: (id: string, label: string) => Promise<void>;
   knownKeys?: Array<{ id: string; provider: string; label: string }>;
 }
 

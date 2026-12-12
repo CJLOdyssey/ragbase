@@ -27,6 +27,8 @@ interface Props {
   onTest: (row: ModelRow) => void;
   onToggleEnabled: (row: ModelRow) => void;
   onRefresh: () => void;
+  /** 打开凭据管理抽屉：密钥自身的运维入口，不随模型行走。 */
+  onOpenVault: () => void;
 }
 
 export default function ModelsPane({
@@ -42,6 +44,7 @@ export default function ModelsPane({
   onTest,
   onToggleEnabled,
   onRefresh,
+  onOpenVault,
 }: Props) {
   const [query, setQuery] = useState('');
   const [purpose, setPurpose] = useState<'all' | ModelPurpose>('all');
@@ -192,6 +195,15 @@ export default function ModelsPane({
             setStatus(value as 'all' | 'enabled' | 'disabled')
           }
         />
+        <UiButton
+          type="button"
+          className="mc-btn-ghost"
+          onClick={onOpenVault}
+          title="集中管理密钥：重命名、启停、测试连通、删除"
+        >
+          <Icon name="i-key-round" className="i-16" />
+          凭据管理
+        </UiButton>
         <UiButton
           type="button"
           className="mc-btn-primary v6-add"

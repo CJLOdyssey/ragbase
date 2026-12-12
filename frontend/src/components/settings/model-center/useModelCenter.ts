@@ -43,6 +43,8 @@ export interface SaveKeyValues {
   provider: string;
   apiKey: string;
   baseUrl: string;
+  /** 新建时给这条密钥起的展示名；留空则由服务端按供应商派生。 */
+  keyLabel?: string;
   models: string[];
   targetModel: string | null;
   type: ModelPurpose;
@@ -64,6 +66,9 @@ export default function useModelCenter() {
   const [busy, setBusy] = useState(false);
   const [testingId, setTestingId] = useState<string | null>(null);
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
+  /** 凭据抽屉里的行级忙碌/测试态：与模型行的 busy 分开，互不干扰。 */
+  const [keyBusyId, setKeyBusyId] = useState<string | null>(null);
+  const [keyTestingId, setKeyTestingId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   /** 纯取数：不碰任何 state，供「挂载时自动加载」与「手动刷新」共用。 */
@@ -212,8 +217,11 @@ export default function useModelCenter() {
           });
           notify('ok', '模型已更新');
         } else {
+          const namedLabel = values.keyLabel?.trim();
           await createKey({
             provider,
+            // 没填名称时不要带 label 键：交给服务端按供应商派生，也免得覆盖成空串。
+            ...(namedLabel ? { label: namedLabel } : {}),
             api_key: values.apiKey.trim(),
             base_url: values.baseUrl.trim() || undefined,
             models,
@@ -332,6 +340,73 @@ export default function useModelCenter() {
     [notify],
   );
 
+  /** 密钥级启用/禁用：只切 is_active，不动模型清单与凭证本身。 */
+  const toggleKeyActive = useCallback(
+    async (key: KeyItem, nextActive: boolean) => {
+      const name = key.label?.trim() || '未命名密钥';
+      setKeyBusyId(key.id);
+      try {
+        await updateKey(key.id, { is_active: nextActive });
+        notify(
+          'ok',
+          `密钥「${name}」已${nextActive ? '启用' : '禁用'}${
+            nextActive ? '' : '，关联模型将无法调用'
+          }`,
+        );
+        await refresh();
+      } catch {
+        notify('error', '密钥状态切换失败，请稍后重试');
+      } finally {
+        setKeyBusyId(null);
+      }
+    },
+    [notify, refresh],
+  );
+
+  /** 删除整把密钥：模型行删除走 removeModel，这里是凭据维度的显式删除。 */
+  const removeKey = useCallback(
+    async (key: KeyItem) => {
+      const name = key.label?.trim() || '未命名密钥';
+      setKeyBusyId(key.id);
+      try {
+        await deleteKey(key.id);
+        notify('ok', `密钥「${name}」已删除`);
+        await refresh();
+      } catch {
+        notify('error', '删除密钥失败');
+      } finally {
+        setKeyBusyId(null);
+      }
+    },
+    [notify, refresh],
+  );
+
+  /** 只测凭证连通性，不绑定任何模型。 */
+  const testKey = useCallback(
+    async (key: KeyItem) => {
+      const name = key.label?.trim() || '未命名密钥';
+      setKeyTestingId(key.id);
+      try {
+        const result = await testKeyConnection(key.id);
+        const latency =
+          typeof result.latency_ms === 'number'
+            ? ` · ${result.latency_ms}ms`
+            : '';
+        notify(
+          result.success ? 'ok' : 'error',
+          result.success
+            ? `密钥「${name}」连接成功${latency}`
+            : result.message || `密钥「${name}」连接失败`,
+        );
+      } catch {
+        notify('error', '连接测试失败');
+      } finally {
+        setKeyTestingId(null);
+      }
+    },
+    [notify],
+  );
+
   return {
     keys,
     providers,
@@ -341,6 +416,8 @@ export default function useModelCenter() {
     busy,
     testingId,
     statusBusyId,
+    keyBusyId,
+    keyTestingId,
     toast,
     refresh,
     save,
@@ -348,5 +425,8 @@ export default function useModelCenter() {
     removeModel,
     toggleEnabled,
     test,
+    toggleKeyActive,
+    removeKey,
+    testKey,
   };
 }
