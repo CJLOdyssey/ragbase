@@ -318,29 +318,14 @@ async def add_key(req: KeyCreateRequest, request: Request) -> Any:
     )
 
 
-def _model_change_detail(before: set[str], after: list[str]) -> str:
-    """把模型增删写进审计详情，便于回查“这次编辑到底动了什么”。
-
-    只描述变化，不写密钥内容；无变化时保持原来的「更新成功」。
-    """
-    after_set = set(after or [])
-    removed = sorted(before - after_set)
-    added = sorted(after_set - before)
-    parts: list[str] = []
-    if removed:
-        parts.append(f"移除模型 {', '.join(removed)}")
-    if added:
-        parts.append(f"新增模型 {', '.join(added)}")
-    return "更新成功" + ("；" + "；".join(parts) if parts else "")
-
-
 @router.put("/api/keys/{key_id}", response_model=KeyResponse)
 async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
     """更新 API Key 和模型列表，不自动用供应商全量模型覆盖用户选择。"""
     user_id = get_user_id(request)
     # 空白名称视为“不改名”，避免把历史名称覆盖成空串（审计主体不能为空）。
     label = req.label.strip() if isinstance(req.label, str) else None
-    # 先记下更新前的模型集合，仅用于审计详情；读取失败不影响主流程。
+    # 先记下更新前的整条记录，仅用于审计详情；读取失败不影响主流程。
+    previous: dict[str, Any] | None = None
     previous_models: set[str] = set()
     try:
         previous = next(
@@ -372,28 +357,61 @@ async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
     if not result:
         raise error_response(ErrorCode.KEY_NOT_FOUND, detail="密钥不存在或无权访问")
 
+    # 重新读一次完整记录：update_api_key 的返回值不带模型列表与时间戳，
+    # 直接拿列表口径的数据回填，响应与 GET /api/keys 完全一致，
+    # 顺带让「只改名称 / 只切启停」也能写出准确的审计详情。
+    after: dict[str, Any] | None = None
+    try:
+        after = next(
+            (k for k in await get_api_keys(user_id) if k["id"] == key_id), None
+        )
+    except Exception as e:  # noqa: BLE001 - 读失败时退回更新结果
+        logger.warning("Read keys after edit failed | key=%s: %s", key_id, e)
+
+    details: list[str] = []
+    if previous and after and (previous.get("label") or "") != (
+        after.get("label") or ""
+    ):
+        details.append(
+            f"密钥名称「{previous.get('label') or '未命名'}」→"
+            f"「{after.get('label') or '未命名'}」"
+        )
+    # 只在请求显式提交了模型列表时才比较增删，避免「只改名」被误记成移除模型。
+    if req.models is not None:
+        after_models = (after or {}).get("models") or []
+        after_set = set(after_models)
+        removed = sorted(previous_models - after_set)
+        added = sorted(after_set - previous_models)
+        if removed:
+            details.append(f"移除模型 {', '.join(removed)}")
+        if added:
+            details.append(f"新增模型 {', '.join(added)}")
+    if req.is_active is not None and after is not None:
+        details.append("密钥启用" if after.get("is_active") else "密钥禁用")
+
     await log_audit(
         "update",
         "api_key",
-        _audit_name(result),
-        _model_change_detail(previous_models, result.get("models") or []),
+        _audit_name(after or result),
+        "；".join(details) if details else "更新成功",
     )
+    source = after or result
     return KeyResponse(
-        id=result["id"],
-        provider=result["provider"],
-        capabilities=result.get("capabilities", ["llm"]),
-        model_types=result.get("model_types"),
-        advanced_config=result.get("advanced_config"),
-        label=result["label"],
-        key_masked=result["key_masked"],
-        base_url=result.get("base_url"),
-        models=result.get("models", []),
-        is_active=result["is_active"],
-        is_default=result["is_default"],
-        status=result.get("status", "ok"),
-        decryption_error=result.get("decryption_error", False),
-        last_used_at=result.get("last_used_at"),
-        created_at=result.get("created_at"),
+        id=source["id"],
+        provider=source["provider"],
+        capabilities=source.get("capabilities", ["llm"]),
+        model_types=source.get("model_types"),
+        advanced_config=source.get("advanced_config"),
+        label=source["label"],
+        key_masked=source["key_masked"],
+        base_url=source.get("base_url"),
+        models=source.get("models") or (req.models or []),
+        is_active=source["is_active"],
+        is_default=source["is_default"],
+        status=source.get("status", "ok"),
+        decryption_error=source.get("decryption_error", False),
+        last_used_at=source.get("last_used_at"),
+        created_at=source.get("created_at"),
     )
 
 
