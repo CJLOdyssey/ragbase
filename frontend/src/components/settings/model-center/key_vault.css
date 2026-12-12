@@ -17,6 +17,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 状态列表头居中：模型页的状态列是第 5 列（4/5/6 列已居中），
+   本页状态是第 3 列，不命中共享规则 —— 单独对齐，避免表头左对齐
+   与单元格内容（.v6-row-status 已 flex 居中）错位。 */
+.mc7-root #credCols > span:nth-child(3) {
+  text-align: center;
+}
+
 /* ── 重命名弹窗 ───────────────────────────────────────────── */
 .mc7-root .kv-modal-mask {
   position: fixed;
