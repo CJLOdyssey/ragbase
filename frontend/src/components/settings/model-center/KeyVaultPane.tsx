@@ -2,12 +2,19 @@ import { useMemo, useState } from 'react';
 import type { KeyItem } from '@/data/keys';
 import { AppTag } from '@/components/common/app_tag';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
+import FilterMenu, { type FilterOption } from './FilterMenu';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import { Icon } from './Icon';
 import { keyTail, normalizeProvider, providerLabel } from './meta';
 
 type Segment = 'all' | 'enabled' | 'disabled';
+
+const segmentOptions: FilterOption[] = [
+  { value: 'all', label: '全部' },
+  { value: 'enabled', label: '启用中' },
+  { value: 'disabled', label: '已禁用' },
+];
 
 interface Props {
   keys: KeyItem[];
@@ -132,8 +139,8 @@ export default function KeyVaultPane({
 
   return (
     <section className="v6-view" id="paneCred" data-pane="credential">
-      <div className="v6-toolbar-row">
-        <div className="v6-search-wrap">
+      <div className="v7-toolbar">
+        <div className="v7-search">
           <Icon name="i-search" className="i-13" />
           <UiInput
             type="text"
@@ -144,26 +151,16 @@ export default function KeyVaultPane({
             autoComplete="off"
           />
         </div>
-        <div className="kv-seg" role="tablist" aria-label="密钥状态筛选">
-          {(
-            [
-              ['all', '全部'],
-              ['enabled', '启用中'],
-              ['disabled', '已禁用'],
-            ] as Array<[Segment, string]>
-          ).map(([value, label]) => (
-            <UiButton
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={segment === value}
-              className={`kv-seg-btn ${segment === value ? 'is-on' : ''}`}
-              onClick={() => setSegment(value)}
-            >
-              {label}
-            </UiButton>
-          ))}
-        </div>
+        <FilterMenu
+          label="状态"
+          showLabel={false}
+          className="mc-status-filter"
+          value={segment}
+          options={segmentOptions}
+          onChange={(value) =>
+            setSegment(value as Segment)
+          }
+        />
       </div>
 
       <div className="v6-list-wrap">
