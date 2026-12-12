@@ -6,13 +6,19 @@ import FilterMenu, { type FilterOption } from './FilterMenu';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import { Icon } from './Icon';
-import { keyTail, normalizeProvider, providerLabel } from './meta';
+import {
+  PROVIDER_GROUP_ORDER,
+  keyTail,
+  normalizeProvider,
+  providerLabel,
+  providerMeta,
+} from './meta';
 import './key_vault.css';
 
 type Segment = 'all' | 'enabled' | 'disabled';
 
 const segmentOptions: FilterOption[] = [
-  { value: 'all', label: '全部' },
+  { value: 'all', label: '全部状态' },
   { value: 'enabled', label: '启用中' },
   { value: 'disabled', label: '已禁用' },
 ];
@@ -37,16 +43,22 @@ function formatDate(value: string | null): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** 列表过滤：关键字命中名称 / 供应商 / 模型名，状态按分段走。 */
+/** 列表过滤：关键字命中名称 / 供应商 / 模型名，状态与供应商按筛选走。 */
 function filterKeys(
   keys: KeyItem[],
   query: string,
   segment: Segment,
+  providerFilter: string,
 ): KeyItem[] {
   const keyword = query.trim().toLowerCase();
   return keys.filter((key) => {
     if (segment === 'enabled' && !key.is_active) return false;
     if (segment === 'disabled' && key.is_active) return false;
+    if (
+      providerFilter !== 'all' &&
+      providerMeta(key.provider, key.provider).key !== providerFilter
+    )
+      return false;
     if (!keyword) return true;
     return [labelOf(key), key.provider, ...(key.models || [])]
       .join(' ')
@@ -82,6 +94,7 @@ export default function KeyVaultPane({
   onTest,
 }: Props) {
   const [query, setQuery] = useState('');
+  const [providerFilter, setProviderFilter] = useState('all');
   const [segment, setSegment] = useState<Segment>('all');
   const [renaming, setRenaming] = useState<KeyItem | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -89,9 +102,29 @@ export default function KeyVaultPane({
   const [renameBusy, setRenameBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<KeyItem | null>(null);
 
+  // 供应商分组与模型页完全同一口径：PROVIDER_GROUP_ORDER + providerMeta().group。
+  const providerOptions = useMemo<FilterOption[]>(() => {
+    const found = new Map<string, string>();
+    keys.forEach((key) => {
+      const meta = providerMeta(key.provider, key.provider);
+      if (!found.has(meta.key)) found.set(meta.key, meta.label);
+    });
+    const items = PROVIDER_GROUP_ORDER.flatMap((group) =>
+      Array.from(found.entries())
+        .filter(([key]) => providerMeta(key).group === group)
+        .map(([key, label]) => ({
+          value: key,
+          label,
+          group,
+          brandProvider: key,
+        })),
+    );
+    return [{ value: 'all', label: '全部供应商' }, ...items];
+  }, [keys]);
+
   const visible = useMemo(
-    () => filterKeys(keys, query, segment),
-    [keys, query, segment],
+    () => filterKeys(keys, query, segment, providerFilter),
+    [keys, query, segment, providerFilter],
   );
 
   const startRename = (key: KeyItem) => {
@@ -153,14 +186,23 @@ export default function KeyVaultPane({
           />
         </div>
         <FilterMenu
+          label="供应商"
+          showLabel={false}
+          className="mc-provider-filter"
+          value={providerFilter}
+          options={providerOptions}
+          onChange={setProviderFilter}
+          searchable
+          searchPlaceholder="搜索供应商"
+          reserveMark
+        />
+        <FilterMenu
           label="状态"
           showLabel={false}
           className="mc-status-filter"
           value={segment}
           options={segmentOptions}
-          onChange={(value) =>
-            setSegment(value as Segment)
-          }
+          onChange={(value) => setSegment(value as Segment)}
         />
       </div>
 
