@@ -125,7 +125,8 @@ export function useHomeState() {
             : [],
         );
       } catch {
-        // 非致命
+        // 缓存缺失或损坏：沿用事件触发前的内存列表，本次同步跳过；
+        // 模型选择不受影响（selectedModel 由 readStoredModel 单独同步）。
       }
     };
     window.addEventListener(MODEL_CHANGED_EVENT, sync);
@@ -278,7 +279,8 @@ export function useHomeState() {
         try {
           localStorage.setItem(MODEL_STORAGE_KEY, effectiveModel);
         } catch {
-          // 非致命
+          // 写入失败（配额满/隐私模式）：本次选择不持久化，send 内的
+          // resolveKeyAndModel 读到旧值或空，回落上次模型/默认密钥，发送本身不受影响。
         }
       }
       // 附件已由 InputToolbar 选中即传（pre-session），这里只带已上传的 id
@@ -381,6 +383,8 @@ export function useHomeState() {
       return () => clearTimeout(timer);
     }
     useChatStore.getState().reset();
+    // loadConversationById 的身份随渲染变化（未 useCallback 稳定化），
+    // 写入 deps 会让每次渲染都重入加载；竞态改由 loadSeqRef 与 timer 取消兜底。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConvId]);
 

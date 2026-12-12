@@ -1,16 +1,20 @@
 import { useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ApiErrorBanner from './ApiErrorBanner';
+import DragOverlay from './DragOverlay';
 import InputToolbar, { type InputToolbarHandle } from '../input/InputToolbar';
 import HomeScreen from './HomeScreen';
 import MessagesPanel from './MessagesPanel';
 import { useAutoScroll } from './useAutoScroll';
+import { useDragAndDrop } from './useDragAndDrop';
 import { useHomeState } from './useHomeState';
 import WorkstationHeader from './WorkstationHeader';
 import type { VirtuosoHandle } from 'react-virtuoso';
 
 /**
  * 聊天页（/ 与 /chat/:sessionId）：会话路由、消息面板、输入条。
- * 外壳（侧栏/拖拽遮罩/错误横幅/Modals）由 RootLayout 承接。
+ * 外壳（侧栏/Modals）由 RootLayout 承接；本页自持 header 与主区，
+ * 因为聊天区需要顶栏留白与拖拽接收（文件落到输入条）。
  */
 export default function ChatView() {
   const s = useHomeState();
@@ -19,6 +23,12 @@ export default function ChatView() {
   const inputToolbarRef = useRef<InputToolbarHandle>(null);
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const chatScrollerRef = useRef<HTMLElement | null>(null);
+  const {
+    isPageDragOver,
+    handlePageDragOver,
+    handlePageDragLeave,
+    handlePageDrop,
+  } = useDragAndDrop(inputToolbarRef);
 
   useAutoScroll(
     virtuosoRef,
@@ -46,8 +56,18 @@ export default function ChatView() {
       />
       <main
         id="main-content"
-        className="flex-1 flex flex-col min-w-0 overflow-hidden"
+        className={`flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[var(--color-surface)] ${isPageDragOver ? 'ring-2 ring-inset ring-[var(--color-accent)]' : ''}`}
+        onDragOver={handlePageDragOver}
+        onDragLeave={handlePageDragLeave}
+        onDrop={handlePageDrop}
       >
+        <DragOverlay visible={isPageDragOver} />
+        {s.apiStatus === 'error' && (
+          <ApiErrorBanner
+            message={s.apiError ?? ''}
+            onRetry={() => void s.retryApi()}
+          />
+        )}
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 flex flex-col bg-[var(--color-surface)]">
             {s.hasMessages ? (

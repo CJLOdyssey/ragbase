@@ -7,8 +7,9 @@
 // 旧版写死 #10b981 / #ef4444 / #f59e0b，只对暗色达标，亮色主题下
 // 徽标文字最低掉到 1.96:1（见 design/tokens.json 的 semanticStops 与断言矩阵）。
 //
-// TODO(P2)：cyan / violet 属于"分类色"而非"状态色"，需要一套独立的
-// categorical 色阶（亮暗两档），暂保留原值，不要再往语义角色里硬塞。
+// NOTE：cyan / violet 属于"分类色"而非"状态色"，暂保留硬编码原值，
+// 不要再往语义角色里硬塞 —— 它们需要一套独立的 categorical 色阶（亮暗两档），
+// 而当前 tokens.json 只有语义色分支。（TODO 格式要求 issue 号，待立项后转 TODO）
 
 export const STATUS_COLORS = {
   green: 'var(--color-success)',

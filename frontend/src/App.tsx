@@ -1,3 +1,17 @@
+/**
+ * 全站路由与全局 Provider 的唯一装配点。
+ *
+ * 路由分层契约（自外向内）：
+ * - RequireAuth：认证门禁，未登录只弹登录框、不挂载业务内容；
+ * - RootLayout：侧栏 + 移动端抽屉 + 会话弹窗，是所有受保护页面的公共壳；
+ * - ChatView / ManagePage：按页面族分流。聊天页自带 header/main 与拖拽遮罩，
+ *   管理页统一包一层 ManagePage 壳——它提供拖拽遮罩与 API 错误横幅，
+ *   子页只负责内容，不各自重复实现；
+ * - 其余子页均为 ManagePage 的 <Outlet /> 子路由；`*` 落 NotFound，避免未定义 URL 白屏。
+ *
+ * Provider 由外向内：QueryClient → 主题（antd token）→ Auth → Router → Toast → ErrorBoundary → Suspense。
+ * 懒加载页面在 Suspense 内统一骨架屏；渲染异常由 ErrorBoundary 兜底。
+ */
 import {
   lazy,
   Suspense,
@@ -43,6 +57,29 @@ const queryClient = new QueryClient({
 const ChatView = lazy(() => import('./components/studio/ChatView'));
 const ManagePage = lazy(() => import('./components/studio/ManagePage'));
 const NotFound = lazy(() => import('./components/studio/NotFound'));
+const KnowledgeItemsPage = lazy(
+  () => import('./components/knowledge-items/KnowledgeItemsPage'),
+);
+const KnowledgeItemDetailPage = lazy(
+  () => import('./components/knowledge-items/KnowledgeItemDetailPage'),
+);
+const KnowledgeImportPage = lazy(
+  () => import('./components/knowledge-items/import-page/KnowledgeImportPage'),
+);
+const QualityMonitor = lazy(() => import('./components/monitoring/QualityMonitor'));
+const RetrievalLogPage = lazy(
+  () => import('./components/retrieval-logs/RetrievalLogPage'),
+);
+const AdminUsersPage = lazy(() => import('./components/admin/AdminUsersPage'));
+const KnowledgeBasePage = lazy(
+  () => import('./components/knowledge-base/KnowledgeBasePage'),
+);
+const KnowledgeBaseDetailPage = lazy(
+  () => import('./components/knowledge-base/KnowledgeBaseDetailPage'),
+);
+const ModelCenterPage = lazy(
+  () => import('./components/settings/model-center/ModelCenterPage'),
+);
 
 function RouteFallback() {
   return (
@@ -140,14 +177,14 @@ function ThemedApp() {
   );
 
   // cssinjs 运行时支持 { name, dependencies } 对象（useStyleRegister 读取
-// layer.name 包 @layer），但当前安装版本 .d.ts 声明滞后为 boolean——
-// 用本地接口对齐运行时契约，避免 `as unknown as` 双跳转逃生舱。
-interface AntdLayer {
-  name: string;
-}
-const antdLayer: AntdLayer = { name: 'antd' };
+  // layer.name 包 @layer），但当前安装版本 .d.ts 声明滞后为 boolean——
+  // 用本地接口对齐运行时契约，避免 `as unknown as` 双跳转逃生舱。
+  interface AntdLayer {
+    name: string;
+  }
+  const antdLayer: AntdLayer = { name: 'antd' };
 
-return (
+  return (
     <StyleProvider layer={antdLayer as unknown as boolean}>
       <ConfigProvider
         theme={{
@@ -229,12 +266,38 @@ return (
                       <Route element={<RootLayout />}>
                         <Route index element={<ChatView />} />
                         <Route path="chat/:sessionId" element={<ChatView />} />
-                        <Route path="models" element={<ManagePage />} />
-                        <Route path="knowledge-bases" element={<ManagePage />} />
-                        <Route path="knowledge-items" element={<ManagePage />} />
-                        <Route path="monitoring" element={<ManagePage />} />
-                        <Route path="retrieval-logs" element={<ManagePage />} />
-                        <Route path="admin-users" element={<ManagePage />} />
+                        <Route element={<ManagePage />}>
+                          <Route path="models" element={<ModelCenterPage />} />
+                          <Route path="monitoring" element={<QualityMonitor />} />
+                          <Route
+                            path="retrieval-logs"
+                            element={<RetrievalLogPage />}
+                          />
+                          <Route
+                            path="admin-users"
+                            element={<AdminUsersPage />}
+                          />
+                          <Route
+                            path="knowledge-items"
+                            element={<KnowledgeItemsPage />}
+                          />
+                          <Route
+                            path="knowledge-items/:id"
+                            element={<KnowledgeItemDetailPage />}
+                          />
+                          <Route
+                            path="knowledge-bases"
+                            element={<KnowledgeBasePage />}
+                          />
+                          <Route
+                            path="knowledge-bases/:kbId"
+                            element={<KnowledgeBaseDetailPage />}
+                          />
+                          <Route
+                            path="knowledge-bases/:kbId/import"
+                            element={<KnowledgeImportPage />}
+                          />
+                        </Route>
                         <Route path="*" element={<NotFound />} />
                       </Route>
                     </Route>

@@ -102,6 +102,8 @@ export function useKnowledgeItemSelection(
 
   const filteredKnowledgeItems = useMemo(
     () => filterWith(debouncedSearch),
+    // filterWith 是每次渲染新建的内联箭头函数，getUpdatedTime 同理；把它写进 deps 会让
+    // useMemo 每次渲染都失效。下方已列出 filterWith 实际读取的全部状态与入参，等价覆盖。
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       knowledgeItems,

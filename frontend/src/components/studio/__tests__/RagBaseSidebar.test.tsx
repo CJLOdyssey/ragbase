@@ -19,8 +19,15 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+// 侧栏从 URL 派生高亮：mock 出 pathname，用例改 pathname 即验证高亮逻辑
+const router = vi.hoisted(() => ({
+  pathname: '/',
+  navigate: vi.fn(),
+}));
+
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => router.navigate,
+  useLocation: () => ({ pathname: router.pathname }),
 }));
 
 vi.mock('../sidebar/UserMenu', () => ({
@@ -52,8 +59,6 @@ const baseProps = {
   onToggleSidebar: vi.fn(),
   isMobile: false,
   onCloseSidebar: vi.fn(),
-  activeView: 'chat' as const,
-  onNavigate: vi.fn(),
 };
 
 function renderSidebar(extra: Record<string, unknown> = {}) {
@@ -67,6 +72,8 @@ function renderSidebar(extra: Record<string, unknown> = {}) {
 describe('RagBaseSidebar', () => {
   beforeEach(() => {
     auth.user = null;
+    router.pathname = '/';
+    router.navigate.mockClear();
   });
 
   it.each(['member'])('hides audit and admin nav for %s', (role) => {
@@ -184,11 +191,28 @@ describe('RagBaseSidebar', () => {
   });
 
   it('mobile drawer: closes after navigating to another view', () => {
-    const onNavigate = vi.fn();
     const onCloseSidebar = vi.fn();
-    renderSidebar({ isMobile: true, onNavigate, onCloseSidebar });
+    renderSidebar({ isMobile: true, onCloseSidebar });
     fireEvent.click(screen.getByText('sidebar.nav.knowledgeBases'));
-    expect(onNavigate).toHaveBeenCalledWith('knowledge-bases');
+    expect(router.navigate).toHaveBeenCalledWith('/knowledge-bases');
     expect(onCloseSidebar).toHaveBeenCalled();
+  });
+
+  it('highlights the nav entry matching the current URL', () => {
+    auth.user = {
+      userId: 'admin',
+      email: 'admin@test.com',
+      username: 'admin',
+      roles: ['admin'],
+    };
+    router.pathname = '/knowledge-bases/kb-1';
+    renderSidebar();
+    // 详情页仍高亮父级入口
+    expect(
+      screen.getByText('sidebar.nav.knowledgeBases').closest('button'),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByText('sidebar.nav.qualityReport').closest('button'),
+    ).not.toHaveAttribute('aria-current');
   });
 });

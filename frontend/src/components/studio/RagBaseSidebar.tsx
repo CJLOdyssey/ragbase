@@ -15,7 +15,7 @@ import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';
 import type { Conversation } from '../../types/studio';
 import MemoryPanel from './MemoryPanel';
-import type { ManageView } from './viewTypes';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ConversationsList from './sidebar/ConversationsList';
 import UserMenu from './sidebar/UserMenu';
 
@@ -37,8 +37,6 @@ interface RagBaseSidebarProps {
   /** 移动端：侧边栏渲染为覆盖式抽屉（fixed + 遮罩），关闭按钮点击后收起 */
   isMobile: boolean;
   onCloseSidebar: () => void;
-  activeView: ManageView;
-  onNavigate: (view: ManageView) => void;
 }
 
 const NAV_BTN =
@@ -52,7 +50,8 @@ const NAV_BTN =
 const NAV_BTN_ACTIVE = 'font-medium';
 
 interface NavItem {
-  view: ManageView;
+  /** URL 路径即导航目标；高亮由 pathname 前缀匹配派生 */
+  path: string;
   icon: LucideIcon;
   labelKey: string;
   /** 供自动化脚本定位的稳定标识 */
@@ -64,33 +63,43 @@ interface NavItem {
 // 导航拍平为一层四项：资源类页面已并入知识库，不再设独立入口
 const NAV_ITEMS: NavItem[] = [
   {
-    view: 'knowledge-bases',
+    path: '/knowledge-bases',
     icon: BookOpen,
     labelKey: 'sidebar.nav.knowledgeBases',
     aiId: 'nav.knowledge',
   },
   {
-    view: 'retrieval-logs',
+    path: '/retrieval-logs',
     icon: Clock,
     labelKey: 'sidebar.nav.retrievalLogs',
     aiId: 'nav.logs',
     auditOnly: true,
   },
   {
-    view: 'monitoring',
+    path: '/monitoring',
     icon: LineChart,
     labelKey: 'sidebar.nav.qualityReport',
     aiId: 'nav.monitoring',
     auditOnly: true,
   },
   {
-    view: 'admin-users',
+    path: '/admin-users',
     icon: Users,
     labelKey: 'sidebar.nav.userManagement',
     aiId: 'nav.users',
     adminOnly: true,
   },
 ];
+
+/** 从 pathname 解析高亮的一级入口：先精确匹配，再前缀匹配（详情页高亮父级） */
+function resolveActivePath(pathname: string): string | null {
+  const exact = NAV_ITEMS.find((item) => pathname === item.path);
+  if (exact) return exact.path;
+  const prefixed = NAV_ITEMS.find((item) =>
+    pathname.startsWith(`${item.path}/`),
+  );
+  return prefixed?.path ?? null;
+}
 
 const RagBaseSidebar = memo(function RagBaseSidebar({
   conversations,
@@ -108,11 +117,13 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
   onToggleSidebar,
   isMobile,
   onCloseSidebar,
-  activeView,
-  onNavigate,
 }: RagBaseSidebarProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // 当前高亮项由 URL 派生：不再依赖父组件透传的 activeView/onNavigate。
+  const activePath = resolveActivePath(pathname);
   const [memorySessionId, setMemorySessionId] = useState<string | null>(null);
   const asideRef = useRef<HTMLElement>(null);
 
@@ -259,16 +270,18 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
 
         {/* 一级导航：四项权限页（模型中心已收进底部用户菜单，不再单独入口） */}
         <nav className="px-4 shrink-0 mt-4 flex flex-col gap-0.5">
-          {visibleItems.map(({ view, icon: Icon, labelKey, aiId }) => (
+          {visibleItems.map(({ path, icon: Icon, labelKey, aiId }) => {
+            const isActive = activePath === path;
+            return (
             <UiButton
-              key={view}
+              key={path}
               onClick={() => {
-                onNavigate(view);
+                navigate(path);
                 if (isMobile) onCloseSidebar();
               }}
-              className={`${NAV_BTN} ${activeView === view ? NAV_BTN_ACTIVE : ''}`}
+              className={`${NAV_BTN} ${isActive ? NAV_BTN_ACTIVE : ''}`}
               style={
-                activeView === view
+                isActive
                   ? {
                       background: 'var(--color-accent-container)',
                       color: 'var(--color-accent-on-tint)',
@@ -276,20 +289,21 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
                   : undefined
               }
               data-ai={aiId}
-              aria-current={activeView === view ? 'page' : undefined}
+              aria-current={isActive ? 'page' : undefined}
             >
               <ModuleIcon
                 icon={Icon}
                 size="nav"
                 className={
-                  activeView === view
+                  isActive
                     ? 'shrink-0 text-[var(--color-accent-on-tint)]'
                     : 'shrink-0'
                 }
               />
               <span>{t(labelKey)}</span>
             </UiButton>
-          ))}
+            );
+          })}
         </nav>
 
         {/* 可滚动内容 */}

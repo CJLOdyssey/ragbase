@@ -32,7 +32,8 @@ export function writeSessionsCache(items: SessionItem[]): void {
       JSON.stringify(items.filter((s) => !s.temp)),
     );
   } catch {
-    // 非致命
+    // 配额满/隐私模式：本次缓存不落盘，当前页面仍用内存列表；
+    // 刷新后回落上次缓存（或空列表），待 server 响应覆盖。
   }
 }
 
@@ -57,7 +58,8 @@ export function persistActiveConvId(convId: string | null): void {
     if (convId) localStorage.setItem(ACTIVE_CONV_KEY, convId);
     else localStorage.removeItem(ACTIVE_CONV_KEY);
   } catch {
-    // 非致命
+    // 写入失败：URL 才是会话标识的单一事实源，本键仅在无 sessionId 的首帧
+    // 参与 restoring 判定；失败最坏影响一次加载占位，会话加载与列表不受影响。
   }
 }
 

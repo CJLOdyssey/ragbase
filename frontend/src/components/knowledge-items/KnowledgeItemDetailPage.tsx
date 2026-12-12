@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Dropdown } from 'antd';
 import { ArrowLeft, FileText, List, Search } from '@/components/icons/modules';
@@ -39,12 +39,8 @@ import { exportChunks, type ChunkExportFormat } from './chunkExport';
 export default function KnowledgeItemDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
-  // 详情页在 App 的 `*` 通配路由下渲染，useParams 拿不到 :id，
-  // 直接从 pathname 解析（与 viewRoutes 的前缀判断保持一致）。
-  const id = location.pathname.startsWith('/knowledge-items/')
-    ? location.pathname.slice('/knowledge-items/'.length).split('/')[0] || undefined
-    : undefined;
+  // 路由 /knowledge-items/:id 直接提供参数；空 id 由下方 guard 回退列表页
+  const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
   const [keyword, setKeyword] = useState('');
   const [insertOpen, setInsertOpen] = useState(false);
@@ -102,6 +98,9 @@ export default function KnowledgeItemDetailPage() {
 
   const openEditor = (chunk: KnowledgeItemChunk) => setEditingChunk(chunk);
 
+  // 运行时 guard：/:id 缺失（手工改 URL 成 /knowledge-items/）回退列表，
+  // 避免三个查询都以 undefined 起跑后落到错误态白屏。
+  if (!id) return <Navigate to="/knowledge-items" replace />;
   if (itemQuery.isLoading) return <LoadingState />;
   if (itemQuery.isError || !item) {
     return (

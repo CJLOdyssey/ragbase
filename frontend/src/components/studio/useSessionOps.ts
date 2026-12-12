@@ -56,7 +56,8 @@ export function useSessionOps({
         });
       })
       .catch(() => {
-        // 非致命
+        // 纠正请求也失败：tweak/deletedIds 已回滚，列表维持本地状态，
+        // 待下一次 sessions 重查或 WS 事件再与 server 对齐。
       });
   }, [setCachedSessions]);
 

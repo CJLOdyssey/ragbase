@@ -2,6 +2,8 @@ import { useDragAndDrop } from '../useDragAndDrop';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+// 本文件为单元测试：mock ref 与合成 drag event 与真实 DOM 类型不兼容，
+// as any 收窄成本高于编写完整类型适配；生产代码不使用 any。
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 describe('useDragAndDrop', { tags: ['unit'] }, () => {

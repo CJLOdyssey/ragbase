@@ -1,4 +1,4 @@
-/* eslint-disable no-console */
+/* eslint-disable no-console */ // 本文件是 console 的唯一出口：debug/error 前缀封装与生产环境 Sentry 上报都集中在此，console 调用是职责本身而非遗漏
 import * as Sentry from '@sentry/browser';
 
 enum LogLevel {

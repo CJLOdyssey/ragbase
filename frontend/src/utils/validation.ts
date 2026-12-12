@@ -1,5 +1,6 @@
 const MAX_INPUT_LENGTH = 10000;
 
+// 刻意匹配并清洗控制字符：用户输入中的 \x00-\x1F 不可见、会污染检索与日志，规则本意是防误写，此处是清洗目标
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
 
