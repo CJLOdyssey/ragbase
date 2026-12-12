@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { KeyItem } from '@/data/keys';
+import { AppTag } from '@/components/common/app_tag';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import { Icon } from './Icon';
 import { keyTail, normalizeProvider, providerLabel } from './meta';
-import './key_vault.css';
 
 type Segment = 'all' | 'enabled' | 'disabled';
 
@@ -21,19 +21,13 @@ interface Props {
 
 const labelOf = (key: KeyItem) => key.label?.trim() || '未命名密钥';
 
-/** ISO 时间转 YYYY-MM-DD；解析不出来就原样返回，不显示 Invalid Date。 */
+/** ISO 时间转 YYYY-MM-DD；解析不出来就原样返回。 */
 function formatDate(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value.slice(0, 10);
   return date.toISOString().slice(0, 10);
 }
-
-/**
- * API 密钥页：集中管理密钥自身的运维属性（重命名、启停、连通测试、删除）。
- * 模型绑定关系仍在「模型」Tab 的编辑弹窗里处理 —— 两个入口各管一件事，
- * 避免「在编辑模型时顺手改密钥」造成「只改当前模型」的误解。
- */
 
 /** 列表过滤：关键字命中名称 / 供应商 / 模型名，状态按分段走。 */
 function filterKeys(
@@ -70,104 +64,6 @@ function hasDuplicateName(
   );
 }
 
-/**
- * 单条密钥行。抽成独立组件是为了让主面板函数保持低复杂度，
- * 同时把「行级忙碌/测试中」的呈现细节关在一处。
- */
-function KeyVaultRow({
-  item,
-  busy,
-  testing,
-  onRename,
-  onToggleActive,
-  onDelete,
-  onTest,
-}: {
-  item: KeyItem;
-  busy: boolean;
-  testing: boolean;
-  onRename: (key: KeyItem) => void;
-  onToggleActive: (key: KeyItem, nextActive: boolean) => void;
-  onDelete: (key: KeyItem) => void;
-  onTest: (key: KeyItem) => void;
-}) {
-  const name = labelOf(item);
-  const tail = keyTail(item.key_masked);
-  const count = item.models?.length || 0;
-  return (
-    <div className="kv-row">
-      <div className="kv-cell-name">
-        <span className="kv-name" title={name}>
-          {name}
-        </span>
-        <span className="kv-tail">
-          {tail === '····' ? '密钥不可解密' : `····${tail}`}
-        </span>
-      </div>
-      <div className="kv-cell-provider" title={item.provider}>
-        {providerLabel(item.provider, item.provider)}
-      </div>
-      <div className="kv-cell-status">
-        <UiButton
-          type="button"
-          className={`kv-status ${item.is_active ? 'is-on' : 'is-off'}`}
-          aria-pressed={item.is_active}
-          aria-label={`${item.is_active ? '禁用' : '启用'}密钥 ${name}`}
-          title={
-            item.is_active
-              ? '点击禁用：关联模型将无法调用'
-              : '点击启用：恢复关联模型调用'
-          }
-          disabled={busy}
-          onClick={() => onToggleActive(item, !item.is_active)}
-        >
-          <span className="kv-dot" aria-hidden="true" />
-          {item.is_active ? '已启用' : '已禁用'}
-        </UiButton>
-      </div>
-      <div className="kv-cell-count" title={`该密钥下共 ${count} 个模型`}>
-        {count}
-      </div>
-      <div className="kv-cell-date">{formatDate(item.created_at)}</div>
-      <div className="kv-cell-ops">
-        <UiButton
-          type="button"
-          className="kv-icon-btn"
-          title="重命名"
-          aria-label={`重命名密钥 ${name}`}
-          disabled={busy}
-          onClick={() => onRename(item)}
-        >
-          <Icon name="i-pencil" />
-        </UiButton>
-        <UiButton
-          type="button"
-          className="kv-icon-btn"
-          title="测试密钥连通性"
-          aria-label={`测试密钥 ${name}`}
-          disabled={testing}
-          onClick={() => onTest(item)}
-        >
-          <Icon
-            name={testing ? 'i-loader' : 'i-link'}
-            className={testing ? 'i-14 animate-spin' : 'i-14'}
-          />
-        </UiButton>
-        <UiButton
-          type="button"
-          className="kv-icon-btn is-danger"
-          title="删除密钥"
-          aria-label={`删除密钥 ${name}`}
-          disabled={busy}
-          onClick={() => onDelete(item)}
-        >
-          <Icon name="i-trash" />
-        </UiButton>
-      </div>
-    </div>
-  );
-}
-
 export default function KeyVaultPane({
   keys,
   keyBusyId,
@@ -189,8 +85,6 @@ export default function KeyVaultPane({
     () => filterKeys(keys, query, segment),
     [keys, query, segment],
   );
-
-  const enabledCount = keys.filter((key) => key.is_active).length;
 
   const startRename = (key: KeyItem) => {
     setRenaming(key);
@@ -237,20 +131,9 @@ export default function KeyVaultPane({
   };
 
   return (
-    <section className="v6-view kv-pane" id="paneCred" data-pane="credential">
-      <div className="kv-head">
-        <div className="kv-head-text">
-          <h2 className="kv-title">
-            API 密钥
-          </h2>
-          <p className="kv-sub">
-            密钥名称为全局别名，重命名后所有关联模型同步显示新名称。
-          </p>
-        </div>
-      </div>
-
-      <div className="kv-tools">
-        <div className="kv-search">
+    <section className="v6-view" id="paneCred" data-pane="credential">
+      <div className="v6-toolbar-row">
+        <div className="v6-search-wrap">
           <Icon name="i-search" className="i-13" />
           <UiInput
             type="text"
@@ -283,44 +166,119 @@ export default function KeyVaultPane({
         </div>
       </div>
 
-      <div className="kv-table">
-        <div className="kv-cols">
-          <span>密钥</span>
-          <span className="kv-col-provider">供应商</span>
-          <span>状态</span>
-          <span className="kv-col-count">关联模型</span>
-          <span className="kv-col-date">创建时间</span>
-          <span className="kv-col-ops">操作</span>
-        </div>
-
-        {visible.length ? (
-          visible.map((key) => (
-            <KeyVaultRow
-              key={key.id}
-              item={key}
-              busy={keyBusyId === key.id}
-              testing={keyTestingId === key.id}
-              onRename={startRename}
-              onToggleActive={onToggleActive}
-              onDelete={setPendingDelete}
-              onTest={onTest}
-            />
-          ))
-        ) : (
-          <div className="kv-empty">
-            <Icon name="i-key-round" className="i-14" />
-            <span>
-              {keys.length
-                ? '没有匹配的密钥，换个关键词或状态'
-                : '还没有任何密钥，去「模型」页录入第一条'}
-            </span>
+      <div className="v6-list-wrap">
+        <div className="v6-list">
+          <div className="v7-cols" id="credCols">
+            <span>密钥</span>
+            <span>供应商</span>
+            <span>状态</span>
+            <span>关联模型</span>
+            <span>创建时间</span>
+            <span>操作</span>
           </div>
-        )}
-      </div>
 
-      <footer className="kv-foot">
-        共 {keys.length} 把密钥 · 启用中 {enabledCount} 把
-      </footer>
+          {visible.length ? (
+            visible.map((key) => {
+              const name = labelOf(key);
+              const tail = keyTail(key.key_masked);
+              const count = key.models?.length || 0;
+              return (
+                <div className="v6-row" key={key.id}>
+                  <div className="v6-row-main">
+                    <span className="v6-row-name" title={name}>
+                      {name}
+                    </span>
+                    <span className="kv-tail-inline">
+                      {tail === '····' ? '密钥不可解密' : `····${tail}`}
+                    </span>
+                  </div>
+                  <div className="v6-row-key">
+                    <span title={key.provider}>
+                      {providerLabel(key.provider, key.provider)}
+                    </span>
+                  </div>
+                  <div className="v6-row-status">
+                    <UiButton
+                      type="button"
+                      className={`v6-status-btn ${
+                        key.is_active ? 'is-on' : 'is-off'
+                      }`}
+                      aria-label={`${key.is_active ? '禁用' : '启用'}密钥 ${name}`}
+                      aria-pressed={key.is_active}
+                      title={
+                        key.is_active
+                          ? '点击禁用：关联模型将无法调用'
+                          : '点击启用：恢复关联模型调用'
+                      }
+                      disabled={keyBusyId === key.id}
+                      onClick={() => onToggleActive(key, !key.is_active)}
+                    >
+                      <AppTag
+                        className={`v6-status-tag ${
+                          key.is_active ? 'is-on' : 'is-off'
+                        }`}
+                      >
+                        <span className="v6-status-dot" aria-hidden="true" />
+                        {key.is_active ? '已启用' : '已禁用'}
+                      </AppTag>
+                    </UiButton>
+                  </div>
+                  <div className="v6-row-meta">
+                    <span className="kv-count-num">{count}</span>
+                  </div>
+                  <div className="v6-row-meta">
+                    <span>{formatDate(key.created_at)}</span>
+                  </div>
+                  <div className="v6-row-ops">
+                    <UiButton
+                      type="button"
+                      className="v6-icon"
+                      title="重命名"
+                      aria-label={`重命名密钥 ${name}`}
+                      disabled={keyBusyId === key.id}
+                      onClick={() => startRename(key)}
+                    >
+                      <Icon name="i-pencil" />
+                    </UiButton>
+                    <UiButton
+                      type="button"
+                      className="v6-icon"
+                      title="测试密钥连通性"
+                      aria-label={`测试密钥 ${name}`}
+                      disabled={keyTestingId === key.id}
+                      onClick={() => onTest(key)}
+                    >
+                      <Icon
+                        name={keyTestingId === key.id ? 'i-loader' : 'i-link'}
+                        className={keyTestingId === key.id ? 'i-14 animate-spin' : 'i-14'}
+                      />
+                    </UiButton>
+                    <UiButton
+                      type="button"
+                      className="v6-icon is-danger"
+                      title="删除密钥"
+                      aria-label={`删除密钥 ${name}`}
+                      disabled={keyBusyId === key.id}
+                      onClick={() => setPendingDelete(key)}
+                    >
+                      <Icon name="i-trash" />
+                    </UiButton>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="v6-empty">
+              <Icon name="i-key-round" className="i-14" />
+              <span>
+                {keys.length
+                  ? '没有匹配的密钥，换个关键词或状态'
+                  : '还没有任何密钥，去「模型」页录入第一条'}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
 
       {renaming && (
         <div
