@@ -17,6 +17,8 @@ export interface TranscriptionRequest {
   prompt?: string;
 }
 
+/** 语音合成；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function synthesizeSpeech(
   payload: SpeechRequest,
 ): Promise<{ blob: Blob; contentType: string }> {
@@ -30,6 +32,8 @@ export async function synthesizeSpeech(
       (headers['content-type'] as string | undefined) || 'audio/mpeg',
   };
 }
+
+/** 语音转写；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function transcribeAudio(
   payload: TranscriptionRequest,

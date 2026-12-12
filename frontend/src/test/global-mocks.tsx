@@ -1,4 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */ // 共享 mock 文件不在 eslint 放宽 any 的测试 glob（__tests__ / *.test.*）内；vitest 工厂替身的 children 与 globalThis 挂载参数签名与真实模块不一致，只能 any
+// 共享 mock 不在 eslint 放宽 any 的测试 glob（__tests__ / *.test.*）内；
+// vitest 工厂替身的 children 与 globalThis 挂载参数签名无法与真实模块对齐，只能 any。
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { vi } from 'vitest';
 
 // 测试环境全局变量

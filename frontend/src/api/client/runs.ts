@@ -1,5 +1,7 @@
 import api from './instance';
 
+/** 提交需求(LLM 编排入口)；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function submitRequirement(
   requirement: string,
   session_id?: string,
@@ -21,6 +23,8 @@ export async function submitRequirement(
   return data;
 }
 
+/** 恢复运行；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function resumeRun(
   content: string,
   session_id?: string,
@@ -37,6 +41,8 @@ export async function resumeRun(
   });
   return data;
 }
+
+/** 取消运行；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function cancelRun(
   runId: string,

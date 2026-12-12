@@ -29,6 +29,8 @@ export interface RetrievalTestParams {
   tags?: string[];
 }
 
+/** 检索测试；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function testRetrieval(
   params: RetrievalTestParams,
 ): Promise<RetrievalTestResult> {

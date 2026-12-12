@@ -62,6 +62,8 @@ export interface BatchDeleteResult {
   failed: BatchDeleteFailure[];
 }
 
+/** 获取用户列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function listAdminUsers(
   params: AdminUserListParams = {},
 ): Promise<AdminUserListResponse> {
@@ -79,10 +81,14 @@ export async function listAdminUsers(
   return data;
 }
 
+/** 获取用户管理 KPI；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function getAdminUserStats(): Promise<AdminUserStats> {
   const { data } = await api.get('/admin/users/stats');
   return data;
 }
+
+/** 新建用户；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function createAdminUser(
   input: CreateAdminUserInput,
@@ -91,13 +97,19 @@ export async function createAdminUser(
   return data;
 }
 
+/** 变更用户角色；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function updateUserRole(userId: string, role: string): Promise<void> {
   await api.put(`/admin/users/${userId}/role`, { role });
 }
 
+/** 启停用户；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function updateUserStatus(userId: string, isActive: boolean): Promise<void> {
   await api.put(`/admin/users/${userId}/status`, { is_active: isActive });
 }
+
+/** 管理员重置用户密码；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function resetUserPassword(
   userId: string,
@@ -105,6 +117,8 @@ export async function resetUserPassword(
   const { data } = await api.post(`/admin/users/${userId}/reset-password`);
   return data;
 }
+
+/** 删除用户；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function deleteAdminUser(userId: string): Promise<void> {
   await api.delete(`/admin/users/${userId}`);

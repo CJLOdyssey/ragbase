@@ -19,6 +19,8 @@ import type {
 } from '../../types/monitoring';
 import api from './instance';
 
+/** 获取质量监控汇总；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function fetchMonitoringSummary(
   range: TimeRangeQuery,
 ): Promise<MonitoringSummary> {
@@ -26,10 +28,14 @@ export async function fetchMonitoringSummary(
   return data;
 }
 
+/** 获取质量监控设置；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function fetchMonitoringSettings(): Promise<MonitoringSettingsResponse> {
   const { data } = await api.get('/monitoring/settings');
   return data;
 }
+
+/** 更新监控设置；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function updateMonitoringSettings(
   thresholds: MonitoringThresholds,
@@ -37,6 +43,8 @@ export async function updateMonitoringSettings(
   const { data } = await api.put('/monitoring/settings', thresholds);
   return data;
 }
+
+/** 获取健康分历史；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function fetchHealthScoreHistory(
   hours: number,
@@ -46,6 +54,8 @@ export async function fetchHealthScoreHistory(
   });
   return data;
 }
+
+/** 获取质量监控时序；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function fetchMonitoringTimeseries(
   range: TimeRangeQuery,
@@ -57,12 +67,16 @@ export async function fetchMonitoringTimeseries(
   return data;
 }
 
+/** 获取差评根因；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function fetchRootCauses(
   range: TimeRangeQuery,
 ): Promise<RootCauseBreakdown> {
   const { data } = await api.get('/monitoring/root-causes', { params: range });
   return data;
 }
+
+/** 获取高频查询；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function fetchTopQueries(range: {
   window_hours: number;
@@ -116,6 +130,8 @@ function normalizeBadFeedback(
   };
 }
 
+/** 获取差评列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function fetchBadFeedback(
   params: TimeRangeQuery & {
     status?: ReviewStatus;
@@ -130,6 +146,8 @@ export async function fetchBadFeedback(
   );
   return normalizeBadFeedback(data);
 }
+
+/** 提交差评复核；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function reviewBadFeedback(
   feedbackId: string,
@@ -146,6 +164,8 @@ export async function reviewBadFeedback(
   return data;
 }
 
+/** 获取延迟热力图；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function fetchLatencyHeatmap(
   range: TimeRangeQuery,
 ): Promise<LatencyHeatmapResponse> {
@@ -154,6 +174,8 @@ export async function fetchLatencyHeatmap(
   });
   return data;
 }
+
+/** 获取延迟散点；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function fetchLatencyScatter(
   range: TimeRangeQuery & { limit?: number },

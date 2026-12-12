@@ -109,6 +109,8 @@ function toApiError(
   }
 }
 
+/** 将 axios 错误归一化为 ApiError(纯函数,无请求) */
+
 export function normalizeError(err: unknown): never {
   if (err instanceof AxiosError) {
     if (err.code === 'ECONNABORTED') {

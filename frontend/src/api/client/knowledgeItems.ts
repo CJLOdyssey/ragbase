@@ -9,6 +9,8 @@ export interface KnowledgeItemListParams {
   knowledge_base_id?: string;
 }
 
+/** 获取知识条目列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function listKnowledgeItems(params?: KnowledgeItemListParams): Promise<KnowledgeItem[]> {
   const { data } = await api.get('/knowledge-items', {
     params: { page: 1, page_size: 100, ...params },
@@ -16,10 +18,14 @@ export async function listKnowledgeItems(params?: KnowledgeItemListParams): Prom
   return data.items;
 }
 
+/** 获取知识条目详情；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function getKnowledgeItem(id: string): Promise<KnowledgeItem> {
   const { data } = await api.get(`/knowledge-items/${id}`);
   return data;
 }
+
+/** 上传知识条目；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function uploadKnowledgeItem(
   file: File,
@@ -42,6 +48,8 @@ export async function uploadKnowledgeItem(
   return data;
 }
 
+/** 重命名知识条目；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function renameKnowledgeItem(
   knowledgeItemId: string,
   name: string,
@@ -52,6 +60,8 @@ export async function renameKnowledgeItem(
   return data;
 }
 
+/** 删除知识条目；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function deleteKnowledgeItem(
   knowledgeItemId: string,
 ): Promise<{ deleted: boolean }> {
@@ -59,10 +69,14 @@ export async function deleteKnowledgeItem(
   return data;
 }
 
+/** 重建条目索引；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function indexKnowledgeItem(knowledgeItemId: string): Promise<KnowledgeItemIndexResult> {
   const { data } = await api.post(`/knowledge-items/${knowledgeItemId}/index`);
   return data;
 }
+
+/** URL 导入知识条目；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function importUrl(
   url: string,
@@ -82,12 +96,16 @@ export interface IndexProgress {
   message: string;
 }
 
+/** 获取索引进度；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function getIndexProgress(
   knowledgeItemId: string,
 ): Promise<IndexProgress> {
   const { data } = await api.get(`/knowledge-items/${knowledgeItemId}/progress`);
   return data;
 }
+
+/** 批量获取索引进度；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function getIndexProgressBatch(
   knowledgeItemIds: string[],
@@ -98,6 +116,8 @@ export async function getIndexProgressBatch(
   });
   return data.progress as Record<string, IndexProgress>;
 }
+
+/** 重试条目索引；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function retryIndexKnowledgeItem(
   knowledgeItemId: string,
@@ -114,10 +134,14 @@ export interface KnowledgeItemChunk {
   metadata: Record<string, unknown>;
 }
 
+/** 获取分块列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function listKnowledgeItemChunks(knowledgeItemId: string): Promise<KnowledgeItemChunk[]> {
   const { data } = await api.get(`/knowledge-items/${knowledgeItemId}/chunks`);
   return data;
 }
+
+/** 新增知识条目分块；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function addKnowledgeItemChunk(
   knowledgeItemId: string,
@@ -126,6 +150,8 @@ export async function addKnowledgeItemChunk(
   const { data } = await api.post(`/knowledge-items/${knowledgeItemId}/chunks`, { text });
   return data;
 }
+
+/** 更新分块；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function updateKnowledgeItemChunk(
   knowledgeItemId: string,
@@ -138,12 +164,16 @@ export async function updateKnowledgeItemChunk(
   return data;
 }
 
+/** 删除分块；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function deleteKnowledgeItemChunk(
   knowledgeItemId: string,
   chunkId: string,
 ): Promise<void> {
   await api.delete(`/knowledge-items/${knowledgeItemId}/chunks/${chunkId}`);
 }
+
+/** 启用/停用分块；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function toggleKnowledgeItemChunk(
   knowledgeItemId: string,
@@ -152,6 +182,8 @@ export async function toggleKnowledgeItemChunk(
 ): Promise<void> {
   await api.post(`/knowledge-items/${knowledgeItemId}/chunks/${chunkId}/toggle`, { enabled });
 }
+
+/** 获取条目原文内容；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function getKnowledgeItemContent(
   knowledgeItemId: string,
@@ -218,10 +250,14 @@ export async function previewKnowledgeItemParse(
   return data;
 }
 
+/** 刷新条目时间戳；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function touchKnowledgeItem(knowledgeItemId: string): Promise<KnowledgeItem> {
   const { data } = await api.post(`/knowledge-items/${knowledgeItemId}/touch`);
   return data;
 }
+
+/** 下载条目文件；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function downloadKnowledgeItemFile(
   knowledgeItemId: string,
@@ -260,6 +296,8 @@ export async function downloadKnowledgeItemFile(
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** 设置条目标签；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function setKnowledgeItemTags(
   knowledgeItemId: string,
   tags: string[],
@@ -272,6 +310,8 @@ export interface QAPair {
   question: string;
   answer: string;
 }
+
+/** 批量追加问答对分块；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function addQaChunks(
   knowledgeItemId: string,

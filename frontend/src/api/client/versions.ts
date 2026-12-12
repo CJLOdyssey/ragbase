@@ -8,6 +8,8 @@ export interface VersionItem {
   created_at: string;
 }
 
+/** 获取版本列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function listVersions(
   resourceType: string,
   resourceId: string,
@@ -18,6 +20,8 @@ export async function listVersions(
   });
   return data;
 }
+
+/** 获取版本详情；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function getVersionDetail(
   versionId: string,

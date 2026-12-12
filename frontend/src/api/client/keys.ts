@@ -28,6 +28,8 @@ export interface KeyItem {
   created_at: string | null;
 }
 
+/** 密钥连通测试；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export function isKeyUsable(key: KeyItem): boolean {
   return (
     key.is_active &&
@@ -36,10 +38,14 @@ export function isKeyUsable(key: KeyItem): boolean {
   );
 }
 
+/** 获取密钥列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function listKeys(): Promise<KeyItem[]> {
   const { data } = await api.get('/keys');
   return data;
 }
+
+/** 新建 API 密钥；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function createKey(cfg: {
   provider: string;
@@ -56,6 +62,8 @@ export async function createKey(cfg: {
   const { data } = await api.post('/keys', cfg);
   return data;
 }
+
+/** 更新密钥；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function updateKey(
   id: string,
@@ -82,6 +90,8 @@ export interface ModelStatusResult {
   advanced_config: AdvancedConfigMap;
 }
 
+/** 启用/停用模型；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function setModelEnabled(
   id: string,
   model: string,
@@ -94,9 +104,13 @@ export async function setModelEnabled(
   return data;
 }
 
+/** 删除 API 密钥；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function deleteKey(id: string): Promise<void> {
   await api.delete(`/keys/${id}`);
 }
+
+/** 密钥连通测试；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function testKeyConnection(
   id: string,
@@ -115,6 +129,8 @@ export interface KeyUsageDay {
   requests: number;
   tokens: number;
 }
+
+/** 获取密钥每日用量；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function getKeyUsageDaily(params: {
   from: string;
@@ -139,6 +155,8 @@ export async function getKeyUsageDaily(params: {
   return data;
 }
 
+/** 按供应商拉取模型；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function fetchModelsFromProvider(cfg: {
   api_key: string;
   base_url?: string;
@@ -152,6 +170,8 @@ export async function fetchModelsFromProvider(cfg: {
   const { data } = await api.post('/keys/fetch-models', cfg);
   return data;
 }
+
+/** 按密钥拉取可用模型；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function fetchModelsFromKey(keyId: string): Promise<{
   success: boolean;

@@ -40,6 +40,8 @@ export async function uploadAttachment(
   return data;
 }
 
+/** 删除附件；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function deleteAttachment(attachmentId: string): Promise<void> {
   await api.delete(`/attachments/${attachmentId}`);
 }

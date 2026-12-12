@@ -84,15 +84,21 @@ function toBackendConfig(c: ParserConfigForm): KbParserConfig {
   };
 }
 
+/** 获取知识库列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function listKnowledgeBases(): Promise<KnowledgeBase[]> {
   const { data } = await api.get('/knowledge-bases');
   return data;
 }
 
+/** 获取知识库详情；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function getKnowledgeBase(id: string): Promise<KnowledgeBase> {
   const { data } = await api.get(`/knowledge-bases/${id}`);
   return data;
 }
+
+/** 新建知识库；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function createKnowledgeBase(
   name: string,
@@ -108,6 +114,8 @@ export async function createKnowledgeBase(
   });
   return data;
 }
+
+/** 更新知识库；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function updateKnowledgeBase(
   id: string,
@@ -136,9 +144,13 @@ export async function updateKbParserConfig(
   return data;
 }
 
+/** 删除知识库；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function deleteKnowledgeBase(id: string): Promise<void> {
   await api.delete(`/knowledge-bases/${id}`);
 }
+
+/** 将知识条目划入指定知识库；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function assignKnowledgeItemToKb(
   knowledgeItemId: string,
