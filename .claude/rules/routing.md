@@ -25,42 +25,21 @@ paths:
 ```tsx
 // ✅ App.tsx：路由层直接映射到具体页面组件
 <Routes>
-  <Route path="/" element={<RootLayout />}>
-    <Route index element={<ChatHome />} />
-    <Route path="chat/:sessionId" element={<ChatView />} />
-    <Route path="models" element={<ModelCenterPage />} />
-    <Route path="knowledge-bases" element={<KnowledgeBasePage />}>
-      <Route path=":kbId" element={<KnowledgeBaseDetailPage />} />
-      <Route path=":kbId/import" element={<KnowledgeImportPage />} />
+  <Route element={<RequireAuth />}>
+    <Route element={<RootLayout />}>
+      <Route index element={<ChatView />} />
+      <Route path="chat/:sessionId" element={<ChatView />} />
+      <Route path="models" element={<ManagePage />} />
+      <Route path="knowledge-bases" element={<KnowledgeBasePage />} />
+      <Route path="knowledge-items" element={<KnowledgeItemsPage />} />
+      <Route path="monitoring" element={<ManagePage />} />
+      <Route path="*" element={<NotFound />} />
     </Route>
-    <Route path="*" element={<NotFound />} />
   </Route>
 </Routes>
 ```
 
-```tsx
-// ✅ RootLayout.tsx：用 <Outlet /> 渲染子路由
-export default function RootLayout() {
-  return (
-    <>
-      <RagBaseSidebar />   {/* 或由 Layout 组件统一渲染 */}
-      <main><Outlet /></main>
-    </>
-  )
-}
-```
-
-### 反例（当前项目现状，禁止继续新增）
-
-```tsx
-// ❌ App.tsx 把所有路由写死到同一个组件
-<Route path="/" element={<RagBaseWorkstation />} />
-<Route path="/chat/:sessionId" element={<RagBaseWorkstation />} />
-
-// ❌ RagBaseWorkstation 内部再做路径解析
-const activeView = pathToView(location.pathname)  // 虚拟路由
-switch (activeView) { ... }
-```
+管理页统一包一层 `<Route element={<ManagePage />}>` 壳（由 `<Outlet />` 渲染子页），壳提供拖拽遮罩与 API 错误横幅，子页只负责内容。
 
 ---
 
@@ -118,11 +97,19 @@ navigate(`/chat/${newSessionId}`)
 </Route>
 ```
 
-`RequireAuth` 内部检查 `useAuth().isAuthenticated`，未登录时重定向到 `/login`。
+`RequireAuth` 内部检查 `useAuth().isAuthenticated`；**本项目登录入口是 AuthGate 的弹窗而非 `/login` 页面**，故未登录时打开登录弹窗、不重定向（`RequireAuth.tsx` 已按此实现）。
 
 ---
 
 ## 5. 404 路由是必须的
 
 - **必须**有通配符路由 `<Route path="*" element={<NotFound />} />` ，防止用户浏览到未定义 URL 时得到空白页面。
-- 404 页面应提供返回首页的入口。
+- 404 页面应提供返回首页的入口。本项目实现在 `frontend/src/components/studio/NotFound.tsx`，文案走 i18n（`common.notFound.*`）。
+
+---
+
+## 迁移记录（2026-12）
+
+旧实现将全部路由（含 `*`）指向单一 `RagBaseWorkstation`，组件内部用 `viewRoutes.ts` 的 `pathToView` 做虚拟分发，`activeView` 状态控制渲染。该方案让 URL→组件映射分裂两处、路由参数靠手切 pathname、无 404 兜底。
+
+已迁移为 React Router 嵌套路由：`App.tsx` 为唯一映射点，外壳 `RootLayout`（侧栏 + 抽屉 + Modals）、聊天 `ChatView`、管理页统一包 `ManagePage` 壳、参数走 `useParams`、`*` 落 `NotFound`。`viewRoutes.ts` / `viewTypes.ts` / `ManageViewSwitch.tsx` 已删除；侧栏高亮由 `RagBaseSidebar` 内部 `useLocation` 派生，不再透传 `activeView`。防复发 lint 见 `eslint.config.js`（`no-restricted-syntax` 禁在 `App.tsx` 之外声明 `<Route>` / `createBrowserRouter`）。

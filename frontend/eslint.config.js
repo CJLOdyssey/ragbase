@@ -66,6 +66,32 @@ export default tseslint.config(
     },
   },
   {
+    // 路由声明必须集中在 src/App.tsx（routing.md §1），防止虚拟分发复发：
+    // 页面/布局组件内声明 <Route> 或调用 createBrowserRouter 会让 URL→组件
+    // 映射再次分裂。App.tsx 本身与测试文件（RequireAuth.test.tsx 等真实声明
+    // <Route> 验证路由行为）豁免。
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/App.tsx',
+      'src/**/__tests__/**',
+      'src/**/*.test.{ts,tsx}',
+      'src/**/*.spec.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXElement[name.name="Route"]',
+          message: '路由声明必须集中在 src/App.tsx（routing.md §1），禁止在页面/布局组件内声明 <Route>',
+        },
+        {
+          selector: 'CallExpression[callee.name="createBrowserRouter"]',
+          message: '路由树只能由 src/App.tsx 创建（routing.md §1）',
+        },
+      ],
+    },
+  },
+  {
     // Test files: any/unused-vars relaxed (mocks & test patterns)
     files: ['src/**/__tests__/**', 'src/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/*.spec.ts', 'src/**/*.spec.tsx'],
     rules: {
