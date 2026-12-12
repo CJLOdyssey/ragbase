@@ -3,14 +3,29 @@
  * 列表、工具栏、空态、行布局等共享样式复用 model-center.css 里的 v6-*。
  */
 
-/* 密钥页比模型页多一列（名称 / API KEY 拆分），网格独立声明；
-   .v6-row.kv-row 提高特异性，压过 model-center.css 的 6 列共享规则。 */
+/* 列宽全部走 fr 比例分配（不写死像素）：名称按内容比例收缩，
+   其余列按内容长度分配弹性份数，窗口变化时各列同步拉伸/收缩，
+   不出现「名称独占余量、右侧列被挤死」的失衡分配。 */
 .mc7-root .v6-row.kv-row {
-  grid-template-columns: minmax(0, 1fr) 112px 110px 84px 72px 92px 92px;
+  grid-template-columns:
+    minmax(0, 2fr)    /* 名称 */
+    minmax(0, 1.4fr)  /* API KEY */
+    minmax(0, 1.6fr)  /* 供应商 */
+    minmax(0, 1fr)    /* 状态 */
+    minmax(0, 1fr)    /* 关联模型 */
+    minmax(0, 1.2fr)  /* 创建时间 */
+    minmax(0, 1fr);   /* 操作 */
 }
 
 .mc7-root #credCols {
-  grid-template-columns: minmax(0, 1fr) 112px 110px 84px 72px 92px 92px;
+  grid-template-columns:
+    minmax(0, 2fr)    /* 名称 */
+    minmax(0, 1.4fr)  /* API KEY */
+    minmax(0, 1.6fr)  /* 供应商 */
+    minmax(0, 1fr)    /* 状态 */
+    minmax(0, 1fr)    /* 关联模型 */
+    minmax(0, 1.2fr)  /* 创建时间 */
+    minmax(0, 1fr);   /* 操作 */
 }
 
 /* API KEY 列：只展示掩码尾号，左对齐，与表头一致 */
@@ -136,4 +151,14 @@
 .mc7-root .kv-btn.is-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* 窄屏降级：不写像素，只隐藏次要列，让名称 / 供应商 / 状态 / 操作保留可读 */
+@media (max-width: 760px) {
+  .mc7-root .kv-mask-cell,
+  .mc7-root .kv-date-cell,
+  .mc7-root #credCols > span:nth-child(2),
+  .mc7-root #credCols > span:nth-child(6) {
+    display: none;
+  }
 }

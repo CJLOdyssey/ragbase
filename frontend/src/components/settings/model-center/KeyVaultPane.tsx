@@ -267,7 +267,7 @@ export default function KeyVaultPane({
                   <div className="v6-row-meta">
                     <span className="kv-count-num">{count}</span>
                   </div>
-                  <div className="v6-row-meta">
+                  <div className="v6-row-meta kv-date-cell">
                     <span>{formatDate(key.created_at)}</span>
                   </div>
                   <div className="v6-row-ops">
