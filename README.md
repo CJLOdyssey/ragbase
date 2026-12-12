@@ -90,3 +90,5 @@ frontend/src/
 ## 许可证
 
 [MIT](LICENSE)
+
+> 变更记录见 git log 与 GitHub Releases,不维护独立 CHANGELOG。

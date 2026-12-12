@@ -103,7 +103,15 @@ frontend/antd-snapshot.txt
 .mimocode/
 .opencode/
 .agents/
-.claude/
+# ── Claude 规范层：白名单模式 ────────────────────────────────────
+# 默认忽略 .claude/ 下一切，仅规则层入版本控制；
+# settings.local.json、skills、agents 等本地配置保持忽略
+.claude/*
+!.claude/rules/
+!.claude/rules/**
+
+# 项目根目录的本地个人笔记，保持忽略
+CLAUDE.local.md
 
 # ── Runtime Artifacts ─────────────────────────────────────────────────────
 checkpoints.db
@@ -143,7 +151,6 @@ AGENTS.md
 # Development process artifacts (never commit — source-code repos only)
 PROJECT_STATUS.md
 **/tasks/**/progress.md
-CLAUDE.md
 RUNBOOK.md
 .mutmut-cache
 celerybeat-schedule*
