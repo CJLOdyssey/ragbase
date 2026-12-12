@@ -1,7 +1,8 @@
 import App from '../App';
 import { SettingsProvider } from '../contexts/SettingsContext';
+import { authState } from '../test/authState';
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ shouldThrow: false }));
 
@@ -14,6 +15,14 @@ vi.mock('../components/studio/RagBaseWorkstation', () => ({
 
 afterEach(() => {
   state.shouldThrow = false;
+  authState.isAuthenticated = false;
+  authState.loading = false;
+});
+
+beforeEach(() => {
+  // RequireAuth 壳按已登录渲染整棵路由树；登出态由 RequireAuth 自身用例覆盖
+  authState.isAuthenticated = true;
+  authState.loading = false;
 });
 
 describe('App', { tags: ['unit'] }, () => {

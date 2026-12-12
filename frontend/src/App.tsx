@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './components/auth/AuthContext';
 import LoginModal from './components/auth/LoginModal';
+import RequireAuth from './components/auth/RequireAuth';
 import { useSettings } from './contexts/SettingsContext';
 import { palette } from './theme/palette';
 import { useResolvedIsDark } from './theme/useResolvedTheme';
@@ -223,6 +224,8 @@ return (
                 >
                   <Suspense fallback={<RouteFallback />}>
                     <Routes>
+                    {/* 鉴权壳：未登录不挂载任何业务内容，只弹登录弹窗 */}
+                    <Route element={<RequireAuth />}>
                       <Route path="/" element={<RagBaseWorkstation />} />
                       <Route
                         path="/chat/:sessionId"
@@ -237,6 +240,7 @@ return (
                         element={<RagBaseWorkstation />}
                       />
                       <Route path="*" element={<RagBaseWorkstation />} />
+                    </Route>
                     </Routes>
                   </Suspense>
                 </ErrorBoundary>

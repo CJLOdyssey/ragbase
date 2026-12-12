@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import { expect, vi } from 'vitest';
 import * as axeMatchers from 'vitest-axe/matchers';
+import { authState } from './authState';
 import '../i18n/index';
 
 expect.extend(axeMatchers);
@@ -30,8 +31,8 @@ vi.mock('../components/auth/AuthContext', () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   useAuth: () => ({
     user: null,
-    loading: false,
-    isAuthenticated: false,
+    loading: authState.loading,
+    isAuthenticated: authState.isAuthenticated,
     loginModalOpen: false,
     loginModalView: 'login' as const,
     login: vi.fn(),
