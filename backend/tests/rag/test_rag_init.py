@@ -1,4 +1,4 @@
-"""backend/rag/__init__.py 与 backend/rag/engine.py 导出项的测试。"""
+"""backend/rag/__init__.py 导出项的测试。"""
 
 
 class TestRagInit:
@@ -34,9 +34,9 @@ class TestRagInit:
         from rag import PgVectorStore
         assert PgVectorStore is not None
 
-    def test_engine_module_exists(self):
-        import rag.engine as engine_mod
-        assert engine_mod is not None
+    def test_imports_retrieve_sources(self):
+        from rag import retrieve_sources
+        assert callable(retrieve_sources)
 
     def test_init_module_exists(self):
         import rag as rag_mod

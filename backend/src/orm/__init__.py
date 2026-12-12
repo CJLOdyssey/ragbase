@@ -9,13 +9,13 @@ from core.base import Base
 # Import from domain files
 from orm.auth import RefreshTokenDB, RoleDB, UserDB, UserRoleDB
 from orm.infra import (
-    KnowledgeItemDB,
     AttachmentDB,
     AuditLogDB,
     FeedbackLog,
     FeedbackReviewDB,
     HealthScoreSnapshotDB,
     KnowledgeBaseDB,
+    KnowledgeItemDB,
     RetrievalLogDB,
     ShadowRetrievalLogDB,
 )

@@ -32,6 +32,7 @@ from repository.keys_crud_core import (
     mask_api_key_status,
     set_model_enabled,
 )
+
 from routers.providers import PROVIDERS
 
 logger = get_logger(__name__)
@@ -333,7 +334,7 @@ async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
         )
         if previous:
             previous_models = set(previous.get("models") or [])
-    except Exception as e:  # noqa: BLE001 - 审计细节不应阻断编辑
+    except Exception as e:  # noqa: BLE001 — 审计细节读失败只记日志，不得阻断编辑主流程
         logger.warning("Read keys before edit failed | key=%s: %s", key_id, e)
     try:
         result = await update_api_key(
@@ -365,7 +366,7 @@ async def edit_key(key_id: str, req: KeyUpdateRequest, request: Request) -> Any:
         after = next(
             (k for k in await get_api_keys(user_id) if k["id"] == key_id), None
         )
-    except Exception as e:  # noqa: BLE001 - 读失败时退回更新结果
+    except Exception as e:  # noqa: BLE001 — 回填读失败退回更新结果，不得让编辑 500
         logger.warning("Read keys after edit failed | key=%s: %s", key_id, e)
 
     details: list[str] = []

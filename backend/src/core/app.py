@@ -25,7 +25,6 @@ mark_starting()
 
 from routers import (
     admin_users,
-    knowledge_items,
     attachments,
     audio,
     auth,
@@ -34,6 +33,7 @@ from routers import (
     feedback_review,
     keys,
     knowledge_bases,
+    knowledge_items,
     models,
     monitoring,
     prompts,

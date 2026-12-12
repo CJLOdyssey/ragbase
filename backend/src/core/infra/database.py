@@ -145,7 +145,8 @@ async def init_db() -> None:
     迁移历史见 alembic/versions/。
     """
     # 延迟注册 checkpoint 模型，避免循环导入
-    from checkpoint import CheckpointDB  # noqa: F401
+    # 延迟注册 checkpoint 模型，避免循环导入；导入本身即完成模型注册。
+    from checkpoint import CheckpointDB  # noqa: F401 — side-effect import：注册进 Base.metadata
 
     engine = get_async_engine()
     async with engine.begin() as conn:
@@ -183,7 +184,7 @@ async def init_db() -> None:
             )
         )
 
-    from core.seed import seed_default_roles_and_admin  # noqa: F401
+    from core.seed import seed_default_roles_and_admin
     await seed_default_roles_and_admin()
 
 
@@ -196,8 +197,7 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 # ── 向后兼容的再导出 ─────────────────────────────────────
 # 所有 ORM 模型已迁移到 backend.orm 包。
 # 这些导入保证 `from core.infra.database import XxxDB` 仍然可用。
-from orm import (  # noqa: F401
-    KnowledgeItemDB,
+from orm import (  # noqa: F401 — 向后兼容再导出：`from core.infra.database import XxxDB` 口径不变
     AttachmentDB,
     AuditLogDB,
     ChatMessage,
@@ -206,6 +206,7 @@ from orm import (  # noqa: F401
     HealthScoreSnapshotDB,
     KeyUsageLog,
     KnowledgeBaseDB,
+    KnowledgeItemDB,
     MemoryEntry,
     MonitoringSettingsDB,
     ProjectRun,

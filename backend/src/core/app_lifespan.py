@@ -213,7 +213,7 @@ async def startup(app: FastAPI) -> None:
 
             await ensure_vector_schema()
             logger.info("[LIFECYCLE] vector schema ready")
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 — 启动探针失败只降级告警，不得中断启动
             logger.warning("[LIFECYCLE] vector schema unavailable: %s", exc)
         mark_started()
     except Exception as exc:

@@ -10,7 +10,7 @@
 
 from typing import Any
 
-from core.infra.database import KnowledgeItemDB, KnowledgeBaseDB, get_session_factory
+from core.infra.database import KnowledgeBaseDB, KnowledgeItemDB, get_session_factory
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 

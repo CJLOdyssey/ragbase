@@ -10,7 +10,7 @@ from typing import Any
 
 from celery import Celery
 from core.infra.logging_config import get_logger
-from redis.asyncio import Redis as AsyncRedis  # noqa: F401  # re-exported for backward compat
+from redis.asyncio import Redis as AsyncRedis  # noqa: F401  # 向后兼容再导出
 
 logger = get_logger(__name__)
 

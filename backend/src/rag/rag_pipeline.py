@@ -460,7 +460,7 @@ async def _rerank_results(
             query, [r["text"] for r in results], top_n=top_k
         )
         status = "success"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 — rerank 故障降级为向量原始排序，不得中断检索链路
         # 降级而不是失败：rerank 只是「重排」，它挂掉不该让整条检索链路失败——
         # 否则知识库已命中的上下文会全部丢失（用户看到的是「没查到」）。
         # 保留向量检索的原始排序直接返回。

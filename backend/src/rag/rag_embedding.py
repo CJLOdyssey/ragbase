@@ -108,7 +108,7 @@ class EmbeddingProvider:
             started = time.perf_counter()
             try:
                 return self._request_batch(texts)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001 — 重试须吞掉提供方任意瞬时故障（网络/HTTP/解析），收窄类型会漏故障
                 last_error = exc
                 if attempt >= MAX_RETRIES:
                     break

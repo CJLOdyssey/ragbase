@@ -8,11 +8,11 @@
     result = await fetch_models_for_provider(provider, api_key, base_url)
 """
 
-from repository.keys_connectivity import (  # noqa: F401
+from repository.keys_connectivity import (  # noqa: F401 — 门面再导出：`from repository.keys import ...` 口径不变
     fetch_models_for_provider,
     test_api_key_connection,
 )
-from repository.keys_crud import (  # noqa: F401
+from repository.keys_crud import (  # noqa: F401 — 同上：keys 仓库对外统一入口
     create_api_key,
     delete_api_key,
     get_api_key_for_model,

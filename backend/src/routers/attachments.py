@@ -77,7 +77,7 @@ def _ensure_storage_inside_upload_dir(storage_path: str) -> Path:
 @router.post("/api/attachments", response_model=AttachmentResponse, status_code=201)
 async def upload_attachment(
     request: Request,
-    file: UploadFile = File(...),  # noqa: B008
+    file: UploadFile = File(...),  # noqa: B008 — FastAPI 文件上传惯用法，要求，必填
     session_id: str | None = Form(None),
     run_id: str | None = Form(None),
 ) -> Any:

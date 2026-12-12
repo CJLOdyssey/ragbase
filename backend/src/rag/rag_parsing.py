@@ -97,7 +97,8 @@ def _extract_doc_via_olefile(path: Path) -> str:
     再过滤掉控制字符与孤立噪声，保留可读的中文/ASCII 文本段。
     """
     try:
-        import olefile  # noqa: PLC0415
+        # olefile 是解析旧版 .doc 的可选依赖，未安装时退化而非报错。
+        import olefile  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
     if not olefile.isOleFile(str(path)):
@@ -129,7 +130,6 @@ def _decode_word_utf16(raw: bytes) -> str:
     Word 正文流混杂 FIB 头部与正文，直接整段 UTF-16LE 解码会带出大量
     控制字符噪声；这里逐段扫描，只保留「连续可打印字符」构成的高频片段。
     """
-    import re as _re
 
     out: list[str] = []
     i = 0
@@ -177,7 +177,8 @@ def _has_meaningful_text(s: str) -> bool:
 
 def _extract_doc_via_mupdf(path: Path) -> str:
     try:
-        import fitz  # noqa: PLC0415
+        # pymupdf 是旧 .doc 的第二方案，可选依赖，延迟导入使缺失只降级。
+        import fitz  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
     try:
@@ -198,7 +199,8 @@ def _extract_ipynb(path: Path) -> str:
     ``[代码块]`` 标记包裹源码；输出（outputs）里的文本也一并收录，
     便于检索到示例运行结果。
     """
-    import json  # noqa: PLC0415
+    # json 在本函数作用域内无需提前导入，延迟导入避免占用模块顶层命名空间。
+    import json  # noqa: PLC0415 — 仅本函数用到，避免占用模块顶层命名空间
 
     try:
         data = json.loads(path.read_text(encoding="utf-8", errors="ignore"))

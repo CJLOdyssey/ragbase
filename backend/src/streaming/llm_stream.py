@@ -32,12 +32,12 @@ from core.infra.safe_http import PinnedAsyncTransport
 _MAX_STREAM_TOKENS = int(os.environ.get("LLM_MAX_STREAM_TOKENS", "16384"))
 _MAX_STREAM_LINES = int(os.environ.get("LLM_MAX_STREAM_LINES", str(_MAX_STREAM_TOKENS * 4)))
 
-from streaming.request_builder import (  # noqa: E402  # re-exported for backward compat
+from streaming.request_builder import (  # noqa: E402  # 向后兼容再导出
     build_llm_request_body,
     build_tool_calls_list,
     convert_messages_to_api,
 )
-from streaming.splitters import ReasoningSplitter, ThinkTagSplitter  # noqa: E402
+from streaming.splitters import ReasoningSplitter, ThinkTagSplitter  # noqa: E402  # 向后兼容再导出
 
 __all__ = [
     "stream_llm_response",

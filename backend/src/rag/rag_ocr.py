@@ -44,8 +44,10 @@ async def resolve_ocr_config(user_id: str) -> dict[str, str] | None:
     优先挑选 models 列表中名称含 ``ocr`` 且已启用的模型；找不到时返回 None，
     由调用方决定降级（例如提示「该文档为扫描件，未配置 OCR 模型」）。
     """
-    from repository.keys_resolve import _usable_key_rows  # noqa: PLC2701
+    # 跨模块复用 keys_resolve 内部的可用密钥解析（fail-closed 语义）；
+    # 公开化属于契约变更，留待 key 中心重构时一并处理。
     from repository.keys_policy import is_model_enabled
+    from repository.keys_resolve import _usable_key_rows  # noqa: PLC2701 — 复用内部可用密钥解析（fail-closed）
 
     for row in await _usable_key_rows(user_id, "llm"):
         declared = [m.strip() for m in (row.models or "").split(",") if m.strip()]
@@ -76,6 +78,8 @@ def _render_page_to_png(page: Any, max_edge: int = _MAX_EDGE_PX) -> bytes:
     longest = max(rect.width, rect.height)
     if longest > max_edge:
         scale = max_edge / longest
+    # pymupdf 是可选依赖，未安装时整模块 import 会失败，
+    # 延迟导入让 OCR 缺失只做降级，不影响其余解析路径。
     import fitz  # noqa: PLC0415
 
     matrix = fitz.Matrix(scale, scale)
@@ -139,6 +143,7 @@ async def ocr_pdf(path: str, user_id: str) -> str:
             "请在模型管理中启用后重试"
         )
 
+    # 与 _render_page_to_png 同因：pymupdf 可选，延迟导入使其缺失时清晰报错。
     import fitz  # noqa: PLC0415
 
     doc = fitz.open(path)
@@ -157,7 +162,7 @@ async def ocr_pdf(path: str, user_id: str) -> str:
                     try:
                         text = await ocr_page(cfg, png, page_index)
                         return page_index, text.strip()
-                    except Exception as exc:  # noqa: BLE001
+                    except Exception as exc:  # noqa: BLE001 — 单页故障重试后跳过即可，不能中断整份文档 OCR
                         last_err = exc
                         if attempt < _MAX_RETRIES:
                             await asyncio.sleep(1.0 * (attempt + 1))

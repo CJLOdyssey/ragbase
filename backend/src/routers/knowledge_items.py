@@ -29,7 +29,10 @@ from repository.knowledge_items import (
 logger = get_logger(__name__)
 router = APIRouter(tags=["knowledge_items"])
 
-KNOWLEDGE_ITEM_DIR = Path(os.environ.get("UPLOAD_DIR", str(Path(__file__).resolve().parents[1] / "uploads"))) / "knowledge_items"
+KNOWLEDGE_ITEM_DIR = (
+    Path(os.environ.get("UPLOAD_DIR", str(Path(__file__).resolve().parents[1] / "uploads")))
+    / "knowledge_items"
+)
 KNOWLEDGE_ITEM_DIR.mkdir(parents=True, exist_ok=True)
 
 _MAX_IMAGE_MB = 10
@@ -199,8 +202,13 @@ async def _chunk_counts_for(knowledge_item_ids: list[str]) -> dict[str, int]:
 
         factory = get_session_factory()
         async with factory() as session:
+            # vector_chunks 按 knowledge_item_id 分组计数；ANY 数组展开免多次查询。
+            chunk_count_sql = (
+                "SELECT knowledge_item_id, COUNT(*) FROM vector_chunks "
+                "WHERE knowledge_item_id = ANY(:aids) GROUP BY knowledge_item_id"
+            )
             rows = await session.execute(
-                text("SELECT knowledge_item_id, COUNT(*) FROM vector_chunks WHERE knowledge_item_id = ANY(:aids) GROUP BY knowledge_item_id"),
+                text(chunk_count_sql),
                 {"aids": knowledge_item_ids},
             )
             return {r[0]: int(r[1]) for r in rows.fetchall()}
@@ -245,7 +253,7 @@ async def list_knowledge_items(
 @router.post("/api/knowledge-items", response_model=KnowledgeItem, status_code=201)
 async def upload_knowledge_item(
     request: Request,
-    file: UploadFile = File(...),  # noqa: B008
+    file: UploadFile = File(...),  # noqa: B008 — FastAPI 文件上传惯用法，要求，必填
     name: str | None = Form(None),
 ) -> Any:
     """上传文件作为资源，校验类型与大小限制。"""
@@ -544,7 +552,10 @@ async def set_knowledge_item_tags(knowledge_item_id: str, req: KnowledgeItemTags
     if knowledge_item is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
     counts = await _chunk_counts_for([knowledge_item.id])
-    logger.info("KnowledgeItem tags set | user=%s | knowledge_item=%s | n=%d", user_id, knowledge_item_id, len(knowledge_item.tags))
+    logger.info(
+        "KnowledgeItem tags set | user=%s | knowledge_item=%s | n=%d",
+        user_id, knowledge_item_id, len(knowledge_item.tags),
+    )
     return _to_item(knowledge_item, counts.get(knowledge_item.id, 0))
 
 

@@ -89,7 +89,7 @@ def require_role(*names: str) -> Any:
     依赖工厂 —— 若均不匹配则返回 403。
     """
 
-    def _role_checker(current_user: CurrentUser = Depends(get_current_user)) -> CurrentUser:  # noqa: B008
+    def _role_checker(current_user: CurrentUser = Depends(get_current_user)) -> CurrentUser:  # noqa: B008 — FastAPI Depends 必须作默认参数
         if not any(r in current_user.roles for r in names):
             logger.warning(
                 "Auth role denied | user=%s | roles=%s | required=%s",

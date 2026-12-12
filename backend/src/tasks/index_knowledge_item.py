@@ -50,10 +50,10 @@ async def is_index_in_flight(knowledge_item_id: str) -> bool:
 async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[str, Any]:
     from rag.rag_embedding import EmbeddingProvider
     from rag.rag_store import PgVectorStore
-    from repository.knowledge_items import get_knowledge_item, set_knowledge_item_index_result
     from repository.index_progress import set_index_progress
     from repository.keys import get_embedding_config
     from repository.knowledge_bases import get_kb
+    from repository.knowledge_items import get_knowledge_item, set_knowledge_item_index_result
 
     knowledge_item = await get_knowledge_item(knowledge_item_id)
     if knowledge_item is None or knowledge_item.user_id != user_id:

@@ -119,7 +119,7 @@ def _csv_safe(value: Any) -> str:
 @router.get("/api/retrieval-logs", response_model=RetrievalLogsResponse)
 async def get_retrieval_logs(
     request: Request,
-    current_user: CurrentUser = Depends(require_role("admin", "auditor")),  # noqa: B008
+    current_user: CurrentUser = Depends(require_role("admin", "auditor")),  # noqa: B008 — FastAPI Depends 惯用法，必填依赖
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     cursor: str | None = Query(None, max_length=200),
@@ -260,7 +260,7 @@ class RetrievalStatsResponse(BaseModel):
 @router.get("/api/retrieval-logs/stats", response_model=RetrievalStatsResponse)
 async def get_retrieval_logs_stats(
     request: Request,
-    current_user: CurrentUser = Depends(require_role("admin", "auditor")),  # noqa: B008
+    current_user: CurrentUser = Depends(require_role("admin", "auditor")),  # noqa: B008 — FastAPI Depends 惯用法，必填依赖
     max_latency_ms: int | None = Query(None, ge=0),
     empty_only: bool = Query(False),
     q: str | None = Query(None, max_length=200),
@@ -307,7 +307,7 @@ async def get_retrieval_logs_stats(
 @router.get("/api/retrieval-logs/export")
 async def export_retrieval_logs_csv(
     request: Request,
-    current_user: CurrentUser = Depends(require_role("admin", "auditor")),  # noqa: B008
+    current_user: CurrentUser = Depends(require_role("admin", "auditor")),  # noqa: B008 — FastAPI Depends 惯用法，必填依赖
     min_hit_count: int | None = Query(None, ge=0),
     max_latency_ms: int | None = Query(None, ge=0),
     empty_only: bool = Query(False),
