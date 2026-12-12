@@ -59,7 +59,7 @@
   border: none;
   background: var(--color-accent);
   padding: 0 16px;
-  color: var(--color-text-on-accent, #fff);
+  color: var(--color-text-on-accent);
 }
 .kb-primary-button:hover {
   filter: brightness(1.08);

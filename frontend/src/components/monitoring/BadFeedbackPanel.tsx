@@ -417,7 +417,7 @@ export default function BadFeedbackPanel({
         <h2 className="flex items-center gap-2 m-0 text-sm font-medium text-[var(--color-text-primary)]">
           <MessageSquareWarning
             size={16}
-            className="text-[var(--color-warning, #f59e0b)]"
+            className="text-[var(--color-warning)]"
           />
           {t('monitoring.review.title')}
           {(data?.total ?? 0) > 0 && (

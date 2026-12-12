@@ -13,9 +13,9 @@ interface Props {
 function getSimilarityColor(similarity: number | undefined): string {
   if (typeof similarity !== 'number') return 'var(--color-text-muted)';
   const pct = similarity * 100;
-  if (pct >= 80) return 'var(--color-success, #10b981)';
-  if (pct >= 60) return 'var(--color-warning, #f59e0b)';
-  return 'var(--color-danger, #ef4444)';
+  if (pct >= 80) return 'var(--color-success)';
+  if (pct >= 60) return 'var(--color-warning)';
+  return 'var(--color-danger)';
 }
 
 function highlightFirst(text: string): string {

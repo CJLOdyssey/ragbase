@@ -144,7 +144,7 @@
 
 .mc7-root .kv-btn.is-primary {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-on-accent);
   border: 1px solid transparent;
 }
 

@@ -224,7 +224,7 @@ export default function MonitoringSettingsModal({
           </p>
         ) : null}
         {localError || error ? (
-          <p className="m-0 text-xs text-[var(--color-danger,#dc2626)]" role="alert">
+          <p className="m-0 text-xs text-[var(--color-danger)]" role="alert">
             {localError || error}
           </p>
         ) : null}

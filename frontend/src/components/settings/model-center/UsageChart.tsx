@@ -182,7 +182,7 @@ export default function UsageChart({
                 />
               );
             })}
-            <path d={chart.area} fill="#8b5cf6" fillOpacity="0.72" />
+            <path d={chart.area} fill="var(--color-accent)" fillOpacity="0.72" />
           </svg>
           {active && (
             <>

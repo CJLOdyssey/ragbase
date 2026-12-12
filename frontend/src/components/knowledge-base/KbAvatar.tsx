@@ -15,7 +15,7 @@ export default function KbAvatar({
   avatar,
   size = 32,
   radius = 8,
-  background = '#5095ff',
+  background = 'var(--color-accent-soft)',
   fallback,
   className = '',
 }: KbAvatarProps) {

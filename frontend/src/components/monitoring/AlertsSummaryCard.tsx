@@ -12,7 +12,7 @@ export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }
       <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text-primary)]">
         <AlertTriangle
           size={16}
-          className="text-[var(--color-warning, #d97706)]"
+          className="text-[var(--color-warning)]"
         />
         {t('monitoring.alertsSectionTitle')}
       </h2>

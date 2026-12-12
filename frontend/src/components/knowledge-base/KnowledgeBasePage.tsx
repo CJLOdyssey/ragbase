@@ -58,7 +58,7 @@ function FilterButton({
     >
       <UiButton
         type="button"
-        className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-1.5 text-sm shadow-[var(--shadow-sm)] transition-colors hover:border-[#94b5ff]"
+        className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-1.5 text-sm shadow-[var(--shadow-sm)] transition-colors hover:border-[var(--color-accent-muted)]"
       >
         <span className="text-[var(--kb-muted)]">{prefix}</span>
         <span className="max-w-[96px] truncate font-medium text-[var(--kb-text)]">

@@ -110,7 +110,7 @@ function IndexModelField({
       label={t('kb.detail.indexModel', { defaultValue: '嵌入模型' })}
       value={current}
       icon={modelGlyph(models, current, <Box size={16} strokeWidth={2} />)}
-      tone="#7C3AED"
+      tone="var(--color-accent)"
       required
       options={[
         // 空值策略，不是模型：交给后端默认嵌入模型。

@@ -337,7 +337,7 @@
   text-align: left;
 }
 .mc7-root .v7-mstat.is-busy {
-  color: var(--color-accent-soft, #a5b4fc);
+  color: var(--color-accent-soft);
 }
 .mc7-root .v7-mstat.is-err {
   color: #f0a2a2;
@@ -983,7 +983,7 @@
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: var(--color-accent, #2b5fd9);
+  background: var(--color-accent);
 }
 .mc7-root .v7-usepick {
   display: flex;

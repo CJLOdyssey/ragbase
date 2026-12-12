@@ -27,7 +27,7 @@ export default function DataGate({
       <div className="flex flex-col items-center gap-3 py-10">
         <AlertTriangle
           size={24}
-          className="text-[var(--color-warning, #d97706)]"
+          className="text-[var(--color-warning)]"
         />
         <span className="text-sm text-[var(--color-text-secondary)]">
           {t('monitoring.loadFailed')}

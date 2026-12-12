@@ -96,7 +96,7 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
                 {t(FACTOR_I18N_KEY[f.key])}
                 {weakestKey === f.key ? (
                   <span
-                    className="rounded bg-[var(--color-surface-elevated)] px-1 py-0.5 text-2xs text-[var(--color-danger,#dc2626)]"
+                    className="rounded bg-[var(--color-surface-elevated)] px-1 py-0.5 text-2xs text-[var(--color-danger)]"
                     data-testid={`health-drag-${f.key}`}
                   >
                     {t('monitoring.health.dragging', {
