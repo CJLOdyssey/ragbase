@@ -209,7 +209,8 @@ export default function KeyVaultPane({
       <div className="v6-list-wrap">
         <div className="v6-list">
           <div className="v7-cols" id="credCols">
-            <span>密钥</span>
+            <span>名称</span>
+            <span>API KEY</span>
             <span>供应商</span>
             <span>状态</span>
             <span>关联模型</span>
@@ -223,14 +224,14 @@ export default function KeyVaultPane({
               const tail = keyTail(key.key_masked);
               const count = key.models?.length || 0;
               return (
-                <div className="v6-row" key={key.id}>
+                <div className="v6-row kv-row" key={key.id}>
                   <div className="v6-row-main">
                     <span className="v6-row-name" title={name}>
                       {name}
                     </span>
-                    <span className="kv-tail-inline">
-                      {tail === '····' ? '密钥不可解密' : `····${tail}`}
-                    </span>
+                  </div>
+                  <div className="kv-mask-cell" title={key.key_masked || undefined}>
+                    {tail === '····' ? '密钥不可解密' : tail}
                   </div>
                   <div className="v6-row-key">
                     <span title={key.provider}>

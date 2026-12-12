@@ -3,12 +3,26 @@
  * 列表、工具栏、空态、行布局等共享样式复用 model-center.css 里的 v6-*。
  */
 
-/* 行内密钥尾号（与模型页的密钥列不同：这里附在名称下方，字号更小） */
-.mc7-root .kv-tail-inline {
-  font-size: 11px;
+/* 密钥页比模型页多一列（名称 / API KEY 拆分），网格独立声明；
+   .v6-row.kv-row 提高特异性，压过 model-center.css 的 6 列共享规则。 */
+.mc7-root .v6-row.kv-row {
+  grid-template-columns: minmax(0, 1fr) 112px 110px 84px 72px 92px 92px;
+}
+
+.mc7-root #credCols {
+  grid-template-columns: minmax(0, 1fr) 112px 110px 84px 72px 92px 92px;
+}
+
+/* API KEY 列：只展示掩码尾号，左对齐，与表头一致 */
+.mc7-root .kv-mask-cell {
+  min-width: 0;
+  font-size: 12px;
   letter-spacing: 0.04em;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mc7-root .kv-count-num {
@@ -18,9 +32,9 @@
 }
 
 /* 状态列表头居中：模型页的状态列是第 5 列（4/5/6 列已居中），
-   本页状态是第 3 列，不命中共享规则 —— 单独对齐，避免表头左对齐
+   本页状态是第 4 列，不命中共享规则 —— 单独对齐，避免表头左对齐
    与单元格内容（.v6-row-status 已 flex 居中）错位。 */
-.mc7-root #credCols > span:nth-child(3) {
+.mc7-root #credCols > span:nth-child(4) {
   text-align: center;
 }
 
