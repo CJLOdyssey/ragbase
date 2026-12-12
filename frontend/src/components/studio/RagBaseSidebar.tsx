@@ -15,7 +15,7 @@ import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';
 import type { Conversation } from '../../types/studio';
 import MemoryPanel from './MemoryPanel';
-import type { ManageView } from './RagBaseWorkstation';
+import type { ManageView } from './viewTypes';
 import ConversationsList from './sidebar/ConversationsList';
 import UserMenu from './sidebar/UserMenu';
 

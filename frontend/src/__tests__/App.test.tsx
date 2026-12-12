@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ shouldThrow: false }));
 
-vi.mock('../components/studio/RagBaseWorkstation', () => ({
+vi.mock('../components/studio/ChatView', () => ({
   default: () => {
     if (state.shouldThrow) throw new Error('boom');
     return <div data-testid="workstation">Workstation</div>;

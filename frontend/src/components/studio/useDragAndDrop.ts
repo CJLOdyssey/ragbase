@@ -2,7 +2,9 @@ import { useCallback, useState, type RefObject } from 'react';
 import type * as React from 'react';
 import type { InputToolbarHandle } from '../input/InputToolbar';
 
-export function useDragAndDrop(inputToolbarRef: RefObject<InputToolbarHandle>) {
+export function useDragAndDrop(
+  inputToolbarRef: RefObject<InputToolbarHandle | null>,
+) {
   const [isPageDragOver, setIsPageDragOver] = useState(false);
 
   const handlePageDragOver = useCallback((e: React.DragEvent) => {

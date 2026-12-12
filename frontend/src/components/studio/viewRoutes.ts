@@ -1,15 +1,8 @@
-import type { ManageView } from './RagBaseWorkstation';
+import type { ManageChildView, ManageView } from './viewTypes';
 
-/**
- * URL path ↔ ManageView 双向映射。
- *
- * 设计原则：
- * - SRP：只负责路由映射，不含业务逻辑
- * - OCP：新增页面只需在此添加一行，不改已有代码
- * - 单一数据源：viewToPath 为正向映射，pathToView 为反向查找
- */
-const VIEW_PATH_MAP: Record<ManageView, string> = {
-  chat: '/',
+export type { ManageChildView, ManageView } from './viewTypes';
+
+const VIEW_PATH_MAP: Record<Exclude<ManageView, 'chat'>, string> = {
   knowledgeItems: '/knowledge-items',
   monitoring: '/monitoring',
   'retrieval-logs': '/retrieval-logs',
@@ -18,26 +11,39 @@ const VIEW_PATH_MAP: Record<ManageView, string> = {
   models: '/models',
 };
 
-/** ManageView → URL 路径 */
+/** 管理视图 → URL 路径 */
 export function viewToPath(view: ManageView): string {
+  if (view === 'chat') return '/';
   return VIEW_PATH_MAP[view];
 }
 
-/** URL path → ManageView（找不到时返回 'chat' 作为兜底） */
+/** URL path → 管理视图（找不到时回落 chat） */
 export function pathToView(pathname: string): ManageView {
-  const entry = Object.entries(VIEW_PATH_MAP).find(
+  const entry = (Object.entries(VIEW_PATH_MAP) as [string, string][]).find(
     ([, p]) => p === pathname,
   );
-  if (entry) return entry[0] as ManageView;
+  if (entry) return entry[0] as Exclude<ManageView, 'chat'>;
 
   // /chat/:sessionId → 聊天页
   if (pathname.startsWith('/chat/')) return 'chat';
 
-  // /knowledge-bases/:kbId → 知识库详情（仍归属知识库管理视图）
+  // /knowledge-bases/:kbId → 知识库详情（归属知识库视图）
   if (pathname.startsWith('/knowledge-bases/')) return 'knowledge-bases';
 
-  // /knowledge-items/:id → 资源详情（仍归属知识条目视图）
+  // /knowledge-items/:id → 资源详情（归属知识条目视图）
   if (pathname.startsWith('/knowledge-items/')) return 'knowledgeItems';
 
   return 'chat';
+}
+
+/** 视图内二级页：详情 vs 列表 vs 导入。阶段 B 后由嵌套路由直读，本函数随之删除 */
+export function pathToChildView(pathname: string): ManageChildView {
+  if (pathname.endsWith('/import')) return 'import';
+  if (
+    pathname.startsWith('/knowledge-bases/') ||
+    pathname.startsWith('/knowledge-items/')
+  ) {
+    return 'detail';
+  }
+  return 'list';
 }
