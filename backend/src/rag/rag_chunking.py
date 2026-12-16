@@ -203,16 +203,36 @@ TAG_PATTERNS: tuple[str, ...] = (
 
 
 def _split_sections(text: str) -> list[str]:
-    """按标题边界将 Markdown 切分为非空分节。
+    """按结构边界将文本切分为非空分节。
 
-    ``#``/``##``/``###`` 标题块开启一个新分节；其余文本各自成节。
+    边界包括 Markdown 标题（``#``/``##``/``###``）、PDF 页码标记
+    ``[第 N 页]``、PPT 幻灯片标记 ``[幻灯片 N]`` 与 Excel 工作表标记
+    ``[工作表 N]``；避免不同页/工作表/幻灯片的内容被切进同一分块。
     由语义分块与层次分块共用，确保二者遵守相同的边界规则。
     """
     return [
         s.strip()
-        for s in re.split(r"(?=^#{1,3}\s)", text, flags=re.MULTILINE)
+        for s in re.split(
+            r"(?=^(?:#{1,3}\s|\[第 \d+ 页\]|\[幻灯片 \d+\]|\[工作表 \d+\]))",
+            text,
+            flags=re.MULTILINE,
+        )
         if s.strip()
     ]
+
+
+_SENTENCE_ENDINGS = (".", "!", "?", ";", "。", "！", "？", "；")
+
+
+def _snap_word_end(words: list[str], start: int, end: int) -> int:
+    """在窗口末尾附近回退到句子边界，避免一句话被硬切开。"""
+    if end >= len(words):
+        return end
+    min_end = start + max(1, int((end - start) * 0.6))
+    for idx in range(end - 1, min_end - 1, -1):
+        if words[idx].endswith(_SENTENCE_ENDINGS):
+            return idx + 1
+    return end
 
 
 def _word_windows(words: list[str], size: int, overlap: int) -> list[tuple[str, int]]:
@@ -229,27 +249,44 @@ def _word_windows(words: list[str], size: int, overlap: int) -> list[tuple[str, 
     windows: list[tuple[str, int]] = []
     start = 0
     while start < len(words):
-        end = min(start + size, len(words))
+        end = _snap_word_end(words, start, min(start + size, len(words)))
         windows.append((" ".join(words[start:end]), start))
-        if end == len(words):
+        if end >= len(words):
             break
-        start = end - overlap
+        start = max(start + 1, end - overlap)
     return windows
 
 
+_CHAR_BREAKS = "\n。！？；.!?;"
+
+
+def _snap_char_end(text: str, start: int, end: int) -> int:
+    """在窗口末尾附近回退到换行/句末标点，避免句子与段落被硬切混合。"""
+    if end >= len(text):
+        return end
+    min_end = start + max(1, int((end - start) * 0.6))
+    for idx in range(end - 1, min_end - 1, -1):
+        if text[idx] in _CHAR_BREAKS:
+            return idx + 1
+    for idx in range(end - 1, min_end - 1, -1):
+        if text[idx].isspace():
+            return idx + 1
+    return end
+
+
 def _char_windows(text: str, size: int, overlap: int) -> list[tuple[str, int]]:
-    """按字符滑窗（适合中文等无空格语言），语义与 `_word_windows` 一致。"""
+    """按字符滑窗（适合中文等无空格语言），优先在句末/换行边界截断。"""
     if size <= 0:
         return []
     overlap = max(0, min(overlap, size - 1))
     windows: list[tuple[str, int]] = []
     start = 0
     while start < len(text):
-        end = min(start + size, len(text))
+        end = _snap_char_end(text, start, min(start + size, len(text)))
         windows.append((text[start:end], start))
-        if end == len(text):
+        if end >= len(text):
             break
-        start = end - overlap
+        start = max(start + 1, end - overlap)
     return windows
 
 

@@ -1,8 +1,8 @@
 """用于资源索引的文档文本提取。
 
-按后缀驱动：PDF → pypdf；DOCX/XLSX/PPTX → zipfile + 经由 defusedxml 解析 XML
-（强化 XXE 防护——上传文件属于不可信输入）；HTML 剥离标签；
-CSV/TXT/MD 按 UTF-8 文本读取。
+按后缀驱动：PDF → PyMuPDF（pypdf 回退并带乱码检测）；DOCX/XLSX/PPTX →
+zipfile + 经由 defusedxml 解析 XML（强化 XXE 防护——上传文件属于不可信输入）；
+HTML 剥离标签；CSV/TXT/MD 等文本文件做 UTF-8/UTF-16/GB18030 编码探测。
 """
 
 import re
@@ -41,9 +41,80 @@ def extract_text(path: str | Path) -> str:
         return _extract_ipynb(p)
     if suffix in (".html", ".htm"):
         return _extract_html(p)
-    # .xls/.ppt (legacy OLE) 无轻量解析，退化为文本读取（乱码但不抛异常）
-    # .csv/.txt/.md/.json 等直接按文本读取
-    return p.read_text(encoding="utf-8", errors="ignore")
+    if suffix in (".xls", ".ppt"):
+        # 旧版 OLE 二进制格式不能按文本强解（会产生乱码）；返回空串，
+        # 由调用方通过 legacy_format_hint() 给出明确转换提示。
+        return ""
+    # .csv/.txt/.md/.json 等按文本读取，自动识别常见编码。
+    return _read_text_file(p)
+
+
+_LEGACY_HINTS = {
+    ".xls": "旧版 .xls 文件无法直接解析，请另存为 .xlsx 后重新上传",
+    ".ppt": "旧版 .ppt 文件无法直接解析，请另存为 .pptx 后重新上传",
+}
+
+
+def legacy_format_hint(path: str | Path) -> str | None:
+    """返回旧版 Office 二进制格式的转换提示；非旧版格式返回 None。"""
+    return _LEGACY_HINTS.get(Path(path).suffix.lower())
+
+
+def _read_text_file(path: Path) -> str:
+    """读取文本文件：按 BOM / UTF-8 / GB18030 探测编码，避免中文乱码。"""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return ""
+    if data.startswith(b"\xff\xfe") or data.startswith(b"\xfe\xff"):
+        return data.decode("utf-16", errors="replace")
+    if data.startswith(b"\xef\xbb\xbf"):
+        return data.decode("utf-8-sig", errors="replace")
+    # UTF-16 无 BOM 的简单探测：奇数位大量 NUL 字节。
+    if len(data) >= 4 and (data[1::2].count(0) > len(data) // 4):
+        try:
+            return data.decode("utf-16-le")
+        except UnicodeDecodeError:
+            pass
+    for encoding in ("utf-8", "gb18030"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("utf-8", errors="replace")
+
+
+_MOJIBAKE_MARKERS = (
+    "锟斤拷",
+    "烫烫烫",
+    "屯屯屯",
+    "ï¿½",
+    "\ufffd",
+    "â€",
+    "Ã",
+    "Â",
+)
+
+
+def text_looks_garbled(text: str) -> bool:
+    """粗粒度判断提取文本是否疑似乱码（供 OCR 兜底与错误提示使用）。"""
+    sample = text[:5000]
+    if not sample.strip():
+        return False
+    bad = sum(
+        1
+        for ch in sample
+        if ch == "\ufffd"
+        or (ord(ch) < 32 and ch not in "\n\r\t")
+        or 0xE000 <= ord(ch) <= 0xF8FF
+    )
+    if bad / len(sample) >= 0.02:
+        return True
+    for marker in _MOJIBAKE_MARKERS:
+        threshold = 1 if marker in ("锟斤拷", "烫烫烫", "屯屯屯", "ï¿½", "\ufffd") else 3
+        if sample.count(marker) >= threshold:
+            return True
+    return False
 
 
 def extract_metadata(path: str | Path) -> dict[str, str | None]:
@@ -62,16 +133,58 @@ def extract_metadata(path: str | Path) -> dict[str, str | None]:
 
 
 def _extract_pdf(path: Path) -> str:
-    from pypdf import PdfReader
+    """优先用 PyMuPDF 按阅读顺序提取 PDF 文本，失败时回退 pypdf。"""
+    text = _extract_pdf_via_mupdf(path)
+    if text.strip() and not text_looks_garbled(text):
+        return text
+    fallback = _extract_pdf_via_pypdf(path)
+    if fallback.strip():
+        return fallback
+    return text
 
+
+def _extract_pdf_via_mupdf(path: Path) -> str:
+    try:
+        import fitz  # type: ignore[import-untyped]  # noqa: PLC0415 — 可选依赖
+    except ImportError:
+        return ""
+    try:
+        doc = fitz.open(str(path))
+    except Exception:
+        return ""
+    try:
+        parts: list[str] = []
+        for idx, page in enumerate(doc, start=1):
+            try:
+                page_text = page.get_text("text", sort=True) or ""
+            except TypeError:
+                page_text = page.get_text() or ""
+            if page_text.strip():
+                parts.append(f"[第 {idx} 页]\n{page_text.strip()}")
+        return "\n\n".join(parts)
+    except Exception:
+        return ""
+    finally:
+        doc.close()
+
+
+def _extract_pdf_via_pypdf(path: Path) -> str:
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return ""
     try:
         reader = PdfReader(str(path))
     except Exception:
-        # 结构损坏/截断的 PDF（如超大扫描件）pypdf 可能直接抛异常，
-        # 返回空串交由上层走 OCR 兜底，而不是让索引整体失败。
+        # 结构损坏/截断的 PDF（如超大扫描件）直接返回空串交由上层 OCR。
         return ""
     try:
-        return "\n\n".join(page.extract_text() or "" for page in reader.pages)
+        parts: list[str] = []
+        for idx, page in enumerate(reader.pages, start=1):
+            page_text = page.extract_text() or ""
+            if page_text.strip():
+                parts.append(f"[第 {idx} 页]\n{page_text.strip()}")
+        return "\n\n".join(parts)
     except Exception:
         return ""
 
@@ -178,7 +291,7 @@ def _has_meaningful_text(s: str) -> bool:
 def _extract_doc_via_mupdf(path: Path) -> str:
     try:
         # pymupdf 是旧 .doc 的第二方案，可选依赖，延迟导入使缺失只降级。
-        import fitz  # type: ignore[import-untyped]  # noqa: PLC0415 — 可选依赖，缺失时降级
+        import fitz  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
     try:
@@ -203,7 +316,7 @@ def _extract_ipynb(path: Path) -> str:
     import json  # noqa: PLC0415 — 仅本函数用到，避免占用模块顶层命名空间
 
     try:
-        data = json.loads(path.read_text(encoding="utf-8", errors="ignore"))
+        data = json.loads(_read_text_file(path))
     except (json.JSONDecodeError, OSError):
         return ""
     cells = data.get("cells") or []
@@ -272,11 +385,15 @@ def _extract_xlsx(path: Path) -> str:
         with zipfile.ZipFile(path) as zf:
             shared = _xlsx_shared_strings(zf)
             sheet_names = sorted(
-                n for n in zf.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)
+                (n for n in zf.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)),
+                key=_xlsx_sheet_sort_key,
             )
             rows: list[str] = []
-            for sheet in sheet_names:
-                rows.extend(_xlsx_sheet_rows(zf.read(sheet), shared))
+            for idx, sheet in enumerate(sheet_names, start=1):
+                sheet_rows = _xlsx_sheet_rows(zf.read(sheet), shared)
+                if sheet_rows:
+                    rows.append(f"[工作表 {idx}]")
+                    rows.extend(sheet_rows)
     except (KeyError, zipfile.BadZipFile):
         return ""
     return "\n".join(rows)
@@ -320,27 +437,44 @@ def _xlsx_sheet_rows(xml: bytes, shared: list[str]) -> list[str]:
 
 
 def _extract_pptx(path: Path) -> str:
-    """从 PPTX 幻灯片中提取文本（ppt/slides/ 中的 a:t 节点）。"""
+    """从 PPTX 幻灯片中提取文本，按幻灯片保留段落与边界。"""
     try:
         with zipfile.ZipFile(path) as zf:
             slide_names = sorted(
-                n for n in zf.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)
+                (n for n in zf.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)),
+                key=_numbered_xml_sort_key,
             )
-            texts: list[str] = []
-            for name in slide_names:
+            slides: list[str] = []
+            for idx, name in enumerate(slide_names, start=1):
                 root = ElementTree.fromstring(zf.read(name))
-                for node in root.iter(f"{{{_PPTX_NS['a']}}}t"):
-                    if node.text and node.text.strip():
-                        texts.append(node.text.strip())
-            return "\n\n".join(texts)
+                paragraphs: list[str] = []
+                for para in root.iter(f"{{{_PPTX_NS['a']}}}p"):
+                    line = "".join(
+                        node.text or ""
+                        for node in para.iter(f"{{{_PPTX_NS['a']}}}t")
+                    ).strip()
+                    if line:
+                        paragraphs.append(line)
+                if paragraphs:
+                    slides.append(f"[幻灯片 {idx}]\n" + "\n".join(paragraphs))
+            return "\n\n".join(slides)
     except (KeyError, zipfile.BadZipFile):
         return ""
-    return ""
+
+
+def _xlsx_sheet_sort_key(name: str) -> int:
+    match = re.search(r"sheet(\d+)\.xml$", name)
+    return int(match.group(1)) if match else 0
+
+
+def _numbered_xml_sort_key(name: str) -> tuple[int, str]:
+    match = re.search(r"(\d+)\.xml$", name)
+    return (int(match.group(1)) if match else 0, name)
 
 
 def _extract_html(path: Path) -> str:
     """剥离 HTML 标签为纯文本以便索引。"""
-    raw = path.read_text(encoding="utf-8", errors="ignore")
+    raw = _read_text_file(path)
     # 去 script/style 块
     raw = re.sub(r"(?is)<script.*?>.*?</script>", " ", raw)
     raw = re.sub(r"(?is)<style.*?>.*?</style>", " ", raw)

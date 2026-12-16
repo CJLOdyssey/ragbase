@@ -101,7 +101,12 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
         return live_parser == kb_parser_config
 
     from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document
-    from rag.rag_parsing import extract_metadata, extract_text
+    from rag.rag_parsing import (
+        extract_metadata,
+        extract_text,
+        legacy_format_hint,
+        text_looks_garbled,
+    )
 
     try:
         # OWASP LLM08 来源白名单：仅已知的接入通道可建索引。
@@ -115,10 +120,11 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
         await set_index_progress(knowledge_item_id, "parsing", 10, "Extracting text...")
 
         text = extract_text(knowledge_item.storage_path)
-        # PDF 解析：显式开启「PDF 增强解析」时无条件走 OCR 并择优取长文本；
-        # 未开启时维持原有兜底——pypdf 抽不出字（纯图片 PDF）才 OCR。
+        # PDF 解析：显式开启「PDF 增强解析」、文本层为空或疑似乱码时走 OCR；
+        # 乱码场景优先采用 OCR 结果（即使 OCR 文本更短）。
         if _is_pdf(knowledge_item.storage_path):
-            want_ocr = plan.pdf_enhanced_parsing
+            garbled = text_looks_garbled(text)
+            want_ocr = plan.pdf_enhanced_parsing or garbled
             if want_ocr or not text.strip():
                 await set_index_progress(
                     knowledge_item_id, "parsing", 20, "PDF is scanned — running OCR..."
@@ -129,17 +135,26 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
                     ocr_text = await ocr_pdf(knowledge_item.storage_path, user_id)
                 except Exception:
                     # OCR 依赖用户的视觉模型配置；不可用时不得让整条索引失败，
-                    # 回落到 pypdf 抽出的文本（可能为空，交给下游报错）。
+                    # 回落到已提取文本（为空或乱码时由后续校验给出明确错误）。
                     logger.exception(
                         "index: OCR failed for %s (pdf_enhanced_parsing=%s)",
                         knowledge_item.id,
                         plan.pdf_enhanced_parsing,
                     )
                     ocr_text = ""
-                if len(ocr_text.strip()) > len(text.strip()):
+                if ocr_text.strip() and (
+                    garbled or len(ocr_text.strip()) > len(text.strip())
+                ):
                     text = ocr_text
+            if text_looks_garbled(text):
+                raise ValueError(
+                    "PDF 文本提取结果疑似乱码，请开启「PDF 增强解析」并配置 OCR 模型后重试"
+                )
         if not text.strip():
-            raise ValueError("knowledge_item has no text content — cannot index")
+            hint = legacy_format_hint(knowledge_item.storage_path)
+            raise ValueError(
+                hint or "knowledge_item has no text content — cannot index"
+            )
 
         # 文档级元数据提取（作者、日期、标题）——存入
         # 分块元数据，用于更丰富的引用与过滤。
