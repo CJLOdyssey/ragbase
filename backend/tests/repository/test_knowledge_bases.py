@@ -4,7 +4,6 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from repository.knowledge_items import create_knowledge_item, get_knowledge_item, set_knowledge_item_index_result
 from repository.knowledge_bases import (
     assign_knowledge_item_to_kb,
     change_embed_model,
@@ -15,6 +14,7 @@ from repository.knowledge_bases import (
     list_kbs,
     update_kb,
 )
+from repository.knowledge_items import create_knowledge_item, get_knowledge_item, set_knowledge_item_index_result
 
 
 class TestKnowledgeBaseRepository:
