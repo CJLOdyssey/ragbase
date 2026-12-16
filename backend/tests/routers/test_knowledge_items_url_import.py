@@ -37,7 +37,7 @@ class TestValidate:
             _validate(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 100
             )
-            == "data"
+            == "document"
         )
 
     def test_rejects_unknown_type(self):

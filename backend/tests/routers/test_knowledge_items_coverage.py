@@ -78,15 +78,20 @@ class TestValidate:
         with pytest.raises(HTTPException):
             _validate("image/png", 11 * 1024 * 1024)
 
-    def test_data_csv(self):
-        assert _validate("text/csv", 1000) == "data"
+    def test_dataset_csv_is_document(self):
+        """CSV 是常见数据集格式：按 document 入库才能走索引闭环。"""
+        assert _validate("text/csv", 1000) == "document"
 
-    def test_data_xlsx(self):
+    def test_dataset_xlsx_is_document(self):
         ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        assert _validate(ct, 1000) == "data"
+        assert _validate(ct, 1000) == "document"
 
-    def test_data_ms_excel(self):
-        assert _validate("application/vnd.ms-excel", 1000) == "data"
+    def test_rejects_legacy_ms_excel(self):
+        """旧版 .xls 无可靠解析能力，直接拒绝而不是接收后无法索引。"""
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException):
+            _validate("application/vnd.ms-excel", 1000)
 
     def test_doc_pdf(self):
         assert _validate("application/pdf", 1000) == "document"
