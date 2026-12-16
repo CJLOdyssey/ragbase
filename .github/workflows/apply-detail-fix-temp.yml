@@ -18,29 +18,26 @@ jobs:
         with:
           ref: develop
           fetch-depth: 0
-      - name: Apply detail page fix patch
+      - name: Apply detail page fix patch and push branch
         run: |
           set +e
           exec > >(tee /tmp/diag.txt) 2>&1
-          echo "step start"
           git config user.name "RAGBase Dev"
           git config user.email "dev@ragbase.local"
           curl -fsSL --max-time 30 "https://aka.doubaocdn.com/s/EPiAGWHdEM" -o /tmp/fix.patch
           CURL_EXIT=$?
           echo "curl_exit=$CURL_EXIT"
-          ls -l /tmp/fix.patch
           if [ "$CURL_EXIT" -ne 0 ] || [ ! -f /tmp/fix.patch ]; then
             exit 1
           fi
           git am /tmp/fix.patch
           AM_EXIT=$?
           echo "am_exit=$AM_EXIT"
-          git log --oneline -3
           if [ "$AM_EXIT" -ne 0 ]; then
             git am --abort || true
             exit 1
           fi
-          git push origin HEAD:develop
+          git push --force origin HEAD:refs/heads/fix/detail-page-closure
           PUSH_EXIT=$?
           echo "push_exit=$PUSH_EXIT"
           if [ "$PUSH_EXIT" -ne 0 ]; then
