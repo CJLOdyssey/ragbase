@@ -80,6 +80,26 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
     plan = resolve_index_plan(kb_parser_config)
     contextual_enabled: bool = plan.contextual_retrieval
 
+    async def _still_current() -> bool:
+        """条目仍存在、仍绑定同一知识库且该库索引配置未变。
+
+        在慢速解析/嵌入/写入的窗口内，条目可能已被删除、改绑到其他知识库，
+        或知识库的嵌入模型/解析配置被修改——此时本次产物已过期，必须丢弃，
+        避免把旧向量写回并误标 indexed=True。
+        """
+        live_item = await get_knowledge_item(knowledge_item_id)
+        if live_item is None or live_item.user_id != user_id:
+            return False
+        if live_item.knowledge_base_id != kb_id:
+            return False
+        live_kb = await get_kb(kb_id, user_id)
+        if live_kb is None:
+            return False
+        if getattr(live_kb, "embed_model", None) != kb_embed_model:
+            return False
+        live_parser = getattr(live_kb, "parser_config", None) or None
+        return live_parser == kb_parser_config
+
     from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document
     from rag.rag_parsing import extract_metadata, extract_text
 
@@ -243,9 +263,34 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
 
         await set_index_progress(knowledge_item_id, "storing", 80, "Storing vectors...")
 
+        # 写入前守卫：条目已删 / 已改绑 / 知识库配置已变 → 直接放弃，不写向量。
+        if not await _still_current():
+            logger.warning(
+                "index: aborting %s before storing — item/kb/config changed mid-index",
+                knowledge_item_id,
+            )
+            await set_index_progress(
+                knowledge_item_id, "failed", 0, "条目或其知识库配置已变更，本次索引已取消"
+            )
+            return {"indexed": False, "skipped": "stale"}
+
         store = PgVectorStore()
         await store.clear_knowledge_item(knowledge_item.id)  # 幂等重建索引：不残留旧块
         await store.add(chunks, user_id=user_id)
+
+        # 写入后复核：若删除/改绑恰好发生在写入窗口内，回滚本次写入的分块，
+        # 避免留下孤儿向量或把已失效条目误标为已索引。
+        if not await _still_current():
+            logger.warning(
+                "index: rolling back %s — item/kb/config changed during store",
+                knowledge_item_id,
+            )
+            await store.clear_knowledge_item(knowledge_item.id)
+            await set_index_progress(
+                knowledge_item_id, "failed", 0, "条目或其知识库配置已变更，本次索引已取消"
+            )
+            return {"indexed": False, "skipped": "stale"}
+
         await set_knowledge_item_index_result(knowledge_item.id, True, None)
 
         await set_index_progress(knowledge_item_id, "done", 100, "Indexing complete")

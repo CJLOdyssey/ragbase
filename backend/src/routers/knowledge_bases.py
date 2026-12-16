@@ -300,13 +300,79 @@ async def delete_knowledge_base(kb_id: str, request: Request) -> Any:
     return {"deleted": True}
 
 
+async def _invalidate_after_kb_change(
+    knowledge_item_ids: list[str],
+    target_kb_id: str | None,
+    user_id: str,
+) -> None:
+    """归属变更（换库/取消归属）后失效旧向量，避免跨嵌入空间污染检索。
+
+    仅处理已有索引结果（已索引或曾失败）的条目：清理分块、重置 indexed 标记；
+    原本已索引的文档迁入新知识库时自动重新入队重建索引。
+    """
+    if not knowledge_item_ids:
+        return
+
+    from rag.rag_store import PgVectorStore
+    from repository.knowledge_items import (
+        get_knowledge_item_for_user,
+        set_knowledge_item_index_result,
+    )
+
+    affected: list[str] = []
+    requeue: list[str] = []
+    for aid in knowledge_item_ids:
+        item = await get_knowledge_item_for_user(aid, user_id)
+        if item is None:
+            continue
+        was_indexed = bool(getattr(item, "indexed", False))
+        had_error = bool(getattr(item, "index_error", None))
+        if not (was_indexed or had_error):
+            continue
+        affected.append(aid)
+        if (
+            was_indexed
+            and target_kb_id is not None
+            and getattr(item, "knowledge_item_type", None) == "document"
+        ):
+            requeue.append(aid)
+
+    if not affected:
+        return
+
+    await PgVectorStore().clear_knowledge_items(affected)
+    for aid in affected:
+        await set_knowledge_item_index_result(aid, False, None)
+
+    if not requeue:
+        return
+    from tasks.registry import index_knowledge_item as index_knowledge_item_task
+
+    for aid in requeue:
+        try:
+            index_knowledge_item_task.delay(aid, user_id)
+        except Exception:
+            # 入队失败不回滚归属：条目标记为未索引，定期巡检会补建。
+            logger.exception("归属变更后重新入队索引失败 | knowledge_item=%s", aid)
+
+
 @router.post("/api/knowledge-items/{knowledge_item_id}/assign-kb")
 async def assign_knowledge_item_kb(knowledge_item_id: str, req: AssignKBIn, request: Request) -> Any:
-    """将资源分配给知识库（传 null 则取消分配）。"""
+    """将资源分配给知识库（传 null 则取消分配）。
+
+    归属变化时失效旧向量；已索引文档迁入新知识库会自动重建索引。
+    """
+    from repository.knowledge_items import get_knowledge_item_for_user
+
     user_id = get_user_id(request)
+    before = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     success = await assign_knowledge_item_to_kb(knowledge_item_id, req.knowledge_base_id, user_id)
     if not success:
         raise HTTPException(status_code=404, detail="知识条目或知识库不存在")
+    if before is not None and before.knowledge_base_id != req.knowledge_base_id:
+        await _invalidate_after_kb_change(
+            [knowledge_item_id], req.knowledge_base_id, user_id
+        )
     return {"assigned": True}
 
 
@@ -325,6 +391,9 @@ async def assign_knowledge_items_kb_batch(req: AssignKBBatchIn, request: Request
         # 底层异常文本多为英文（"xxx not found"），只记日志、不直接透传。
         logger.warning("批量分配资源时未找到目标: kb=%s", req.knowledge_base_id)
         raise HTTPException(status_code=404, detail="知识库或知识条目不存在") from None
+    previous_kb_ids = result.get("previous_kb_ids") or {}
+    changed_ids = [aid for aid in result["assigned"] if aid in previous_kb_ids]
+    await _invalidate_after_kb_change(changed_ids, req.knowledge_base_id, user_id)
     await log_audit(
         "update",
         "knowledge_item",
