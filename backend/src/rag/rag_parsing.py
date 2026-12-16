@@ -98,7 +98,7 @@ def _extract_doc_via_olefile(path: Path) -> str:
     """
     try:
         # olefile 是解析旧版 .doc 的可选依赖，未安装时退化而非报错。
-        import olefile  # noqa: PLC0415 — 可选依赖，缺失时降级
+        import olefile  # type: ignore[import-untyped]  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
     if not olefile.isOleFile(str(path)):
@@ -178,7 +178,7 @@ def _has_meaningful_text(s: str) -> bool:
 def _extract_doc_via_mupdf(path: Path) -> str:
     try:
         # pymupdf 是旧 .doc 的第二方案，可选依赖，延迟导入使缺失只降级。
-        import fitz  # noqa: PLC0415 — 可选依赖，缺失时降级
+        import fitz  # type: ignore[import-untyped]  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
     try:
