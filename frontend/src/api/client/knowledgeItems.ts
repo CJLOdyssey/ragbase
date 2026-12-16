@@ -64,6 +64,7 @@ export async function renameKnowledgeItem(
 }
 
 /** 删除知识条目；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function deleteKnowledgeItem(
   knowledgeItemId: string,
 ): Promise<{ deleted: boolean }> {
@@ -72,12 +73,14 @@ export async function deleteKnowledgeItem(
 }
 
 /** 重建条目索引；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function indexKnowledgeItem(knowledgeItemId: string): Promise<KnowledgeItemIndexResult> {
   const { data } = await api.post(`/knowledge-items/${knowledgeItemId}/index`);
   return data;
 }
 
 /** URL 导入知识条目；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function importUrl(
   url: string,
   name?: string,
@@ -111,6 +114,7 @@ export async function getIndexProgress(
 }
 
 /** 批量获取索引进度；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function getIndexProgressBatch(
   knowledgeItemIds: string[],
 ): Promise<Record<string, IndexProgress>> {
@@ -122,6 +126,7 @@ export async function getIndexProgressBatch(
 }
 
 /** 重试条目索引；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function retryIndexKnowledgeItem(
   knowledgeItemId: string,
 ): Promise<{ retrying: boolean }> {
@@ -177,6 +182,7 @@ export async function deleteKnowledgeItemChunk(
 }
 
 /** 启用/停用分块；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+
 export async function toggleKnowledgeItemChunk(
   knowledgeItemId: string,
   chunkId: string,
