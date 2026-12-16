@@ -160,6 +160,9 @@ tls/
 # QA checklists (working docs, never commit)
 qa/
 
+# 本机运行时 pid 文件（start-dev.ps1 生成）
+.dev/
+
 # AI 工具本地审计/截图/临时验证产物（不入库）
 frontend/.workbuddy/
 frontend/shots/
