@@ -40,16 +40,16 @@ _MAX_IMAGE_MB = 10
 # 图片走视觉/嵌入输入，超大图没有额外收益，只会拖慢索引。
 _MAX_DOC_MB = 50
 _IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"}
-_DATA_TYPES = {
-    "text/csv",
-    "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-}
 _DOC_TYPES = {
     "application/pdf",
     "text/plain",
     "text/markdown",
     "text/html",
+    # CSV / XLSX 是常见数据集格式：rag_parsing 能抽取文本，按 document
+    # 入库才能走 解析 → 分块 → 嵌入 → 检索 的完整闭环。
+    # 旧版 .xls（application/vnd.ms-excel）无可靠解析能力，不再接收。
+    "text/csv",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "application/msword",
     "application/vnd.ms-powerpoint",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -157,9 +157,6 @@ def _validate(content_type: str, size: int) -> str:
     if content_type in _IMAGE_TYPES:
         limit = _MAX_IMAGE_MB * 1024 * 1024
         knowledge_item_type = "image"
-    elif content_type in _DATA_TYPES:
-        limit = _MAX_DOC_MB * 1024 * 1024
-        knowledge_item_type = "data"
     elif content_type in _DOC_TYPES:
         limit = _MAX_DOC_MB * 1024 * 1024
         knowledge_item_type = "document"
@@ -255,9 +252,15 @@ async def upload_knowledge_item(
     request: Request,
     file: UploadFile = File(...),  # noqa: B008 — FastAPI 文件上传惯用法，要求，必填
     name: str | None = Form(None),
+    knowledge_base_id: str | None = Form(None),
 ) -> Any:
-    """上传文件作为资源，校验类型与大小限制。"""
+    """上传文件作为资源，校验类型与大小限制；可选同请求归属知识库。"""
     user_id = get_user_id(request)
+    if knowledge_base_id:
+        from repository.knowledge_bases import get_kb
+
+        if await get_kb(knowledge_base_id, user_id) is None:
+            raise HTTPException(status_code=404, detail="知识库不存在")
     content_type = file.content_type or "application/octet-stream"
     # 浏览器/ curl 对 csv/doc 等可能误报 octet-stream，退化按扩展名推断
     if content_type == "application/octet-stream" and file.filename:
@@ -273,7 +276,6 @@ async def upload_knowledge_item(
                 ".html": "text/html",
                 ".htm": "text/html",
                 ".doc": "application/msword",
-                ".xls": "application/vnd.ms-excel",
                 ".ppt": "application/vnd.ms-powerpoint",
                 ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                 ".md": "text/markdown",
@@ -297,6 +299,7 @@ async def upload_knowledge_item(
             format=_extract_format(safe_name),
             size_bytes=len(content),
             storage_path=storage_path,
+            knowledge_base_id=knowledge_base_id,
         )
     except Exception:
         Path(storage_path).unlink(missing_ok=True)
@@ -306,8 +309,11 @@ async def upload_knowledge_item(
 
 
 class UrlImportIn(BaseModel):
+    model_config = {"alias_generator": to_camel, "populate_by_name": True}
+
     url: str
     name: str | None = None
+    knowledge_base_id: str | None = None
 
 
 class ParsePreviewIn(BaseModel):
@@ -369,6 +375,13 @@ async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> 
     B/C（SharePoint/S3/DB/目录连接器）通过 source 字段扩展此能力。
     """
     user_id = get_user_id(request)
+
+    target_kb_id: str | None = getattr(req, "knowledge_base_id", None)
+    if target_kb_id:
+        from repository.knowledge_bases import get_kb
+
+        if await get_kb(target_kb_id, user_id) is None:
+            raise HTTPException(status_code=404, detail="知识库不存在")
 
     # Google 文档私有会导致长时间重定向到登录页，需快速失败并给出可操作提示
     is_google = "docs.google.com" in req.url or "drive.google.com" in req.url
@@ -463,6 +476,7 @@ async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> 
             storage_path=storage_path,
             source="url",
             source_ref=req.url,
+            knowledge_base_id=target_kb_id,
         )
     except Exception:
         Path(storage_path).unlink(missing_ok=True)
