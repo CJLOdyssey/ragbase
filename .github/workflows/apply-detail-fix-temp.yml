@@ -35,14 +35,17 @@ jobs:
           } > /tmp/out.txt 2>&1
           if grep -q "am_exit=0" /tmp/out.txt; then
             if git push origin HEAD:develop > /tmp/push.txt 2>&1; then
+              echo "PUSH_OK" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "--- push failed ---" >> /tmp/out.txt
             cat /tmp/push.txt >> /tmp/out.txt
           fi
+          {
+            echo '## diagnostics'
+            echo '```'
+            cat /tmp/out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           git am --abort 2>/dev/null || true
-          cp /tmp/out.txt apply_diag_tmp.txt
-          git add -f apply_diag_tmp.txt
-          git commit -m "chore: temp apply diagnostics"
-          git push origin HEAD:develop || true
           exit 1
