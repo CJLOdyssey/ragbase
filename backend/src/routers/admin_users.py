@@ -587,8 +587,9 @@ async def batch_delete_users(
                 await log_audit("delete", "user", email, "批量删除成功")
                 logger.info("Admin %s batch-deleted user %s", admin.id, user_id)
             except HTTPException as exc:
-                payload = exc.detail if isinstance(exc.detail, dict) else {}
-                error = payload.get("error") if isinstance(payload, dict) else {}
+                payload: dict[str, Any] = exc.detail if isinstance(exc.detail, dict) else {}
+                raw_error = payload.get("error")
+                error = raw_error if isinstance(raw_error, dict) else {}
                 failed.append(
                     BatchDeleteFailure(
                         user_id=user_id,
