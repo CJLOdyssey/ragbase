@@ -327,7 +327,14 @@
       "exportMarkdown": "Markdown (readable)",
       "trainParamsDisabled": "Not available yet",
       "noSearchMatch": "No matching chunks",
-      "allLoaded": "All chunks loaded"
+      "allLoaded": "All chunks loaded",
+      "partialInsert": "Inserted {{inserted}} chunk(s); remaining failed: {{message}}",
+      "originalUnavailable": "Text preview is not available for image items",
+      "processModeQa": "QA Storage",
+      "assignKbFirst": "Assign to a knowledge base first",
+      "renamed": "Renamed successfully",
+      "tagsUpdated": "Tags updated",
+      "unassign": "Remove from knowledge base"
     }
   }
 }

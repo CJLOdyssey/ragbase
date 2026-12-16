@@ -142,11 +142,35 @@ export interface KnowledgeItemChunk {
   metadata: Record<string, unknown>;
 }
 
-/** 获取分块列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+/** 分页获取分块列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
-export async function listKnowledgeItemChunks(knowledgeItemId: string): Promise<KnowledgeItemChunk[]> {
-  const { data } = await api.get(`/knowledge-items/${knowledgeItemId}/chunks`);
+export async function listKnowledgeItemChunks(
+  knowledgeItemId: string,
+  params?: { limit?: number; offset?: number },
+): Promise<KnowledgeItemChunk[]> {
+  const { data } = await api.get(`/knowledge-items/${knowledgeItemId}/chunks`, { params });
   return data;
+}
+
+/** 逐页拉取全部分块（详情页统计/搜索/导出需要完整数据，不受单页 200 条上限截断）。 */
+
+export async function listAllKnowledgeItemChunks(
+  knowledgeItemId: string,
+): Promise<KnowledgeItemChunk[]> {
+  const pageSize = 500;
+  const maxPages = 100;
+  const all: KnowledgeItemChunk[] = [];
+  let offset = 0;
+  for (let page = 0; page < maxPages; page += 1) {
+    const batch = await listKnowledgeItemChunks(knowledgeItemId, {
+      limit: pageSize,
+      offset,
+    });
+    all.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += batch.length;
+  }
+  return all;
 }
 
 /** 新增知识条目分块；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */

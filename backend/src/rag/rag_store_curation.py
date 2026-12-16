@@ -81,6 +81,58 @@ class CurationMixin(_Host):
             emb_str = _vector_literal(embedding)
             # Content-hash id keeps re-edits idempotent per text.
             new_id = _hash_chunk_id(chunk_text, knowledge_item_id)
+            if new_id != chunk_id:
+                # 改成与同条目另一分块相同的文本会生成相同 id：直接合并到目标分块
+                # （更新其向量/文本、保留其启停状态），再删除旧分块，避免主键冲突 500。
+                target_exists = (
+                    await session.execute(
+                        text(
+                            "SELECT 1 FROM vector_chunks "
+                            "WHERE id = :nid AND knowledge_item_id = :aid AND user_id = :uid"
+                        ),
+                        {"nid": new_id, "aid": knowledge_item_id, "uid": user_id},
+                    )
+                ).scalar()
+                if target_exists is not None:
+                    await session.execute(
+                        text(
+                            """
+                            UPDATE vector_chunks
+                            SET text = :txt,
+                                embedding = CAST(:emb AS vector),
+                                embed_model = :em,
+                                metadata = jsonb_set(
+                                    COALESCE(metadata, '{}'::jsonb),
+                                    '{embed_model}',
+                                    to_jsonb(:em::text)
+                                )
+                            WHERE id = :nid
+                              AND knowledge_item_id = :aid
+                              AND user_id = :uid
+                            """
+                        ),
+                        {
+                            "txt": chunk_text,
+                            "emb": emb_str,
+                            "nid": new_id,
+                            "aid": knowledge_item_id,
+                            "uid": user_id,
+                            "em": embed_model,
+                        },
+                    )
+                    await session.execute(
+                        text(
+                            "DELETE FROM vector_chunks "
+                            "WHERE id = :cid AND knowledge_item_id = :aid AND user_id = :uid"
+                        ),
+                        {
+                            "cid": chunk_id,
+                            "aid": knowledge_item_id,
+                            "uid": user_id,
+                        },
+                    )
+                    await session.commit()
+                    return new_id
             await session.execute(
                 text(
                     """
@@ -88,7 +140,7 @@ class CurationMixin(_Host):
                     SET text = :txt,
                         embedding = CAST(:emb AS vector),
                         id = :new_id,
-                        enabled = TRUE,
+                        embed_model = :em,
                         metadata = jsonb_set(
                             COALESCE(metadata, '{}'::jsonb),
                             '{embed_model}',
@@ -143,12 +195,13 @@ class CurationMixin(_Host):
                     """
                     INSERT INTO vector_chunks
                         (id, session_id, run_id, text, tags, embedding,
-                         user_id, knowledge_item_id, metadata, enabled)
+                         user_id, knowledge_item_id, metadata, embed_model, enabled)
                     VALUES (:id, :sid, '', :txt, '{}', CAST(:emb AS vector),
-                            :uid, :aid, CAST(:meta AS jsonb), TRUE)
+                            :uid, :aid, CAST(:meta AS jsonb), :em, TRUE)
                     ON CONFLICT (id) DO UPDATE
                     SET text = EXCLUDED.text,
                         embedding = EXCLUDED.embedding,
+                        embed_model = EXCLUDED.embed_model,
                         enabled = TRUE,
                         metadata = EXCLUDED.metadata
                     """
@@ -161,6 +214,7 @@ class CurationMixin(_Host):
                     "uid": user_id,
                     "aid": knowledge_item_id,
                     "meta": json.dumps(metadata, ensure_ascii=False),
+                    "em": embed_model,
                 },
             )
             await session.commit()

@@ -1,18 +1,33 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Dropdown } from 'antd';
-import { ArrowLeft, FileText, List, Search } from '@/components/icons/modules';
+import {
+  ArrowLeft,
+  FileText,
+  List,
+  MoreHorizontal,
+  Search,
+} from '@/components/icons/modules';
 import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
 import {
+  deleteKnowledgeItem,
   deleteKnowledgeItemChunk,
+  getIndexProgress,
   getKnowledgeItem,
-  listKnowledgeItemChunks,
+  indexKnowledgeItem,
+  listAllKnowledgeItemChunks,
+  renameKnowledgeItem,
+  retryIndexKnowledgeItem,
+  setKnowledgeItemTags,
   toggleKnowledgeItemChunk,
 } from '@/data/knowledge_items';
+import {
+  assignKnowledgeItemToKb,
+  listKnowledgeBases,
+} from '@/data/knowledge_bases';
 import { useKbDetail } from '../knowledge-base/detail/useKbDetail';
-import { useMutation as useExtraMutation } from '@tanstack/react-query';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import LoadingState from '../shared/LoadingState';
@@ -23,7 +38,18 @@ import { statusColor } from '../shared/statusColors';
 import ChunkCard from './ChunkCard';
 import KnowledgeItemInfoPanel from './KnowledgeItemInfoPanel';
 import InsertIndexModal from './InsertIndexModal';
+import KnowledgeItemsRenameModal from './KnowledgeItemsRenameModal';
+import TagEditModal from './TagEditModal';
+import { getKnowledgeItemStatus } from './knowledgeItemUtils';
+import { useToast } from '../../utils/useToast';
 import { exportChunks, type ChunkExportFormat } from './chunkExport';
+
+const INDEX_POLL_TIMEOUT_MS = 5 * 60 * 1000;
+
+function errorText(err: unknown, fallback: string): string {
+  const message = (err as { message?: string } | null)?.message;
+  return message || fallback;
+}
 
 /**
  * 资源详情页 —— 点击资源后跳转到此独立页面（非弹窗）。
@@ -42,10 +68,16 @@ export default function KnowledgeItemDetailPage() {
   // 路由 /knowledge-items/:id 直接提供参数；空 id 由下方 guard 回退列表页
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [keyword, setKeyword] = useState('');
   const [insertOpen, setInsertOpen] = useState(false);
   const [editingChunk, setEditingChunk] = useState<KnowledgeItemChunk | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KnowledgeItemChunk | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [tagOpen, setTagOpen] = useState(false);
+  const [itemDeleteOpen, setItemDeleteOpen] = useState(false);
+  const [indexingDeadline, setIndexingDeadline] = useState<number | null>(null);
 
   const itemQuery = useQuery({
     queryKey: ['knowledge-item-detail', id],
@@ -54,26 +86,125 @@ export default function KnowledgeItemDetailPage() {
   });
   const chunksQuery = useQuery({
     queryKey: ['knowledge_item-chunks', id],
-    queryFn: () => listKnowledgeItemChunks(id!),
+    queryFn: () => listAllKnowledgeItemChunks(id!),
     enabled: Boolean(id),
   });
   const item = itemQuery.data;
   const kbQuery = useKbDetail(item?.knowledgeBaseId ?? undefined);
   const kb = kbQuery.data;
+  const kbsQuery = useQuery({
+    queryKey: ['knowledge-bases'],
+    queryFn: listKnowledgeBases,
+  });
+
+  const isDocument = item?.knowledgeItemType === 'document';
+  const canIndex = Boolean(isDocument && item?.knowledgeBaseId);
+  const progressQuery = useQuery({
+    queryKey: ['knowledge-item-progress', id],
+    queryFn: () => getIndexProgress(id!),
+    enabled: Boolean(id) && canIndex && !item?.indexed,
+    refetchInterval: (query) => {
+      const stage = query.state.data?.stage;
+      if (stage === 'done' || stage === 'failed') return false;
+      if (indexingDeadline && Date.now() < indexingDeadline) return 2000;
+      return stage ? 2000 : false;
+    },
+  });
+  const progressStage = progressQuery.data?.stage;
+  useEffect(() => {
+    if (progressStage !== 'done' && progressStage !== 'failed') return;
+    void queryClient.invalidateQueries({
+      queryKey: ['knowledge-item-detail', id],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ['knowledge_item-chunks', id],
+    });
+  }, [progressStage, id, queryClient]);
+
+  const fallbackError = t('toast.error', { defaultValue: '操作失败' });
 
   const toggleMutation = useMutation({
     mutationFn: (v: { chunkId: string; enabled: boolean }) =>
       toggleKnowledgeItemChunk(id!, v.chunkId, v.enabled),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['knowledge_item-chunks', id] }),
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
-  const deleteMutation = useExtraMutation({
+  const deleteMutation = useMutation({
     mutationFn: (chunkId: string) => deleteKnowledgeItemChunk(id!, chunkId),
     onSuccess: () => {
       setDeleteTarget(null);
       void queryClient.invalidateQueries({ queryKey: ['knowledge_item-chunks', id] });
       void queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] });
     },
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
+  });
+  const indexMutation = useMutation({
+    mutationFn: async (mode: 'index' | 'retry') => {
+      if (mode === 'retry') {
+        await retryIndexKnowledgeItem(id!);
+      } else {
+        await indexKnowledgeItem(id!);
+      }
+    },
+    onSuccess: () => {
+      setIndexingDeadline(Date.now() + INDEX_POLL_TIMEOUT_MS);
+      void queryClient.invalidateQueries({
+        queryKey: ['knowledge-item-progress', id],
+      });
+      toast(
+        t('knowledgeItems.list.indexSuccess'),
+        'success',
+      );
+    },
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
+  });
+  const renameMutation = useMutation({
+    mutationFn: (name: string) => renameKnowledgeItem(id!, name),
+    onSuccess: () => {
+      setRenameOpen(false);
+      toast(
+        t('knowledgeItems.detail.renamed', { defaultValue: '重命名成功' }),
+        'success',
+      );
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+    },
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
+  });
+  const tagsMutation = useMutation({
+    mutationFn: (tags: string[]) => setKnowledgeItemTags(id!, tags),
+    onSuccess: () => {
+      setTagOpen(false);
+      toast(
+        t('knowledgeItems.detail.tagsUpdated', { defaultValue: '标签已更新' }),
+        'success',
+      );
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+    },
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
+  });
+  const assignMutation = useMutation({
+    mutationFn: (kbId: string | null) => assignKnowledgeItemToKb(id!, kbId),
+    onSuccess: () => {
+      toast(t('knowledgeItems.uncategorized.assignSuccess'), 'success');
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+    },
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
+  });
+  const deleteItemMutation = useMutation({
+    mutationFn: () => deleteKnowledgeItem(id!),
+    onSuccess: () => {
+      setItemDeleteOpen(false);
+      toast(t('knowledgeItems.list.deleteSuccess'), 'success');
+      void queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+      navigate('/knowledge-items');
+    },
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
 
   const allChunks = chunksQuery.data ?? [];
@@ -90,6 +221,7 @@ export default function KnowledgeItemDetailPage() {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['knowledge_item-chunks', id] });
     void queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] });
+    void queryClient.invalidateQueries({ queryKey: ['knowledge-item-progress', id] });
   };
 
   const handleExport = (format: ChunkExportFormat) => {
@@ -116,6 +248,44 @@ export default function KnowledgeItemDetailPage() {
   const enabledCount = allChunks.filter((c) => c.enabled !== false).length;
   // 有分块才显示「已加载全部」；加载中/空态/错误态下不出现。
   const showList = chunks.length > 0 && !chunksQuery.isLoading;
+
+  const progress = progressQuery.data;
+  const liveStage =
+    progress?.stage && progress.stage !== 'done' && progress.stage !== 'failed';
+  const indexing =
+    indexingDeadline !== null || liveStage
+      ? [{ id: item.id, deadline: Number.MAX_SAFE_INTEGER }]
+      : [];
+  const status = getKnowledgeItemStatus(item, indexing, progress);
+  const indexActionKey = status === 'failed' ? 'retry' : 'index';
+  const indexDisabledReason = !isDocument
+    ? t('knowledgeItems.list.documentsOnly')
+    : !item.knowledgeBaseId
+      ? t('knowledgeItems.detail.assignKbFirst', { defaultValue: '请先归属知识库' })
+      : undefined;
+  const assignChildren: { key: string; label: string; disabled?: boolean }[] = [
+    ...(kbsQuery.data ?? []).map((entry) => ({
+      key: `assign:${entry.id}`,
+      label: entry.name,
+    })),
+    ...(item.knowledgeBaseId
+      ? [
+          {
+            key: 'assign:null',
+            label: t('knowledgeItems.detail.unassign', {
+              defaultValue: '移出知识库',
+            }),
+          },
+        ]
+      : []),
+  ];
+  if (assignChildren.length === 0) {
+    assignChildren.push({
+      key: 'assign:empty',
+      label: t('common.loading', { defaultValue: '加载中…' }),
+      disabled: true,
+    });
+  }
 
   return (
     <div className="flex h-full min-h-0 overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-primary)]">
@@ -144,6 +314,22 @@ export default function KnowledgeItemDetailPage() {
               {item.name}
             </h1>
             <div className="flex shrink-0 items-center gap-2.5">
+              {isDocument && !item.indexed ? (
+                <UiButton
+                  variant="secondary"
+                  disabled={!canIndex || indexMutation.isPending}
+                  title={indexDisabledReason}
+                  onClick={() => indexMutation.mutate(indexActionKey)}
+                  data-testid="detail-index-action"
+                  className="h-10 px-5 text-[16px] font-normal"
+                >
+                  {indexMutation.isPending
+                    ? t('knowledgeItems.list.indexing')
+                    : status === 'failed'
+                      ? t('knowledgeItems.list.retry')
+                      : t('knowledgeItems.list.index')}
+                </UiButton>
+              ) : null}
               <Dropdown
                 trigger={['click']}
                 menu={{
@@ -172,11 +358,79 @@ export default function KnowledgeItemDetailPage() {
               </UiButton>
               <UiButton
                 variant="secondary"
+                disabled={!isDocument || !item.knowledgeBaseId}
+                title={
+                  !isDocument
+                    ? t('knowledgeItems.list.documentsOnly')
+                    : !item.knowledgeBaseId
+                      ? t('knowledgeItems.detail.assignKbFirst', {
+                          defaultValue: '请先归属知识库',
+                        })
+                      : undefined
+                }
                 onClick={() => setInsertOpen(true)}
+                data-testid="detail-insert-action"
                 className="h-10 px-5 text-[16px] font-normal"
               >
                 {t('knowledgeItems.detail.insert')}
               </UiButton>
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    {
+                      key: 'rename',
+                      label: t('knowledgeItems.action.rename', {
+                        defaultValue: '重命名',
+                      }),
+                    },
+                    {
+                      key: 'tags',
+                      label: t('knowledgeItems.action.tags', {
+                        defaultValue: '标签',
+                      }),
+                    },
+                    {
+                      key: 'assign',
+                      label: t('knowledgeItems.uncategorized.assignAction', {
+                        defaultValue: '分配知识库',
+                      }),
+                      children: assignChildren,
+                    },
+                    { type: 'divider' },
+                    {
+                      key: 'delete',
+                      label: t('knowledgeItems.action.delete', {
+                        defaultValue: '删除',
+                      }),
+                      danger: true,
+                    },
+                  ],
+                  onClick: ({ key }) => {
+                    if (key === 'rename') {
+                      setRenameValue(item.name);
+                      setRenameOpen(true);
+                    } else if (key === 'tags') {
+                      setTagOpen(true);
+                    } else if (key === 'delete') {
+                      setItemDeleteOpen(true);
+                    } else if (key === 'assign:null') {
+                      assignMutation.mutate(null);
+                    } else if (key.startsWith('assign:')) {
+                      assignMutation.mutate(key.slice('assign:'.length));
+                    }
+                  },
+                }}
+              >
+                <UiButton
+                  variant="secondary"
+                  aria-label={t('knowledgeItems.more', { defaultValue: '更多' })}
+                  data-testid="detail-more-actions"
+                  className="h-10 w-10 p-0"
+                >
+                  <MoreHorizontal size={18} />
+                </UiButton>
+              </Dropdown>
             </div>
           </div>
         </header>
@@ -195,12 +449,10 @@ export default function KnowledgeItemDetailPage() {
             })}
           </span>
           <StatusPill
-            label={
-              item.indexed
-                ? t('knowledgeItems.dataset.statusReady')
-                : t('knowledgeItems.dataset.statusWaiting')
-            }
-            color={statusColor(item.indexed ? 'indexed' : 'pending')}
+            label={t(`knowledgeItems.status.${status}`)}
+            color={statusColor(status)}
+            testId={`detail-status-${status}`}
+            title={status === 'failed' ? item.indexError ?? undefined : undefined}
           />
           <div className="relative ml-auto w-[354px] shrink-0">
             <Search
@@ -292,6 +544,38 @@ export default function KnowledgeItemDetailPage() {
           danger
           onConfirm={() => deleteTarget.id && deleteMutation.mutate(deleteTarget.id)}
           onCancel={() => setDeleteTarget(null)}
+        />
+      ) : null}
+      <KnowledgeItemsRenameModal
+        target={renameOpen ? item : null}
+        value={renameValue}
+        onValueChange={setRenameValue}
+        onClose={() => setRenameOpen(false)}
+        onConfirm={() => {
+          const next = renameValue.trim();
+          if (!next || next === item.name) {
+            setRenameOpen(false);
+            return;
+          }
+          renameMutation.mutate(next);
+        }}
+      />
+      {tagOpen ? (
+        <TagEditModal
+          key={item.id}
+          knowledge_item={item}
+          saving={tagsMutation.isPending}
+          onClose={() => setTagOpen(false)}
+          onSave={(_, tags) => tagsMutation.mutate(tags)}
+        />
+      ) : null}
+      {itemDeleteOpen ? (
+        <ConfirmDialog
+          title={t('knowledgeItems.action.delete', { defaultValue: '删除' })}
+          message={t('knowledgeItems.list.deleteConfirm', { name: item.name })}
+          danger
+          onConfirm={() => deleteItemMutation.mutate()}
+          onCancel={() => setItemDeleteOpen(false)}
         />
       ) : null}
     </div>

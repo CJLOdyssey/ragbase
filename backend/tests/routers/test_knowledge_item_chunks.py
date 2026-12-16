@@ -11,11 +11,13 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-def _fake_knowledge_item(indexed: bool = True) -> SimpleNamespace:
+def _fake_knowledge_item(
+    indexed: bool = True, knowledge_item_type: str = "document"
+) -> SimpleNamespace:
     return SimpleNamespace(
         id="knowledge_item-1",
         name="产品手册.pdf",
-        knowledge_item_type="document",
+        knowledge_item_type=knowledge_item_type,
         indexed=indexed,
     )
 
@@ -77,6 +79,49 @@ class TestKnowledgeItemChunks:
         assert data[0]["tags"] == ["spec"]
         assert data[1]["text"] == "私有化部署需 4 核 8G"
         assert mock_list.await_args_list[0].args == ("knowledge_item-1", "admin-login")
+        assert mock_list.await_args_list[0].kwargs == {"limit": 200, "offset": 0}
+
+    async def test_chunks_pagination_params_forwarded(self, client):
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=_fake_knowledge_item(),
+            ),
+            patch(
+                "rag.rag_store.PgVectorStore.list_knowledge_item_chunks",
+                new_callable=AsyncMock,
+                return_value=[],
+            ) as mock_list,
+        ):
+            response = client.get(
+                "/api/knowledge-items/knowledge_item-1/chunks?limit=500&offset=1000"
+            )
+        assert response.status_code == 200
+        assert mock_list.await_args_list[0].kwargs == {"limit": 500, "offset": 1000}
+
+
+class TestNonDocumentChunkGuards:
+    async def test_image_item_rejects_manual_chunk(self, client):
+        with patch(
+            "routers.knowledge_items.get_knowledge_item_for_user",
+            return_value=_fake_knowledge_item(knowledge_item_type="image"),
+        ):
+            response = client.post(
+                "/api/knowledge-items/knowledge_item-1/chunks",
+                json={"text": "hello"},
+            )
+        assert response.status_code == 400
+
+    async def test_image_item_rejects_qa_chunks(self, client):
+        with patch(
+            "routers.knowledge_items.get_knowledge_item_for_user",
+            return_value=_fake_knowledge_item(knowledge_item_type="image"),
+        ):
+            response = client.post(
+                "/api/knowledge-items/knowledge_item-1/chunks/batch-qa",
+                json={"pairs": [{"question": "q", "answer": "a"}]},
+            )
+        assert response.status_code == 400
 
 
 class TestQaBatchImport:

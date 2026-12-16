@@ -383,8 +383,9 @@ class PgVectorStore(CurationMixin):
         knowledge_item_id: str,
         user_id: str,
         limit: int = 200,
+        offset: int = 0,
     ) -> list[dict[str, Any]]:
-        """列出资源分块以供预览——限定所有者，受 limit 上限约束。"""
+        """按原文顺序分页列出资源分块——限定所有者。"""
         await self._ensure_table()
         from core.infra.database import get_session_factory
 
@@ -396,11 +397,21 @@ class PgVectorStore(CurationMixin):
                     SELECT id, text, tags, metadata, enabled
                     FROM vector_chunks
                     WHERE knowledge_item_id = :aid AND user_id = :uid
-                    ORDER BY id
-                    LIMIT :lim
+                    ORDER BY
+                        CASE
+                            WHEN metadata->>'chunk_index' ~ '^[0-9]+$'
+                            THEN (metadata->>'chunk_index')::int
+                        END NULLS LAST,
+                        id
+                    LIMIT :lim OFFSET :off
                     """
                 ),
-                {"aid": knowledge_item_id, "uid": user_id, "lim": limit},
+                {
+                    "aid": knowledge_item_id,
+                    "uid": user_id,
+                    "lim": limit,
+                    "off": offset,
+                },
             )
             return [
                 {

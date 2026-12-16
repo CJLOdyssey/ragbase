@@ -327,7 +327,14 @@
       "exportMarkdown": "Markdown（阅读）",
       "trainParamsDisabled": "暂未开放",
       "noSearchMatch": "没有匹配的分块",
-      "allLoaded": "已加载全部"
+      "allLoaded": "已加载全部",
+      "partialInsert": "已插入 {{inserted}} 条，其余插入失败：{{message}}",
+      "originalUnavailable": "图片类型暂不支持文本预览",
+      "processModeQa": "QA 存储",
+      "assignKbFirst": "请先归属知识库",
+      "renamed": "重命名成功",
+      "tagsUpdated": "标签已更新",
+      "unassign": "移出知识库"
     }
   }
 }
