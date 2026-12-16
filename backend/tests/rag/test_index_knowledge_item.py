@@ -330,3 +330,83 @@ class TestIndexKnowledgeItem:
         assert all(c.metadata["knowledge_item_id"] == "a1" for c in chunks)
         assert all(c.metadata["knowledge_item_name"] == "手册" for c in chunks)
         assert all(c.embedding is not None for c in chunks)
+
+    @pytest.mark.asyncio
+    async def test_deleted_during_embed_aborts_before_store(self, tmp_path):
+        """嵌入期间条目被删除 → 写入前守卫放弃：不写向量、不标 indexed=True。"""
+        repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
+        kb = MagicMock()
+        kb.embed_model = "BAAI/bge-m3"
+        kb.parser_config = None
+        # 第 1 次读条目（任务开始），第 2 次读条目（写入前守卫）→ 已被删除。
+        repo["get_knowledge_item"].side_effect = [knowledge_item, None]
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+            patch("repository.index_progress.set_index_progress", AsyncMock()),
+        ):
+            result = await _index_knowledge_item("a1", "u1")
+
+        assert result == {"indexed": False, "skipped": "stale"}
+        store.add.assert_not_awaited()
+        store.clear_knowledge_item.assert_not_called()
+        repo["set_knowledge_item_index_result"].assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_deleted_during_store_rolls_back_vectors(self, tmp_path):
+        """写入窗口内条目被删除/改绑 → 写入后复核失败，回滚本次向量。"""
+        repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
+        kb = MagicMock()
+        kb.embed_model = "BAAI/bge-m3"
+        kb.parser_config = None
+        # 1 初始读取，2 写入前守卫（仍在），3 写入后复核（已不存在）。
+        repo["get_knowledge_item"].side_effect = [knowledge_item, knowledge_item, None]
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+            patch("repository.index_progress.set_index_progress", AsyncMock()),
+        ):
+            result = await _index_knowledge_item("a1", "u1")
+
+        assert result == {"indexed": False, "skipped": "stale"}
+        store.add.assert_awaited_once()
+        # 写入前 clear 一次 + 回滚 clear 一次。
+        assert store.clear_knowledge_item.await_count == 2
+        repo["set_knowledge_item_index_result"].assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_config_changed_mid_index_aborts_before_store(self, tmp_path):
+        """索引期间知识库解析参数被修改 → 旧计划产物作废，不写入。"""
+        repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
+        kb_old = MagicMock()
+        kb_old.embed_model = "BAAI/bge-m3"
+        kb_old.parser_config = {"chunk_size": 512, "overlap": 64}
+        kb_new = MagicMock()
+        kb_new.embed_model = "BAAI/bge-m3"
+        kb_new.parser_config = {"chunk_size": 256, "overlap": 32}
+        # 1 任务开始，2 中途模型复核，3 写入前守卫 → 配置已变。
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch(
+                "repository.knowledge_bases.get_kb",
+                AsyncMock(side_effect=[kb_old, kb_old, kb_new]),
+            ),
+            patch("repository.index_progress.set_index_progress", AsyncMock()),
+        ):
+            result = await _index_knowledge_item("a1", "u1")
+
+        assert result == {"indexed": False, "skipped": "stale"}
+        store.add.assert_not_awaited()
+        repo["set_knowledge_item_index_result"].assert_not_awaited()
