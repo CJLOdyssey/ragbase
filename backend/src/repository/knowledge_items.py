@@ -34,8 +34,13 @@ async def create_knowledge_item(
     source: str = "upload",
     source_ref: str | None = None,
     format: str | None = None,
+    knowledge_base_id: str | None = None,
 ) -> KnowledgeItemDB:
-    """创建并持久化资源行；返回创建的资源。"""
+    """创建并持久化资源行；返回创建的资源。
+
+    knowledge_base_id 可选：上传/URL 导入可在同一请求内完成归属，
+    避免「先建条目、再单独 assign」两步非原子导致条目遗落为未分类。
+    """
     knowledge_item = KnowledgeItemDB(
         user_id=user_id,
         name=name,
@@ -45,6 +50,7 @@ async def create_knowledge_item(
         storage_path=storage_path,
         source=source,
         source_ref=source_ref,
+        knowledge_base_id=knowledge_base_id,
     )
     factory = get_session_factory()
     async with factory() as session:

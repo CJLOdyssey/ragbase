@@ -276,14 +276,22 @@ async def assign_knowledge_items_to_kb_batch(
 
         assigned: list[str] = []
         skipped: list[str] = []
+        previous_kb_ids: dict[str, str | None] = {}
         for knowledge_item_id in knowledge_item_ids:
             knowledge_item = knowledge_items.get(knowledge_item_id)
             if knowledge_item is None or knowledge_item.user_id != user_id:
                 skipped.append(knowledge_item_id)
                 continue
+            if knowledge_item.knowledge_base_id != kb_id:
+                # 记录变更前的归属：路由层据此清旧向量/失效索引并重新入队。
+                previous_kb_ids[knowledge_item_id] = knowledge_item.knowledge_base_id
             knowledge_item.knowledge_base_id = kb_id
             assigned.append(knowledge_item_id)
 
         if assigned:
             await session.commit()
-        return {"assigned": assigned, "skipped": skipped}
+        return {
+            "assigned": assigned,
+            "skipped": skipped,
+            "previous_kb_ids": previous_kb_ids,
+        }
