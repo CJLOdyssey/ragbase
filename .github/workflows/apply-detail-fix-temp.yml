@@ -26,16 +26,27 @@ jobs:
           git config user.name "RAGBase Dev"
           git config user.email "dev@ragbase.local"
           curl -fsSL --max-time 30 "https://aka.doubaocdn.com/s/EPiAGWHdEM" -o /tmp/fix.patch
-          echo "curl_exit=$?"
+          CURL_EXIT=$?
+          echo "curl_exit=$CURL_EXIT"
           ls -l /tmp/fix.patch
-          if [ ! -f /tmp/fix.patch ]; then
+          if [ "$CURL_EXIT" -ne 0 ] || [ ! -f /tmp/fix.patch ]; then
             exit 1
           fi
           git am /tmp/fix.patch
-          echo "am_exit=$?"
+          AM_EXIT=$?
+          echo "am_exit=$AM_EXIT"
           git log --oneline -3
+          if [ "$AM_EXIT" -ne 0 ]; then
+            git am --abort || true
+            exit 1
+          fi
           git push origin HEAD:develop
-          echo "push_exit=$?"
+          PUSH_EXIT=$?
+          echo "push_exit=$PUSH_EXIT"
+          if [ "$PUSH_EXIT" -ne 0 ]; then
+            exit 1
+          fi
+          exit 0
       - name: Report diagnostics on failure
         if: failure()
         env:
