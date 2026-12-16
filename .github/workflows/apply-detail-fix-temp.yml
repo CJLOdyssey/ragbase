@@ -19,9 +19,28 @@ jobs:
           fetch-depth: 0
       - name: Apply detail page fix patch
         run: |
-          set -euo pipefail
-          curl -fsSL "https://aka.doubaocdn.com/s/EPiAGWHdEM" -o /tmp/fix.patch
+          set -u
           git config user.name "RAGBase Dev"
           git config user.email "dev@ragbase.local"
-          git am /tmp/fix.patch
-          git push origin HEAD:develop
+          {
+            curl -fsSL "https://aka.doubaocdn.com/s/EPiAGWHdEM" -o /tmp/fix.patch
+            echo "curl_exit=$?"
+            ls -l /tmp/fix.patch || true
+            if [ -f /tmp/fix.patch ]; then
+              git am /tmp/fix.patch
+              echo "am_exit=$?"
+            fi
+          } > /tmp/out.txt 2>&1
+          if grep -q "am_exit=0" /tmp/out.txt; then
+            git push origin HEAD:develop
+          else
+            mkdir -p .tmp
+            cp /tmp/out.txt .tmp/apply_diag.txt
+            echo '--- head patch ---' >> .tmp/apply_diag.txt
+            head -c 1200 /tmp/fix.patch >> .tmp/apply_diag.txt 2>/dev/null || true
+            git am --abort || true
+            git add .tmp/apply_diag.txt
+            git commit -m "chore: temp apply diagnostics"
+            git push origin HEAD:develop || true
+            exit 1
+          fi
