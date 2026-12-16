@@ -111,7 +111,11 @@ export function useImportWizard({
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const toastRef = useRef(toast);
-  toastRef.current = toast;
+  // 在 effect 中同步最新 toast 引用：render 阶段直接写 ref 违反 react-hooks/refs，
+  // 该 ref 仅在异步回调内核中读取，effect 内更新时机足够。
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   const patchEntry = useCallback(
     (uid: string, patch: Partial<WizardFileEntry>) => {
