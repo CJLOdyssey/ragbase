@@ -2,10 +2,16 @@
 
 按后缀驱动：PDF → PyMuPDF（pypdf 回退并带乱码检测）；DOCX/XLSX/PPTX →
 zipfile + 经由 defusedxml 解析 XML（强化 XXE 防护——上传文件属于不可信输入）；
+旧版 DOC/XLS/PPT → LibreOffice 转换或纯 Python/OLE 兜底（xlrd / olefile）；
 HTML 剥离标签；CSV/TXT/MD 等文本文件做 UTF-8/UTF-16/GB18030 编码探测。
 """
 
+import io
 import re
+import shutil
+import struct
+import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -35,24 +41,72 @@ def extract_text(path: str | Path) -> str:
         return _extract_doc(p)
     if suffix == ".xlsx":
         return _extract_xlsx(p)
+    if suffix == ".xls":
+        return _extract_xls(p)
     if suffix == ".pptx":
         return _extract_pptx(p)
+    if suffix == ".ppt":
+        return _extract_ppt(p)
     if suffix == ".ipynb":
         return _extract_ipynb(p)
     if suffix in (".html", ".htm"):
         return _extract_html(p)
-    if suffix in (".xls", ".ppt"):
-        # 旧版 OLE 二进制格式不能按文本强解（会产生乱码）；返回空串，
-        # 由调用方通过 legacy_format_hint() 给出明确转换提示。
-        return ""
     # .csv/.txt/.md/.json 等按文本读取，自动识别常见编码。
     return _read_text_file(p)
 
 
 _LEGACY_HINTS = {
-    ".xls": "旧版 .xls 文件无法直接解析，请另存为 .xlsx 后重新上传",
-    ".ppt": "旧版 .ppt 文件无法直接解析，请另存为 .pptx 后重新上传",
+    ".doc": "旧版 .doc 文件解析失败，请确认文件未损坏，或另存为 .docx 后重新上传",
+    ".xls": "旧版 .xls 文件解析失败，请确认文件未损坏，或另存为 .xlsx 后重新上传",
+    ".ppt": "旧版 .ppt 文件解析失败，请确认文件未损坏，或另存为 .pptx 后重新上传",
 }
+
+_OLE_SIGNATURE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+
+def _is_ole_file(path: Path) -> bool:
+    try:
+        with path.open("rb") as fh:
+            return fh.read(8) == _OLE_SIGNATURE
+    except OSError:
+        return False
+
+
+def _convert_legacy_via_soffice(path: Path, target_ext: str) -> bytes | None:
+    """用 LibreOffice 无头模式把旧版 Office 文件转成新格式字节；不可用时返回 None。"""
+    executable = shutil.which("soffice") or shutil.which("libreoffice")
+    if not executable:
+        return None
+    ext = target_ext.lstrip(".")
+    try:
+        with tempfile.TemporaryDirectory(prefix="ragbase-legacy-") as tmp:
+            tmp_path = Path(tmp)
+            profile_dir = tmp_path / "profile"
+            out_dir = tmp_path / "out"
+            profile_dir.mkdir()
+            out_dir.mkdir()
+            subprocess.run(
+                [
+                    executable,
+                    "--headless",
+                    "--norestore",
+                    "--convert-to",
+                    ext,
+                    "--outdir",
+                    str(out_dir),
+                    f"-env:UserInstallation={profile_dir.as_uri()}",
+                    str(path),
+                ],
+                check=False,
+                capture_output=True,
+                timeout=30,
+            )
+            candidates = sorted(out_dir.glob(f"*.{ext}"))
+            if not candidates:
+                return None
+            return candidates[0].read_bytes()
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 def legacy_format_hint(path: str | Path) -> str | None:
@@ -192,10 +246,16 @@ def _extract_pdf_via_pypdf(path: Path) -> str:
 def _extract_doc(path: Path) -> str:
     """从旧版 .doc（OLE 复合文档）中提取文本。
 
-    优先用 ``olefile`` 直接读 WordDocument 流里可解码的文本；不可用时退回
-    ``pymupdf``（部分环境可打开旧 doc）。二者都失败则返回空串，由调用方
-    决定是否降级。旧 .doc 是二进制格式，不能按 UTF-8 直接 read_text。
+    优先用 LibreOffice 转成 docx 复用段落解析；不可用时退回 ``olefile``
+    的 WordDocument 流文本启发式，再退回 ``pymupdf``。全部失败返回空串。
     """
+    if not _is_ole_file(path):
+        return ""
+    converted = _convert_legacy_via_soffice(path, "docx")
+    if converted:
+        text = _extract_docx_bytes(converted)
+        if text.strip():
+            return text
     text = _extract_doc_via_olefile(path)
     if text.strip():
         return text
@@ -249,9 +309,20 @@ def _decode_word_utf16(raw: bytes) -> str:
     n = len(raw)
     # 按 2 字节步进解码，累积连续的可读字符
     buf: list[str] = []
+    buf_raw = bytearray()
+
+    def flush() -> None:
+        if len(buf) >= 2:
+            seg = "".join(buf)
+            if _has_meaningful_text(seg) and not _looks_like_ascii_metadata(bytes(buf_raw)):
+                out.append(seg)
+        buf.clear()
+        buf_raw.clear()
+
     while i + 1 < n:
+        pair = raw[i : i + 2]
         try:
-            ch = raw[i : i + 2].decode("utf-16-le")
+            ch = pair.decode("utf-16-le")
         except UnicodeDecodeError:
             i += 2
             continue
@@ -266,17 +337,19 @@ def _decode_word_utf16(raw: bytes) -> str:
             or ch in ("\n", "\r", "\t")
         ):
             buf.append(ch)
+            buf_raw.extend(pair)
         else:
-            if len(buf) >= 2:
-                seg = "".join(buf)
-                if _has_meaningful_text(seg):
-                    out.append(seg)
-            buf = []
-    if len(buf) >= 2:
-        seg = "".join(buf)
-        if _has_meaningful_text(seg):
-            out.append(seg)
+            flush()
+    flush()
     return "\n".join(out)
+
+
+def _looks_like_ascii_metadata(raw: bytes) -> bool:
+    """过滤二进制元数据被误按 UTF-16LE 解成汉字的情况（如 Color08 → 慃汯湡〸）。"""
+    if not raw or any(b < 0x20 or b > 0x7E for b in raw):
+        return False
+    decoded = raw.decode("ascii", errors="ignore")
+    return any(len(token) >= 2 for token in re.findall(r"[A-Za-z0-9]{2,}", decoded))
 
 
 def _has_meaningful_text(s: str) -> bool:
@@ -359,11 +432,22 @@ def _extract_ipynb(path: Path) -> str:
 def _extract_docx(path: Path) -> str:
     """拼接 word/document.xml 中的段落文本（w:t 节点）。"""
     try:
-        with zipfile.ZipFile(path) as zf:
+        data = path.read_bytes()
+    except OSError:
+        return ""
+    return _extract_docx_bytes(data)
+
+
+def _extract_docx_bytes(data: bytes) -> str:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
             xml = zf.read("word/document.xml")
     except (KeyError, zipfile.BadZipFile):
         return ""
-    root = ElementTree.fromstring(xml)
+    try:
+        root = ElementTree.fromstring(xml)
+    except Exception:
+        return ""
     paragraphs = []
     for para in root.iter(f"{{{_DOCX_NS['w']}}}p"):
         text = "".join(
@@ -382,7 +466,15 @@ def _extract_xlsx(path: Path) -> str:
     仅产出包含文本的单元格。
     """
     try:
-        with zipfile.ZipFile(path) as zf:
+        data = path.read_bytes()
+    except OSError:
+        return ""
+    return _extract_xlsx_bytes(data)
+
+
+def _extract_xlsx_bytes(data: bytes) -> str:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
             shared = _xlsx_shared_strings(zf)
             sheet_names = sorted(
                 (n for n in zf.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)),
@@ -397,6 +489,50 @@ def _extract_xlsx(path: Path) -> str:
     except (KeyError, zipfile.BadZipFile):
         return ""
     return "\n".join(rows)
+
+
+def _extract_xls(path: Path) -> str:
+    """解析旧版 .xls（BIFF/OLE 复合文档）：xlrd 优先，失败再用 LibreOffice。"""
+    if not _is_ole_file(path):
+        return ""
+    try:
+        import xlrd  # type: ignore[import-untyped]
+    except ImportError:
+        converted = _convert_legacy_via_soffice(path, "xlsx")
+        return _extract_xlsx_bytes(converted) if converted else ""
+    try:
+        workbook = xlrd.open_workbook(str(path), on_demand=True)
+    except Exception:
+        converted = _convert_legacy_via_soffice(path, "xlsx")
+        return _extract_xlsx_bytes(converted) if converted else ""
+    try:
+        parts: list[str] = []
+        for idx, sheet_name in enumerate(workbook.sheet_names(), start=1):
+            sheet = workbook.sheet_by_name(sheet_name)
+            rows: list[str] = []
+            for row_idx in range(sheet.nrows):
+                cells: list[str] = []
+                for cell in sheet.row(row_idx):
+                    value = cell.value
+                    if value is None:
+                        continue
+                    if isinstance(value, float) and value.is_integer():
+                        text = str(int(value))
+                    elif isinstance(value, bytes):
+                        text = value.decode("utf-8", errors="ignore").strip()
+                    else:
+                        text = str(value).strip()
+                    if text:
+                        cells.append(text)
+                if cells:
+                    rows.append(" | ".join(cells))
+            if rows:
+                parts.append(f"[工作表 {idx}]\n" + "\n".join(rows))
+        return "\n\n".join(parts)
+    except Exception:
+        return ""
+    finally:
+        workbook.release_resources()
 
 
 def _xlsx_shared_strings(zf: zipfile.ZipFile) -> list[str]:
@@ -439,7 +575,15 @@ def _xlsx_sheet_rows(xml: bytes, shared: list[str]) -> list[str]:
 def _extract_pptx(path: Path) -> str:
     """从 PPTX 幻灯片中提取文本，按幻灯片保留段落与边界。"""
     try:
-        with zipfile.ZipFile(path) as zf:
+        data = path.read_bytes()
+    except OSError:
+        return ""
+    return _extract_pptx_bytes(data)
+
+
+def _extract_pptx_bytes(data: bytes) -> str:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
             slide_names = sorted(
                 (n for n in zf.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)),
                 key=_numbered_xml_sort_key,
@@ -460,6 +604,118 @@ def _extract_pptx(path: Path) -> str:
             return "\n\n".join(slides)
     except (KeyError, zipfile.BadZipFile):
         return ""
+
+
+_PPT_TEXT_CHARS_ATOM = 4000
+_PPT_TEXT_BYTES_ATOM = 4008
+_PPT_SLIDE_CONTAINER = 1006
+
+
+def _extract_ppt(path: Path) -> str:
+    """解析旧版 .ppt：LibreOffice 优先，失败时直接读取 OLE 文本记录兜底。"""
+    if not _is_ole_file(path):
+        return ""
+    converted = _convert_legacy_via_soffice(path, "pptx")
+    if converted:
+        text = _extract_pptx_bytes(converted)
+        if text.strip():
+            return text
+    return _extract_ppt_via_olefile(path)
+
+
+def _extract_ppt_via_olefile(path: Path) -> str:
+    """从旧版 .ppt 的 PowerPoint Document 流递归提取文本记录。"""
+    try:
+        import olefile
+    except ImportError:
+        return ""
+    if not olefile.isOleFile(str(path)):
+        return ""
+    try:
+        ole = olefile.OleFileIO(str(path))
+    except OSError:
+        return ""
+    try:
+        if not ole.exists("PowerPoint Document"):
+            return ""
+        data = ole.openstream("PowerPoint Document").read()
+    finally:
+        ole.close()
+    if not data:
+        return ""
+    slide_texts: list[str] = []
+    all_texts: list[str] = []
+    _walk_ppt_records(data, 0, len(data), slide_texts, all_texts, 0, False)
+    # 优先只取 Slide 容器内文本，排除母版/备注页占位符；没有 Slide 标记时退回全量。
+    raw_texts = slide_texts if slide_texts else all_texts
+    cleaned: list[str] = []
+    for raw in raw_texts:
+        text = raw.replace("\r", "\n").replace("\x0b", "\n")
+        text = re.sub(r"[\x00-\x08\x0c\x0e-\x1f\x7f]", "", text).strip()
+        if text and _has_meaningful_text(text) and (not cleaned or cleaned[-1] != text):
+            cleaned.append(text)
+    return "\n\n".join(cleaned)
+
+
+def _walk_ppt_records(
+    data: bytes,
+    start: int,
+    end: int,
+    slide_out: list[str],
+    all_out: list[str],
+    depth: int,
+    in_slide: bool,
+) -> None:
+    if depth > 16 or len(all_out) > 5000:
+        return
+    pos = start
+    while pos + 8 <= end:
+        version_instance, rec_type, rec_len = struct.unpack_from("<HHI", data, pos)
+        pos += 8
+        body_end = min(pos + rec_len, end)
+        if body_end < pos:
+            break
+        is_container = version_instance & 0x000F == 0x000F
+        if is_container:
+            _walk_ppt_records(
+                data,
+                pos,
+                body_end,
+                slide_out,
+                all_out,
+                depth + 1,
+                in_slide or rec_type == _PPT_SLIDE_CONTAINER,
+            )
+        elif rec_type in (_PPT_TEXT_CHARS_ATOM, _PPT_TEXT_BYTES_ATOM):
+            if rec_type == _PPT_TEXT_CHARS_ATOM:
+                text = data[pos:body_end].decode("utf-16-le", errors="ignore")
+            else:
+                text = _decode_ppt_bytes(data[pos:body_end])
+            all_out.append(text)
+            if in_slide:
+                slide_out.append(text)
+        pos = body_end
+
+
+def _decode_ppt_bytes(raw: bytes) -> str:
+    if not raw:
+        return ""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    try:
+        gb_text = raw.decode("gb18030")
+    except UnicodeDecodeError:
+        gb_text = None
+    if gb_text is not None:
+        cjk = sum(1 for ch in gb_text if "\u4e00" <= ch <= "\u9fff")
+        non_ascii = sum(1 for byte in raw if byte >= 0x80)
+        if (cjk >= 2 and cjk / max(len(gb_text), 1) >= 0.3) or (
+            cjk >= 1 and non_ascii == len(raw)
+        ):
+            return gb_text
+    return raw.decode("cp1252", errors="replace")
 
 
 def _xlsx_sheet_sort_key(name: str) -> int:

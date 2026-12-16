@@ -86,12 +86,9 @@ class TestValidate:
         ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         assert _validate(ct, 1000) == "document"
 
-    def test_rejects_legacy_ms_excel(self):
-        """旧版 .xls 无可靠解析能力，直接拒绝而不是接收后无法索引。"""
-        from fastapi import HTTPException
-
-        with pytest.raises(HTTPException):
-            _validate("application/vnd.ms-excel", 1000)
+    def test_legacy_ms_excel_is_document(self):
+        """旧版 .xls 已兼容解析，按 document 接收以走完整索引闭环。"""
+        assert _validate("application/vnd.ms-excel", 1000) == "document"
 
     def test_doc_pdf(self):
         assert _validate("application/pdf", 1000) == "document"
