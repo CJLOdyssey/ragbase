@@ -150,6 +150,21 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     expect(screen.getByTestId('view-original-content')).toBeDisabled();
   });
 
+  it('shows original_text instead of rewritten QA text', async () => {
+    mocks.listAllKnowledgeItemChunks.mockResolvedValue([
+      {
+        id: 'c1',
+        enabled: true,
+        text: 'Q: 问题\nA: 改写后的答案',
+        tags: [],
+        metadata: { original_text: '原始段落内容', chunk_index: 0 },
+      },
+    ]);
+    renderPage();
+    expect(await screen.findByText('原始段落内容')).toBeTruthy();
+    expect(screen.queryByText('改写后的答案')).toBeNull();
+  });
+
   it('renders parser config driven metadata in info panel', async () => {
     kbState.data = {
       id: 'kb-1',

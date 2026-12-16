@@ -626,7 +626,7 @@ async def preview_knowledge_item_parse(
     import dataclasses
 
     from rag.rag_index_config import build_chunks, resolve_index_plan
-    from rag.rag_parsing import extract_text
+    from rag.rag_parsing import extract_text, legacy_format_hint, text_looks_garbled
     from repository.knowledge_bases import get_kb
 
     user_id = get_user_id(request)
@@ -676,20 +676,32 @@ async def preview_knowledge_item_parse(
     # 解析是同步阻塞调用（pdf/pypdf/docx），放到线程池避免卡住事件循环。
     text = await asyncio.to_thread(extract_text, storage_path)
     is_pdf = str(storage_path).lower().endswith(".pdf")
-    if is_pdf and (plan.pdf_enhanced_parsing or not text.strip()):
-        try:
-            from rag.rag_ocr import ocr_pdf
+    if is_pdf:
+        garbled = text_looks_garbled(text)
+        if plan.pdf_enhanced_parsing or garbled or not text.strip():
+            try:
+                from rag.rag_ocr import ocr_pdf
 
-            ocr_text = await ocr_pdf(storage_path, user_id)
-            if len(ocr_text.strip()) > len(text.strip()):
-                text = ocr_text
-        except Exception:
-            logger.exception("parse-preview: OCR failed for %s", knowledge_item_id)
+                ocr_text = await ocr_pdf(storage_path, user_id)
+                if ocr_text.strip() and (
+                    garbled or len(ocr_text.strip()) > len(text.strip())
+                ):
+                    text = ocr_text
+            except Exception:
+                logger.exception("parse-preview: OCR failed for %s", knowledge_item_id)
+        if text_looks_garbled(text):
+            raise error_response(
+                ErrorCode.INVALID_REQUEST,
+                detail="PDF 文本提取结果疑似乱码，请开启「PDF 增强解析」并配置 OCR 模型后重试",
+            )
 
     if not text.strip():
         raise error_response(
             ErrorCode.INVALID_REQUEST,
-            detail="该文件没有可提取的文本；扫描件请在参数设置中开启「PDF 增强解析」后重试",
+            detail=(
+                legacy_format_hint(storage_path)
+                or "该文件没有可提取的文本；扫描件请在参数设置中开启「PDF 增强解析」后重试"
+            ),
         )
 
     chunks = build_chunks(

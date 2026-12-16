@@ -207,7 +207,19 @@ export default function KnowledgeItemDetailPage() {
     onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
 
-  const allChunks = chunksQuery.data ?? [];
+  // QA 模式 / 上下文前缀会把 chunk.text 改写为 Q/A 或带前缀文本，
+  // 详情页展示与编辑优先使用 metadata.original_text，保证看到的是原文。
+  const allChunks = useMemo(
+    () =>
+      (chunksQuery.data ?? []).map((chunk) => {
+        const original = chunk.metadata?.original_text;
+        if (typeof original !== 'string' || !original.trim() || original === chunk.text) {
+          return chunk;
+        }
+        return { ...chunk, text: original };
+      }),
+    [chunksQuery.data],
+  );
   const chunks = useMemo(() => {
     if (!keyword.trim()) return allChunks;
     const kw = keyword.trim().toLowerCase();

@@ -451,6 +451,46 @@ class TestParsePreview:
         assert resp.status_code == 400
         assert "PDF 增强解析" in resp.json()["detail"]["error"]["message"]
 
+    def test_pdf_garbled_uses_ocr_and_succeeds(self, client, tmp_path):
+        path = tmp_path / "scan.pdf"
+        path.write_bytes(b"%PDF-1.4\n")
+        knowledge_item = _fake_knowledge_item(storage_path=str(path))
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=knowledge_item,
+            ),
+            patch("rag.rag_parsing.extract_text", return_value="锟斤拷锟斤拷"),
+            patch(
+                "rag.rag_ocr.ocr_pdf",
+                new_callable=AsyncMock,
+                return_value="[第 1 页]\nOCR 正常内容 ABC",
+            ),
+        ):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={})
+        assert resp.status_code == 200
+        assert "OCR 正常内容" in resp.json()["chunks"][0]["text"]
+
+    def test_pdf_garbled_without_ocr_returns_clear_error(self, client, tmp_path):
+        path = tmp_path / "scan.pdf"
+        path.write_bytes(b"%PDF-1.4\n")
+        knowledge_item = _fake_knowledge_item(storage_path=str(path))
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=knowledge_item,
+            ),
+            patch("rag.rag_parsing.extract_text", return_value="锟斤拷锟斤拷"),
+            patch(
+                "rag.rag_ocr.ocr_pdf",
+                new_callable=AsyncMock,
+                side_effect=RuntimeError("no ocr model"),
+            ),
+        ):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={})
+        assert resp.status_code == 400
+        assert "乱码" in resp.json()["detail"]["error"]["message"]
+
     def test_body_overrides_beat_kb_config(self, client, tmp_path):
         """未保存的参数也要能预览——否则预览与刚改的设置不一致。"""
         knowledge_item = self._doc(tmp_path, "内容" * 3000, knowledge_base_id="kb1")
