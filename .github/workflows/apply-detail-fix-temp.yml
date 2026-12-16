@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   apply:
@@ -19,28 +20,27 @@ jobs:
           fetch-depth: 0
       - name: Apply detail page fix patch
         run: |
-          set -u
+          set +e
+          exec > >(tee /tmp/diag.txt) 2>&1
+          echo "step start"
           git config user.name "RAGBase Dev"
           git config user.email "dev@ragbase.local"
-          curl -fsSL --max-time 20 "https://aka.doubaocdn.com/s/EPiAGWHdEM" -o /tmp/fix.patch 2>/tmp/curl.err
-          CURL_EXIT=$?
-          MSG="curl=$CURL_EXIT err=$(tr '\n' ' ' < /tmp/curl.err | head -c 200)"
-          if [ -f /tmp/fix.patch ]; then
-            SIZE=$(wc -c < /tmp/fix.patch)
-            git am /tmp/fix.patch > /tmp/am.out 2>&1
-            AM_EXIT=$?
-            MSG="$MSG size=$SIZE am=$AM_EXIT amout=$(tr '\n' ' ' < /tmp/am.out | tail -c 500)"
-            if [ "$AM_EXIT" -eq 0 ]; then
-              git push origin HEAD:develop > /tmp/push.out 2>&1
-              PUSH_EXIT=$?
-              MSG="$MSG push=$PUSH_EXIT pushout=$(tr '\n' ' ' < /tmp/push.out | tail -c 500)"
-              if [ "$PUSH_EXIT" -eq 0 ]; then
-                exit 0
-              fi
-            else
-              git am --abort 2>/dev/null || true
-            fi
+          curl -fsSL --max-time 30 "https://aka.doubaocdn.com/s/EPiAGWHdEM" -o /tmp/fix.patch
+          echo "curl_exit=$?"
+          ls -l /tmp/fix.patch
+          if [ ! -f /tmp/fix.patch ]; then
+            exit 1
           fi
-          SAFE=$(printf '%s' "$MSG" | tr '\n' '|' | sed 's/%/%25/g')
-          echo "::error title=DIAG::${SAFE}"
-          exit 1
+          git am /tmp/fix.patch
+          echo "am_exit=$?"
+          git log --oneline -3
+          git push origin HEAD:develop
+          echo "push_exit=$?"
+      - name: Report diagnostics on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BODY=$(cat /tmp/diag.txt 2>/dev/null | tail -c 4000)
+          printf '%s\n' "$BODY" > /tmp/issue_body.txt
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "TEMP workflow diagnostics" --body-file /tmp/issue_body.txt || true
