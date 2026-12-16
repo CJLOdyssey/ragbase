@@ -132,7 +132,12 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
   });
 
   it('uploads into a scoped KB and auto-starts indexing', async () => {
-    kbMocks.assignKnowledgeItemToKb.mockResolvedValue({ assigned: true });
+    // 归属随上传请求原子完成：返回的条目已带 knowledgeBaseId。
+    mocks.uploadKnowledgeItem.mockResolvedValue({
+      ...DOC,
+      name: 'note.md',
+      knowledgeBaseId: 'kb-1',
+    });
     renderScopedPage();
     await screen.findByText('暂无知识条目');
     const input = screen.getByTestId('knowledge_item-file-input');
@@ -140,11 +145,18 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() =>
-      expect(kbMocks.assignKnowledgeItemToKb).toHaveBeenCalledWith('a1', 'kb-1'),
+      expect(mocks.uploadKnowledgeItem).toHaveBeenCalledWith(
+        file,
+        undefined,
+        undefined,
+        'kb-1',
+      ),
     );
     await waitFor(() =>
       expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('a1'),
     );
+    // 不再走「上传后单独归属」的两步请求。
+    expect(kbMocks.assignKnowledgeItemToKb).not.toHaveBeenCalled();
   });
 
   it('accepts docx and xlsx like the backend does', async () => {

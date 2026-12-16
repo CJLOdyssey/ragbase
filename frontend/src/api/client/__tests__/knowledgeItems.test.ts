@@ -92,6 +92,16 @@ describe('uploadKnowledgeItem', { tags: ['unit'] }, () => {
     const form = mockApi.post.mock.calls[0][1] as FormData;
     expect(form.get('name')).toBe('custom');
   });
+
+  it('appends knowledge_base_id when target KB is provided', async () => {
+    const file = new File(['x'], 'a.md', { type: 'text/markdown' });
+    mockApi.post.mockResolvedValue({ data: { id: 'a1', knowledgeBaseId: 'kb-1' } });
+
+    await uploadKnowledgeItem(file, undefined, undefined, 'kb-1');
+
+    const form = mockApi.post.mock.calls[0][1] as FormData;
+    expect(form.get('knowledge_base_id')).toBe('kb-1');
+  });
 });
 
 describe('renameKnowledgeItem', { tags: ['unit'] }, () => {
