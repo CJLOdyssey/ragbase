@@ -35,17 +35,12 @@ jobs:
           } > /tmp/out.txt 2>&1
           if grep -q "am_exit=0" /tmp/out.txt; then
             if git push origin HEAD:develop > /tmp/push.txt 2>&1; then
-              echo "PUSH_OK" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "--- push failed ---" >> /tmp/out.txt
             cat /tmp/push.txt >> /tmp/out.txt
           fi
-          {
-            echo '## diagnostics'
-            echo '```'
-            cat /tmp/out.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          OUT=$(tr '\n' '|' < /tmp/out.txt | head -c 1500)
+          echo "::error title=DIAG::${OUT}"
           git am --abort 2>/dev/null || true
           exit 1
