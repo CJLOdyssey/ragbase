@@ -135,7 +135,108 @@ describe('导入向导 · 四步流程', () => {
     renderWizard();
     pickFile('a.md');
     await waitFor(() =>
-      expect(screen.getByTestId('wizard-primary')).toBeDisabled(),
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
     );
+
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 参数设置
+    expect(screen.getByTestId('wizard-config')).toBeInTheDocument();
+
+    // 开启 PDF 增强解析
+    fireEvent.click(screen.getByTestId('wizard-pdfEnhanced'));
+    fireEvent.click(screen.getByTestId('wizard-primary')); // 保存并前进
+
+    await waitFor(() =>
+      expect(kbMocks.updateKbParserConfig).toHaveBeenCalledWith(
+        'kb-1',
+        expect.objectContaining({ pdfEnhancedParsing: true }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview-count')).toHaveTextContent(
+        '共 1 个分块，最多展示 10 个',
+      ),
+    );
+    expect(screen.getByTestId('wizard-preview-chunk-0')).toHaveTextContent(
+      '第一块内容',
+    );
+  });
+
+  it('分块条件选「强制分块」时隐藏长度阈值输入', async () => {
+    renderWizard();
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    expect(screen.getByTestId('wizard-chunkLengthThreshold')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('wizard-chunkCondition'));
+    fireEvent.click(screen.getByTestId('wizard-chunkCondition-force'));
+    expect(
+      screen.queryByTestId('wizard-chunkLengthThreshold'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('第 4 步「开始上传」触发索引，轮询完成后可点完成', async () => {
+    const onFinished = vi.fn();
+    mocks.getIndexProgressBatch.mockResolvedValue({
+      'ki-1': { stage: 'done', percentage: 100, message: '' },
+    });
+    renderWizard({ onFinished });
+
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 参数设置
+    fireEvent.click(screen.getByTestId('wizard-primary')); // 保存 → 数据预览
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 确认上传
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByTestId('wizard-primary')); // 开始上传
+    await waitFor(() =>
+      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('ki-1'),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成'),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    expect(onFinished).toHaveBeenCalled();
+  });
+
+  it('索引失败时展示失败原因，且不阻塞完成', async () => {
+    mocks.getIndexProgressBatch.mockResolvedValue({
+      'ki-1': { stage: 'failed', percentage: 0, message: '嵌入模型不可用' },
+    });
+    renderWizard();
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toHaveTextContent(
+        '嵌入模型不可用',
+      ),
+    );
+    expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成');
   });
 });
