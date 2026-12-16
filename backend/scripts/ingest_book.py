@@ -35,7 +35,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hashlib
-import os
 import sys
 from pathlib import Path
 
@@ -201,7 +200,7 @@ async def main() -> int:
     if args.skip_answers:
         files = [f for f in files if "参考答案" not in f["name"] and "答案" not in f["name"]]
     if args.skip_scanned:
-        files = [f for f in files if not (f["ext"] == ".pdf")]
+        files = [f for f in files if f["ext"] != ".pdf"]
 
     if args.dry_run:
         print("\n[dry-run] 仅扫描，不写库、不嵌入。")

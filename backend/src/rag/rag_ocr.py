@@ -80,11 +80,12 @@ def _render_page_to_png(page: Any, max_edge: int = _MAX_EDGE_PX) -> bytes:
         scale = max_edge / longest
     # pymupdf 是可选依赖，未安装时整模块 import 会失败，
     # 延迟导入让 OCR 缺失只做降级，不影响其余解析路径。
-    import fitz  # noqa: PLC0415
+    import fitz  # type: ignore[import-untyped]  # noqa: PLC0415
 
     matrix = fitz.Matrix(scale, scale)
     pix = page.get_pixmap(matrix=matrix, alpha=False)
-    return pix.tobytes("png")
+    png: bytes = pix.tobytes("png")
+    return png
 
 
 async def ocr_page(
@@ -125,7 +126,8 @@ async def ocr_page(
     )
     data = response.json()
     try:
-        return data["choices"][0]["message"]["content"]
+        content: str = data["choices"][0]["message"]["content"]
+        return content
     except (KeyError, IndexError, TypeError) as exc:
         raise RuntimeError(f"OCR 响应格式异常: {data.get('error')}") from exc
 

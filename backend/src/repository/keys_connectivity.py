@@ -120,7 +120,7 @@ def _probe_model(
     ``/models`` 只能证明密钥能列模型；这里补一次真实调用，
     避免“列表可用但推理 401/404”被当成连接成功。
     """
-    payloads = {
+    payloads: dict[str, tuple[str, dict[str, Any], str]] = {
         "llm": (
             "/chat/completions",
             {
