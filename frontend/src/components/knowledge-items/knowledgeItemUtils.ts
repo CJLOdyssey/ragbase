@@ -48,9 +48,9 @@ export const FORMAT_REGISTRY: Record<
   md: { label: 'MD', category: 'document' },
   doc: { label: 'DOC', category: 'document' },
   docx: { label: 'DOCX', category: 'document' },
-  xlsx: { label: 'XLSX', category: 'data' },
+  xlsx: { label: 'XLSX', category: 'document' },
   xls: { label: 'XLS', category: 'data' },
-  csv: { label: 'CSV', category: 'data' },
+  csv: { label: 'CSV', category: 'document' },
   html: { label: 'HTML', category: 'document' },
   htm: { label: 'HTM', category: 'document' },
   ppt: { label: 'PPT', category: 'document' },
@@ -164,8 +164,8 @@ export function getKnowledgeItemStatus(
   indexing: IndexingEntry[],
   progress?: IndexProgress | null,
 ): KnowledgeItemStatus {
-  // 图片与表格数据（CSV/XLS/XLSX）当前不进入向量索引；直接显示“无需索引”，
-  // 不再让它们以“排队中”的假状态永久停留。
+  // 图片与历史遗留的 data 类型条目不进入向量索引；直接显示“无需索引”。
+  // 注：CSV/XLSX 现由后端按 document 入库并正常索引。
   if (
     knowledge_item.knowledgeItemType === 'image' ||
     knowledge_item.knowledgeItemType === 'data'

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  assignKnowledgeItemToKb,
   updateKbParserConfig,
   type KbParserConfig,
 } from '@/data/knowledge_bases';
@@ -138,10 +137,13 @@ export function useImportWizard({
         return;
       }
       try {
-        const item = await uploadKnowledgeItem(entry.file, entry.name, (percent) =>
-          patchEntry(entry.uid, { uploadProgress: percent }),
+        // 上传与归属同一请求原子完成（knowledge_base_id 随表单提交）。
+        const item = await uploadKnowledgeItem(
+          entry.file,
+          entry.name,
+          (percent) => patchEntry(entry.uid, { uploadProgress: percent }),
+          kbId,
         );
-        await assignKnowledgeItemToKb(item.id, kbId);
         patchEntry(entry.uid, {
           uploadStatus: 'uploaded',
           uploadProgress: 100,

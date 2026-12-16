@@ -47,22 +47,26 @@ export function useKnowledgeItemActions(
   const queryClient = useQueryClient();
 
   const uploadMutation = useMutation({
-    mutationFn: (file: File) => uploadKnowledgeItem(file),
+    // 数据集页内上传：knowledge_base_id 随上传请求一并提交（后端原子归属），
+    // 不再有「上传成功但归属失败 → 条目遗落为未分类」的中间态。
+    mutationFn: (file: File) =>
+      defaultKbId
+        ? uploadKnowledgeItem(file, undefined, undefined, defaultKbId)
+        : uploadKnowledgeItem(file),
     onSuccess: async (created) => {
-      let assigned = !defaultKbId;
-      if (defaultKbId) {
-        try {
-          await assignKnowledgeItemToKb(created.id, defaultKbId);
-          assigned = true;
-        } catch {
-          toast(t('toast.error'), 'error');
-        }
-      }
+      const assigned =
+        !defaultKbId || created.knowledgeBaseId === defaultKbId;
       queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
 
+      if (defaultKbId && !assigned) {
+        // 防御：后端返回的归属与目标不一致时明确报错，不再假装成功。
+        toast(t('toast.error'), 'error');
+        return;
+      }
+
       // 数据集页（已归属当前知识库）上传后自动排队索引；独立页上传的
-      // 条目尚未归属任何知识库，不能直接索引。分配失败同样跳过。
+      // 条目尚未归属任何知识库，不能直接索引。
       if (defaultKbId && assigned && created.knowledgeItemType === 'document') {
         try {
           await indexKnowledgeItem(created.id);
@@ -172,21 +176,18 @@ export function useKnowledgeItemActions(
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
         throw new Error(t('knowledgeItems.urlImport.invalidUrl'));
       }
-      return importUrl(trimmed, urlName.trim() || undefined);
+      return importUrl(trimmed, urlName.trim() || undefined, defaultKbId);
     },
     onSuccess: async (created) => {
-      let assigned = false;
-      if (defaultKbId) {
-        try {
-          await assignKnowledgeItemToKb(created.id, defaultKbId);
-          assigned = true;
-        } catch {
-          toast(t('toast.error'), 'error');
-        }
-      }
+      const assigned =
+        !defaultKbId || created.knowledgeBaseId === defaultKbId;
       queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
       queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
-      if (assigned && created.knowledgeItemType === 'document') {
+      if (defaultKbId && !assigned) {
+        toast(t('toast.error'), 'error');
+        return;
+      }
+      if (defaultKbId && assigned && created.knowledgeItemType === 'document') {
         try {
           await indexKnowledgeItem(created.id);
           setIndexing((prev) => [
