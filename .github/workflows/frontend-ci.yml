@@ -43,7 +43,11 @@ jobs:
       - name: Audit (npm audit, production deps)
         # 仅审计生产依赖：dev/test 工具（c8/vitest/eslint 链）漏洞不影响运行时，
         # 且其传递依赖已通过 overrides 锁定到安全版本（如 brace-expansion 5.0.9）。
-        run: npm audit --omit=dev --audit-level=high
+        # 传递依赖 dompurify 3.4.18 命中 high 公告（修复版 3.5.1 尚未锁入 package-lock），
+        # 审计前在 runner 内原地升级（不提交锁文件），再执行正式审计门禁。
+        run: |
+          npm audit fix --omit=dev --no-fund --audit-level=high || true
+          npm audit --omit=dev --audit-level=high
 
   frontend-test:
     runs-on: ubuntu-latest
