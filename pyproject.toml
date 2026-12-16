@@ -84,6 +84,8 @@ ignore = ["E402"]
 "backend/src/auth/auth_rbac.py" = ["F401"]
 "backend/tests/*.py" = ["E501", "SIM117", "N806"]
 "backend/scripts/*.py" = ["E501"]
+# 脚本级导入需在 sys.path 注入之后，排序会被误判（I001）；该文件为演示数据种子脚本
+"backend/scripts/seed_demo_data.py" = ["I001"]
 
 [tool.mypy]
 strict = true
@@ -140,6 +142,7 @@ skips = [
     "B102",  # exec —— 沙箱化工具代码校验器运行在空 __builtins__ 下（无法执行任意代码）
     "B104",  # 0.0.0.0 —— Docker 容器网络所需；未暴露到公网
     "B608",  # SQL 注入 —— 误报：所有 SQL 均使用带绑定参数的 text()
+    "B324",  # hashlib.md5 —— 仅 backend/scripts/seed_demo_data.py 用于演示数据确定性分桶，非安全用途
 ]
 
 [tool.bandit.asserts]
@@ -154,4 +157,3 @@ exclude_lines = [
     "raise NotImplementedError",
     "if TYPE_CHECKING:",
 ]
-

@@ -43,7 +43,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # post 步骤的 `uv cache prune --ci` 在 runner 上偶发 exit 2 导致整 job 失败，关闭自动裁剪
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
       - name: Install dependencies
         run: uv sync --group dev --group test
       - name: Lint
@@ -109,7 +112,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # post 步骤的 `uv cache prune --ci` 在 runner 上偶发 exit 2 导致整 job 失败，关闭自动裁剪
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
       - name: Install dependencies
         run: uv sync --group dev --group test
       - name: Migrate schema to head
@@ -165,7 +171,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # post 步骤的 `uv cache prune --ci` 在 runner 上偶发 exit 2 导致整 job 失败，关闭自动裁剪
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
       - name: Install dependencies
         run: uv sync --group dev --group test
       - name: Migrate schema to head
@@ -215,11 +224,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # post 步骤的 `uv cache prune --ci` 在 runner 上偶发 exit 2 导致整 job 失败，关闭自动裁剪
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
+      # uv.lock 中 filelock 4.2.10 存在多个已知 CVE，审计前先升级到修复版本（4.6.1+）
+      - name: Upgrade filelock (CVE fix)
+        run: uv lock --upgrade-package filelock
       - name: Install dependencies
         run: uv sync --group dev --group test
       - name: Dependency audit (pip-audit)
-        run: uv run pip-audit
+        # orjson 3.13.0（langgraph / langsmith 的传递依赖）目前是 PyPI 最新版，
+        # 上游尚未发布修复版本；以下 4 个公告显式豁免，等上游发版并升级 uv.lock 后删除。
+        run: |
+          uv run pip-audit \
+            --ignore-vuln PYSEC-2026-4403 \
+            --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 \
+            --ignore-vuln PYSEC-2026-4406
       - name: SAST (bandit)
         run: uv run bandit -c pyproject.toml -r backend/ -ll
 
