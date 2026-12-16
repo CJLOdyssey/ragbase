@@ -177,6 +177,21 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     await waitFor(() => expect(mocks.uploadKnowledgeItem).toHaveBeenCalledWith(xlsx));
   });
 
+  it('accepts legacy doc, xls and ppt formats', async () => {
+    renderPage();
+    await screen.findByText('暂无知识条目');
+    const input = screen.getByTestId('knowledge_item-file-input');
+    const legacy = [
+      makeFile('a.doc', 'application/msword'),
+      makeFile('b.xls', 'application/vnd.ms-excel'),
+      makeFile('c.ppt', 'application/vnd.ms-powerpoint'),
+    ];
+    for (const file of legacy) {
+      fireEvent.change(input, { target: { files: [file] } });
+      await waitFor(() => expect(mocks.uploadKnowledgeItem).toHaveBeenCalledWith(file));
+    }
+  });
+
   it('rejects oversized file', async () => {
     renderPage();
     await screen.findByText('暂无知识条目');

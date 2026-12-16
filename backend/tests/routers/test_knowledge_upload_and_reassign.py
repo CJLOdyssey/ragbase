@@ -108,21 +108,26 @@ class TestUploadAtomicAssign:
         assert list(tmp_path.iterdir()) == []
 
     @pytest.mark.asyncio
-    async def test_upload_rejects_legacy_xls(self, tmp_path):
-        created = AsyncMock()
+    async def test_upload_accepts_legacy_xls(self, tmp_path):
+        created = AsyncMock(
+            return_value=_created_item(name="old.xls", format="xls", size_bytes=6)
+        )
         with (
             patch("routers.knowledge_items.get_user_id", return_value="u1"),
             patch("routers.knowledge_items.KNOWLEDGE_ITEM_DIR", tmp_path),
             patch("routers.knowledge_items.create_knowledge_item", created),
         ):
-            with pytest.raises(HTTPException):
-                await upload_knowledge_item(
-                    SimpleNamespace(),
-                    file=_upload("old.xls", b"legacy", "application/vnd.ms-excel"),
-                    name=None,
-                    knowledge_base_id=None,
-                )
-        created.assert_not_awaited()
+            result = await upload_knowledge_item(
+                SimpleNamespace(),
+                file=_upload("old.xls", b"legacy", "application/vnd.ms-excel"),
+                name=None,
+                knowledge_base_id=None,
+            )
+        kwargs = created.await_args.kwargs
+        assert kwargs["knowledge_item_type"] == "document"
+        assert kwargs["format"] == "xls"
+        assert result.format == "xls"
+        assert list(tmp_path.iterdir())
 
 
 class TestAssignKbInvalidation:

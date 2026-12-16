@@ -45,11 +45,11 @@ _DOC_TYPES = {
     "text/plain",
     "text/markdown",
     "text/html",
-    # CSV / XLSX 是常见数据集格式：rag_parsing 能抽取文本，按 document
+    # CSV / XLSX / XLS 是常见数据集格式：rag_parsing 能抽取文本，按 document
     # 入库才能走 解析 → 分块 → 嵌入 → 检索 的完整闭环。
-    # 旧版 .xls（application/vnd.ms-excel）无可靠解析能力，不再接收。
     "text/csv",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel",
     "application/msword",
     "application/vnd.ms-powerpoint",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -276,6 +276,7 @@ async def upload_knowledge_item(
                 ".html": "text/html",
                 ".htm": "text/html",
                 ".doc": "application/msword",
+                ".xls": "application/vnd.ms-excel",
                 ".ppt": "application/vnd.ms-powerpoint",
                 ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
                 ".md": "text/markdown",

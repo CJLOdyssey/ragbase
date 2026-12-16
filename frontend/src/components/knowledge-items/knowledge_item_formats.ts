@@ -1,6 +1,6 @@
 /**
  * 知识条目上传格式白名单 —— 菜单选择器、拖拽上传、导入向导与后端校验共用一份定义。
- * 旧版 .doc/.xls/.ppt 不具备可靠解析能力，不再作为可上传格式暴露。
+ * 旧版 .doc/.xls/.ppt 通过 LibreOffice / xlrd / olefile 兼容解析，已加入白名单。
  * 只有 rag_parsing 真正能抽出文本的格式才进入白名单：接收了却解析不出来的
  * 文件会变成一个永远索引失败的条目，比直接拒绝更糟。
  */
@@ -22,6 +22,9 @@ export const DOC_TYPES = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/x-ipynb+json',
+  'application/msword',
+  'application/vnd.ms-excel',
+  'application/vnd.ms-powerpoint',
 ] as const;
 
 export const IMAGE_TYPE_SET = new Set<string>(IMAGE_TYPES);
@@ -43,6 +46,9 @@ export const DOCUMENT_ACCEPT_WITH_EXTENSIONS = [
   '.pptx',
   '.xlsx',
   '.ipynb',
+  '.doc',
+  '.xls',
+  '.ppt',
 ].join(',');
 
 /** MIME 缺失时按扩展名补全；仅覆盖当前白名单中的扩展名。 */
@@ -54,8 +60,11 @@ export const EXTENSION_MIME: Record<string, string> = {
   html: 'text/html',
   htm: 'text/html',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  doc: 'application/msword',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  xls: 'application/vnd.ms-excel',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  ppt: 'application/vnd.ms-powerpoint',
   ipynb: 'application/x-ipynb+json',
   png: 'image/png',
   jpg: 'image/jpeg',
