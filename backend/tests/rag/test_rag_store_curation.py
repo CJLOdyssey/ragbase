@@ -119,33 +119,38 @@ class TestChunkOwnerOk:
 
 
 class TestUpdateChunkText:
-    @pytest.mark.asyncio
-    async def test_found_returns_new_id(self):
-        store = _TestableStore()
+    @staticmethod
+    def _session(target_exists=None):
         session = AsyncMock()
         owner_result = MagicMock()
         owner_result.scalar.return_value = 1
+        collision_result = MagicMock()
+        collision_result.scalar.return_value = target_exists
         update_result = MagicMock()
-        call_count = 0
-
-        async def _execute(sql_or_text, params=None):
-            nonlocal call_count
-            call_count += 1
-            if call_count == 1:
-                return owner_result
-            return update_result
-
-        session.execute = AsyncMock(side_effect=_execute)
+        update_result.scalar.return_value = None
+        session.execute = AsyncMock(
+            side_effect=[owner_result, collision_result, update_result, update_result]
+        )
         session.commit = AsyncMock()
+        return session
+
+    @pytest.mark.asyncio
+    async def test_found_returns_new_id_and_syncs_embed_model(self):
+        store = _TestableStore()
+        session = self._session(target_exists=None)
 
         with _patch_db(session):
             new_id = await store.update_chunk_text(
                 "c1", "a1", "u1", "new text", [0.1, 0.2], "bge-m3"
             )
 
-        assert new_id is not None
-        assert len(new_id) == 16
+        assert new_id == _hash_chunk_id("new text", "a1")
         session.commit.assert_awaited_once()
+        update_sql, update_params = session.execute.call_args_list[2].args
+        sql_text = str(update_sql)
+        assert "embed_model = :em" in sql_text
+        assert "enabled = TRUE" not in sql_text
+        assert update_params["em"] == "bge-m3"
 
     @pytest.mark.asyncio
     async def test_not_found_returns_none(self):
@@ -165,30 +170,47 @@ class TestUpdateChunkText:
     @pytest.mark.asyncio
     async def test_embedding_format(self):
         store = _TestableStore()
-        session = AsyncMock()
-        owner_result = MagicMock()
-        owner_result.scalar.return_value = 1
-        update_result = MagicMock()
-        call_count = 0
-
-        async def _execute(sql_or_text, params=None):
-            nonlocal call_count
-            call_count += 1
-            if call_count == 1:
-                return owner_result
-            return update_result
-
-        session.execute = AsyncMock(side_effect=_execute)
-        session.commit = AsyncMock()
+        session = self._session(target_exists=None)
 
         with _patch_db(session):
             await store.update_chunk_text(
                 "c1", "a1", "u1", "text", [1.0, 2.0, 3.0], "model"
             )
 
-        update_call = session.execute.call_args_list[1]
-        params = update_call[0][1]
+        update_call = session.execute.call_args_list[2]
+        params = update_call.args[1]
         assert params["emb"] == "[1.0,2.0,3.0]"
+
+    @pytest.mark.asyncio
+    async def test_duplicate_text_merges_into_existing_chunk(self):
+        store = _TestableStore()
+        session = self._session(target_exists=1)
+
+        with _patch_db(session):
+            new_id = await store.update_chunk_text(
+                "c1", "a1", "u1", "dup text", [0.5], "bge-m3"
+            )
+
+        assert new_id == _hash_chunk_id("dup text", "a1")
+        session.commit.assert_awaited_once()
+        calls = session.execute.call_args_list
+        assert len(calls) == 4
+        assert "UPDATE vector_chunks" in str(calls[2].args[0])
+        assert "DELETE FROM vector_chunks" in str(calls[3].args[0])
+
+    @pytest.mark.asyncio
+    async def test_same_text_updates_in_place_without_collision_probe(self):
+        store = _TestableStore()
+        chunk_id = _hash_chunk_id("same", "a1")
+        session = self._session(target_exists=None)
+
+        with _patch_db(session):
+            new_id = await store.update_chunk_text(
+                chunk_id, "a1", "u1", "same", [0.1], "m"
+            )
+
+        assert new_id == chunk_id
+        assert len(session.execute.call_args_list) == 2
 
 
 class TestAddManualChunk:
@@ -211,6 +233,8 @@ class TestAddManualChunk:
         assert params["uid"] == "u1"
         assert params["aid"] == "a1"
         assert params["txt"] == "hello"
+        assert params["em"] == "bge-m3"
+        assert "embed_model" in str(insert_call.args[0])
 
     @pytest.mark.asyncio
     async def test_with_knowledge_item_name(self):

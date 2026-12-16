@@ -35,6 +35,21 @@ interface IndexRow {
 let seq = 0;
 const nextKey = () => ++seq;
 
+function errorText(err: unknown, fallback: string): string {
+  const message = (err as { message?: string } | null)?.message;
+  return message || fallback;
+}
+
+class PartialInsertError extends Error {
+  constructor(
+    public readonly inserted: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PartialInsertError';
+  }
+}
+
 /**
  * 索引插入/编辑弹窗 —— 与产品截图一致的「终端式」双栏交互。
  *
@@ -88,21 +103,48 @@ export default function InsertIndexModal({
     onClose();
   };
 
+  const fallbackError = t('toast.error', { defaultValue: '操作失败' });
+
   const editMutation = useMutation({
     mutationFn: () => updateKnowledgeItemChunk(itemId, chunk!.id!, content.trim()),
     onSuccess: () => finish(t('knowledgeItems.detail.saved')),
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
 
   // 每条数据索引单独生成一个分块（含左侧内容作为首块）。
   const insertMutation = useMutation({
     mutationFn: async () => {
       const texts = [content.trim(), ...indexes.map((r) => r.text.trim())].filter(Boolean);
+      let inserted = 0;
       for (const text of texts) {
-        await addKnowledgeItemChunk(itemId, text);
+        try {
+          await addKnowledgeItemChunk(itemId, text);
+          inserted += 1;
+        } catch (err) {
+          throw new PartialInsertError(
+            inserted,
+            errorText(err, fallbackError),
+          );
+        }
       }
       return texts.length;
     },
     onSuccess: (n) => finish(t('knowledgeItems.detail.inserted', { count: n })),
+    onError: (err) => {
+      if (err instanceof PartialInsertError && err.inserted > 0) {
+        toast(
+          t('knowledgeItems.detail.partialInsert', {
+            inserted: err.inserted,
+            message: err.message,
+            defaultValue: '已插入 {{inserted}} 条，其余插入失败：{{message}}',
+          }),
+          'error',
+        );
+        onDone?.();
+        return;
+      }
+      toast(errorText(err, fallbackError), 'error');
+    },
   });
 
   const qaMutation = useMutation({
@@ -117,6 +159,7 @@ export default function InsertIndexModal({
       return 1;
     },
     onSuccess: (n) => finish(t('knowledgeItems.detail.inserted', { count: n })),
+    onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
 
   const pending = editMutation.isPending || insertMutation.isPending || qaMutation.isPending;

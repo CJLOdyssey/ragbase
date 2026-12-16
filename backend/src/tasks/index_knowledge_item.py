@@ -232,7 +232,9 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
             base_url=cfg["base_url"],
         )
         embeddings = await provider.embed([c.text for c in chunks])
-        for chunk, emb in zip(chunks, embeddings, strict=False):
+        for idx, (chunk, emb) in enumerate(
+            zip(chunks, embeddings, strict=False)
+        ):
             chunk.embedding = emb
             # 记录产生该向量的模型——检索按模型分组，
             # 使混合模型语料不会跨向量空间比较。
@@ -243,6 +245,7 @@ async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[st
                 "knowledge_item_id": knowledge_item.id,
                 "knowledge_item_name": knowledge_item.name,
                 "embed_model": provider.model,
+                "chunk_index": idx,
                 **{k: v for k, v in doc_metadata.items() if v},
             }
 

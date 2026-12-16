@@ -761,8 +761,13 @@ async def get_knowledge_item_progress(knowledge_item_id: str, request: Request) 
 
 
 @router.get("/api/knowledge-items/{knowledge_item_id}/chunks", response_model=list[KnowledgeItemChunkOut])
-async def get_knowledge_item_chunks(knowledge_item_id: str, request: Request) -> Any:
-    """列出资源的向量分块以供预览（限定所有者）。"""
+async def get_knowledge_item_chunks(
+    knowledge_item_id: str,
+    request: Request,
+    limit: int = Query(default=200, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+) -> Any:
+    """按原文顺序分页列出资源的向量分块以供预览（限定所有者）。"""
     user_id = get_user_id(request)
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if knowledge_item is None:
@@ -770,7 +775,9 @@ async def get_knowledge_item_chunks(knowledge_item_id: str, request: Request) ->
 
     from rag.rag_store import PgVectorStore
 
-    return await PgVectorStore().list_knowledge_item_chunks(knowledge_item_id, user_id)
+    return await PgVectorStore().list_knowledge_item_chunks(
+        knowledge_item_id, user_id, limit=limit, offset=offset
+    )
 
 
 @router.post("/api/knowledge-items/{knowledge_item_id}/chunks", response_model=KnowledgeItemChunkOut, status_code=201)
@@ -780,6 +787,8 @@ async def add_knowledge_item_chunk(knowledge_item_id: str, req: ChunkTextIn, req
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if knowledge_item is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    if getattr(knowledge_item, "knowledge_item_type", "document") != "document":
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="仅文档类知识条目可管理分块")
 
     from rag.rag_store import PgVectorStore
 
@@ -967,6 +976,8 @@ async def add_qa_chunks(knowledge_item_id: str, req: ChunkBatchQAIn, request: Re
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if knowledge_item is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    if getattr(knowledge_item, "knowledge_item_type", "document") != "document":
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="仅文档类知识条目可管理分块")
 
     from rag.rag_store import PgVectorStore
 

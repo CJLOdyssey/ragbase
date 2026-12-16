@@ -52,17 +52,22 @@ export default function KnowledgeItemInfoPanel({
   const { t } = useTranslation();
   const [contentOpen, setContentOpen] = useState(false);
 
+  const isImage = item.knowledgeItemType === 'image';
   const contentQuery = useQuery({
     queryKey: ['knowledge-item-content', item.id],
     queryFn: () => getKnowledgeItemContent(item.id),
-    enabled: contentOpen,
+    enabled: contentOpen && !isImage,
   });
 
   const config = kb?.parserConfig;
   const textLength = chunks
     ? chunks.reduce((sum, c) => sum + (c.text?.length ?? 0), 0)
     : null;
-  const pdfEnhanced = item.format === 'pdf' && item.indexed;
+  const pdfEnhanced = Boolean(config?.pdf_enhanced_parsing);
+  const processModeLabel =
+    config?.processing_mode === 'qa'
+      ? t('knowledgeItems.detail.processModeQa', { defaultValue: 'QA 存储' })
+      : t('knowledgeItems.detail.processModeValue');
   const tags = item.tags ?? [];
 
   const boolValue = (v?: boolean) =>
@@ -128,7 +133,7 @@ export default function KnowledgeItemInfoPanel({
           </Field>
 
           <Field label={t('knowledgeItems.detail.processMode')}>
-            <p className={valueCls}>{t('knowledgeItems.detail.processModeValue')}</p>
+            <p className={valueCls}>{processModeLabel}</p>
           </Field>
 
           <Field label={t('knowledgeItems.detail.titleIndex')}>
@@ -177,6 +182,14 @@ export default function KnowledgeItemInfoPanel({
           fullWidth
           leadingIcon={<Eye size={17} />}
           onClick={() => setContentOpen(true)}
+          disabled={isImage}
+          title={
+            isImage
+              ? t('knowledgeItems.detail.originalUnavailable', {
+                  defaultValue: '图片类型暂不支持文本预览',
+                })
+              : undefined
+          }
           data-testid="view-original-content"
           className="h-14 gap-2 rounded-[10px] bg-[var(--color-surface)] text-[16px] font-normal"
         >
