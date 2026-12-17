@@ -124,7 +124,7 @@ export default function StepConfirm({
                     variant="link"
                     size="sm"
                     disabled={started}
-                    onClick={() => wizard.removeFile(entry.uid)}
+                    onClick={() => void wizard.removeFile(entry.uid)}
                   >
                     {t('confirm.delete', { defaultValue: '删除' })}
                   </UiButton>

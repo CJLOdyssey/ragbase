@@ -30,6 +30,7 @@ vi.mock('@/data/knowledge_bases', () => ({
 
 vi.mock('@/data/knowledge_items', () => ({
   uploadKnowledgeItem: vi.fn(),
+  deleteKnowledgeItem: vi.fn(() => Promise.resolve()),
   previewKnowledgeItemParse: vi.fn(),
   indexKnowledgeItem: vi.fn(),
   getIndexProgressBatch: vi.fn(() => Promise.resolve({})),

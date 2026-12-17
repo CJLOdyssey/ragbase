@@ -131,6 +131,16 @@ class TestBuildChunks:
         assert first == second
 
 
+    def test_chunk_ids_are_namespaced_by_knowledge_item(self):
+        """同内容不同知识条目不得复用分块 id，否则入库会跨条目覆盖。"""
+        text = "内容" * 2000
+        plan = resolve_index_plan({"chunk_condition": "force", "chunk_size": 100})
+        first = build_chunks(text, plan, "knowledge_item:a")
+        second = build_chunks(text, plan, "knowledge_item:b")
+        assert [c.text for c in first] == [c.text for c in second]
+        assert not ({c.id for c in first} & {c.id for c in second})
+
+
 class TestChunkUnitFor:
     def test_chinese_uses_char(self):
         assert chunk_unit_for("数据仓库与数据挖掘课程设计说明文档") == "char"

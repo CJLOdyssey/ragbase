@@ -5,6 +5,7 @@ import {
   type KbParserConfig,
 } from '@/data/knowledge_bases';
 import {
+  deleteKnowledgeItem,
   getIndexProgressBatch,
   getKnowledgeItem,
   indexKnowledgeItem,
@@ -110,11 +111,32 @@ export function useImportWizard({
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const toastRef = useRef(toast);
+  const entriesRef = useRef(entries);
+  const startedRef = useRef(false);
+  const removedUidsRef = useRef<Set<string>>(new Set());
   // 在 effect 中同步最新 toast 引用：render 阶段直接写 ref 违反 react-hooks/refs，
   // 该 ref 仅在异步回调内核中读取，effect 内更新时机足够。
   useEffect(() => {
     toastRef.current = toast;
   }, [toast]);
+
+  useEffect(() => {
+    entriesRef.current = entries;
+  }, [entries]);
+
+  // 页面模式下未点击「开始上传」就离开：撤销已经直传到后端的文件，避免留下孤儿条目。
+  useEffect(() => {
+    if (!persist) return;
+    return () => {
+      if (startedRef.current) return;
+      for (const entry of entriesRef.current) {
+        removedUidsRef.current.add(entry.uid);
+        if (entry.item) {
+          void deleteKnowledgeItem(entry.item.id).catch(() => undefined);
+        }
+      }
+    };
+  }, [persist]);
 
   const patchEntry = useCallback(
     (uid: string, patch: Partial<WizardFileEntry>) => {
@@ -144,6 +166,11 @@ export function useImportWizard({
           (percent) => patchEntry(entry.uid, { uploadProgress: percent }),
           kbId,
         );
+        if (removedUidsRef.current.has(entry.uid)) {
+          // 上传期间用户已移除文件或离开向导：补删刚创建的后台条目，避免孤儿文件。
+          void deleteKnowledgeItem(item.id).catch(() => undefined);
+          return;
+        }
         patchEntry(entry.uid, {
           uploadStatus: 'uploaded',
           uploadProgress: 100,
@@ -230,10 +257,31 @@ export function useImportWizard({
     [entries.length, t, toast, uploadOne],
   );
 
-  const removeFile = useCallback((uid: string) => {
-    setEntries((prev) => prev.filter((entry) => entry.uid !== uid));
-    setActiveUid((prev) => (prev === uid ? null : prev));
-  }, []);
+  const removeFile = useCallback(
+    async (uid: string) => {
+      const entry = entries.find((item) => item.uid === uid);
+      if (entry?.item) {
+        try {
+          await deleteKnowledgeItem(entry.item.id);
+        } catch (err) {
+          toast(
+            errorMessage(
+              err,
+              t('knowledgeItems.wizard.select.removeFailed', {
+                defaultValue: '删除文件失败，请重试',
+              }),
+            ),
+            'error',
+          );
+          return;
+        }
+      }
+      removedUidsRef.current.add(uid);
+      setEntries((prev) => prev.filter((item) => item.uid !== uid));
+      setActiveUid((prev) => (prev === uid ? null : prev));
+    },
+    [entries, t, toast],
+  );
 
   const retryUpload = useCallback(
     (uid: string) => {
@@ -328,6 +376,7 @@ export function useImportWizard({
   }, [activeUid, entries, previewFor, step]);
 
   const startUpload = useCallback(async () => {
+    startedRef.current = true;
     setStarted(true);
     const documents = entries.filter(
       (entry) => entry.uploadStatus === 'uploaded' && entry.item,

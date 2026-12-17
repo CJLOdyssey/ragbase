@@ -113,6 +113,7 @@
         "dropHint": "PDF, Word, PPT, Excel, TXT, Markdown, HTML, ipynb and more; up to {{max}} files per import, {{size}} MB each",
         "uploaded": "Uploaded",
         "uploadFailed": "Upload failed",
+        "removeFailed": "Failed to remove file. Please try again.",
         "tooMany": "Up to {{max}} files per import"
       },
       "config": {

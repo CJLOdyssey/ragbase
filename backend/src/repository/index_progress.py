@@ -18,6 +18,32 @@ logger = get_logger(__name__)
 
 PROGRESS_KEY_PREFIX = "index_progress:"
 PROGRESS_TTL_SECONDS = 600  # 10 分钟
+INDEX_LOCK_TTL_SECONDS = 600
+
+
+def _lock_key(knowledge_item_id: str) -> str:
+    return f"index_lock:{knowledge_item_id}"
+
+
+async def acquire_index_lock(knowledge_item_id: str) -> bool:
+    """原子抢占索引锁；Redis 不可用时降级放行（避免存储故障阻断任务）。"""
+    try:
+        r = get_redis()
+        acquired = await r.set(
+            _lock_key(knowledge_item_id), "1", ex=INDEX_LOCK_TTL_SECONDS, nx=True
+        )
+        return bool(acquired)
+    except Exception:
+        logger.debug("acquire_index_lock failed for %s", knowledge_item_id, exc_info=True)
+        return True
+
+
+async def release_index_lock(knowledge_item_id: str) -> None:
+    try:
+        r = get_redis()
+        await r.delete(_lock_key(knowledge_item_id))
+    except Exception:
+        logger.debug("release_index_lock failed for %s", knowledge_item_id, exc_info=True)
 
 
 async def set_index_progress(

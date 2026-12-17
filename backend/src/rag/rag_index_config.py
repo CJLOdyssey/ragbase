@@ -148,7 +148,7 @@ def build_chunks(
     if not needs_chunking(text, plan):
         return [
             Chunk(
-                id=_content_hash(text),
+                id=_scoped_chunk_id(session_id, 0, _content_hash(text)),
                 text=text,
                 session_id=session_id,
                 run_id=None,
@@ -156,7 +156,7 @@ def build_chunks(
             )
         ]
 
-    return semantic_chunk(
+    chunks = semantic_chunk(
         text,
         session_id=session_id,
         run_id=None,
@@ -164,6 +164,15 @@ def build_chunks(
         overlap=plan.overlap,
         unit=chunk_unit_for(text),
     )
+    # 分块主键必须全局唯一：session_id 包含知识条目 id，叠加顺序号后
+    # 即使不同文件/同一文件的重复段落文本完全一致，也不会在向量表中互相覆盖。
+    for index, chunk in enumerate(chunks):
+        chunk.id = _scoped_chunk_id(session_id, index, chunk.id)
+    return chunks
+
+
+def _scoped_chunk_id(session_id: str, index: int, raw_id: str) -> str:
+    return hashlib.sha256(f"{session_id}:{index}:{raw_id}".encode()).hexdigest()[:16]
 
 
 def _content_hash(text: str) -> str:

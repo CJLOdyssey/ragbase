@@ -6,6 +6,7 @@ import ImportWizardHost from '../import-wizard/ImportWizardHost';
 const { mocks, kbMocks } = vi.hoisted(() => ({
   mocks: {
     uploadKnowledgeItem: vi.fn(),
+    deleteKnowledgeItem: vi.fn().mockResolvedValue(undefined),
     previewKnowledgeItemParse: vi.fn(),
     indexKnowledgeItem: vi.fn(),
     getIndexProgressBatch: vi.fn().mockResolvedValue({}),
@@ -238,5 +239,21 @@ describe('导入向导 · 四步流程', () => {
       ),
     );
     expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成');
+  });
+
+  it('移除已上传文件会同步删除后端点，失败时保留文件项', async () => {
+    renderWizard();
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    const removeBtn = screen.getByRole('button', { name: '删除' });
+    fireEvent.click(removeBtn);
+    await waitFor(() =>
+      expect(mocks.deleteKnowledgeItem).toHaveBeenCalledWith('ki-1'),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-summary')).toHaveTextContent('共 0 个文件'),
+    );
   });
 });

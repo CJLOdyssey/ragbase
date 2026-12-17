@@ -12,10 +12,20 @@ export interface KnowledgeItemListParams {
 /** 获取知识条目列表；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
 export async function listKnowledgeItems(params?: KnowledgeItemListParams): Promise<KnowledgeItem[]> {
-  const { data } = await api.get('/knowledge-items', {
-    params: { page: 1, page_size: 100, ...params },
-  });
-  return data.items;
+  const pageSize = params?.page_size ?? 100;
+  let page = params?.page ?? 1;
+  const all: KnowledgeItem[] = [];
+  for (let guard = 0; guard < 100; guard += 1) {
+    const { data } = await api.get('/knowledge-items', {
+      params: { ...params, page, page_size: pageSize },
+    });
+    const items = Array.isArray(data.items) ? data.items : [];
+    all.push(...items);
+    const total = typeof data.total === 'number' ? data.total : all.length;
+    if (all.length >= total || items.length < pageSize) break;
+    page += 1;
+  }
+  return all;
 }
 
 /** 获取知识条目详情；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */

@@ -5,7 +5,7 @@ import os
 import urllib.parse
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from auth import get_user_id
 from core.error_codes import ErrorCode, error_response
@@ -14,7 +14,7 @@ from core.infra.safe_http import safe_async_request
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from httpx import Timeout
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pydantic.alias_generators import to_camel
 from repository.knowledge_items import (
     create_knowledge_item,
@@ -56,6 +56,30 @@ _DOC_TYPES = {
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     # Jupyter Notebook：rag_parsing 已支持按 cell 抽取源码与 markdown。
     "application/x-ipynb+json",
+}
+
+
+_EXT_CONTENT_TYPES = {
+    ".pdf": "application/pdf",
+    ".txt": "text/plain",
+    ".md": "text/markdown",
+    ".markdown": "text/markdown",
+    ".html": "text/html",
+    ".htm": "text/html",
+    ".csv": "text/csv",
+    ".doc": "application/msword",
+    ".xls": "application/vnd.ms-excel",
+    ".ppt": "application/vnd.ms-powerpoint",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".ipynb": "application/x-ipynb+json",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
 }
 
 
@@ -107,6 +131,14 @@ class KnowledgeItemChunkOut(BaseModel):
 class ChunkTextIn(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
 
+    @field_validator("text")
+    @classmethod
+    def _strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("分块内容不能为空")
+        return cleaned
+
 
 class ChunkToggleIn(BaseModel):
     enabled: bool
@@ -115,6 +147,14 @@ class ChunkToggleIn(BaseModel):
 class ChunkQAPairIn(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     answer: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("question", "answer")
+    @classmethod
+    def _strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("问题和答案不能为空")
+        return cleaned
 
 
 class ChunkBatchQAIn(BaseModel):
@@ -348,9 +388,9 @@ class ParsePreviewIn(BaseModel):
     # 允许前端传入「尚未保存」的参数，避免预览与刚改的设置不一致。
     chunk_size: int | None = Field(default=None, ge=50, le=2000)
     overlap: int | None = Field(default=None, ge=0, le=500)
-    chunk_condition: str | None = None
+    chunk_condition: Literal["length", "model_pct", "force"] | None = None
     chunk_length_threshold: int | None = Field(default=None, ge=1, le=100_000)
-    processing_mode: str | None = None
+    processing_mode: Literal["chunk", "qa"] | None = None
     pdf_enhanced_parsing: bool | None = None
 
 
@@ -464,6 +504,8 @@ async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> 
 
     try:
         knowledge_item_type = _validate(content_type, len(content))
+        if knowledge_item_type == "document":
+            _validate_legacy_office_payload(content_type, content)
     except HTTPException as e:
         logger.warning(
             "URL import validate failed ct=%s len=%d err=%s", content_type, len(content) if content else 0, e
@@ -523,12 +565,11 @@ async def _fetch_public(url: str, timeout: Any) -> tuple[bytes, str]:
     except ValueError as exc:
         raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail=str(exc)) from exc
     content_type = response.headers.get("content-type", "").split(";")[0].strip()
-    if not content_type:
+    # 一些对象存储/下载服务对所有文件返回 octet-stream；按最终 URL 扩展名兜底，
+    # 否则 .doc/.xls/.pdf 等公开链接会被误判为不支持的类型。
+    if not content_type or content_type in {"application/octet-stream", "binary/octet-stream"}:
         ext = Path(str(response.url).split("?", 1)[0]).suffix.lower()
-        if ext == ".docx":
-            content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        elif ext == ".pdf":
-            content_type = "application/pdf"
+        content_type = _EXT_CONTENT_TYPES.get(ext, content_type)
     return response.content, content_type
 
 
@@ -542,23 +583,28 @@ async def rename_knowledge_item(knowledge_item_id: str, request: Request, name: 
     raw = name.strip()[:256]
     if not raw:
         raise error_response(ErrorCode.INVALID_REQUEST, detail="文件名不能为空")
-    # 扩展名守恒：仅允许修改 basename
+    # 扩展名守恒：仅允许修改 basename（保留名称中的点号，不截断多段名称）
     orig_name: str = existing.name
     idx = orig_name.rfind('.')
     orig_ext = orig_name[idx:] if idx > 0 else ''
+    base = raw.replace("\\", "/").split("/")[-1].strip()
     if orig_ext:
-        # 去除用户可能误带的扩展或路径
-        base = raw.split('.')[0].split('/')[0].split('\\')[0].strip()
+        if base.lower().endswith(orig_ext.lower()):
+            base = base[: -len(orig_ext)].strip()
         if not base:
             raise error_response(ErrorCode.INVALID_REQUEST, detail="文件名不能为空")
-        # 保留原始扩展（大小写按原始）
-        if not raw.lower().endswith(orig_ext.lower()):
-            raw = base + orig_ext
-        # 长度再截断
-        raw = raw[:256]
+        base = base[: max(1, 256 - len(orig_ext))]
+        raw = base + orig_ext
+    else:
+        if not base:
+            raise error_response(ErrorCode.INVALID_REQUEST, detail="文件名不能为空")
+        raw = base[:256]
     knowledge_item = await update_knowledge_item_name(knowledge_item_id, user_id, raw)
     if knowledge_item is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    from rag.rag_store import PgVectorStore
+
+    await PgVectorStore().sync_knowledge_item_name(knowledge_item.id, user_id, raw)
     counts = await _chunk_counts_for([knowledge_item.id])
     return _to_item(knowledge_item, counts.get(knowledge_item.id, 0))
 
@@ -585,9 +631,17 @@ async def set_knowledge_item_tags(knowledge_item_id: str, req: KnowledgeItemTags
     existing = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if existing is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
-    knowledge_item = await update_knowledge_item_tags(knowledge_item_id, user_id, _sanitize_tags(req.tags))
+    old_tags = [t.strip().lower() for t in (getattr(existing, "tags", None) or []) if t.strip()]
+    new_tags = _sanitize_tags(req.tags)
+    knowledge_item = await update_knowledge_item_tags(knowledge_item_id, user_id, new_tags)
     if knowledge_item is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    # 幂等同步：即使本次标签集合未变也执行一次，用于修复上次同步失败后的陈旧分块标签。
+    from rag.rag_store import PgVectorStore
+
+    await PgVectorStore().sync_chunks_tags(
+        knowledge_item.id, user_id, old_tags, knowledge_item.tags
+    )
     counts = await _chunk_counts_for([knowledge_item.id])
     logger.info(
         "KnowledgeItem tags set | user=%s | knowledge_item=%s | n=%d",
@@ -603,14 +657,23 @@ async def remove_knowledge_item(knowledge_item_id: str, request: Request) -> Any
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if knowledge_item is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+    from rag.rag_store import PgVectorStore
+
+    store = PgVectorStore()
+    # 先清向量（失败时条目仍在，可重试），删除行后再清一次以覆盖竞态窗口内
+    # 在飞索引任务刚写入的分块；任务写入后的复检也会自行回滚。
+    await store.clear_knowledge_item(knowledge_item_id)
     storage_path = await delete_knowledge_item(knowledge_item_id)
     if storage_path is None:
         raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
-    Path(storage_path).unlink(missing_ok=True)
-    # 级联：清除该知识条目的向量分块，避免已删除文档再次出现。
-    from rag.rag_store import PgVectorStore
-
-    await PgVectorStore().clear_knowledge_item(knowledge_item_id)
+    try:
+        await store.clear_knowledge_item(knowledge_item_id)
+    except Exception:
+        logger.exception("KnowledgeItem deleted but final chunk cleanup failed | id=%s", knowledge_item_id)
+    try:
+        Path(storage_path).unlink(missing_ok=True)
+    except OSError:
+        logger.exception("KnowledgeItem deleted but file unlink failed | path=%s", storage_path)
     return {"deleted": True}
 
 
@@ -930,9 +993,24 @@ async def get_knowledge_item_content(knowledge_item_id: str, request: Request) -
     if knowledge_item.knowledge_item_type == "image":
         return {"content": "", "truncated": False, "knowledgeItemType": knowledge_item.knowledge_item_type}
     try:
-        from rag.rag_parsing import extract_text
+        from rag.rag_parsing import extract_text, text_looks_garbled
 
-        text = extract_text(storage_path)
+        text = await asyncio.to_thread(extract_text, storage_path)
+        if str(storage_path).lower().endswith(".pdf") and (
+            text_looks_garbled(text) or not text.strip()
+        ):
+            try:
+                from rag.rag_ocr import ocr_pdf
+
+                ocr_text = await ocr_pdf(storage_path, user_id)
+                if ocr_text.strip() and (
+                    text_looks_garbled(text)
+                    or not text.strip()
+                    or len(ocr_text.strip()) > len(text.strip())
+                ):
+                    text = ocr_text
+            except Exception:
+                logger.exception("content preview: OCR failed for %s", knowledge_item_id)
         truncated = False
         if len(text) > 20000:
             text = text[:20000]

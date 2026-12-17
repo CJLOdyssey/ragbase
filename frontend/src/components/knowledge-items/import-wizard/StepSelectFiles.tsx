@@ -153,7 +153,7 @@ export default function StepSelectFiles({
                 size="sm"
                 aria-label={t('confirm.delete', { defaultValue: '删除' })}
                 title={t('confirm.delete', { defaultValue: '删除' })}
-                onClick={() => removeFile(entry.uid)}
+                onClick={() => void removeFile(entry.uid)}
               >
                 <Trash2 size={14} />
               </UiButton>

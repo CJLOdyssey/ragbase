@@ -242,6 +242,34 @@ class TestChangeIndexingConfig:
         refreshed = await get_knowledge_item(knowledge_item.id)
         assert refreshed is not None and refreshed.indexed is False
 
+    async def test_partial_parser_config_update_merges_existing_fields(self):
+        """只更新部分字段时，既有模型/头像/增强解析配置不能被覆盖丢失。"""
+        kb = await create_kb(
+            user_id="test_user",
+            name="库",
+            description="",
+            embed_model="bge-m3",
+            parser_config={
+                "chunk_size": 512,
+                "overlap": 64,
+                "text_model": "gpt-4o-mini",
+                "avatar": "📚",
+                "pdf_enhanced_parsing": True,
+            },
+        )
+
+        updated, _affected = await change_indexing_config(
+            kb.id, "test_user", parser_config={"chunk_size": 256}
+        )
+
+        assert updated is not None
+        cfg = updated.parser_config
+        assert cfg["chunk_size"] == 256
+        assert cfg["overlap"] == 64
+        assert cfg["text_model"] == "gpt-4o-mini"
+        assert cfg["avatar"] == "📚"
+        assert cfg["pdf_enhanced_parsing"] is True
+
     async def test_text_model_change_does_not_invalidate_vectors(self):
         """文本理解模型/头像只影响展示或后续解析，不应清空已有向量。"""
         kb = await create_kb(

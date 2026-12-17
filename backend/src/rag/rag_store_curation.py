@@ -101,10 +101,14 @@ class CurationMixin(_Host):
                             SET text = :txt,
                                 embedding = CAST(:emb AS vector),
                                 embed_model = :em,
-                                metadata = jsonb_set(
-                                    COALESCE(metadata, '{}'::jsonb),
-                                    '{embed_model}',
-                                    to_jsonb(:em::text)
+                                metadata = (
+                                    jsonb_set(
+                                        COALESCE(metadata, '{}'::jsonb),
+                                        '{embed_model}',
+                                        to_jsonb(:em::text)
+                                    )
+                                    - 'original_text'
+                                    - 'context_prefix'
                                 )
                             WHERE id = :nid
                               AND knowledge_item_id = :aid
@@ -141,10 +145,14 @@ class CurationMixin(_Host):
                         embedding = CAST(:emb AS vector),
                         id = :new_id,
                         embed_model = :em,
-                        metadata = jsonb_set(
-                            COALESCE(metadata, '{}'::jsonb),
-                            '{embed_model}',
-                            to_jsonb(:em::text)
+                        metadata = (
+                            jsonb_set(
+                                COALESCE(metadata, '{}'::jsonb),
+                                '{embed_model}',
+                                to_jsonb(:em::text)
+                            )
+                            - 'original_text'
+                            - 'context_prefix'
                         )
                     WHERE id = :cid AND knowledge_item_id = :aid AND user_id = :uid
                     """
@@ -161,6 +169,66 @@ class CurationMixin(_Host):
             )
             await session.commit()
             return new_id
+
+    async def sync_chunks_tags(
+        self,
+        knowledge_item_id: str,
+        user_id: str,
+        old_tags: list[str],
+        new_tags: list[str],
+    ) -> None:
+        """把条目维度的用户标签同步到已有分块（保留文档自动提取标签）。"""
+        await self._ensure_table()
+        from core.infra.database import get_session_factory
+
+        factory = get_session_factory()
+        async with factory() as session:
+            await session.execute(
+                text(
+                    """
+                    UPDATE vector_chunks
+                    SET tags = COALESCE(
+                        (SELECT array_agg(DISTINCT tag ORDER BY tag)
+                         FROM unnest(COALESCE(tags, ARRAY[]::text[]) || CAST(:new_tags AS text[])) AS tag
+                         WHERE tag <> ALL(CAST(:old_tags AS text[]))),
+                        ARRAY[]::text[]
+                    )
+                    WHERE knowledge_item_id = :aid AND user_id = :uid
+                    """
+                ),
+                {
+                    "aid": knowledge_item_id,
+                    "uid": user_id,
+                    "old_tags": old_tags,
+                    "new_tags": new_tags,
+                },
+            )
+            await session.commit()
+
+    async def sync_knowledge_item_name(
+        self, knowledge_item_id: str, user_id: str, new_name: str
+    ) -> None:
+        """重命名条目后同步分块元数据中的引用来源名。"""
+        await self._ensure_table()
+        from core.infra.database import get_session_factory
+
+        factory = get_session_factory()
+        async with factory() as session:
+            await session.execute(
+                text(
+                    """
+                    UPDATE vector_chunks
+                    SET metadata = jsonb_set(
+                        COALESCE(metadata, '{}'::jsonb),
+                        '{knowledge_item_name}',
+                        to_jsonb(:name::text)
+                    )
+                    WHERE knowledge_item_id = :aid AND user_id = :uid
+                    """
+                ),
+                {"aid": knowledge_item_id, "uid": user_id, "name": new_name},
+            )
+            await session.commit()
 
     async def add_manual_chunk(
         self,

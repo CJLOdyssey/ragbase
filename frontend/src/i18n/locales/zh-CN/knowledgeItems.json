@@ -113,6 +113,7 @@
         "dropHint": "支持 PDF、Word、PPT、Excel、TXT、Markdown、HTML、ipynb 等格式；单次最多 {{max}} 个文件，单个文件不超过 {{size}} MB",
         "uploaded": "已上传",
         "uploadFailed": "上传失败",
+        "removeFailed": "删除文件失败，请重试",
         "tooMany": "单次最多上传 {{max}} 个文件"
       },
       "config": {

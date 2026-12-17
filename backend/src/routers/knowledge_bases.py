@@ -233,10 +233,13 @@ async def get_knowledge_base(kb_id: str, request: Request) -> Any:
 async def create_knowledge_base(req: KBCreateIn, request: Request) -> Any:
     """创建绑定到某个嵌入模型的新知识库（必需）。"""
     user_id = get_user_id(request)
+    name = req.name.strip()[:256]
+    if not name:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="知识库名称不能为空")
     await _validate_embed_model(user_id, req.embed_model)
     kb = await create_kb(
         user_id,
-        req.name.strip()[:256],
+        name,
         req.description or "",
         embed_model=req.embed_model,
         parser_config=(
@@ -262,6 +265,8 @@ async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -
     """
     user_id = get_user_id(request)
     name = req.name.strip()[:256] if req.name is not None else None
+    if req.name is not None and not name:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="知识库名称不能为空")
     if req.embed_model is not None or req.parser_config is not None:
         if req.embed_model is not None:
             await _validate_embed_model(user_id, req.embed_model)
@@ -278,7 +283,12 @@ async def update_knowledge_base(kb_id: str, req: KBUpdateIn, request: Request) -
     kb = await update_kb(kb_id, user_id, name=name, description=req.description)
     if kb is None:
         raise HTTPException(status_code=404, detail="知识库不存在")
-    return _to_item(kb)
+    counts = await count_knowledge_items_by_kb(user_id)
+    return _to_item(
+        kb,
+        counts.get(kb.id, 0),
+        await _sanitize_parser_config(user_id, getattr(kb, "parser_config", None)),
+    )
 
 
 @router.delete("/api/knowledge-bases/{kb_id}")

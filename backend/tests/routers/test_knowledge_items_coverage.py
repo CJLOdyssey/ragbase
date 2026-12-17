@@ -10,6 +10,7 @@ import pytest
 from routers.knowledge_items import (
     _candidate_import_urls,
     _extract_format,
+    _fetch_public,
     _sanitize_tags,
     _validate,
 )
@@ -520,3 +521,22 @@ class TestParsePreview:
         assert payload["total"] == 1
         assert payload["chunks"][0]["metadata"]["unsplit"] is True
 
+
+
+class TestFetchPublicContentTypeFallback:
+    async def test_octet_stream_infers_legacy_office_from_url(self):
+        response = SimpleNamespace(
+            content=b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1rest",
+            headers={"content-type": "application/octet-stream"},
+            url="https://example.com/files/report.doc?download=1",
+        )
+        with patch(
+            "routers.knowledge_items.safe_async_request",
+            new_callable=AsyncMock,
+            return_value=response,
+        ):
+            content, content_type = await _fetch_public(
+                response.url, timeout=5
+            )
+        assert content.startswith(b"\xd0\xcf\x11\xe0")
+        assert content_type == "application/msword"
