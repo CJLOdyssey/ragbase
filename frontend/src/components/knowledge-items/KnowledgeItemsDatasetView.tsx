@@ -22,7 +22,7 @@ import {
   IMAGE_ACCEPT,
 } from './knowledge_item_formats';
 
-interface KnowledgeItemsFastGptViewProps {
+interface KnowledgeItemsDatasetViewProps {
   knowledgeItems: KnowledgeItem[];
   scopeKbName?: string;
   scopeKbId?: string;
@@ -58,7 +58,7 @@ interface KnowledgeItemsFastGptViewProps {
   dialogs: ReactNode;
 }
 
-export default function KnowledgeItemsFastGptView({
+export default function KnowledgeItemsDatasetView({
   knowledgeItems,
   scopeKbName,
   scopeKbId,
@@ -91,7 +91,7 @@ export default function KnowledgeItemsFastGptView({
   validateAndUpload,
   onTextDataset,
   dialogs,
-}: KnowledgeItemsFastGptViewProps) {
+}: KnowledgeItemsDatasetViewProps) {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -238,7 +238,7 @@ export default function KnowledgeItemsFastGptView({
         ) : (
           <KnowledgeItemsTable
             knowledgeItems={visibleItems}
-            variant="fastgpt"
+            variant="dataset"
             emptyMessage={datasetEmptyMessage}
             indexing={indexing}
             progressMap={progressMap}

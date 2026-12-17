@@ -6,8 +6,8 @@ Create Date: 2026-08-25
 
 此前索引失败信息只存在于 Redis 进度键中（10 分钟 TTL），
 因此失败资产刷新后会在 UI 中降级为 "unindexed"。失败的
-终态必须落库留存（行业惯例：Dify 的 documents.error /
-indexing_status）。
+终态必须落库留存：失败原因与索引状态一并持久化，
+便于列表直接展示失败原因。
 """
 
 from collections.abc import Sequence

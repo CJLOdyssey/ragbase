@@ -25,7 +25,7 @@ function formatUpdatedAt(v?: string | null): string {
   }
 }
 
-interface KnowledgeItemsFastGptTableProps {
+interface KnowledgeItemsDatasetTableProps {
   knowledgeItems: KnowledgeItem[];
   indexing: IndexingEntry[];
   progressMap: Record<string, IndexProgress>;
@@ -35,7 +35,7 @@ interface KnowledgeItemsFastGptTableProps {
   renderActionsCell: (item: KnowledgeItem) => ReactNode;
 }
 
-export default function KnowledgeItemsFastGptTable({
+export default function KnowledgeItemsDatasetTable({
   knowledgeItems,
   indexing,
   progressMap,
@@ -43,7 +43,7 @@ export default function KnowledgeItemsFastGptTable({
   onPreview,
   emptyMessage,
   renderActionsCell,
-}: KnowledgeItemsFastGptTableProps) {
+}: KnowledgeItemsDatasetTableProps) {
   const { t } = useTranslation();
 
   return (

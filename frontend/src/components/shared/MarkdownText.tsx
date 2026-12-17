@@ -1,7 +1,7 @@
 import ReactMarkdown, { type Components } from 'react-markdown';
 
 /**
- * 分块/文本的 Markdown 只读渲染 —— 与 FastGPT 数据卡片一致。
+ * 分块与解析文本的 Markdown 只读渲染 —— 段落保留换行，仅启用基础语法。
  *
  * 安全：不启用 rehype-raw，原始 HTML 一律按文本输出，不会执行。
  * 保真：段落使用 pre-wrap，原始换行不会被吞掉，同时标题、列表、代码块可正常排版。

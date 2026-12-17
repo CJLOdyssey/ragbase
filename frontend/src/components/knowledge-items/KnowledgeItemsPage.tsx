@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsDefaultView from './KnowledgeItemsDefaultView';
 import KnowledgeItemsDialogs from './KnowledgeItemsDialogs';
-import KnowledgeItemsFastGptView from './KnowledgeItemsFastGptView';
+import KnowledgeItemsDatasetView from './KnowledgeItemsDatasetView';
 import type { ViewMode } from './KnowledgeItemsHeader';
 import { type IndexingEntry } from './knowledgeItemUtils';
 import { useKnowledgeItemActions } from './useKnowledgeItemActions';
@@ -36,15 +36,15 @@ export interface KnowledgeItemsWorkspaceProps {
   embedded?: boolean;
   /** 详情页传来的知识库名，用于空态与上传归属提示。 */
   scopeKbName?: string;
-  /** 数据集页 FastGPT 式布局：扁平文件表 + 顶部文件数/搜索/标签。 */
-  fastgpt?: boolean;
+  /** 数据集视图：扁平文件表 + 顶部文件数/搜索/标签。 */
+  datasetView?: boolean;
 }
 
 export function KnowledgeItemsWorkspace({
   scopeKbId,
   embedded = false,
   scopeKbName,
-  fastgpt = false,
+  datasetView = false,
 }: KnowledgeItemsWorkspaceProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
@@ -295,9 +295,9 @@ export function KnowledgeItemsWorkspace({
     ? () => navigate(`/knowledge-bases/${scopeKbId}/import`)
     : undefined;
 
-  if (fastgpt) {
+  if (datasetView) {
     return (
-      <KnowledgeItemsFastGptView
+      <KnowledgeItemsDatasetView
         knowledgeItems={knowledgeItems}
         scopeKbName={scopeKbName}
         scopeKbId={scopeKbId}

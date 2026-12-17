@@ -30,7 +30,7 @@ interface ModeOption {
   desc: string;
 }
 
-/** 与 FastGPT 参考稿一致：560px 三 Tab，底部「关闭 / 完成」。 */
+/** 560px 三 Tab 弹窗，底部「关闭 / 完成」。 */
 export default function KbSearchConfigModal({
   open,
   kbName,

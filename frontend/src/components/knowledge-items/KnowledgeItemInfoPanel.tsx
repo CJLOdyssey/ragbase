@@ -27,7 +27,7 @@ function formatSize(bytes?: number | null): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
-/** 浏览器可直接渲染的类型：点开即在新标签页看原文（对齐 FastGPT 的来源跳转）。 */
+/** 浏览器可直接渲染的类型：点开即在新标签页查看原文。 */
 const RENDERABLE_EXT = /^(pdf|png|jpg|jpeg|gif|webp|bmp)$/;
 
 function formatDate(v?: string | null): string {
