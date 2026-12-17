@@ -1,6 +1,8 @@
 # 后端 CI —— 代码检查 / 类型检查 / 带覆盖率测试（SPEC 4.2）。
-# GitHub Flow：推送到 develop/main 触发；功能分支通过 pull_request 触发。
-# paths 白名单用于避免仅文档或仅前端的改动占用 runner 时间。
+# 触发方式：
+#   - push 到 develop/main：合并后复核；
+#   - workflow_call：由 CI Gate（ci-gate.yml）在 PR 上按改动范围调用。
+# paths 白名单仅用于 push 触发，避免仅文档或仅前端的提交占用 runner 时间。
 name: Backend CI
 
 on:
@@ -13,15 +15,7 @@ on:
       - ".github/workflows/backend-ci.yml"
       - ".github/workflows/cd-pipeline.yml"
       - "scripts/deploy/**"
-  pull_request:
-    branches: [main, develop]
-    paths:
-      - "backend/**"
-      - "pyproject.toml"
-      - "uv.lock"
-      - ".github/workflows/backend-ci.yml"
-      - ".github/workflows/cd-pipeline.yml"
-      - "scripts/deploy/**"
+  workflow_call:
 
 concurrency:
   group: backend-ci-${{ github.ref }}
