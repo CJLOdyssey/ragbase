@@ -57,9 +57,6 @@ export function KnowledgeItemsWorkspace({
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<KnowledgeItem | null>(null);
   const [chunksTarget, setChunksTarget] = useState<KnowledgeItem | null>(null);
-  const [previewTarget, setPreviewTarget] = useState<KnowledgeItem | null>(
-    null,
-  );
   const [urlImportOpen, setUrlImportOpen] = useState(false);
   const [urlValue, setUrlValue] = useState('');
   const [urlName, setUrlName] = useState('');
@@ -288,19 +285,12 @@ export function KnowledgeItemsWorkspace({
       urlSubmitting={urlImportMutation.isPending}
       chunksTarget={chunksTarget}
       onChunksClose={() => setChunksTarget(null)}
-      previewTarget={previewTarget}
-      indexing={indexing}
-      progressMap={progressMap}
-      onPreviewClose={() => setPreviewTarget(null)}
-      onPreviewChunks={(a) => {
-        setPreviewTarget(null);
-        setChunksTarget(a);
-      }}
     />
   );
 
   // 向导已改为独立页面（/knowledge-bases/:kbId/import）：
   // 参数设置是库级配置，只有已归属知识库的数据集视图才有入口。
+  // 导入是一次性任务：每次进入都是全新流程，不存在跨会话的残留步骤。
   const openImportPage = scopeKbId
     ? () => navigate(`/knowledge-bases/${scopeKbId}/import`)
     : undefined;

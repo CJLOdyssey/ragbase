@@ -142,12 +142,22 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     expect(mocks.indexKnowledgeItem).not.toHaveBeenCalled();
   });
 
-  it('disables insert and original preview for image items', async () => {
+  it('opens the original image in a new tab instead of a text modal', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
     mocks.getKnowledgeItem.mockResolvedValue(IMG);
     renderPage();
     expect(await screen.findByTestId('detail-status-noIndex')).toBeTruthy();
     expect(screen.getByTestId('detail-insert-action')).toBeDisabled();
-    expect(screen.getByTestId('view-original-content')).toBeDisabled();
+
+    const view = screen.getByTestId('view-original-content');
+    expect(view).toHaveTextContent('查看原始内容');
+    fireEvent.click(view);
+    expect(openSpy).toHaveBeenCalledWith(
+      '/api/knowledge-items/a1/file?inline=1',
+      '_blank',
+      'noopener,noreferrer',
+    );
+    openSpy.mockRestore();
   });
 
   it('shows original_text instead of rewritten QA text', async () => {

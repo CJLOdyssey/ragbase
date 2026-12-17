@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  assignKnowledgeItemToKb,
   updateKbParserConfig,
   type KbParserConfig,
 } from '@/data/knowledge_bases';
 import {
   deleteKnowledgeItem,
   getIndexProgressBatch,
-  getKnowledgeItem,
   indexKnowledgeItem,
   previewKnowledgeItemParse,
   uploadKnowledgeItem,
@@ -17,6 +17,7 @@ import {
   formatFileSize,
   resolveMime,
   validateWizardFile,
+  WIZARD_MAX_DOC_BYTES,
   WIZARD_MAX_FILES,
 } from '../knowledge_item_formats';
 import {
@@ -26,14 +27,24 @@ import {
   type WizardParserConfig,
   type WizardStep,
 } from './import_wizard_types';
-import {
-  clearImportWizardState,
-  loadImportWizardState,
-  saveImportWizardState,
-} from './import_session_storage';
-
 const INDEX_POLL_MS = 2000;
 const PREVIEW_LIMIT = 10;
+
+/**
+ * 失败一律带上错误码：优先用后端业务码（如 KNOWLEDGE_003），
+ * 没有业务码时退回 HTTP 状态码，便于用户口述、客服与日志对齐。
+ */
+function withCode(err: unknown, text: string): string {
+  const anyErr = err as { status?: number; errorCode?: string | null };
+  const code =
+    typeof anyErr?.errorCode === 'string' && anyErr.errorCode
+      ? anyErr.errorCode
+      : typeof anyErr?.status === 'number' && anyErr.status
+        ? String(anyErr.status)
+        : null;
+  if (!code) return text;
+  return text.includes(`（${code}）`) ? text : `${text}（${code}）`;
+}
 
 function errorMessage(err: unknown, fallback: string): string {
   const anyErr = err as {
@@ -41,10 +52,10 @@ function errorMessage(err: unknown, fallback: string): string {
     message?: string;
   };
   const detail = anyErr?.response?.data?.detail;
-  if (typeof detail === 'string') return detail;
+  if (typeof detail === 'string') return withCode(err, detail);
   const nested = detail?.error?.message;
-  if (typeof nested === 'string' && nested) return nested;
-  return anyErr?.message || fallback;
+  if (typeof nested === 'string' && nested) return withCode(err, nested);
+  return withCode(err, anyErr?.message || fallback);
 }
 
 function newUid(): string {
@@ -57,8 +68,6 @@ export interface UseImportWizardOptions {
   onClose: () => void;
   /** 全部索引跑完后点「完成」：由页面刷新列表并关闭向导。 */
   onFinished: () => void;
-  /** 页面模式下开启断点续填（sessionStorage）；弹窗/测试默认关闭。 */
-  persist?: boolean;
 }
 
 /**
@@ -74,46 +83,26 @@ export function useImportWizard({
   initialConfig,
   onClose,
   onFinished,
-  persist = false,
 }: UseImportWizardOptions) {
   const { t } = useTranslation();
   const { toast } = useToast();
 
-  // 断点续填只在首次挂载读一次：后续步骤变化都写回，不反向覆盖用户操作。
-  const restored = useMemo(
-    () => (persist ? loadImportWizardState(kbId) : null),
-    [persist, kbId],
+  // 导入是一次性任务：每次进入都从第 1 步开始，不做跨会话续填。
+  const [step, setStep] = useState<WizardStep>(1);
+  const [entries, setEntries] = useState<WizardFileEntry[]>([]);
+  const [config, setConfig] = useState<WizardParserConfig>(() =>
+    toWizardConfig(initialConfig),
   );
-
-  const [step, setStep] = useState<WizardStep>(() => {
-    if (!restored) return 1;
-    // 没有可续填的文件时，停在第 1 步比停在空白的第 3 步更合理。
-    return restored.entries.length > 0 ? restored.step : 1;
-  });
-  const [entries, setEntries] = useState<WizardFileEntry[]>(() =>
-    (restored?.entries ?? []).map((entry) => ({
-      uid: entry.uid,
-      name: entry.name,
-      size: entry.size,
-      item: entry.item,
-      uploadStatus: 'uploaded',
-      uploadProgress: 100,
-      previewStatus: 'idle',
-      indexStatus: 'waiting',
-    })),
-  );
-  const [config, setConfig] = useState<WizardParserConfig>(
-    () => restored?.config ?? toWizardConfig(initialConfig),
-  );
-  const [activeUid, setActiveUid] = useState<string | null>(
-    () => restored?.activeUid ?? null,
-  );
-  const [busy, setBusy] = useState(false);
+  const [activeUid, setActiveUid] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<
+    'idle' | 'saving' | 'saved' | 'unsaved'
+  >('idle');
   const [started, setStarted] = useState(false);
   const toastRef = useRef(toast);
   const entriesRef = useRef(entries);
   const startedRef = useRef(false);
   const removedUidsRef = useRef<Set<string>>(new Set());
+  const previewSeqRef = useRef<Record<string, number>>({});
   // 在 effect 中同步最新 toast 引用：render 阶段直接写 ref 违反 react-hooks/refs，
   // 该 ref 仅在异步回调内核中读取，effect 内更新时机足够。
   useEffect(() => {
@@ -124,9 +113,8 @@ export function useImportWizard({
     entriesRef.current = entries;
   }, [entries]);
 
-  // 页面模式下未点击「开始上传」就离开：撤销已经直传到后端的文件，避免留下孤儿条目。
+  // 未点击「开始上传」就离开：撤销已经直传到后端的文件，避免留下孤儿条目。
   useEffect(() => {
-    if (!persist) return;
     return () => {
       if (startedRef.current) return;
       for (const entry of entriesRef.current) {
@@ -136,7 +124,7 @@ export function useImportWizard({
         }
       }
     };
-  }, [persist]);
+  }, []);
 
   const patchEntry = useCallback(
     (uid: string, patch: Partial<WizardFileEntry>) => {
@@ -160,12 +148,23 @@ export function useImportWizard({
       }
       try {
         // 上传与归属同一请求原子完成（knowledge_base_id 随表单提交）。
-        const item = await uploadKnowledgeItem(
+        let item = await uploadKnowledgeItem(
           entry.file,
           entry.name,
           (percent) => patchEntry(entry.uid, { uploadProgress: percent }),
           kbId,
         );
+        if (kbId && item.knowledgeBaseId !== kbId) {
+          // 防御旧版后端/异常响应未写入归属：在进入后续步骤前补齐；
+          // 若归属失败则删除刚上传的条目，避免留下无法索引的孤儿文件。
+          try {
+            await assignKnowledgeItemToKb(item.id, kbId);
+            item = { ...item, knowledgeBaseId: kbId };
+          } catch (assignErr) {
+            await deleteKnowledgeItem(item.id).catch(() => undefined);
+            throw assignErr;
+          }
+        }
         if (removedUidsRef.current.has(entry.uid)) {
           // 上传期间用户已移除文件或离开向导：补删刚创建的后台条目，避免孤儿文件。
           void deleteKnowledgeItem(item.id).catch(() => undefined);
@@ -207,27 +206,24 @@ export function useImportWizard({
         return;
       }
       const accepted: WizardFileEntry[] = [];
+      // 批量选择时逐条弹窗会刷屏：同原因合并成一条，单个文件才点名说明。
+      const rejected = {
+        type: [] as string[],
+        size: [] as string[],
+        empty: [] as string[],
+      };
       for (const file of files.slice(0, room)) {
         const error = validateWizardFile(file);
         if (error === 'typeDenied') {
-          toast(
-            t('knowledgeItems.upload.typeDenied', { name: file.name }),
-            'error',
-          );
+          rejected.type.push(file.name);
           continue;
         }
         if (error === 'tooLarge') {
-          toast(
-            t('knowledgeItems.upload.tooLarge', { name: file.name }),
-            'error',
-          );
+          rejected.size.push(file.name);
           continue;
         }
         if (error === 'empty') {
-          toast(
-            t('knowledgeItems.upload.emptyFile', { name: file.name }),
-            'error',
-          );
+          rejected.empty.push(file.name);
           continue;
         }
         accepted.push({
@@ -241,6 +237,35 @@ export function useImportWizard({
           indexStatus: 'waiting',
         });
       }
+      const maxMb = Math.round(WIZARD_MAX_DOC_BYTES / (1024 * 1024));
+      const reportRejected = (
+        names: string[],
+        oneKey: string,
+        manyKey: string,
+        extra: Record<string, unknown> = {},
+      ) => {
+        if (names.length === 1) {
+          toast(t(oneKey, { name: names[0], ...extra }), 'error');
+        } else if (names.length > 1) {
+          toast(t(manyKey, { count: names.length, ...extra }), 'error');
+        }
+      };
+      reportRejected(
+        rejected.type,
+        'knowledgeItems.upload.typeDenied',
+        'knowledgeItems.wizard.select.rejectType',
+      );
+      reportRejected(
+        rejected.size,
+        'knowledgeItems.upload.tooLarge',
+        'knowledgeItems.wizard.select.rejectSize',
+        { size: maxMb },
+      );
+      reportRejected(
+        rejected.empty,
+        'knowledgeItems.upload.emptyFile',
+        'knowledgeItems.wizard.select.rejectEmpty',
+      );
       if (files.length > room) {
         toast(
           t('knowledgeItems.wizard.select.tooMany', {
@@ -297,7 +322,13 @@ export function useImportWizard({
     async (uid: string) => {
       const entry = entries.find((item) => item.uid === uid);
       if (!entry?.item) return;
-      patchEntry(uid, { previewStatus: 'loading', previewError: undefined });
+      const seq = (previewSeqRef.current[uid] ?? 0) + 1;
+      previewSeqRef.current[uid] = seq;
+      patchEntry(uid, {
+        previewStatus: 'loading',
+        previewError: undefined,
+        preview: undefined,
+      });
       try {
         const preview = await previewKnowledgeItemParse(entry.item.id, {
           limit: PREVIEW_LIMIT,
@@ -308,8 +339,10 @@ export function useImportWizard({
           processingMode: config.processingMode,
           pdfEnhancedParsing: config.pdfEnhancedParsing,
         });
+        if (previewSeqRef.current[uid] !== seq) return;
         patchEntry(uid, { previewStatus: 'ready', preview });
       } catch (err) {
+        if (previewSeqRef.current[uid] !== seq) return;
         patchEntry(uid, {
           previewStatus: 'error',
           previewError: errorMessage(
@@ -324,26 +357,21 @@ export function useImportWizard({
     [config, entries, patchEntry, t],
   );
 
+  /**
+   * 设置类参数自动保存：变更即生效（本次导入用本地值），后台写库只是留给下次的默认值。
+   * 写库失败不阻断流程、不弹窗，只把状态字置为「未保存」。
+   */
   const saveConfig = useCallback(async (): Promise<boolean> => {
-    setBusy(true);
+    setSaveState('saving');
     try {
       await updateKbParserConfig(kbId, config);
+      setSaveState('saved');
       return true;
-    } catch (err) {
-      toast(
-        errorMessage(
-          err,
-          t('knowledgeItems.wizard.config.saveFailed', {
-            defaultValue: '参数保存失败，请重试',
-          }),
-        ),
-        'error',
-      );
+    } catch {
+      setSaveState('unsaved');
       return false;
-    } finally {
-      setBusy(false);
     }
-  }, [config, kbId, t, toast]);
+  }, [config, kbId]);
 
   const goNext = useCallback(async () => {
     if (step === 1) {
@@ -352,8 +380,26 @@ export function useImportWizard({
       return;
     }
     if (step === 2) {
-      const ok = await saveConfig();
-      if (!ok) return;
+      // 本次导入直接用本地参数，写库结果只影响「下次默认值」，失败不阻断。
+      void saveConfig();
+      // 参数已变：清空旧的预览结果/错误并作废在飞请求，
+      // 进入第 3 步后按新参数重新解析。
+      for (const entry of entriesRef.current) {
+        previewSeqRef.current[entry.uid] =
+          (previewSeqRef.current[entry.uid] ?? 0) + 1;
+      }
+      setEntries((prev) =>
+        prev.map((entry) =>
+          entry.item?.knowledgeItemType === 'document'
+            ? {
+                ...entry,
+                previewStatus: 'idle',
+                preview: undefined,
+                previewError: undefined,
+              }
+            : entry,
+        ),
+      );
       setStep(3);
       return;
     }
@@ -381,20 +427,44 @@ export function useImportWizard({
     const documents = entries.filter(
       (entry) => entry.uploadStatus === 'uploaded' && entry.item,
     );
-    // 图片等非文档条目没有分块概念：直接标记「无需索引」。
+    // 图片等非文档条目没有分块概念：直接标记「无需索引」；
+    // 上传失败的条目没有后台记录可索引，标记为失败并沿用上传错误原因，
+    // 否则它会一直停在「等待中」，让完成按钮永远不可用。
     setEntries((prev) =>
-      prev.map((entry) =>
-        entry.uploadStatus === 'uploaded' &&
-        entry.item &&
-        entry.item.knowledgeItemType !== 'document'
-          ? { ...entry, indexStatus: 'skipped' }
-          : entry,
-      ),
+      prev.map((entry) => {
+        if (entry.uploadStatus === 'failed') {
+          return {
+            ...entry,
+            indexStatus: 'failed',
+            indexError:
+              entry.uploadError ??
+              t('knowledgeItems.wizard.select.uploadFailed', {
+                defaultValue: '上传失败',
+              }),
+          };
+        }
+        if (
+          entry.uploadStatus === 'uploaded' &&
+          entry.item &&
+          entry.item.knowledgeItemType !== 'document'
+        ) {
+          return { ...entry, indexStatus: 'skipped' };
+        }
+        return entry;
+      }),
     );
     for (const entry of documents) {
       if (entry.item!.knowledgeItemType !== 'document') continue;
       try {
-        await indexKnowledgeItem(entry.item!.id);
+        let item = entry.item!;
+        if (item.knowledgeBaseId !== kbId) {
+          // 断点续填的旧缓存可能没有 knowledgeBaseId（例如旧版本未原子归属）：
+          // 第 4 步启动索引前补归属，避免后端报「请先将知识条目分配到知识库」。
+          await assignKnowledgeItemToKb(item.id, kbId);
+          item = { ...item, knowledgeBaseId: kbId };
+          patchEntry(entry.uid, { item });
+        }
+        await indexKnowledgeItem(item.id);
         patchEntry(entry.uid, { indexStatus: 'indexing' });
       } catch (err) {
         patchEntry(entry.uid, {
@@ -402,7 +472,7 @@ export function useImportWizard({
           indexError: errorMessage(
             err,
             t('knowledgeItems.wizard.confirm.indexFailed', {
-              defaultValue: '索引启动失败',
+              defaultValue: '索引未能启动，可在列表中重试。',
             }),
           ),
         });
@@ -484,55 +554,13 @@ export function useImportWizard({
     [entries],
   );
 
-  // 每步/每次改参数都写回，刷新后还能接着填。
-  useEffect(() => {
-    if (!persist) return;
-    saveImportWizardState(kbId, { step, entries, config, activeUid });
-  }, [activeUid, config, entries, kbId, persist, step]);
-
-  // 恢复出来的条目可能已被删除或清理：只留仍能取到的；全失效则退回第 1 步。
-  const restoreCheckedRef = useRef(false);
-  useEffect(() => {
-    if (!persist || restoreCheckedRef.current) return;
-    restoreCheckedRef.current = true;
-    const snapshot = entries.filter((entry) => entry.item);
-    if (snapshot.length === 0) return;
-    void (async () => {
-      const results = await Promise.allSettled(
-        snapshot.map((entry) => getKnowledgeItem(entry.item!.id)),
-      );
-      const alive = new Set(
-        snapshot
-          .filter((_, index) => results[index].status === 'fulfilled')
-          .map((entry) => entry.uid),
-      );
-      if (alive.size === snapshot.length) return;
-      setEntries((prev) =>
-        prev.filter((entry) => !entry.item || alive.has(entry.uid)),
-      );
-      if (alive.size === 0) {
-        setStep(1);
-        setActiveUid(null);
-        toastRef.current(
-          t('knowledgeItems.wizard.page.expired', {
-            defaultValue: '上次未完成的导入文件已失效，请重新选择',
-          }),
-          'error',
-        );
-      }
-    })();
-  }, [entries, persist, t]);
-
-  /** 离开页面/放弃导入：清掉续填缓存，避免下次进来恢复出半截任务。 */
   const close = useCallback(() => {
-    if (persist) clearImportWizardState(kbId);
     onClose();
-  }, [kbId, onClose, persist]);
+  }, [onClose]);
 
   const finish = useCallback(() => {
-    if (persist) clearImportWizardState(kbId);
     onFinished();
-  }, [kbId, onFinished, persist]);
+  }, [onFinished]);
 
   return {
     step,
@@ -541,7 +569,8 @@ export function useImportWizard({
     setConfig,
     activeUid,
     setActiveUid,
-    busy,
+    saveState,
+    saveConfig,
     started,
     pending,
     allSettled,

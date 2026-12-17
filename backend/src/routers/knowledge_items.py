@@ -27,6 +27,18 @@ from repository.knowledge_items import (
 )
 
 logger = get_logger(__name__)
+# 浏览器可安全内联渲染的类型；SVG/HTML 可携带脚本，不纳入。
+INLINE_SAFE_MEDIA_TYPES = frozenset(
+    {
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/bmp",
+    }
+)
+
 router = APIRouter(tags=["knowledge_items"])
 
 KNOWLEDGE_ITEM_DIR = (
@@ -764,6 +776,7 @@ async def preview_knowledge_item_parse(
     is_pdf = str(storage_path).lower().endswith(".pdf")
     if is_pdf:
         garbled = text_looks_garbled(text)
+        ocr_error: str | None = None
         if plan.pdf_enhanced_parsing or garbled or not text.strip():
             try:
                 from rag.rag_ocr import ocr_pdf
@@ -773,12 +786,23 @@ async def preview_knowledge_item_parse(
                     garbled or len(ocr_text.strip()) > len(text.strip())
                 ):
                     text = ocr_text
-            except Exception:
+            except Exception as exc:
+                ocr_error = str(exc).strip() or type(exc).__name__
                 logger.exception("parse-preview: OCR failed for %s", knowledge_item_id)
         if text_looks_garbled(text):
+            hint = (
+                f"OCR 解析失败：{ocr_error}"
+                if ocr_error
+                else "请开启「PDF 增强解析」并配置 OCR 模型后重试"
+            )
             raise error_response(
                 ErrorCode.INVALID_REQUEST,
-                detail="PDF 文本提取结果疑似乱码，请开启「PDF 增强解析」并配置 OCR 模型后重试",
+                detail=f"PDF 文本提取结果疑似乱码，{hint}",
+            )
+        if not text.strip() and ocr_error:
+            raise error_response(
+                ErrorCode.INVALID_REQUEST,
+                detail=f"PDF 未能提取可用文本，OCR 解析失败：{ocr_error}",
             )
 
     if not text.strip():
@@ -786,7 +810,7 @@ async def preview_knowledge_item_parse(
             ErrorCode.INVALID_REQUEST,
             detail=(
                 legacy_format_hint(storage_path)
-                or "该文件没有可提取的文本；扫描件请在参数设置中开启「PDF 增强解析」后重试"
+                or "该文件没有可提取的文本；扫描件请先配置 OCR 模型并开启「PDF 增强解析」后重试"
             ),
         )
 
@@ -1022,8 +1046,16 @@ async def get_knowledge_item_content(knowledge_item_id: str, request: Request) -
 
 
 @router.get("/api/knowledge-items/{knowledge_item_id}/file")
-async def get_knowledge_item_file(knowledge_item_id: str, request: Request) -> Any:
-    """提供原始资源文件以供预览/下载（限定所有者）。"""
+async def get_knowledge_item_file(
+    knowledge_item_id: str,
+    request: Request,
+    inline: bool = Query(False, description="是否以内联方式返回，供浏览器直接渲染预览"),
+) -> Any:
+    """提供原始资源文件以供预览/下载（限定所有者）。
+
+    默认 attachment 触发下载；`inline=1` 仅在浏览器可安全渲染的类型（PDF、位图）
+    下改为 inline，供原文预览内嵌显示。HTML/SVG 等可执行内容一律保持下载，避免 XSS。
+    """
     user_id = get_user_id(request)
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if knowledge_item is None:
@@ -1035,7 +1067,13 @@ async def get_knowledge_item_file(knowledge_item_id: str, request: Request) -> A
 
     media_type, _ = mimetypes.guess_type(knowledge_item.name)
     media_type = media_type or "application/octet-stream"
-    return FileResponse(storage_path, filename=knowledge_item.name, media_type=media_type)
+    disposition = "inline" if inline and media_type in INLINE_SAFE_MEDIA_TYPES else "attachment"
+    return FileResponse(
+        storage_path,
+        filename=knowledge_item.name,
+        media_type=media_type,
+        content_disposition_type=disposition,
+    )
 
 
 @router.post("/api/knowledge-items/{knowledge_item_id}/touch", response_model=KnowledgeItem)

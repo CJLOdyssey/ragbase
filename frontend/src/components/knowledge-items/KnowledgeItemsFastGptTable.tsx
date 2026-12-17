@@ -116,21 +116,24 @@ export default function KnowledgeItemsFastGptTable({
                   ? t('knowledgeItems.dataset.modeQa', {
                       defaultValue: 'QA 拆分',
                     })
-                  : knowledge_item.indexed
-                    ? t('knowledgeItems.dataset.modeChunk', {
-                        defaultValue: '分块存储',
-                      })
-                    : t('knowledgeItems.dataset.modePending', {
-                        defaultValue: '待索引',
-                      });
+                  : t('knowledgeItems.dataset.modeChunk', {
+                      defaultValue: '分块存储',
+                    });
+            const progress = progressMap[knowledge_item.id];
+            const stageLabel =
+              status === 'processing' && progress?.stage
+                ? t(`knowledgeItems.dataset.stage.${progress.stage}`, {
+                    defaultValue: '',
+                  })
+                : '';
             const statusLabel =
               status === 'indexed'
                 ? t('knowledgeItems.dataset.statusReady', {
-                    defaultValue: '已就绪',
+                    defaultValue: '可检索',
                   })
                 : status === 'processing'
                   ? t('knowledgeItems.dataset.statusTraining', {
-                      defaultValue: '索引中',
+                      defaultValue: '处理中',
                     })
                   : status === 'failed'
                     ? t('knowledgeItems.dataset.statusError', {
@@ -210,6 +213,9 @@ export default function KnowledgeItemsFastGptTable({
                   >
                     <span className="kb-ds-status__dot" aria-hidden="true" />
                     {statusLabel}
+                    {stageLabel && (
+                      <span className="kb-ds-status__stage">· {stageLabel}</span>
+                    )}
                   </span>
                 </td>
                 <td>

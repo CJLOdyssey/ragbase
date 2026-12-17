@@ -111,7 +111,6 @@ export default function KnowledgeImportPage() {
           <ImportWizardHost
             kbId={kb.id}
             initialConfig={kb.parserConfig}
-            persist
             onClose={backToDataset}
             onFinished={handleFinished}
           />

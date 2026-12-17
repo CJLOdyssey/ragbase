@@ -161,6 +161,7 @@ async def _index_knowledge_item_locked(knowledge_item_id: str, user_id: str) -> 
         # 乱码场景优先采用 OCR 结果（即使 OCR 文本更短）。
         if _is_pdf(knowledge_item.storage_path):
             garbled = text_looks_garbled(text)
+            ocr_error: str | None = None
             want_ocr = plan.pdf_enhanced_parsing or garbled
             if want_ocr or not text.strip():
                 await set_index_progress(
@@ -170,9 +171,10 @@ async def _index_knowledge_item_locked(knowledge_item_id: str, user_id: str) -> 
                     from rag.rag_ocr import ocr_pdf
 
                     ocr_text = await ocr_pdf(knowledge_item.storage_path, user_id)
-                except Exception:
+                except Exception as exc:
                     # OCR 依赖用户的视觉模型配置；不可用时不得让整条索引失败，
                     # 回落到已提取文本（为空或乱码时由后续校验给出明确错误）。
+                    ocr_error = str(exc).strip() or type(exc).__name__
                     logger.exception(
                         "index: OCR failed for %s (pdf_enhanced_parsing=%s)",
                         knowledge_item.id,
@@ -185,8 +187,15 @@ async def _index_knowledge_item_locked(knowledge_item_id: str, user_id: str) -> 
                     text = ocr_text
             if text_looks_garbled(text):
                 raise ValueError(
-                    "PDF 文本提取结果疑似乱码，请开启「PDF 增强解析」并配置 OCR 模型后重试"
+                    "PDF 文本提取结果疑似乱码，"
+                    + (
+                        f"OCR 解析失败：{ocr_error}"
+                        if ocr_error
+                        else "请开启「PDF 增强解析」并配置 OCR 模型后重试"
+                    )
                 )
+            if not text.strip() and ocr_error:
+                raise ValueError(f"PDF 未能提取可用文本，OCR 解析失败：{ocr_error}")
         if not text.strip():
             hint = legacy_format_hint(knowledge_item.storage_path)
             raise ValueError(
