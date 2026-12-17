@@ -1,10 +1,8 @@
 # ── 本地开发 compose（overlay）───────────────────────────────────────────
 # 用法：docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml up -d
-# 差异：端口全暴露（5433/6380/8080/5173）、弱密钥默认、build args、本地镜像名。
+# 差异：端口全暴露（5433/6380/8080/5173）、build args、本地镜像名。
+# 注意：本文件必须与 base 一起用 -f 传入（不再 include base），避免 base 被加载两遍。
 # ─────────────────────────────────────────────────────────────────────────
-
-include:
-  - compose.base.yml
 
 services:
   postgres:

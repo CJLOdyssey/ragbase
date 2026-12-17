@@ -28,21 +28,28 @@ A knowledge base Q&A platform powered by Retrieval-Augmented Generation (RAG). U
 
 ## Quick Start
 
-### Docker (recommended)
+### Docker (recommended, works on Windows / macOS / Linux)
 
 ```bash
 git clone https://github.com/CJLOdyssey/ragbase.git
 cd ragbase
-docker compose -f docker/compose.base.yml -f docker/compose.local.yml up -d
+# First time: prepare .env (defaults are fine; only the required passwords must be filled in)
+cp .env.example .env
+# Edit .env: set POSTGRES_PASSWORD / REDIS_PASSWORD (required, otherwise compose refuses to start)
+docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml up -d
 ```
 
 Open http://localhost:5173
 
+Starts everything in one command: PostgreSQL(pgvector) + Redis + backend API (runs `alembic upgrade head` automatically) + Celery worker + frontend nginx. First image build takes a few minutes; later starts take seconds.
+
 ### Development
 
 ```bash
-# Backend
-docker compose -f docker/compose.base.yml -f docker/compose.local.yml up -d postgres redis
+# Dependencies (PostgreSQL + Redis, all platforms)
+docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml up -d postgres redis
+
+# Backend (Linux / macOS / Git Bash)
 make dev-backend
 
 # Frontend
@@ -55,8 +62,8 @@ Open http://localhost:5174
 >
 > - Default seeded admin: `admin@example.com` / `admin123` (development default only; production must set `SEED_ADMIN_PASSWORD`).
 > - Registering a new account requires an email verification code. With the default `EMAIL_BACKEND=log` no email is actually sent - the code is printed to the backend logs:
->   - Docker: `docker compose -f docker/compose.base.yml -f docker/compose.local.yml logs -f backend`
->   - Dev mode: `journalctl --user -u ragbase-backend -f`
+>   - Docker: `docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml logs -f backend`
+>   - Dev mode: `make dev-backend-logs` (same as `tail -f /tmp/ragbase-backend.log`)
 > - To send real emails, configure SMTP (Gmail / QQ / 163 / SendGrid, etc.) in `.env`; see the email section in [.env.example](.env.example).
 
 ## Testing
