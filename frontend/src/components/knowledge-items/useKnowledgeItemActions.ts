@@ -239,6 +239,13 @@ export function useKnowledgeItemActions(
       );
       return;
     }
+    if (file.size <= 0) {
+      toast(
+        t('knowledgeItems.upload.emptyFile', { name: file.name }),
+        'error',
+      );
+      return;
+    }
     const limit = IMAGE_TYPE_SET.has(mime) ? MAX_IMAGE_BYTES : MAX_DOC_BYTES;
     if (file.size > limit) {
       toast(t('knowledgeItems.upload.tooLarge', { name: file.name }), 'error');

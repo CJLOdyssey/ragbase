@@ -1,6 +1,7 @@
 """上传原子归属 + 归属变更向量失效 的单元测试。"""
 
 import io
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -16,6 +17,7 @@ from routers.knowledge_items import upload_knowledge_item
 from starlette.datastructures import Headers, UploadFile
 
 pytestmark = pytest.mark.unit
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 def _upload(filename: str, content: bytes, content_type: str) -> UploadFile:
@@ -119,7 +121,11 @@ class TestUploadAtomicAssign:
         ):
             result = await upload_knowledge_item(
                 SimpleNamespace(),
-                file=_upload("old.xls", b"legacy", "application/vnd.ms-excel"),
+                file=_upload(
+                    "old.xls",
+                    (FIXTURES / "legacy_sample.xls").read_bytes(),
+                    "application/vnd.ms-excel",
+                ),
                 name=None,
                 knowledge_base_id=None,
             )
@@ -128,6 +134,34 @@ class TestUploadAtomicAssign:
         assert kwargs["format"] == "xls"
         assert result.format == "xls"
         assert list(tmp_path.iterdir())
+
+    @pytest.mark.asyncio
+    async def test_upload_rejects_empty_and_corrupt_legacy_files(self, tmp_path):
+        created = AsyncMock()
+        with (
+            patch("routers.knowledge_items.get_user_id", return_value="u1"),
+            patch("routers.knowledge_items.KNOWLEDGE_ITEM_DIR", tmp_path),
+            patch("routers.knowledge_items.create_knowledge_item", created),
+        ):
+            with pytest.raises(HTTPException) as empty_exc:
+                await upload_knowledge_item(
+                    SimpleNamespace(),
+                    file=_upload("empty.docx", b"", "application/octet-stream"),
+                    name=None,
+                    knowledge_base_id=None,
+                )
+            assert empty_exc.value.status_code == 400
+            with pytest.raises(HTTPException) as corrupt_exc:
+                await upload_knowledge_item(
+                    SimpleNamespace(),
+                    file=_upload("broken.doc", b"not-an-ole-file", "application/msword"),
+                    name=None,
+                    knowledge_base_id=None,
+                )
+            assert corrupt_exc.value.status_code == 400
+            assert "另存为 .docx" in str(corrupt_exc.value.detail)
+        created.assert_not_awaited()
+        assert list(tmp_path.iterdir()) == []
 
 
 class TestAssignKbInvalidation:

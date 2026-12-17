@@ -153,7 +153,27 @@ async def _embed_for_knowledge_item(
     return embeddings, provider.model
 
 
+_LEGACY_OFFICE_SAVE_HINTS = {
+    "application/msword": ".docx",
+    "application/vnd.ms-excel": ".xlsx",
+    "application/vnd.ms-powerpoint": ".pptx",
+}
+_LEGACY_OFFICE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+
+def _validate_legacy_office_payload(content_type: str, content: bytes) -> None:
+    """旧版 Office 必须是 OLE 复合文档，损坏/伪装文件上传时即拒绝。"""
+    target = _LEGACY_OFFICE_SAVE_HINTS.get(content_type)
+    if target and not content.startswith(_LEGACY_OFFICE_MAGIC):
+        raise error_response(
+            ErrorCode.INVALID_REQUEST,
+            detail=f"旧版 Office 文件已损坏或格式异常，请另存为 {target} 后重新上传",
+        )
+
+
 def _validate(content_type: str, size: int) -> str:
+    if size <= 0:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="文件内容为空，请重新选择文件")
     if content_type in _IMAGE_TYPES:
         limit = _MAX_IMAGE_MB * 1024 * 1024
         knowledge_item_type = "image"
@@ -286,6 +306,8 @@ async def upload_knowledge_item(
             content_type = ext_fallback.get(ext, content_type)
     content = await file.read()
     knowledge_item_type = _validate(content_type, len(content))
+    if knowledge_item_type == "document":
+        _validate_legacy_office_payload(content_type, content)
 
     safe_name = Path(file.filename or "knowledge_item").name
     filename = f"{user_id}-{uuid.uuid4().hex[:8]}-{safe_name}"

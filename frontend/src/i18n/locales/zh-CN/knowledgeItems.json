@@ -51,6 +51,7 @@
     "upload": {
       "button": "上传知识条目",
       "selectFile": "选择文件",
+      "emptyFile": "\"{{name}}\" 是空文件，请重新选择",
       "tooLarge": "\"{{name}}\" 超过大小限制",
       "typeDenied": "\"{{name}}\" 格式不支持",
       "uploading": "上传中…",

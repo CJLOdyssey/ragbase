@@ -51,6 +51,7 @@
     "upload": {
       "button": "Upload knowledge items",
       "selectFile": "Select File",
+      "emptyFile": "\"{{name}}\" is empty. Please choose another file.",
       "tooLarge": "\"{{name}}\" exceeds the size limit",
       "typeDenied": "File type not supported: \"{{name}}\"",
       "uploading": "Uploading…",

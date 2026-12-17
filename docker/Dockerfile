@@ -22,9 +22,10 @@ FROM python:3.12-slim
 ARG PIP_INDEX_URL
 ARG PIP_TRUSTED_HOST
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-# pg_isready 用于入口脚本等待数据库就绪
+# pg_isready 用于等待数据库就绪；LibreOffice + 中文字体用于旧版 .doc/.xls/.ppt 转换
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client psmisc \
+        libreoffice-writer libreoffice-calc libreoffice-impress fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd -r appgroup -g 1000 && useradd -r -g appgroup -u 1000 -m appuser
 WORKDIR /app
@@ -36,6 +37,7 @@ COPY scripts/ scripts/
 
 # 设置 PYTHONPATH，使 backend/src/ 下的导入可用
 ENV PYTHONPATH=/app/backend/src
+ENV HOME=/home/appuser
 RUN mkdir -p /app/uploads /app/data && chown -R appuser:appgroup /app
 USER appuser
 

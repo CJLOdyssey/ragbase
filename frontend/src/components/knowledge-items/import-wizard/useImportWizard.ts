@@ -196,6 +196,13 @@ export function useImportWizard({
           );
           continue;
         }
+        if (error === 'empty') {
+          toast(
+            t('knowledgeItems.upload.emptyFile', { name: file.name }),
+            'error',
+          );
+          continue;
+        }
         accepted.push({
           uid: newUid(),
           file,
