@@ -1,0 +1,99 @@
+# CI Gate —— PR 的唯一必需检查入口（规则集 required status check: "CI Passed"）。
+#
+# 设计要点（企业实践）：
+#   1. 每个指向 develop/main 的 PR 都会运行本工作流，不设 paths 过滤，
+#      保证 "CI Passed" 一定会上报，不会出现必需检查永远 pending 的情况。
+#   2. 先检测本次 PR 实际改动了哪些区域，再按需通过 workflow_call 调用
+#      Backend CI / Frontend CI；未命中区域的任务跳过，由聚合 job 视为通过。
+#   3. 聚合 job "CI Passed" 永远执行（if: always()），任一上游失败/取消/检测失败
+#      都会判红，作为分支规则集唯一信任的状态检查名。
+name: CI Gate
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+# 最小权限令牌：仅读取仓库内容，供检出与复用工作流使用。
+permissions:
+  contents: read
+
+jobs:
+  # 依据 PR 的 base...head 差异判断后端 / 前端相关路径是否变更。
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect changed areas
+        id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          backend=false
+          frontend=false
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              backend/*|pyproject.toml|uv.lock|scripts/deploy/*|.github/workflows/backend-ci.yml|.github/workflows/cd-pipeline.yml|.github/workflows/ci-gate.yml)
+                backend=true ;;
+            esac
+            case "$file" in
+              frontend/*|.github/workflows/frontend-ci.yml|.github/workflows/ci-gate.yml)
+                frontend=true ;;
+            esac
+          done < <(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "affected: backend=$backend frontend=$frontend"
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/backend-ci.yml
+    secrets: inherit
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/frontend-ci.yml
+    secrets: inherit
+
+  # 聚合门禁：job 显示名必须与规则集 required_status_checks.context 完全一致。
+  ci-passed:
+    name: CI Passed
+    if: always()
+    needs: [changes, backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check upstream job results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+        run: |
+          echo "changes=$CHANGES_RESULT backend=$BACKEND_RESULT frontend=$FRONTEND_RESULT"
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::变更检测未成功（$CHANGES_RESULT），无法确认 CI 覆盖范围"
+            exit 1
+          fi
+          for result in "$BACKEND_RESULT" "$FRONTEND_RESULT"; do
+            case "$result" in
+              success|skipped) ;;
+              *)
+                echo "::error::上游 CI 未通过：$result"
+                exit 1
+                ;;
+            esac
+          done
+          echo "CI Passed: 所有受影响的检查均已通过"

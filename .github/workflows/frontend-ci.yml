@@ -1,5 +1,7 @@
 # Frontend CI — typecheck / lint / unit tests / build.
-# GitHub Flow triggers (main/develop push + PR); frontend/** path whitelist.
+# 触发方式：
+#   - push 到 develop/main：合并后复核；
+#   - workflow_call：由 CI Gate（ci-gate.yml）在 PR 上按改动范围调用。
 name: Frontend CI
 
 on:
@@ -8,11 +10,7 @@ on:
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
-  pull_request:
-    branches: [main, develop]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/frontend-ci.yml"
+  workflow_call:
 
 concurrency:
   group: frontend-ci-${{ github.ref }}
