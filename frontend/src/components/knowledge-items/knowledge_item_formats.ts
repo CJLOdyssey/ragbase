@@ -90,10 +90,11 @@ export function resolveMime(file: File): string {
 /** 校验单个文件；返回错误码（供 i18n 提示），通过则返回 null。 */
 export function validateWizardFile(
   file: File,
-): 'typeDenied' | 'tooLarge' | null {
+): 'typeDenied' | 'tooLarge' | 'empty' | null {
   const mime = resolveMime(file);
   const isImage = IMAGE_TYPE_SET.has(mime);
   if (!isImage && !DOC_TYPE_SET.has(mime)) return 'typeDenied';
+  if (file.size <= 0) return 'empty';
   const limit = isImage ? WIZARD_MAX_IMAGE_BYTES : WIZARD_MAX_DOC_BYTES;
   return file.size > limit ? 'tooLarge' : null;
 }

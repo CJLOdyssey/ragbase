@@ -192,6 +192,17 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     }
   });
 
+  it('rejects empty file before upload', async () => {
+    renderPage();
+    await screen.findByText('暂无知识条目');
+    const input = screen.getByTestId('knowledge_item-file-input');
+    fireEvent.change(input, {
+      target: { files: [makeFile('empty.docx', 'application/octet-stream', 0)] },
+    });
+    expect(await screen.findByText('"empty.docx" 是空文件，请重新选择')).toBeTruthy();
+    expect(mocks.uploadKnowledgeItem).not.toHaveBeenCalled();
+  });
+
   it('rejects oversized file', async () => {
     renderPage();
     await screen.findByText('暂无知识条目');
