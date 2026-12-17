@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ragbase 数据库定时备份（docker exec pg_dump）—— 保留最近 KEEP 份，滚动删除。
-# 用法：bash scripts/dev/backup.sh            （手动备份）
-#       systemctl --user start ragbase-backup （timer 触发，见 ragbase-backup.timer）
+# 用法：bash scripts/dev/backup.sh            （手动备份，可配 cron 定时）
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

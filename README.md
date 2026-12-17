@@ -28,21 +28,29 @@
 
 ## 快速开始
 
-### Docker（推荐）
+### Docker（推荐，Windows / macOS / Linux 通用）
 
 ```bash
 git clone https://github.com/CJLOdyssey/ragbase.git
 cd ragbase
-docker compose -f docker/compose.base.yml -f docker/compose.local.yml up -d
+# 首次：准备 .env（DATABASE_URL 等已有默认值，只需填必填密码）
+cp .env.example .env
+# 编辑 .env：填写 POSTGRES_PASSWORD / REDIS_PASSWORD（必填，否则 compose 拒绝启动）
+docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml up -d
 ```
 
 打开 http://localhost:5173
 
+一次启动全部服务：PostgreSQL(pgvector) + Redis + 后端 API（自动执行 `alembic upgrade head`）
++ Celery worker + 前端 nginx。首次构建镜像需数分钟；之后启动为秒级。
+
 ### 开发模式
 
 ```bash
-# 后端
-docker compose -f docker/compose.base.yml -f docker/compose.local.yml up -d postgres redis
+# 依赖服务（PostgreSQL + Redis，全平台）
+docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml up -d postgres redis
+
+# 后端（Linux / macOS / Git Bash）
 make dev-backend
 
 # 前端
@@ -55,8 +63,8 @@ cd frontend && npm install && npm run dev
 >
 > - 默认种子管理员：`admin@example.com` / `admin123`（仅开发默认；生产必须设置 `SEED_ADMIN_PASSWORD`）。
 > - 注册新账号需要邮箱验证码。默认 `EMAIL_BACKEND=log` 不会真的发邮件，验证码直接打印在后端日志：
->   - Docker 模式：`docker compose -f docker/compose.base.yml -f docker/compose.local.yml logs -f backend`
->   - 开发模式：`journalctl --user -u ragbase-backend -f`
+>   - Docker 模式：`docker compose --env-file .env -f docker/compose.base.yml -f docker/compose.local.yml logs -f backend`
+>   - 开发模式：`make dev-backend-logs`（等价于 `tail -f /tmp/ragbase-backend.log`）
 > - 需要真实发送邮件时，在 `.env` 中配置 SMTP（Gmail / QQ / 163 / SendGrid 等），示例见 [.env.example](.env.example)「邮件服务」章节。
 
 ## 测试
