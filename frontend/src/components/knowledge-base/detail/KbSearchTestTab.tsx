@@ -108,12 +108,10 @@ function SearchError({
     <p className="kb-search-test__error">
       {status === 403
         ? t('kb.detail.searchPermissionDenied', {
-            defaultValue:
-              '当前账号没有检索测试权限，请联系管理员开通 auditor 或 admin 角色。',
+            defaultValue: '无检索测试权限。',
           })
         : t('kb.detail.searchFailed', {
-            defaultValue:
-              '检索测试失败：请确认账号有检索权限，并确认该库已有已索引条目后重试',
+            defaultValue: '检索测试失败。',
           })}
     </p>
   );

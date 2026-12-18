@@ -82,10 +82,26 @@ export async function deleteKnowledgeItem(
   return data;
 }
 
+/** 本次索引携带的解析参数；不传则按知识库默认参数索引（不写库）。 */
+export interface IndexParseOptions {
+  chunkSize?: number;
+  overlap?: number;
+  chunkCondition?: 'length' | 'model_pct' | 'force';
+  chunkLengthThreshold?: number;
+  processingMode?: 'chunk' | 'qa';
+  pdfEnhancedParsing?: boolean;
+}
+
 /** 重建条目索引；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
-export async function indexKnowledgeItem(knowledgeItemId: string): Promise<KnowledgeItemIndexResult> {
-  const { data } = await api.post(`/knowledge-items/${knowledgeItemId}/index`);
+export async function indexKnowledgeItem(
+  knowledgeItemId: string,
+  options?: IndexParseOptions,
+): Promise<KnowledgeItemIndexResult> {
+  const { data } = await api.post(
+    `/knowledge-items/${knowledgeItemId}/index`,
+    options ?? {},
+  );
   return data;
 }
 

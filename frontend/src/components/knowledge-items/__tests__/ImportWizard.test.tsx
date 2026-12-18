@@ -140,7 +140,7 @@ describe('导入向导 · 四步流程', () => {
     );
   });
 
-  it('第 2 步参数设置保存到知识库 parser_config，随后进入数据预览', async () => {
+  it('第 2 步参数只作用于本次导入，进入数据预览不写知识库默认值', async () => {
     renderWizard();
     pickFile('a.md');
     await waitFor(() =>
@@ -152,14 +152,10 @@ describe('导入向导 · 四步流程', () => {
 
     // 开启 PDF 增强解析
     fireEvent.click(screen.getByTestId('wizard-pdfEnhanced'));
-    fireEvent.click(screen.getByTestId('wizard-primary')); // 保存并前进
+    fireEvent.click(screen.getByTestId('wizard-primary')); // 前进
 
-    await waitFor(() =>
-      expect(kbMocks.updateKbParserConfig).toHaveBeenCalledWith(
-        'kb-1',
-        expect.objectContaining({ pdfEnhancedParsing: true }),
-      ),
-    );
+    // 参数不落库：知识库默认值保持不变，只在索引请求里携带。
+    expect(kbMocks.updateKbParserConfig).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
     );
@@ -212,7 +208,10 @@ describe('导入向导 · 四步流程', () => {
 
     fireEvent.click(screen.getByTestId('wizard-primary')); // 开始上传
     await waitFor(() =>
-      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('ki-1'),
+      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith(
+        'ki-1',
+        expect.objectContaining({ chunkSize: 512 }),
+      ),
     );
     await waitFor(() =>
       expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成'),
@@ -306,8 +305,7 @@ describe('导入向导 · 四步流程', () => {
     );
   });
 
-  it('参数写库失败不阻断进入数据预览，只显示「未保存，重试」', async () => {
-    kbMocks.updateKbParserConfig.mockRejectedValueOnce(new Error('db down'));
+  it('开始上传时把本次参数随索引请求下发，且画面无保存状态字', async () => {
     renderWizard();
     pickFile('a.md');
     await waitFor(() =>
@@ -315,13 +313,25 @@ describe('导入向导 · 四步流程', () => {
     );
 
     fireEvent.click(screen.getByTestId('wizard-primary')); // → 参数设置
-    fireEvent.click(screen.getByTestId('wizard-pdfEnhanced')); // 触发变更
+    expect(screen.queryByTestId('wizard-config-save-state')).toBeNull();
+    fireEvent.click(screen.getByTestId('wizard-pdfEnhanced'));
     fireEvent.click(screen.getByTestId('wizard-primary')); // → 数据预览
-
     await waitFor(() =>
       expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
     );
-    expect(kbMocks.updateKbParserConfig).toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 确认上传
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary')); // 开始上传
+
+    await waitFor(() =>
+      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith(
+        'ki-1',
+        expect.objectContaining({ pdfEnhancedParsing: true }),
+      ),
+    );
+    expect(kbMocks.updateKbParserConfig).not.toHaveBeenCalled();
   });
 
   it('批量选择时同原因合并成一条提示，不逐个刷屏', async () => {

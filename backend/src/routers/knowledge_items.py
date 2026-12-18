@@ -392,18 +392,37 @@ class UrlImportIn(BaseModel):
 
 
 class ParsePreviewIn(BaseModel):
-    """数据预览请求体：默认全部留空——按所属知识库当前参数预览。"""
+    """解析参数请求体：默认全部留空——按所属知识库当前参数解析。
+
+    数据预览与索引提交复用同一结构：参数只作用于本次请求，不写库。
+    """
 
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
 
     limit: int = Field(default=10, ge=1, le=50)
-    # 允许前端传入「尚未保存」的参数，避免预览与刚改的设置不一致。
     chunk_size: int | None = Field(default=None, ge=50, le=2000)
     overlap: int | None = Field(default=None, ge=0, le=500)
     chunk_condition: Literal["length", "model_pct", "force"] | None = None
     chunk_length_threshold: int | None = Field(default=None, ge=1, le=100_000)
     processing_mode: Literal["chunk", "qa"] | None = None
     pdf_enhanced_parsing: bool | None = None
+
+
+def _plan_overrides(opts: ParsePreviewIn) -> dict[str, Any]:
+    """把请求体里「显式传入」的解析参数抽成覆盖字典（未传的键不参与覆盖）。"""
+    fields = (
+        "chunk_size",
+        "overlap",
+        "chunk_condition",
+        "chunk_length_threshold",
+        "processing_mode",
+        "pdf_enhanced_parsing",
+    )
+    return {
+        name: getattr(opts, name)
+        for name in fields
+        if getattr(opts, name) is not None
+    }
 
 
 def _candidate_import_urls(url: str) -> list[str]:
@@ -690,8 +709,16 @@ async def remove_knowledge_item(knowledge_item_id: str, request: Request) -> Any
 
 
 @router.post("/api/knowledge-items/{knowledge_item_id}/index")
-async def index_knowledge_item(knowledge_item_id: str, request: Request) -> Any:
-    """在 Celery 中排队对文档资源进行异步索引。"""
+async def index_knowledge_item(
+    knowledge_item_id: str,
+    request: Request,
+    body: ParsePreviewIn | None = None,
+) -> Any:
+    """在 Celery 中排队对文档资源进行异步索引。
+
+    ``body`` 可携带本次导入的解析参数：只作用于这一次索引，不写库。
+    不带参数时按所属知识库的默认参数索引（列表页重建索引用这条路径）。
+    """
     user_id = get_user_id(request)
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if knowledge_item is None:
@@ -705,7 +732,8 @@ async def index_knowledge_item(knowledge_item_id: str, request: Request) -> Any:
     # 重活由 Celery worker 执行。
     from tasks.registry import index_knowledge_item as index_knowledge_item_task
 
-    index_knowledge_item_task.delay(knowledge_item_id, user_id)
+    overrides = _plan_overrides(body) if body is not None else {}
+    index_knowledge_item_task.delay(knowledge_item_id, user_id, overrides)
     return {"indexing": True}
 
 
@@ -721,9 +749,11 @@ async def preview_knowledge_item_parse(
     任务共用 ``rag.rag_index_config``，保证「预览看到的块就是入库的块」；
     本接口不写向量、不改条目状态，可安全重复调用。
     """
-    import dataclasses
-
-    from rag.rag_index_config import build_chunks, resolve_index_plan
+    from rag.rag_index_config import (
+        apply_plan_overrides,
+        build_chunks,
+        resolve_index_plan,
+    )
     from rag.rag_parsing import extract_text, legacy_format_hint, text_looks_garbled
     from repository.knowledge_bases import get_kb
 
@@ -741,34 +771,7 @@ async def preview_knowledge_item_parse(
         kb = await get_kb(knowledge_item.knowledge_base_id, user_id)
         if kb is not None and isinstance(getattr(kb, "parser_config", None), dict):
             kb_parser_config = kb.parser_config
-    plan = resolve_index_plan(kb_parser_config)
-    if opts.chunk_size is not None or opts.overlap is not None:
-        plan = dataclasses.replace(
-            plan,
-            chunk_size=opts.chunk_size or plan.chunk_size,
-            overlap=(
-                opts.overlap
-                if opts.overlap is not None
-                else plan.overlap
-            ),
-        )
-        plan = dataclasses.replace(
-            plan, overlap=min(plan.overlap, max(0, plan.chunk_size - 1))
-        )
-    if opts.chunk_condition is not None or opts.chunk_length_threshold is not None:
-        plan = dataclasses.replace(
-            plan,
-            chunk_condition=opts.chunk_condition or plan.chunk_condition,
-            chunk_length_threshold=(
-                opts.chunk_length_threshold or plan.chunk_length_threshold
-            ),
-        )
-    if opts.processing_mode is not None:
-        plan = dataclasses.replace(plan, processing_mode=opts.processing_mode)
-    if opts.pdf_enhanced_parsing is not None:
-        plan = dataclasses.replace(
-            plan, pdf_enhanced_parsing=opts.pdf_enhanced_parsing
-        )
+    plan = apply_plan_overrides(resolve_index_plan(kb_parser_config), _plan_overrides(opts))
 
     storage_path = knowledge_item.storage_path
     # 解析是同步阻塞调用（pdf/pypdf/docx），放到线程池避免卡住事件循环。

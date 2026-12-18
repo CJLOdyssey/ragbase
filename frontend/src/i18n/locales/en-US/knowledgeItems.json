@@ -51,7 +51,6 @@
     "noMatchDesc": "Adjust your search or filters",
     "more": "More",
     "preview": "Preview",
-
     "filterCount": "{{filteredCount}} / {{total}} filtered",
     "prevPage": "Prev",
     "nextPage": "Next",
@@ -142,10 +141,7 @@
         "paramDefault": "Default",
         "paramCustom": "Custom",
         "chunkSizeHint": "Larger chunks keep more context; smaller chunks retrieve more precisely",
-        "overlapHint": "Characters shared by adjacent chunks; more overlap keeps context coherent",
-        "appliesToKb": "Settings apply to future imports into this knowledge base",
-        "saved": "Saved",
-        "unsaved": "Not saved, retry"
+        "overlapHint": "Characters shared by adjacent chunks; more overlap keeps context coherent"
       },
       "preview": {
         "chunkCountShort": "{{count}} chunks",

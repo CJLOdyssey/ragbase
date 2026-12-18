@@ -65,19 +65,33 @@ async def _resolve_llm_generation_config(
     return await get_llm_config(user_id)
 
 
-async def _index_knowledge_item(knowledge_item_id: str, user_id: str) -> dict[str, Any]:
-    """带原子分布式锁的索引入口，防止并发触发重复解析/嵌入。"""
+async def _index_knowledge_item(
+    knowledge_item_id: str,
+    user_id: str,
+    parse_overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """带原子分布式锁的索引入口，防止并发触发重复解析/嵌入。
+
+    ``parse_overrides`` 是本次请求携带的解析参数（导入向导决定），只作用于
+    这一次索引，不写回知识库；为空时按知识库默认参数索引。
+    """
     from repository.index_progress import acquire_index_lock, release_index_lock
 
     if not await acquire_index_lock(knowledge_item_id):
         return {"indexed": False, "skipped": "in-flight"}
     try:
-        return await _index_knowledge_item_locked(knowledge_item_id, user_id)
+        return await _index_knowledge_item_locked(
+            knowledge_item_id, user_id, parse_overrides
+        )
     finally:
         await release_index_lock(knowledge_item_id)
 
 
-async def _index_knowledge_item_locked(knowledge_item_id: str, user_id: str) -> dict[str, Any]:
+async def _index_knowledge_item_locked(
+    knowledge_item_id: str,
+    user_id: str,
+    parse_overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     from rag.rag_embedding import EmbeddingProvider
     from rag.rag_store import PgVectorStore
     from repository.index_progress import set_index_progress
@@ -108,9 +122,12 @@ async def _index_knowledge_item_locked(knowledge_item_id: str, user_id: str) -> 
         )
 
         # 解析参数 → 强类型计划（非 dict 配置一律回落默认值，绝不因此失败）。
-        from rag.rag_index_config import resolve_index_plan
+        # 本次请求携带的参数覆盖知识库默认值，保证「预览看到的分块就是入库的分块」。
+        from rag.rag_index_config import apply_plan_overrides, resolve_index_plan
 
-        plan = resolve_index_plan(kb_parser_config)
+        plan = apply_plan_overrides(
+            resolve_index_plan(kb_parser_config), parse_overrides
+        )
         contextual_enabled: bool = plan.contextual_retrieval
     except Exception as exc:
         await set_knowledge_item_index_result(knowledge_item_id, False, str(exc))
