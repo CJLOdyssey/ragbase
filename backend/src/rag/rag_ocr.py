@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 from typing import Any
 
 from core.infra.logging_config import get_logger
@@ -27,6 +28,10 @@ _MAX_EDGE_PX = 1600
 _PAGE_CONCURRENCY = 2
 # 单页识别失败的最大重试次数。
 _MAX_RETRIES = 2
+# 页面文本层字符数低于此值视为无有效文本，需要走 OCR。
+_PAGE_MIN_TEXT_CHARS = 20
+# 缓存键版本：OCR 提示词或图片参数调整时递增，旧缓存自然失效。
+_OCR_CACHE_VERSION = "v1"
 
 # 从密钥的 model_types / capabilities 中识别 OCR 模型的标记词。
 _OCR_MODEL_HINTS = ("ocr", "paddleocr", "vl-ocr")
@@ -38,11 +43,24 @@ def _is_ocr_model(model: str, model_type: str | None) -> bool:
     return ("ocr" in lowered) or (t in ("llm",) and "ocr" in lowered)
 
 
+def _is_ocr_capable_model(model: str, row_model_types: Any) -> bool:
+    """判断模型是否适合做 OCR：名称含 ocr，或 model_types 明确标注了 ocr。"""
+    if "ocr" in (model or "").lower():
+        return True
+    if isinstance(row_model_types, dict):
+        declared = row_model_types.get(model)
+        if isinstance(declared, str) and "ocr" in declared.lower():
+            return True
+    return False
+
+
 async def resolve_ocr_config(user_id: str) -> dict[str, str] | None:
     """解析该用户的 OCR 端点：{api_key, base_url, model}。
 
-    优先挑选 models 列表中名称含 ``ocr`` 且已启用的模型；找不到时返回 None，
-    由调用方决定降级（例如提示「该文档为扫描件，未配置 OCR 模型」）。
+    优先挑选 models 列表中名称含 ``ocr``（或 model_types 标注 ocr）且已启用的
+    模型；找不到时返回 None，由调用方决定降级（例如提示「该文档为扫描件，
+    未配置 OCR 模型」）。缺少 base_url 的密钥会被跳过——统一 OpenAI 协议下
+    没有默认接入地址，避免拼出非法 URL 让整份文档 OCR 失败。
     """
     # 跨模块复用 keys_resolve 内部的可用密钥解析（fail-closed 语义）；
     # 公开化属于契约变更，留待 key 中心重构时一并处理。
@@ -52,9 +70,15 @@ async def resolve_ocr_config(user_id: str) -> dict[str, str] | None:
     for row in await _usable_key_rows(user_id, "llm"):
         declared = [m.strip() for m in (row.models or "").split(",") if m.strip()]
         for model in declared:
-            if "ocr" not in model.lower():
+            if not _is_ocr_capable_model(model, getattr(row, "model_types", None)):
                 continue
             if not is_model_enabled(row.advanced_config, model):
+                continue
+            base_url = (row.base_url or "").strip()
+            if not base_url:
+                logger.warning(
+                    "Skipping OCR key without base_url | key=%s | user=%s", row.id, user_id
+                )
                 continue
             from core.infra.key_vault import try_decrypt_api_key
 
@@ -67,8 +91,50 @@ async def resolve_ocr_config(user_id: str) -> dict[str, str] | None:
                 model,
                 row.id,
             )
-            return {"api_key": api_key, "base_url": row.base_url or "", "model": model}
+            return {"api_key": api_key, "base_url": base_url, "model": model}
     return None
+
+
+def _page_text_usable(text: str) -> bool:
+    """页面自带文本层是否足够好，可直接复用而无需 OCR。"""
+    stripped = (text or "").strip()
+    if len(stripped) < _PAGE_MIN_TEXT_CHARS:
+        return False
+    from rag.rag_parsing import text_looks_garbled
+
+    return not text_looks_garbled(stripped)
+
+
+def _file_sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _cache_model_key(model: str) -> str:
+    return f"{model}:{_OCR_CACHE_VERSION}"
+
+
+async def _cache_get(file_hash: str, model: str, indexes: list[int]) -> dict[int, str]:
+    """读取页级 OCR 缓存；缓存不可用时降级为无缓存，不影响 OCR 主流程。"""
+    try:
+        from repository.ocr_cache import get_ocr_page_texts
+
+        return await get_ocr_page_texts(file_hash, model, indexes)
+    except Exception:  # noqa: BLE001 — 缓存是加速项，故障不应阻断解析
+        logger.warning("OCR page cache read failed, fallback to OCR", exc_info=True)
+        return {}
+
+
+async def _cache_save(file_hash: str, model: str, texts: dict[int, str]) -> None:
+    try:
+        from repository.ocr_cache import save_ocr_page_texts
+
+        await save_ocr_page_texts(file_hash, model, texts)
+    except Exception:  # noqa: BLE001 — 写缓存失败只影响下次复用
+        logger.warning("OCR page cache write failed", exc_info=True)
 
 
 def _render_page_to_png(page: Any, max_edge: int = _MAX_EDGE_PX) -> bytes:
@@ -133,16 +199,19 @@ async def ocr_page(
 
 
 async def ocr_pdf(path: str, user_id: str) -> str:
-    """对整份扫描 PDF 做逐页 OCR，拼接为带页码标记的文本。
+    """PDF 文本提取：页级分流（文本层可用直接复用，否则走 OCR）。
 
-    任一条失败路径都不静默产出空文本：模型未配置 / 全页失败时抛异常，
-    让索引流程给出可读的失败原因而非把「空文档」写进向量库。
+    - 每页先读文本层：字符数足够且非乱码的页直接采用，不再调用视觉模型；
+      无文本/乱码页（扫描页）才渲染成图片做 OCR；
+    - OCR 结果按「文件 sha256 + 页码 + 模型」持久化缓存，预览、索引、
+      重建索引共享缓存，同一页只识别一次；
+    - 全页无任何可用文本时抛异常并带上最后一次 OCR 错误，由上层给出可读原因。
     """
     cfg = await resolve_ocr_config(user_id)
     if cfg is None:
         raise RuntimeError(
-            "该 PDF 为扫描件且未配置 OCR 模型（如 deepseek-ai/DeepSeek-OCR），"
-            "请在模型管理中启用后重试"
+            "该 PDF 为扫描件且未配置可用的 OCR 模型（需模型名含 ocr 或标注 ocr 能力，"
+            "且密钥已填写 base_url），请在模型管理中配置后重试"
         )
 
     # 与 _render_page_to_png 同因：pymupdf 可选，延迟导入使其缺失时清晰报错。
@@ -154,37 +223,61 @@ async def ocr_pdf(path: str, user_id: str) -> str:
         if not pages:
             return ""
 
-        sem = asyncio.Semaphore(_PAGE_CONCURRENCY)
+        file_hash = await asyncio.to_thread(_file_sha256, path)
+        page_texts: dict[int, str] = {}
+        ocr_indexes: list[int] = []
+        for idx, page in enumerate(pages):
+            layer = (page.get_text("text") or "").strip()
+            if _page_text_usable(layer):
+                page_texts[idx] = layer
+            else:
+                ocr_indexes.append(idx)
 
-        async def _one(page_index: int, page: Any) -> tuple[int, str]:
-            async with sem:
-                png = await asyncio.to_thread(_render_page_to_png, page)
-                last_err: Exception | None = None
-                for attempt in range(_MAX_RETRIES + 1):
-                    try:
-                        text = await ocr_page(cfg, png, page_index)
-                        return page_index, text.strip()
-                    except Exception as exc:  # noqa: BLE001 — 单页故障重试后跳过即可，不能中断整份文档 OCR
-                        last_err = exc
-                        if attempt < _MAX_RETRIES:
-                            await asyncio.sleep(1.0 * (attempt + 1))
-                logger.warning("OCR page %d failed: %s", page_index + 1, last_err)
-                return page_index, ""
+        cache_key = _cache_model_key(cfg["model"])
+        cached = await _cache_get(file_hash, cache_key, ocr_indexes) if ocr_indexes else {}
+        page_texts.update(cached)
+        pending = [i for i in ocr_indexes if i not in cached]
 
-        results = await asyncio.gather(
-            *(_one(i, p) for i, p in enumerate(pages))
-        )
+        last_error: Exception | None = None
+        if pending:
+            sem = asyncio.Semaphore(_PAGE_CONCURRENCY)
+
+            async def _one(page_index: int) -> tuple[int, str, Exception | None]:
+                async with sem:
+                    png = await asyncio.to_thread(_render_page_to_png, pages[page_index])
+                    err: Exception | None = None
+                    for attempt in range(_MAX_RETRIES + 1):
+                        try:
+                            text = await ocr_page(cfg, png, page_index)
+                            return page_index, text.strip(), None
+                        except Exception as exc:  # noqa: BLE001 — 单页故障重试后跳过即可，不能中断整份文档 OCR
+                            err = exc
+                            if attempt < _MAX_RETRIES:
+                                await asyncio.sleep(1.0 * (attempt + 1))
+                    logger.warning("OCR page %d failed: %s", page_index + 1, err)
+                    return page_index, "", err
+
+            results = await asyncio.gather(*(_one(i) for i in pending))
+            fresh: dict[int, str] = {}
+            for page_index, text, err in results:
+                if err is not None:
+                    last_error = err
+                if text:
+                    page_texts[page_index] = text
+                    fresh[page_index] = text
+            if fresh:
+                await _cache_save(file_hash, cache_key, fresh)
     finally:
         # 必须等所有页渲染完成后再关闭 doc，否则 page 对象失效。
         doc.close()
 
-    results.sort(key=lambda r: r[0])
     parts = [
-        f"\n\n[第 {idx + 1} 页]\n{text}"
-        for idx, text in results
-        if text
+        f"\n\n[第 {idx + 1} 页]\n{page_texts[idx]}"
+        for idx in sorted(page_texts)
+        if page_texts[idx].strip()
     ]
     joined = "\n".join(parts)
     if not joined.strip():
-        raise RuntimeError("OCR 未能从该 PDF 中识别出任何文字")
+        detail = f"（最后一页错误：{last_error}）" if last_error else ""
+        raise RuntimeError(f"OCR 未能从该 PDF 中识别出任何文字{detail}")
     return joined

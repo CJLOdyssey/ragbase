@@ -30,7 +30,7 @@ logger = get_logger(__name__)
 _CONTEXT_MAX_WORDS = int(os.environ.get("CONTEXTUAL_MAX_WORDS", "80"))
 
 # 上下文生成预留的 LLM 预算——每批块调用一次。
-_CONTEXT_LLM_TIMEOUT = int(os.environ.get("CONTEXTUAL_LLM_TIMEOUT", "30"))
+_CONTEXT_LLM_TIMEOUT = int(os.environ.get("CONTEXTUAL_LLM_TIMEOUT", "90"))
 # 每批多少个分块；过多会超出模型窗口，过少会放大调用次数
 _CONTEXT_BATCH_SIZE = max(1, int(os.environ.get("CONTEXTUAL_BATCH_SIZE", "20")))
 # 同时在外呼的批次数上限；默认保守值，避免触发 provider 限流

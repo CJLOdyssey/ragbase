@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 from core.base import Base
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -286,4 +286,22 @@ class ShadowRetrievalLogDB(Base):
     variant: Mapped[str] = mapped_column(String(256), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+
+
+class OcrPageCacheDB(Base):
+    """PDF 页级 OCR 结果缓存：同一文件、同一页、同一模型只识别一次。"""
+
+    __tablename__ = "ocr_page_cache"
+    __table_args__ = (
+        UniqueConstraint("file_hash", "page_index", "model", name="uq_ocr_page_cache_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    file_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    page_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    model: Mapped[str] = mapped_column(String(128), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

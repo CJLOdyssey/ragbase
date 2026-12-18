@@ -23,7 +23,7 @@ from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
-_QA_LLM_TIMEOUT = int(os.environ.get("QA_LLM_TIMEOUT", "60"))
+_QA_LLM_TIMEOUT = int(os.environ.get("QA_LLM_TIMEOUT", "120"))
 _QA_BATCH_SIZE = max(1, int(os.environ.get("QA_BATCH_SIZE", "5")))
 _QA_MAX_PARALLEL_BATCHES = max(1, int(os.environ.get("QA_MAX_PARALLEL_BATCHES", "3")))
 _QA_MAX_QUESTION_CHARS = 500
@@ -157,7 +157,7 @@ def _request_pairs(
         "model": provider_model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.2,
-        "max_tokens": 2000,
+        "max_tokens": 4096,
     }
     payload = json.dumps(body).encode("utf-8")
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}

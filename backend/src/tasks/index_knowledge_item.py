@@ -80,6 +80,21 @@ async def _resolve_llm_generation_config(
     return await get_llm_config(user_id)
 
 
+def _require_llm_generation_config(
+    llm_cfg: dict[str, str] | None, feature: str
+) -> None:
+    """QA / 上下文前缀共用的前置校验：缺少密钥、模型或接入地址直接报错，绝不静默通过。"""
+    if (
+        not llm_cfg
+        or not (llm_cfg.get("api_key") or "").strip()
+        or not (llm_cfg.get("base_url") or "").strip()
+    ):
+        raise RuntimeError(
+            f"已开启「{feature}」，但未配置可用的 LLM 模型或接入地址（base_url），"
+            "请在模型管理中配置后重试"
+        )
+
+
 def _short_error(exc: Exception) -> str:
     """任务失败落库/推进度的错误摘要：只保留首行并截断，避免整段 SQL 泄漏到 UI。"""
     raw = str(exc).strip() or type(exc).__name__
@@ -298,6 +313,7 @@ async def _index_knowledge_item_locked(
             llm_cfg = await _resolve_llm_generation_config(
                 user_id, kb_parser_config
             )
+            _require_llm_generation_config(llm_cfg, "问答对提取")
             await set_index_progress(
                 knowledge_item_id, "chunking", 35, "Extracting Q&A pairs..."
             )
@@ -310,9 +326,8 @@ async def _index_knowledge_item_locked(
             )
             applied = apply_qa_pairs(chunks, pairs)
             if applied == 0:
-                logger.warning(
-                    "index: QA extraction produced no pairs for %s — kept raw chunks",
-                    knowledge_item.id,
+                raise RuntimeError(
+                    "问答对提取失败：LLM 未生成有效问答对，请检查模型配置与分块长度后重试"
                 )
 
         # 上下文检索：在嵌入前为每个分块前置文档级上下文前缀。
@@ -326,6 +341,7 @@ async def _index_knowledge_item_locked(
             llm_cfg = await _resolve_llm_generation_config(
                 user_id, kb_parser_config
             )
+            _require_llm_generation_config(llm_cfg, "上下文检索增强")
             await set_index_progress(knowledge_item_id, "chunking", 40, "Generating context prefixes...")
             chunk_texts = [c.text for c in chunks]
             # 对话补全必须使用用户配置的 LLM 模型，不能复用嵌入模型。
@@ -336,6 +352,10 @@ async def _index_knowledge_item_locked(
                 model=llm_cfg["model"] if llm_cfg else None,
                 base_url=llm_cfg["base_url"] if llm_cfg else None,
             )
+            if chunks and not any(p.strip() for p in prefixes):
+                raise RuntimeError(
+                    "上下文前缀生成失败：全部批次均未返回结果，请检查 LLM 模型配置与网络后重试"
+                )
             apply_context_prefixes(chunks, prefixes)
 
         await set_index_progress(knowledge_item_id, "embedding", 50, "Generating embeddings...")

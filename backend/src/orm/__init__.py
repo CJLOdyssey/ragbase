@@ -16,6 +16,7 @@ from orm.infra import (
     HealthScoreSnapshotDB,
     KnowledgeBaseDB,
     KnowledgeItemDB,
+    OcrPageCacheDB,
     RetrievalLogDB,
     ShadowRetrievalLogDB,
 )
@@ -27,6 +28,7 @@ from orm.session import ChatMessage, MemoryEntry, ProjectRun, SessionDB
 __all__ = [
     "Base",
     "KnowledgeItemDB",
+    "OcrPageCacheDB",
     "AttachmentDB",
     "AuditLogDB",
     "ChatMessage",
