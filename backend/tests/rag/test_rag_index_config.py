@@ -150,3 +150,58 @@ class TestChunkUnitFor:
 
     def test_empty_defaults_to_word(self):
         assert chunk_unit_for("") == "word"
+
+
+def test_custom_paragraph_mode_splits_by_markdown_headings() -> None:
+    from rag.rag_index_config import apply_plan_overrides, build_chunks, resolve_index_plan
+
+    plan = apply_plan_overrides(
+        resolve_index_plan({}),
+        {
+            "chunk_condition": "force",
+            "param_mode": "custom",
+            "chunk_mode": "paragraph",
+            "max_paragraph_depth": 2,
+            "max_chunk_size": 8000,
+        },
+    )
+    text = "# 一级标题\n\n正文一" + "甲" * 50 + "\n\n## 二级标题\n\n正文二"
+    chunks = build_chunks(text, plan, "sess-1")
+    assert len(chunks) == 2
+    assert "一级标题" in chunks[0].text and "二级标题" in chunks[1].text
+
+
+def test_custom_delimiter_mode_and_index_size_split() -> None:
+    from rag.rag_index_config import apply_plan_overrides, build_chunks, resolve_index_plan
+
+    plan = apply_plan_overrides(
+        resolve_index_plan({}),
+        {
+            "chunk_condition": "force",
+            "param_mode": "custom",
+            "chunk_mode": "delimiter",
+            "delimiter_preset": "custom",
+            "delimiter_custom": "===|…",
+            "index_size": 64,
+        },
+    )
+    text = "=" * 0 + "段落一" + "字" * 80 + "===段落二===段落三"
+    chunks = build_chunks(text, plan, "sess-2")
+    assert len(chunks) >= 3
+    assert all(len(chunk.text) <= 64 for chunk in chunks)
+
+
+def test_custom_length_mode_uses_max_chunk_size() -> None:
+    from rag.rag_index_config import apply_plan_overrides, build_chunks, resolve_index_plan
+
+    plan = apply_plan_overrides(
+        resolve_index_plan({}),
+        {
+            "chunk_condition": "force",
+            "param_mode": "custom",
+            "chunk_mode": "length",
+            "max_chunk_size": 1000,
+        },
+    )
+    chunks = build_chunks("文" * 2500, plan, "sess-3")
+    assert len(chunks) >= 3

@@ -11,6 +11,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import os
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -22,6 +23,10 @@ DEFAULT_CHUNK_SIZE = 512
 DEFAULT_OVERLAP = 64
 # 分块条件阈值的默认值：原文长度大于 1000 才分块（对齐参考实现的默认值）。
 DEFAULT_CHUNK_LENGTH_THRESHOLD = 1000
+# 自定义分块模式下的默认值（对齐上传流程原型的默认参数）。
+DEFAULT_MAX_CHUNK_SIZE = 8000
+DEFAULT_MAX_PARAGRAPH_DEPTH = 5
+DEFAULT_INDEX_SIZE = 512
 
 # 「模型上下文 70%」条件的近似口径：按 8K token 窗口、1 token ≈ 3 字符估算。
 # 精确值需要嵌入模型的真实窗口大小，当前未在模型元数据中暴露，
@@ -33,6 +38,21 @@ MODEL_CONTEXT_RATIO = 0.7
 
 CHUNK_CONDITIONS = ("length", "model_pct", "force")
 PROCESSING_MODES = ("chunk", "qa")
+PARAM_MODES = ("default", "custom")
+CHUNK_MODES = ("paragraph", "length", "delimiter")
+PARAGRAPH_DETECT_MODES = ("auto", "off", "force")
+DELIMITER_PRESET_CHARS: dict[str, str] = {
+    "br1": "\n",
+    "br2": "\n\n",
+    "period": "。",
+    "excl": "！",
+    "quest": "？",
+    "semi": "；",
+    "ellipsis": "……",
+}
+DELIMITER_PRESETS = ("none", *DELIMITER_PRESET_CHARS, "custom")
+_HEADING_RE = re.compile(r"^(#{1,6})\s+\S")
+_BLANK_LINE_RE = re.compile(r"\n\s*\n")
 
 
 @dataclass(frozen=True)
@@ -49,6 +69,16 @@ class IndexPlan:
     title_index: bool
     image_index: bool
     auto_supp_index: bool
+    # ===== 自定义分块（param_mode = custom） =====
+    param_mode: str = "default"
+    chunk_mode: str = "paragraph"
+    paragraph_detect: str = "off"
+    max_paragraph_depth: int = DEFAULT_MAX_PARAGRAPH_DEPTH
+    max_chunk_size: int = DEFAULT_MAX_CHUNK_SIZE
+    delimiter_preset: str = "none"
+    delimiter_custom: str = ""
+    index_size: int = DEFAULT_INDEX_SIZE
+    qa_prompt: str = ""
 
     @property
     def condition_threshold(self) -> int:
@@ -68,6 +98,50 @@ def _clamp_int(value: Any, low: int, high: int, default: int) -> int:
 
 def _flag(config: dict[str, Any], key: str) -> bool:
     return bool(config.get(key))
+
+
+def _enum(value: Any, allowed: tuple[str, ...], default: str) -> str:
+    return value if isinstance(value, str) and value in allowed else default
+
+
+def _plan_fields_from(config: dict[str, Any], base: IndexPlan | None = None) -> dict[str, Any]:
+    """从 JSON 配置里读出扩展字段；缺键时沿用 base（覆盖场景）或默认值。"""
+
+    def pick(key: str, default: Any) -> Any:
+        if key in config:
+            return config[key]
+        return getattr(base, key) if base is not None else default
+
+    return {
+        "param_mode": _enum(pick("param_mode", None), PARAM_MODES, "default"),
+        "chunk_mode": _enum(pick("chunk_mode", None), CHUNK_MODES, "paragraph"),
+        "paragraph_detect": _enum(
+            pick("paragraph_detect", None), PARAGRAPH_DETECT_MODES, "off"
+        ),
+        "max_paragraph_depth": _clamp_int(
+            pick("max_paragraph_depth", None),
+            1,
+            9,
+            base.max_paragraph_depth if base else DEFAULT_MAX_PARAGRAPH_DEPTH,
+        ),
+        "max_chunk_size": _clamp_int(
+            pick("max_chunk_size", None),
+            1000,
+            1_000_000,
+            base.max_chunk_size if base else DEFAULT_MAX_CHUNK_SIZE,
+        ),
+        "delimiter_preset": _enum(
+            pick("delimiter_preset", None), DELIMITER_PRESETS, "none"
+        ),
+        "delimiter_custom": str(pick("delimiter_custom", "") or "")[:200],
+        "index_size": _clamp_int(
+            pick("index_size", None),
+            64,
+            616_000,
+            base.index_size if base else DEFAULT_INDEX_SIZE,
+        ),
+        "qa_prompt": str(pick("qa_prompt", "") or ""),
+    }
 
 
 def resolve_index_plan(parser_config: dict[str, Any] | None) -> IndexPlan:
@@ -105,6 +179,7 @@ def resolve_index_plan(parser_config: dict[str, Any] | None) -> IndexPlan:
         title_index=_flag(config, "title_index"),
         image_index=_flag(config, "image_index"),
         auto_supp_index=_flag(config, "auto_supp_index"),
+        **_plan_fields_from(config),
     )
 
 
@@ -145,6 +220,27 @@ def apply_plan_overrides(plan: IndexPlan, overrides: dict[str, Any] | None) -> I
     if isinstance(pdf_enhanced, bool):
         values["pdf_enhanced_parsing"] = pdf_enhanced
 
+    for flag in ("title_index", "auto_supp_index", "image_index"):
+        value = overrides.get(flag)
+        if isinstance(value, bool):
+            values[flag] = value
+
+    # 扩展字段：仅当请求里显式携带时参与覆盖。
+    ext_keys = (
+        "param_mode",
+        "chunk_mode",
+        "paragraph_detect",
+        "max_paragraph_depth",
+        "max_chunk_size",
+        "delimiter_preset",
+        "delimiter_custom",
+        "index_size",
+        "qa_prompt",
+    )
+    ext_input = {key: overrides[key] for key in ext_keys if key in overrides and overrides[key] is not None}
+    if ext_input:
+        values.update(_plan_fields_from(ext_input, base=plan))
+
     return dataclasses.replace(plan, **values) if values else plan
 
 
@@ -175,6 +271,139 @@ def needs_chunking(text: str, plan: IndexPlan) -> bool:
     return len(text) > plan.condition_threshold
 
 
+# ===== 自定义分块策略 =====
+
+
+def _markdown_sections(text: str, max_depth: int) -> list[str]:
+    """按 Markdown 标题切段：只认 1..max_depth 级标题，返回各段原文（含标题行）。"""
+    sections: list[str] = []
+    current: list[str] = []
+    for line in text.split("\n"):
+        match = _HEADING_RE.match(line)
+        if match and len(match.group(1)) <= max_depth:
+            if current:
+                sections.append("\n".join(current).strip())
+            current = [line]
+        else:
+            current.append(line)
+    if current:
+        sections.append("\n".join(current).strip())
+    return [section for section in sections if section]
+
+
+def _has_markdown_heading(text: str) -> bool:
+    return any(_HEADING_RE.match(line) for line in text.split("\n"))
+
+
+def _paragraph_pieces(text: str, plan: IndexPlan) -> list[str]:
+    """按段落分块：优先 Markdown 标题切段；模型识别开启时退回空行分段。"""
+    has_md = _has_markdown_heading(text)
+    use_model = plan.paragraph_detect == "force" or (
+        plan.paragraph_detect == "auto" and not has_md
+    )
+    if use_model:
+        pieces = [part.strip() for part in _BLANK_LINE_RE.split(text)]
+        return [piece for piece in pieces if piece]
+    if has_md:
+        return _markdown_sections(text, plan.max_paragraph_depth)
+    return [text]
+
+
+def _by_length(text: str, plan: IndexPlan, session_id: str) -> list[Any]:
+    from rag.rag_chunking import semantic_chunk
+
+    return semantic_chunk(
+        text,
+        session_id=session_id,
+        run_id=None,
+        chunk_size=plan.max_chunk_size,
+        overlap=0,
+        unit=chunk_unit_for(text),
+    )
+
+
+def _resolve_delimiters(plan: IndexPlan) -> list[str]:
+    if plan.delimiter_preset == "custom":
+        raw = plan.delimiter_custom.strip()
+        if not raw:
+            return []
+        parts = [part.replace("\\n", "\n").replace("\\t", "\t") for part in raw.split("|")]
+        return [part for part in parts if part]
+    char = DELIMITER_PRESET_CHARS.get(plan.delimiter_preset)
+    return [char] if char else []
+
+
+def _delimiter_pieces(text: str, plan: IndexPlan) -> list[str]:
+    delimiters = _resolve_delimiters(plan)
+    if not delimiters:
+        return [text]
+    pattern = "|".join(re.escape(item) for item in delimiters)
+    return [piece.strip() for piece in re.split(pattern, text) if piece.strip()]
+
+
+def _split_by_index_size(pieces: list[str], size: int) -> list[str]:
+    """索引大小：对超过上限的分块按字符硬切，保证向量化输入不超长。"""
+    result: list[str] = []
+    for piece in pieces:
+        if len(piece) <= size:
+            result.append(piece)
+            continue
+        result.extend(piece[start : start + size] for start in range(0, len(piece), size))
+    return result
+
+
+def _custom_chunks(text: str, plan: IndexPlan, session_id: str) -> list[Any]:
+    from rag.rag_chunking import Chunk, semantic_chunk
+
+    chunks: list[Any] = []
+    if plan.chunk_mode == "length":
+        return _by_length(text, plan, session_id)
+
+    pieces = (
+        _delimiter_pieces(text, plan)
+        if plan.chunk_mode == "delimiter"
+        else _paragraph_pieces(text, plan)
+    )
+
+    unit = chunk_unit_for(text)
+    for piece in pieces:
+        if len(piece) > plan.max_chunk_size:
+            chunks.extend(
+                semantic_chunk(
+                    piece,
+                    session_id=session_id,
+                    run_id=None,
+                    chunk_size=plan.max_chunk_size,
+                    overlap=0,
+                    unit=unit,
+                )
+            )
+        else:
+            chunks.append(
+                Chunk(
+                    id=_content_hash(piece),
+                    text=piece,
+                    session_id=session_id,
+                    run_id=None,
+                )
+            )
+
+    if plan.processing_mode == "chunk" and plan.index_size > 0:
+        sized: list[Any] = []
+        for chunk in chunks:
+            for piece in _split_by_index_size([chunk.text], plan.index_size):
+                sized.append(
+                    Chunk(
+                        id=_content_hash(piece),
+                        text=piece,
+                        session_id=session_id,
+                        run_id=None,
+                    )
+                )
+        chunks = sized
+    return chunks
+
+
 def build_chunks(
     text: str,
     plan: IndexPlan,
@@ -197,14 +426,17 @@ def build_chunks(
             )
         ]
 
-    chunks = semantic_chunk(
-        text,
-        session_id=session_id,
-        run_id=None,
-        chunk_size=plan.chunk_size,
-        overlap=plan.overlap,
-        unit=chunk_unit_for(text),
-    )
+    if plan.param_mode == "custom":
+        chunks = _custom_chunks(text, plan, session_id)
+    else:
+        chunks = semantic_chunk(
+            text,
+            session_id=session_id,
+            run_id=None,
+            chunk_size=plan.chunk_size,
+            overlap=plan.overlap,
+            unit=chunk_unit_for(text),
+        )
     # 分块主键必须全局唯一：session_id 包含知识条目 id，叠加顺序号后
     # 即使不同文件/同一文件的重复段落文本完全一致，也不会在向量表中互相覆盖。
     for index, chunk in enumerate(chunks):

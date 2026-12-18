@@ -410,6 +410,22 @@ class ParsePreviewIn(BaseModel):
     chunk_length_threshold: int | None = Field(default=None, ge=1, le=100_000)
     processing_mode: Literal["chunk", "qa"] | None = None
     pdf_enhanced_parsing: bool | None = None
+    title_index: bool | None = None
+    auto_supp_index: bool | None = None
+    image_index: bool | None = None
+    # 自定义分块：分块模式 / 段落识别 / 分隔符 / 索引大小 / QA 引导词
+    param_mode: Literal["default", "custom"] | None = None
+    chunk_mode: Literal["paragraph", "length", "delimiter"] | None = None
+    paragraph_detect: Literal["auto", "off", "force"] | None = None
+    max_paragraph_depth: int | None = Field(default=None, ge=1, le=9)
+    max_chunk_size: int | None = Field(default=None, ge=1000, le=1_000_000)
+    delimiter_preset: (
+        Literal["none", "br1", "br2", "period", "excl", "quest", "semi", "ellipsis", "custom"]
+        | None
+    ) = None
+    delimiter_custom: str | None = Field(default=None, max_length=200)
+    index_size: int | None = Field(default=None, ge=64, le=616_000)
+    qa_prompt: str | None = None
 
 
 def _plan_overrides(opts: ParsePreviewIn) -> dict[str, Any]:
@@ -421,6 +437,18 @@ def _plan_overrides(opts: ParsePreviewIn) -> dict[str, Any]:
         "chunk_length_threshold",
         "processing_mode",
         "pdf_enhanced_parsing",
+        "title_index",
+        "auto_supp_index",
+        "image_index",
+        "param_mode",
+        "chunk_mode",
+        "paragraph_detect",
+        "max_paragraph_depth",
+        "max_chunk_size",
+        "delimiter_preset",
+        "delimiter_custom",
+        "index_size",
+        "qa_prompt",
     )
     return {
         name: getattr(opts, name)

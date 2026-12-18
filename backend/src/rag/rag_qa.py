@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import time
 from typing import Any
 
@@ -47,6 +48,20 @@ def build_qa_prompt(chunk_texts: list[str]) -> str:
     )
 
 
+def build_custom_qa_prompt(template: str, chunk_texts: list[str]) -> str:
+    """按用户自定义的 QA 引导词拼装提示词：``{{text}}`` 处替换为待拆分文本。"""
+    body = "\n\n".join(chunk_texts)
+    if "{{text}}" in template:
+        return template.replace("{{text}}", body)
+    return f"{template}\n\n{body}"
+
+
+_QA_PAIR_RE = re.compile(
+    r"Q\s*\d*\s*[:：]\s*(.+?)\s*\n\s*A\s*\d*\s*[:：]\s*(.+?)(?=\n\s*Q\s*\d*\s*[:：]|\Z)",
+    re.DOTALL,
+)
+
+
 def parse_qa_response(response_text: str, expected_count: int) -> list[tuple[str, str]]:
     """解析 LLM 响应为 (question, answer) 列表，长度对齐 ``expected_count``。"""
     text = response_text.strip()
@@ -66,7 +81,16 @@ def parse_qa_response(response_text: str, expected_count: int) -> list[tuple[str
                 answer = str(item.get("answer") or "").strip()[:_QA_MAX_ANSWER_CHARS]
                 pairs.append((question, answer))
     except (json.JSONDecodeError, TypeError):
-        logger.warning("QA response not valid JSON, keeping text chunks")
+        # 自定义引导词按 Q1/A1 文本格式输出时，退回按问答标记解析。
+        for question, answer in _QA_PAIR_RE.findall(text):
+            pairs.append(
+                (
+                    question.strip()[:_QA_MAX_QUESTION_CHARS],
+                    answer.strip()[:_QA_MAX_ANSWER_CHARS],
+                )
+            )
+        if not pairs:
+            logger.warning("QA response not valid JSON, keeping text chunks")
 
     while len(pairs) < expected_count:
         pairs.append(("", ""))
@@ -78,6 +102,7 @@ async def generate_qa_pairs(
     api_key: str | None,
     model: str | None = None,
     base_url: str | None = None,
+    prompt_template: str | None = None,
 ) -> list[tuple[str, str]]:
     """为一批分块生成问答对；任一批失败时该批返回空对（降级为原文分块）。"""
     if not chunk_texts:
@@ -89,7 +114,11 @@ async def generate_qa_pairs(
     semaphore = asyncio.Semaphore(_QA_MAX_PARALLEL_BATCHES)
 
     async def _pairs_for_batch(batch_no: int, batch: list[str]) -> list[tuple[str, str]]:
-        prompt = build_qa_prompt(batch)
+        prompt = (
+            build_custom_qa_prompt(prompt_template, batch)
+            if prompt_template
+            else build_qa_prompt(batch)
+        )
         async with semaphore:
             try:
                 return await asyncio.to_thread(

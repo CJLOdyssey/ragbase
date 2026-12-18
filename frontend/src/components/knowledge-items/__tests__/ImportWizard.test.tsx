@@ -183,7 +183,8 @@ describe('导入向导 · 四步流程', () => {
     fireEvent.click(screen.getByTestId('wizard-primary'));
     expect(screen.getByTestId('wizard-chunkLengthThreshold')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('wizard-chunkCondition-force'));
+    fireEvent.click(screen.getByRole('button', { name: /原文长度大于/ }));
+    fireEvent.click(screen.getByRole('option', { name: '强制分块' }));
     expect(
       screen.queryByTestId('wizard-chunkLengthThreshold'),
     ).not.toBeInTheDocument();

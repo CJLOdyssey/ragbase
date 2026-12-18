@@ -22,6 +22,7 @@ import {
 import {
   DEFAULT_WIZARD_CONFIG,
   toWizardConfig,
+  toWizardParseOptions,
   type WizardFileEntry,
   type WizardParserConfig,
   type WizardStep,
@@ -328,13 +329,8 @@ export function useImportWizard({
       try {
         const preview = await previewKnowledgeItemParse(entry.item.id, {
           limit: PREVIEW_LIMIT,
-          chunkSize: config.chunkSize,
-          overlap: config.overlap,
-          chunkCondition: config.chunkCondition,
-          chunkLengthThreshold: config.chunkLengthThreshold,
-          processingMode: config.processingMode,
-          pdfEnhancedParsing: config.pdfEnhancedParsing,
-        });
+          ...toWizardParseOptions(config),
+        } as Parameters<typeof previewKnowledgeItemParse>[1]);
         if (previewSeqRef.current[uid] !== seq) return;
         patchEntry(uid, { previewStatus: 'ready', preview });
       } catch (err) {
@@ -462,7 +458,7 @@ export function useImportWizard({
           item = { ...item, knowledgeBaseId: kbId };
           patchEntry(entry.uid, { item });
         }
-        await indexKnowledgeItem(item.id, config);
+        await indexKnowledgeItem(item.id, toWizardParseOptions(config) as Parameters<typeof indexKnowledgeItem>[1]);
         patchEntry(entry.uid, { indexStatus: 'indexing' });
       } catch (err) {
         patchEntry(entry.uid, {

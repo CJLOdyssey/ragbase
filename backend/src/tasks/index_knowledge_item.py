@@ -291,6 +291,7 @@ async def _index_knowledge_item_locked(
                 api_key=llm_cfg["api_key"] if llm_cfg else None,
                 model=llm_cfg["model"] if llm_cfg else None,
                 base_url=llm_cfg["base_url"] if llm_cfg else None,
+                prompt_template=plan.qa_prompt or None,
             )
             applied = apply_qa_pairs(chunks, pairs)
             if applied == 0:

@@ -77,9 +77,33 @@ class TestApplyPlanOverrides:
 
     def test_unknown_keys_do_not_leak_into_plan(self):
         plan = resolve_index_plan(BASE)
-        out = apply_plan_overrides(plan, {"title_index": True, "image_index": True})
-        assert out == plan, "索引增强不属于本次覆盖范围"
+        out = apply_plan_overrides(plan, {"unknown_key": True, "chunk_mode": "bogus"})
+        assert out == plan
         assert isinstance(out, IndexPlan)
+
+    def test_index_boost_flags_and_custom_chunk_fields(self):
+        plan = resolve_index_plan(BASE)
+        out = apply_plan_overrides(
+            plan,
+            {
+                "title_index": True,
+                "image_index": True,
+                "param_mode": "custom",
+                "chunk_mode": "paragraph",
+                "paragraph_detect": "auto",
+                "max_paragraph_depth": 3,
+                "max_chunk_size": 9000,
+                "index_size": 1024,
+                "qa_prompt": "Q/A",
+            },
+        )
+        assert out.title_index is True
+        assert out.image_index is True
+        assert out.param_mode == "custom"
+        assert out.max_paragraph_depth == 3
+        assert out.max_chunk_size == 9000
+        assert out.index_size == 1024
+        assert out.qa_prompt == "Q/A"
 
 
 def _fake_item() -> SimpleNamespace:

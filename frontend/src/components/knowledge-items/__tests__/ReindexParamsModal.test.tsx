@@ -68,78 +68,66 @@ describe('ReindexParamsModal', { tags: ['unit'] }, () => {
         overlap: 80,
         chunk_length_threshold: 1200,
         pdf_enhanced_parsing: true,
-        processing_mode: 'qa',
+        processing_mode: 'chunk',
         chunk_condition: 'length',
+        param_mode: 'custom',
+        chunk_mode: 'length',
+        max_chunk_size: 9000,
+        index_size: 1024,
       },
     });
-    expect(screen.getByTestId('reindex-chunkSize')).toHaveValue(800);
-    expect(screen.getByTestId('reindex-overlap')).toHaveValue(80);
     expect(screen.getByTestId('reindex-chunkLengthThreshold')).toHaveValue(1200);
-    expect(screen.getByTestId('reindex-mode-qa')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('reindex-maxChunkSize')).toHaveValue(9000);
+    expect(screen.getByTestId('reindex-param-custom')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('submits every parameter the index endpoint accepts', () => {
     const { onSubmit } = renderModal();
-    fireEvent.click(screen.getByTestId('reindex-mode-qa'));
-    // 默认参数下自定义输入框收起，先切到自定义再改分块大小 / 重叠。
-    fireEvent.click(screen.getByTestId('reindex-param-custom'));
-    fireEvent.change(screen.getByTestId('reindex-chunkSize'), {
-      target: { value: '1024' },
-    });
-    fireEvent.change(screen.getByTestId('reindex-overlap'), {
-      target: { value: '128' },
-    });
     fireEvent.change(screen.getByTestId('reindex-chunkLengthThreshold'), {
       target: { value: '900' },
     });
-    fireEvent.click(screen.getByTestId('reindex-submit'));
-
-    expect(onSubmit).toHaveBeenCalledWith({
-      chunkSize: 1024,
-      overlap: 128,
-      chunkCondition: 'length',
-      chunkLengthThreshold: 900,
-      processingMode: 'qa',
-      pdfEnhancedParsing: false,
-    });
-  });
-
-  it('clamps typed numbers and rescales overlap with chunk size', () => {
-    const { onSubmit } = renderModal();
+    fireEvent.click(screen.getByTestId('reindex-mode-qa'));
     fireEvent.click(screen.getByTestId('reindex-param-custom'));
-    fireEvent.change(screen.getByTestId('reindex-chunkSize'), {
-      target: { value: '99999' },
+    fireEvent.click(screen.getByTestId('reindex-chunkMode-length'));
+    fireEvent.change(screen.getByTestId('reindex-maxChunkSize'), {
+      target: { value: '1024' },
     });
-    expect(screen.getByTestId('reindex-chunkSize')).toHaveValue(2000);
-
-    // 非数字输入直接忽略，不把 NaN 写回表单
-    fireEvent.change(screen.getByTestId('reindex-overlap'), {
-      target: { value: '' },
-    });
-    expect(screen.getByTestId('reindex-overlap')).toHaveValue(64);
-
+    fireEvent.click(screen.getByTestId('reindex-next'));
+    fireEvent.click(screen.getByTestId('reindex-next'));
+    expect(screen.getByTestId('reindex-confirm')).toBeTruthy();
     fireEvent.click(screen.getByTestId('reindex-submit'));
+
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ chunkSize: 2000, overlap: 64 }),
+      expect.objectContaining({
+        processingMode: 'qa',
+        paramMode: 'custom',
+        chunkMode: 'length',
+        maxChunkSize: 1024,
+        chunkLengthThreshold: 900,
+      }),
     );
   });
 
-  it('restores the default chunk params and hides the threshold for force mode', () => {
+  it('rejects out-of-range values and keeps the previous value', () => {
+    renderModal();
+    fireEvent.click(screen.getByTestId('reindex-param-custom'));
+    fireEvent.change(screen.getByTestId('reindex-maxChunkSize'), {
+      target: { value: '999' },
+    });
+    expect(screen.getByText('最大分块大小需在 1000 ~ 1000000 之间')).toBeTruthy();
+    expect(screen.getByTestId('reindex-maxChunkSize')).toHaveValue(8000);
+  });
+
+  it('hides the threshold for force mode and switches chunk modes', () => {
     renderModal({
       ...ITEM,
-      parseConfig: { chunk_size: 900, overlap: 90 },
+      parseConfig: { chunk_size: 900, overlap: 90, param_mode: 'custom' },
     });
     expect(screen.getByTestId('reindex-chunkLengthThreshold')).toBeTruthy();
-
-    fireEvent.click(screen.getByText('默认'));
-    // 选默认后自定义输入区收起；再次展开应回到 512 / 64
-    expect(screen.queryByTestId('reindex-chunkSize')).toBeNull();
-    fireEvent.click(screen.getByTestId('reindex-param-custom'));
-    expect(screen.getByTestId('reindex-chunkSize')).toHaveValue(512);
-    expect(screen.getByTestId('reindex-overlap')).toHaveValue(64);
-
-    fireEvent.click(screen.getByText('原文长度大于阈值时分块'));
-    fireEvent.click(screen.getByText('强制分块'));
+    fireEvent.click(screen.getByRole('button', { name: /原文长度大于/ }));
+    fireEvent.click(screen.getByRole('option', { name: '强制分块' }));
     expect(screen.queryByTestId('reindex-chunkLengthThreshold')).toBeNull();
+    fireEvent.click(screen.getByText('按指定分割符分块'));
+    expect(screen.getByTestId('reindex-delimiterPreset')).toBeTruthy();
   });
 });
