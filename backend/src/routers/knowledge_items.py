@@ -833,7 +833,16 @@ async def preview_knowledge_item_parse(
 
     storage_path = knowledge_item.storage_path
     # 解析是同步阻塞调用（pdf/pypdf/docx），放到线程池避免卡住事件循环。
-    text = await asyncio.to_thread(extract_text, storage_path)
+    # 文件损坏/格式异常等解析器异常在这里归一成 400 业务错误并记录日志，
+    # 否则会被全局异常处理器包成 GENERAL_001，用户看不到真实原因。
+    try:
+        text = await asyncio.to_thread(extract_text, storage_path)
+    except Exception as exc:
+        logger.exception("parse-preview: extract failed for %s", knowledge_item_id)
+        raise error_response(
+            ErrorCode.INVALID_REQUEST,
+            detail=f"文档解析失败：{exc or type(exc).__name__}",
+        ) from exc
     is_pdf = str(storage_path).lower().endswith(".pdf")
     if is_pdf:
         garbled = text_looks_garbled(text)
@@ -875,9 +884,16 @@ async def preview_knowledge_item_parse(
             ),
         )
 
-    chunks = build_chunks(
-        text, plan, session_id=f"knowledge_item:{knowledge_item_id}"
-    )
+    try:
+        chunks = build_chunks(
+            text, plan, session_id=f"knowledge_item:{knowledge_item_id}"
+        )
+    except Exception as exc:
+        logger.exception("parse-preview: chunking failed for %s", knowledge_item_id)
+        raise error_response(
+            ErrorCode.INVALID_REQUEST,
+            detail=f"文档分块失败：{exc or type(exc).__name__}",
+        ) from exc
     limit = opts.limit
     return {
         "total": len(chunks),
