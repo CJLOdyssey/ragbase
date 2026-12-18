@@ -41,9 +41,15 @@
   padding: 6px;
   background: var(--kbw-page-bg);
 }
-/* 文件导入页：去掉顶部导航条，内容区贴边铺满。 */
+/* 文件导入页：整页白底、无灰壳，内容贴边铺满。 */
 .kb-workbench-page.kb-import-page {
   gap: 0;
+  padding: 0;
+  background: var(--kbw-card);
+}
+.kb-import-page .kb-workbench-main {
+  border-radius: 0;
+  box-shadow: none;
 }
 .kb-workbench-main {
   display: flex;

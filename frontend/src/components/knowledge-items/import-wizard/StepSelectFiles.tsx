@@ -135,7 +135,7 @@ export default function StepSelectFiles({
           <tbody data-testid="wizard-file-list">
             {entries.map((entry) => (
               <tr key={entry.uid} data-testid={`wizard-file-row-${entry.uid}`}>
-                <td className="border-b border-[var(--color-border)] px-2 py-3 align-middle">
+                <td className="border-b border-[var(--color-border-subtle)] px-2 py-3 align-middle">
                   <span className="flex min-w-0 items-center gap-2">
                     <KnowledgeFileIcon name={entry.name} size={16} />
                     <span
@@ -146,7 +146,7 @@ export default function StepSelectFiles({
                     </span>
                   </span>
                 </td>
-                <td className="border-b border-[var(--color-border)] px-2 py-3 align-middle">
+                <td className="border-b border-[var(--color-border-subtle)] px-2 py-3 align-middle">
                   {entry.uploadStatus === 'failed' ? (
                     <span className="flex items-center gap-2">
                       <span className="text-xs text-[var(--color-danger-strong)]">
@@ -177,10 +177,10 @@ export default function StepSelectFiles({
                     </span>
                   )}
                 </td>
-                <td className="border-b border-[var(--color-border)] px-2 py-3 align-middle text-xs text-[var(--color-text-muted)]">
+                <td className="border-b border-[var(--color-border-subtle)] px-2 py-3 align-middle text-xs text-[var(--color-text-muted)]">
                   {formatSize(entry.size)}
                 </td>
-                <td className="border-b border-[var(--color-border)] px-2 py-3 align-middle">
+                <td className="border-b border-[var(--color-border-subtle)] px-2 py-3 align-middle">
                   <UiButton
                     type="button"
                     variant="ghost"

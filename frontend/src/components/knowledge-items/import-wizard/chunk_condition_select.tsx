@@ -64,7 +64,7 @@ export default function ChunkConditionSelect({
           role="listbox"
           aria-label="分块条件"
           data-testid="wizard-chunkCondition-menu"
-          className="absolute left-0 top-[calc(100%+4px)] z-30 m-0 w-full list-none rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shadow-lg"
+          className="absolute left-0 top-[calc(100%+4px)] z-30 m-0 w-full list-none rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-lg"
         >
           {options.map((item) => {
             const active = item.value === value;

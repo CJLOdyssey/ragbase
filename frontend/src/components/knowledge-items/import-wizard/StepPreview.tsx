@@ -162,6 +162,7 @@ export default function StepPreview({
                       metadata: chunk.metadata,
                       enabled: true,
                     }}
+                    className="bg-[var(--color-surface)]"
                     statusOverride={{
                       label: t('knowledgeItems.wizard.preview.badge', {
                         defaultValue: '预览',

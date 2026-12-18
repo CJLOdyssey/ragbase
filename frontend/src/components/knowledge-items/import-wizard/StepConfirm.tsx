@@ -69,7 +69,7 @@ export default function StepConfirm({
 
   return (
     <div className="px-6 py-5" data-testid="wizard-confirm">
-      <div className="grid grid-cols-[minmax(0,1fr)_220px_120px] items-center gap-3 rounded-lg bg-[var(--color-surface-hover)] px-4 h-[46px] text-sm font-semibold text-[var(--color-text-primary)]">
+      <div className="grid grid-cols-[minmax(0,1fr)_220px_120px] items-center gap-3 rounded-lg border-b border-[var(--color-border-subtle)] bg-transparent px-4 h-[46px] text-sm font-semibold text-[var(--color-text-primary)]">
         <span>{t('knowledgeItems.wizard.confirm.source', { defaultValue: '来源名' })}</span>
         <span>{t('knowledgeItems.wizard.confirm.status', { defaultValue: '状态' })}</span>
         <span>{t('knowledgeItems.wizard.confirm.action', { defaultValue: '操作' })}</span>
@@ -82,7 +82,7 @@ export default function StepConfirm({
             <div
               key={entry.uid}
               data-testid={`wizard-confirm-row-${entry.uid}`}
-              className="grid min-h-[62px] grid-cols-[minmax(0,1fr)_220px_120px] items-center gap-3 border-b border-[var(--color-border)] px-4"
+              className="grid min-h-[62px] grid-cols-[minmax(0,1fr)_220px_120px] items-center gap-3 border-b border-[var(--color-border-subtle)] px-4"
             >
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex min-w-0 items-center gap-2">
