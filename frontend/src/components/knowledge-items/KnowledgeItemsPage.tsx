@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsDefaultView from './KnowledgeItemsDefaultView';
 import KnowledgeItemsDialogs from './KnowledgeItemsDialogs';
-import KnowledgeItemsFastGptView from './KnowledgeItemsFastGptView';
+import KnowledgeItemsDatasetView from './KnowledgeItemsDatasetView';
 import type { ViewMode } from './KnowledgeItemsHeader';
 import { type IndexingEntry } from './knowledgeItemUtils';
 import { useKnowledgeItemActions } from './useKnowledgeItemActions';
@@ -36,15 +36,15 @@ export interface KnowledgeItemsWorkspaceProps {
   embedded?: boolean;
   /** 详情页传来的知识库名，用于空态与上传归属提示。 */
   scopeKbName?: string;
-  /** 数据集页 FastGPT 式布局：扁平文件表 + 顶部文件数/搜索/标签。 */
-  fastgpt?: boolean;
+  /** 数据集视图：扁平文件表 + 顶部文件数/搜索/标签。 */
+  datasetView?: boolean;
 }
 
 export function KnowledgeItemsWorkspace({
   scopeKbId,
   embedded = false,
   scopeKbName,
-  fastgpt = false,
+  datasetView = false,
 }: KnowledgeItemsWorkspaceProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
@@ -57,9 +57,6 @@ export function KnowledgeItemsWorkspace({
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<KnowledgeItem | null>(null);
   const [chunksTarget, setChunksTarget] = useState<KnowledgeItem | null>(null);
-  const [previewTarget, setPreviewTarget] = useState<KnowledgeItem | null>(
-    null,
-  );
   const [urlImportOpen, setUrlImportOpen] = useState(false);
   const [urlValue, setUrlValue] = useState('');
   const [urlName, setUrlName] = useState('');
@@ -288,26 +285,19 @@ export function KnowledgeItemsWorkspace({
       urlSubmitting={urlImportMutation.isPending}
       chunksTarget={chunksTarget}
       onChunksClose={() => setChunksTarget(null)}
-      previewTarget={previewTarget}
-      indexing={indexing}
-      progressMap={progressMap}
-      onPreviewClose={() => setPreviewTarget(null)}
-      onPreviewChunks={(a) => {
-        setPreviewTarget(null);
-        setChunksTarget(a);
-      }}
     />
   );
 
   // 向导已改为独立页面（/knowledge-bases/:kbId/import）：
   // 参数设置是库级配置，只有已归属知识库的数据集视图才有入口。
+  // 导入是一次性任务：每次进入都是全新流程，不存在跨会话的残留步骤。
   const openImportPage = scopeKbId
     ? () => navigate(`/knowledge-bases/${scopeKbId}/import`)
     : undefined;
 
-  if (fastgpt) {
+  if (datasetView) {
     return (
-      <KnowledgeItemsFastGptView
+      <KnowledgeItemsDatasetView
         knowledgeItems={knowledgeItems}
         scopeKbName={scopeKbName}
         scopeKbId={scopeKbId}

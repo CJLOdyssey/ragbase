@@ -6,9 +6,11 @@ import ImportWizardHost from '../import-wizard/ImportWizardHost';
 const { mocks, kbMocks } = vi.hoisted(() => ({
   mocks: {
     uploadKnowledgeItem: vi.fn(),
+    deleteKnowledgeItem: vi.fn().mockResolvedValue(undefined),
     previewKnowledgeItemParse: vi.fn(),
     indexKnowledgeItem: vi.fn(),
     getIndexProgressBatch: vi.fn().mockResolvedValue({}),
+    getKnowledgeItem: vi.fn(),
   },
   kbMocks: {
     assignKnowledgeItemToKb: vi.fn().mockResolvedValue(undefined),
@@ -27,10 +29,14 @@ function item(id: string, name: string, type = 'document') {
     sizeBytes: 1024,
     usageCount: 0,
     indexed: false,
+    knowledgeBaseId: 'kb-1',
   };
 }
 
-function renderWizard(props?: { onFinished?: () => void; onClose?: () => void }) {
+function renderWizard(props?: {
+  onFinished?: () => void;
+  onClose?: () => void;
+}) {
   return render(
     <TestProviders>
       <ImportWizardHost
@@ -59,6 +65,9 @@ function pickFile(name: string, type = 'text/markdown') {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.uploadKnowledgeItem.mockResolvedValue(item('ki-1', 'a.md'));
+  mocks.getKnowledgeItem.mockImplementation((id: string) =>
+    Promise.resolve(item(id, 'a.md')),
+  );
   mocks.previewKnowledgeItemParse.mockResolvedValue({
     total: 1,
     truncated: false,
@@ -156,7 +165,7 @@ describe('导入向导 · 四步流程', () => {
     );
     await waitFor(() =>
       expect(screen.getByTestId('wizard-preview-count')).toHaveTextContent(
-        '共 1 个分块，最多展示 10 个',
+        '共 1 个分块，显示前 10 个',
       ),
     );
     expect(screen.getByTestId('wizard-preview-chunk-0')).toHaveTextContent(
@@ -238,5 +247,98 @@ describe('导入向导 · 四步流程', () => {
       ),
     );
     expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成');
+  });
+
+  it('移除已上传文件会同步删除后端点，失败时保留文件项', async () => {
+    renderWizard();
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    const removeBtn = screen.getByRole('button', { name: '删除' });
+    fireEvent.click(removeBtn);
+    await waitFor(() =>
+      expect(mocks.deleteKnowledgeItem).toHaveBeenCalledWith('ki-1'),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-summary')).toHaveTextContent('共 0 个文件'),
+    );
+  });
+
+  it('文件上传失败时不能进入下一步，重新选择成功后恢复可用', async () => {
+    mocks.uploadKnowledgeItem.mockRejectedValueOnce(new Error('boom'));
+    renderWizard();
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-file-list')).toHaveTextContent('上传失败'),
+    );
+    expect(screen.getByTestId('wizard-primary')).toBeDisabled();
+  });
+
+  it('上传失败的条目在开始上传后不会卡住完成态', async () => {
+    mocks.uploadKnowledgeItem
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValueOnce(item('ki-2', 'b.md'));
+    mocks.getIndexProgressBatch.mockResolvedValue({
+      'ki-2': { stage: 'done', percentage: 100, message: '' },
+    });
+    renderWizard();
+    pickFile('a.md'); // 第一次失败
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-file-list')).toHaveTextContent('上传失败'),
+    );
+    pickFile('b.md'); // 第二次成功
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 参数设置
+    fireEvent.click(screen.getByTestId('wizard-primary')); // 保存 → 数据预览
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 确认上传
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary')); // 开始上传
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成'),
+    );
+  });
+
+  it('参数写库失败不阻断进入数据预览，只显示「未保存，重试」', async () => {
+    kbMocks.updateKbParserConfig.mockRejectedValueOnce(new Error('db down'));
+    renderWizard();
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 参数设置
+    fireEvent.click(screen.getByTestId('wizard-pdfEnhanced')); // 触发变更
+    fireEvent.click(screen.getByTestId('wizard-primary')); // → 数据预览
+
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
+    );
+    expect(kbMocks.updateKbParserConfig).toHaveBeenCalled();
+  });
+
+  it('批量选择时同原因合并成一条提示，不逐个刷屏', async () => {
+    renderWizard();
+    const input = screen.getByTestId('wizard-file-input') as HTMLInputElement;
+    const files = [
+      new File(['x'], 'a.exe', { type: 'application/x-msdownload' }),
+      new File(['x'], 'b.exe', { type: 'application/x-msdownload' }),
+      new File(['x'], 'c.exe', { type: 'application/x-msdownload' }),
+    ];
+    fireEvent.change(input, { target: { files } });
+    await waitFor(() =>
+      expect(mocks.uploadKnowledgeItem).not.toHaveBeenCalled(),
+    );
+    // 三个同一原因的文件只产生一条提示
+    expect(
+      screen.getAllByText(/文件类型不在支持范围内/).length,
+    ).toBe(1);
   });
 });

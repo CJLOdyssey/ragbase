@@ -198,7 +198,10 @@ class TestKnowledgeItemTags:
                 ),
             ),
             patch("routers.knowledge_items._chunk_counts_for", new_callable=AsyncMock, return_value={}),
+            patch("rag.rag_store.PgVectorStore") as store_cls,
         ):
+            store = store_cls.return_value
+            store.sync_chunks_tags = AsyncMock()
             response = client.put(
                 "/api/knowledge-items/knowledge_item-9/tags",
                 json={"tags": ["API", "部署 ", "api"]},
@@ -206,3 +209,64 @@ class TestKnowledgeItemTags:
         assert response.status_code == 200
         body = response.json()
         assert body["tags"] == ["api", "部署"]
+        store.sync_chunks_tags.assert_awaited_once_with(
+            "knowledge_item-9", "admin-login", [], ["api", "部署"]
+        )
+
+
+class TestChunkInputValidation:
+    def test_chunk_text_rejects_whitespace_only(self):
+        from pydantic import ValidationError
+        from routers.knowledge_items import ChunkTextIn
+
+        with pytest.raises(ValidationError):
+            ChunkTextIn(text="   \n\t ")
+
+    def test_chunk_qa_rejects_whitespace_only(self):
+        from pydantic import ValidationError
+        from routers.knowledge_items import ChunkQAPairIn
+
+        with pytest.raises(ValidationError):
+            ChunkQAPairIn(question="  ", answer="答案")
+        with pytest.raises(ValidationError):
+            ChunkQAPairIn(question="问题", answer="   ")
+
+
+class TestRenameKnowledgeItem:
+    async def test_rename_keeps_multiple_dots_and_syncs_chunks(self, client):
+        existing = SimpleNamespace(
+            id="knowledge_item-1",
+            user_id="admin-login",
+            name="v1.2.report.pdf",
+            knowledge_item_type="document",
+            indexed=True,
+            tags=[],
+            knowledge_base_id=None,
+            source="upload",
+            source_ref=None,
+            updated_at=None,
+            usage_count=0,
+            size_bytes=1,
+            storage_path="/tmp/x",
+        )
+        renamed = SimpleNamespace(**{**existing.__dict__, "name": "v1.3.final.pdf"})
+        with (
+            patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=existing),
+            patch(
+                "routers.knowledge_items.update_knowledge_item_name",
+                new_callable=AsyncMock,
+                return_value=renamed,
+            ),
+            patch("routers.knowledge_items._chunk_counts_for", new_callable=AsyncMock, return_value={}),
+            patch("rag.rag_store.PgVectorStore") as store_cls,
+        ):
+            store_cls.return_value.sync_knowledge_item_name = AsyncMock()
+            response = client.put(
+                "/api/knowledge-items/knowledge_item-1",
+                params={"name": "v1.3.final"},
+            )
+        assert response.status_code == 200
+        assert response.json()["name"] == "v1.3.final.pdf"
+        store_cls.return_value.sync_knowledge_item_name.assert_awaited_once_with(
+            "knowledge_item-1", "admin-login", "v1.3.final.pdf"
+        )

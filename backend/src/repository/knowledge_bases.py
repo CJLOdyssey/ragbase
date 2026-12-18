@@ -198,14 +198,20 @@ async def change_indexing_config(
 
         affected: list[str] = []
         model_changed = embed_model is not None and kb.embed_model != embed_model
-        config_changed = (
-            parser_config is not None and kb.parser_config != parser_config
+        existing_config = (
+            dict(kb.parser_config) if isinstance(kb.parser_config, dict) else {}
         )
+        merged_config = (
+            {**existing_config, **parser_config}
+            if parser_config is not None
+            else existing_config
+        )
+        config_changed = parser_config is not None and merged_config != existing_config
         # 文本/图片理解模型只影响后续解析，不改变已有向量空间；只有分块参数
         # （以及未来新增的索引参数）变化才需要让已索引资源失效。
         indexing_changed = config_changed and _indexing_signature(
-            kb.parser_config
-        ) != _indexing_signature(parser_config)
+            existing_config
+        ) != _indexing_signature(merged_config)
         if model_changed or indexing_changed:
             rows = await session.execute(
                 select(KnowledgeItemDB.id).where(
@@ -223,7 +229,7 @@ async def change_indexing_config(
             if model_changed:
                 kb.embed_model = embed_model
         if config_changed:
-            kb.parser_config = parser_config
+            kb.parser_config = merged_config
         await session.commit()
         return kb, affected
 

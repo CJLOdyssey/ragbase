@@ -9,6 +9,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     public readonly details?: unknown,
+    /** 后端业务错误码（形如 KNOWLEDGE_001），用于客服与日志对齐。 */
+    public readonly errorCode: string | null = null,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -49,6 +51,14 @@ function isCredentialPath(url: string | undefined): boolean {
   );
 }
 
+function extractBusinessCode(
+  data: Record<string, unknown> | undefined,
+): string | null {
+  const detail = data?.detail as { error?: { code?: string } } | undefined;
+  const code = detail?.error?.code;
+  return typeof code === 'string' && code ? code : null;
+}
+
 function extractErrorMessage(
   data: Record<string, unknown> | undefined,
   fallback: string,
@@ -77,35 +87,39 @@ function toApiError(
   data: Record<string, unknown> | undefined,
   retryAfter: unknown,
   url?: string,
+  businessCode: string | null = null,
 ): never {
   switch (status) {
     case 401: {
       dispatchUnauthorized(401, url);
-      throw new ApiError(message, status, 'UNAUTHORIZED', data);
+      throw new ApiError(message, status, 'UNAUTHORIZED', data, businessCode);
     }
     case 403:
       // 403（权限/会话失效）与 401 同处理：触发登出，避免 UI 停留在
       // 已失效会话状态。
       dispatchUnauthorized(403, url);
-      throw new ApiError(message, status, 'FORBIDDEN', data);
+      throw new ApiError(message, status, 'FORBIDDEN', data, businessCode);
     case 404:
-      throw new ApiError(message, status, 'NOT_FOUND', data);
+      throw new ApiError(message, status, 'NOT_FOUND', data, businessCode);
     case 422:
-      throw new ApiError(message, status, 'VALIDATION_ERROR', data);
+      throw new ApiError(message, status, 'VALIDATION_ERROR', data, businessCode);
     case 429:
-      throw new ApiError(message, status, 'RATE_LIMITED', {
-        ...data,
-        retryAfter,
-      });
+      throw new ApiError(
+        message,
+        status,
+        'RATE_LIMITED',
+        { ...data, retryAfter },
+        businessCode,
+      );
     case 500:
     case 502:
     case 503:
     case 504:
       Logger.error(`Server error ${status}`, { message, status, data });
-      throw new ApiError(message, status, 'SERVER_ERROR', data);
+      throw new ApiError(message, status, 'SERVER_ERROR', data, businessCode);
     default:
       Logger.warn(`Unhandled API error ${status}`, { message, status });
-      throw new ApiError(message, status, 'UNKNOWN', data);
+      throw new ApiError(message, status, 'UNKNOWN', data, businessCode);
   }
 }
 
@@ -124,7 +138,14 @@ export function normalizeError(err: unknown): never {
     const message = extractErrorMessage(data, err.message);
     const retryAfter =
       status === 429 ? err.response.headers['retry-after'] : undefined;
-    return toApiError(status, message, data, retryAfter, err.config?.url);
+    return toApiError(
+      status,
+      message,
+      data,
+      retryAfter,
+      err.config?.url,
+      extractBusinessCode(data),
+    );
   }
   throw err;
 }

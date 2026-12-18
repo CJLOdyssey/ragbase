@@ -98,11 +98,11 @@ export default function StepConfirm({
                       label={t(`knowledgeItems.wizard.${status.label}`, {
                         defaultValue:
                           status.key === 'waiting'
-                            ? '等待中'
+                            ? '排队中'
                             : status.key === 'indexing'
                               ? '处理中'
                               : status.key === 'done'
-                                ? '已完成'
+                                ? '可检索'
                                 : status.key === 'skipped'
                                   ? '无需索引'
                                   : '索引失败',
@@ -124,7 +124,7 @@ export default function StepConfirm({
                     variant="link"
                     size="sm"
                     disabled={started}
-                    onClick={() => wizard.removeFile(entry.uid)}
+                    onClick={() => void wizard.removeFile(entry.uid)}
                   >
                     {t('confirm.delete', { defaultValue: '删除' })}
                   </UiButton>

@@ -83,6 +83,11 @@ def semantic_chunk(
             )
         else:
             for chunk_text, start in windows:
+                if len(chunks) >= limit:
+                    logger.warning(
+                        "chunking: 分块数达到上限 %d，丢弃当前章节剩余分块", limit
+                    )
+                    return chunks
                 chunks.append(
                     Chunk(
                         id=_hash_id(chunk_text + str(start)),
@@ -163,6 +168,11 @@ def hierarchical_chunk(
         if unit == "char":
             char_windows = _char_windows(char_units, child_size, child_overlap)
             for chunk_text, start in char_windows:
+                if len(chunks) >= limit:
+                    logger.warning(
+                        "chunking: 分块数达到上限 %d，丢弃当前章节剩余分块", limit
+                    )
+                    return chunks
                 chunks.append(
                     Chunk(
                         id=_hash_id(chunk_text + str(start)),
@@ -176,6 +186,11 @@ def hierarchical_chunk(
             continue
         word_windows = _word_windows(word_units, child_size, child_overlap)
         for chunk_text, start in word_windows:
+            if len(chunks) >= limit:
+                logger.warning(
+                    "chunking: 分块数达到上限 %d，丢弃当前章节剩余分块", limit
+                )
+                return chunks
             chunks.append(
                 Chunk(
                     id=_hash_id(chunk_text + str(start)),

@@ -9,6 +9,7 @@ import { getKnowledgeItemContent } from '@/data/knowledge_items';
 import UiButton from '@/ui/button';
 import Field from '@/ui/field';
 import LoadingState from '../shared/LoadingState';
+import MarkdownText from '../shared/MarkdownText';
 import MobileModal from '../shared/MobileModal';
 
 export interface KnowledgeItemInfoPanelProps {
@@ -25,6 +26,9 @@ function formatSize(bytes?: number | null): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
+
+/** 浏览器可直接渲染的类型：点开即在新标签页查看原文。 */
+const RENDERABLE_EXT = /^(pdf|png|jpg|jpeg|gif|webp|bmp)$/;
 
 function formatDate(v?: string | null): string {
   if (!v) return '—';
@@ -52,12 +56,25 @@ export default function KnowledgeItemInfoPanel({
   const { t } = useTranslation();
   const [contentOpen, setContentOpen] = useState(false);
 
-  const isImage = item.knowledgeItemType === 'image';
+  const ext = item.name.split('.').pop()?.toLowerCase() ?? '';
+  const canRenderOriginal = RENDERABLE_EXT.test(ext);
   const contentQuery = useQuery({
     queryKey: ['knowledge-item-content', item.id],
     queryFn: () => getKnowledgeItemContent(item.id),
-    enabled: contentOpen && !isImage,
+    enabled: contentOpen,
   });
+
+  const openOriginal = () => {
+    if (canRenderOriginal) {
+      window.open(
+        `/api/knowledge-items/${item.id}/file?inline=1`,
+        '_blank',
+        'noopener,noreferrer',
+      );
+      return;
+    }
+    setContentOpen(true);
+  };
 
   const config = kb?.parserConfig;
   const textLength = chunks
@@ -181,19 +198,15 @@ export default function KnowledgeItemInfoPanel({
           variant="secondary"
           fullWidth
           leadingIcon={<Eye size={17} />}
-          onClick={() => setContentOpen(true)}
-          disabled={isImage}
-          title={
-            isImage
-              ? t('knowledgeItems.detail.originalUnavailable', {
-                  defaultValue: '图片类型暂不支持文本预览',
-                })
-              : undefined
-          }
+          onClick={openOriginal}
           data-testid="view-original-content"
           className="h-14 gap-2 rounded-[10px] bg-[var(--color-surface)] text-[16px] font-normal"
         >
-          {t('knowledgeItems.detail.viewOriginal')}
+          {canRenderOriginal
+            ? t('knowledgeItems.detail.viewOriginal')
+            : t('knowledgeItems.detail.viewParsedText', {
+                defaultValue: '查看解析文本',
+              })}
         </UiButton>
       </div>
 
@@ -222,9 +235,11 @@ export default function KnowledgeItemInfoPanel({
                 {t('knowledgeItems.detail.contentTruncated')}
               </p>
             ) : null}
-            <pre className="whitespace-pre-wrap break-words text-sm leading-[1.7] text-[var(--color-text-primary)] font-sans m-0">
-              {contentQuery.data?.content}
-            </pre>
+            <MarkdownText
+              source={contentQuery.data?.content ?? ''}
+              className="text-sm leading-[1.7]"
+              testId="parsed-content"
+            />
           </>
         )}
       </MobileModal>

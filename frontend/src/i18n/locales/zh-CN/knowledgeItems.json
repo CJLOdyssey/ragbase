@@ -25,11 +25,20 @@
       "volume": "分块数",
       "groupUnit": "组",
       "updated": "创建/更新时间",
-      "statusReady": "已就绪",
-      "statusTraining": "索引中",
+      "statusReady": "可检索",
+      "statusTraining": "处理中",
       "statusWaiting": "排队中",
       "statusError": "索引失败",
       "statusNoIndex": "无需索引",
+      "stage": {
+        "queue": "排队中",
+        "parsing": "解析中",
+        "chunking": "分块中",
+        "embedding": "索引向量化",
+        "storing": "写入索引",
+        "done": "可检索",
+        "failed": "索引失败"
+      },
       "empty": "数据集空空如也",
       "emptySearch": "没有匹配的文件",
       "emptyTag": "该标签下暂无文件"
@@ -42,6 +51,7 @@
     "noMatchDesc": "调整搜索或筛选条件",
     "more": "更多",
     "preview": "预览",
+
     "filterCount": "筛选 {{filteredCount}} / {{total}}",
     "prevPage": "上一页",
     "nextPage": "下一页",
@@ -50,14 +60,13 @@
     "indexFailed": "索引失败",
     "upload": {
       "button": "上传知识条目",
-      "selectFile": "选择文件",
-      "emptyFile": "\"{{name}}\" 是空文件，请重新选择",
-      "tooLarge": "\"{{name}}\" 超过大小限制",
-      "typeDenied": "\"{{name}}\" 格式不支持",
+            "emptyFile": "「{{name}}」是空文件，无法导入。",
+      "tooLarge": "「{{name}}」超出 {{size}} MB 上限，无法上传。",
+      "typeDenied": "「{{name}}」无法导入，该文件类型不在支持范围内。",
       "uploading": "上传中…",
       "success": "上传成功",
       "failed": "上传失败",
-      "indexFailed": "上传成功，但索引启动失败，请在列表中手动建立索引"
+      "indexFailed": "索引未能启动，可在列表中重试。"
     },
     "list": {
       "empty": "暂无知识条目",
@@ -109,17 +118,21 @@
         "confirm": "确认上传"
       },
       "select": {
-        "dropTitle": "点击或拖拽文件到此处上传",
-        "dropHint": "支持 PDF、Word、PPT、Excel、TXT、Markdown、HTML、ipynb 等格式；单次最多 {{max}} 个文件，单个文件不超过 {{size}} MB",
+        "dropTitle": "点击或拖拽文件到此处导入",
+        "dropHint": "支持 PDF、Word、Excel、PPT、TXT、Markdown、CSV；单次最多 {{max}} 个文件，单个不超过 {{size}} MB，不支持整目录导入",
         "uploaded": "已上传",
         "uploadFailed": "上传失败",
-        "tooMany": "单次最多上传 {{max}} 个文件"
+        "removeFailed": "删除文件失败，请重试",
+        "tooMany": "单次最多 {{max}} 个文件，超出部分未加入本次导入。",
+        "rejectType": "{{count}} 个文件无法导入，文件类型不在支持范围内。",
+        "rejectSize": "{{count}} 个文件超出 {{size}} MB 上限，无法上传。",
+        "rejectEmpty": "{{count}} 个文件为空文件，无法导入。"
       },
       "config": {
         "pdfEnhanced": "PDF 增强解析",
         "pdfEnhancedHint": "对扫描件/图片版 PDF 走 OCR 解析，耗时更长但能保留完整正文",
         "processingMode": "处理方式",
-        "processingModeHint": "分块存储按段落切分；问答对提取会让模型把分块改写成 Q/A，检索更贴口语提问",
+        "processingModeHint": "按段落切分，适合一般文档；问答对提取会把分块改写为问答形式，更适合口语化提问",
         "chunkCondition": "分块条件",
         "conditionLength": "原文长度大于阈值时分块",
         "conditionModelPct": "超过模型上下文 70% 时分块",
@@ -128,30 +141,34 @@
         "chunkParams": "分块处理参数",
         "paramDefault": "默认",
         "paramCustom": "自定义",
-        "chunkSizeHint": "50 – 2000，中文按字符计",
-        "overlapHint": "0 – 500，相邻分块的重叠量",
-        "saveFailed": "参数保存失败，请重试"
+        "chunkSizeHint": "分块越大，单块信息越完整；越小，检索定位越精准",
+        "overlapHint": "相邻分块的重叠字符数，越大上下文越连贯",
+        "appliesToKb": "设置应用于本知识库后续导入",
+        "saved": "已保存",
+        "unsaved": "未保存，重试"
       },
       "preview": {
         "chunkCountShort": "{{count}} 块",
-        "noFile": "请先在第一步上传文件",
+        "noFile": "请选择一个文件查看分块",
         "loading": "正在解析并预览分块…",
-        "failed": "解析失败，请调整参数后重试",
-        "count": "共 {{count}} 个分块，最多展示 {{shown}} 个",
+        "failed": "文档解析失败，文件内容无法正常读取",
+        "retry": "重试预览",
+        "count": "共 {{count}} 个分块，显示前 {{shown}} 个",
         "textLength": "原文 {{length}} 字符",
-        "badge": "预览"
+        "badge": "预览",
+        "help": "预览不写入知识库，可反复查看"
       },
       "confirm": {
         "source": "来源名",
         "size": "大小",
         "status": "状态",
         "action": "操作",
-        "waiting": "等待中",
+        "waiting": "排队中",
         "indexing": "处理中",
-        "done": "已完成",
+        "done": "可检索",
         "skipped": "无需索引",
         "failed": "索引失败",
-        "indexFailed": "索引启动失败"
+        "indexFailed": "索引未能启动，可在列表中重试。"
       },
       "footer": {
         "summary": "共 {{count}} 个文件",
@@ -163,10 +180,10 @@
         "close": "关闭"
       },
       "page": {
-        "breadcrumbLabel": "导入路径",
+        "breadcrumbLabel": "当前位置",
         "current": "文件导入",
         "backToDataset": "返回数据集",
-        "expired": "上次未完成的导入文件已失效，请重新选择"
+        "expired": "上次导入的文件已不存在，请重新选择文件。"
       }
     },
     "chunks": {
@@ -315,6 +332,7 @@
       "indexSize": "索引大小",
       "collectionTags": "集合标签",
       "viewOriginal": "查看原始内容",
+      "viewParsedText": "查看解析文本",
       "originalTitle": "原始内容",
       "contentTruncated": "内容过长，仅展示前 20000 字符",
       "yes": "Yes",

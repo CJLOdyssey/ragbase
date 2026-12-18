@@ -25,7 +25,18 @@ export default function StepSelectFiles({
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragging(false);
-    addFiles(Array.from(event.dataTransfer.files ?? []));
+    // 拖入目录时浏览器只给一个 0 字节占位项：直接当空文件提示是误导，
+    // 支持范围已写在入口说明里，这里静默忽略目录即可。
+    const hasFolder = Array.from(event.dataTransfer.items ?? []).some((item) => {
+      const entry = (
+        item as DataTransferItem & {
+          webkitGetAsEntry?: () => { isDirectory: boolean } | null;
+        }
+      ).webkitGetAsEntry?.();
+      return entry?.isDirectory === true;
+    });
+    const files = Array.from(event.dataTransfer.files ?? []);
+    addFiles(hasFolder ? files.filter((file) => file.size > 0) : files);
   };
 
   const maxMb = Math.round(WIZARD_MAX_DOC_BYTES / (1024 * 1024));
@@ -153,7 +164,7 @@ export default function StepSelectFiles({
                 size="sm"
                 aria-label={t('confirm.delete', { defaultValue: '删除' })}
                 title={t('confirm.delete', { defaultValue: '删除' })}
-                onClick={() => removeFile(entry.uid)}
+                onClick={() => void removeFile(entry.uid)}
               >
                 <Trash2 size={14} />
               </UiButton>

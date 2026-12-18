@@ -23,7 +23,6 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
   const {
     step,
     entries,
-    busy,
     started,
     pending,
     allSettled,
@@ -36,8 +35,11 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
 
   const hasEntries = entries.length > 0;
   const uploading = stats.uploading > 0;
+  // 第 1 步要求至少有一个文件上传成功：全部失败时不能进入后续步骤，
+  // 否则预览/索引只能面对空条目，用户会误以为流程正常而卡在最后。
+  const hasUploaded = entries.some((entry) => entry.uploadStatus === 'uploaded');
   const canGoNext =
-    step === 1 ? hasEntries && !uploading : step === 2 ? !busy : true;
+    step === 1 ? hasEntries && hasUploaded && !uploading : true;
 
   const primaryLabel =
     step === 4
@@ -144,7 +146,7 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
           })}
         </span>
         {step > 1 && !started && (
-          <UiButton type="button" variant="secondary" onClick={goBack} disabled={busy}>
+          <UiButton type="button" variant="secondary" onClick={goBack}>
             {t('knowledgeItems.wizard.footer.back', { defaultValue: '上一步' })}
           </UiButton>
         )}
@@ -153,7 +155,7 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
           variant="primary"
           data-testid="wizard-primary"
           disabled={!canGoNext || (step === 4 && (pending || (started && !allSettled)))}
-          loading={busy || (step === 4 && pending)}
+          loading={step === 4 && pending}
           onClick={onPrimary}
         >
           {step === 4 && started && !allSettled && !pending

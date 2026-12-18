@@ -13,7 +13,7 @@ import type { KnowledgeBase } from '@/data/knowledge_bases';
 import type { IndexProgress } from '@/data/knowledge_items';
 import KnowledgeFileIcon from './KnowledgeFileIcon';
 import KnowledgeItemActionsMenu from './KnowledgeItemActionsMenu';
-import KnowledgeItemsFastGptTable from './KnowledgeItemsFastGptTable';
+import KnowledgeItemsDatasetTable from './KnowledgeItemsDatasetTable';
 import { ActionButton, ExtBadge, StatusPill } from './KnowledgeItemBadges';
 import {
   getExt,
@@ -23,8 +23,8 @@ import {
 } from './knowledgeItemUtils';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 
-/** FastGPT 行菜单的可用动作；独立函数避免把多个条件堆进渲染闭包。 */
-function getFastGptMenuCapabilities(
+/** 数据集视图行菜单的可用动作；独立函数避免把多个条件堆进渲染闭包。 */
+function getDatasetMenuCapabilities(
   knowledge_item: KnowledgeItem,
   status: KnowledgeItemStatus,
   isIndexingActive: boolean,
@@ -62,9 +62,9 @@ interface KnowledgeItemsTableProps {
   /** 知识库清单 + 归属动作 — 行菜单「分配知识库」子模式使用 */
   kbs?: KnowledgeBase[];
   onAssign?: (knowledgeItemId: string, kbId: string) => void;
-  /** fastgpt：数据集页扁平文件表（处理模式/分块数/状态）。 */
-  variant?: 'default' | 'fastgpt';
-  /** fastgpt 空态文案（保留表头，表格区域显示虚线圆空态）。 */
+  /** dataset：数据集视图的扁平文件表（处理模式/分块数/状态）。 */
+  variant?: 'default' | 'dataset';
+  /** dataset 视图空态文案（保留表头，表格区域显示虚线圆空态）。 */
   emptyMessage?: string;
 }
 
@@ -176,14 +176,14 @@ export default function KnowledgeItemsTable({
     {
       key: 'name',
       header:
-        variant === 'fastgpt'
+        variant === 'dataset'
           ? t('knowledgeItems.dataset.name', { defaultValue: '名称' })
           : t('knowledgeItems.table.fileName'),
       width:
-        variant === 'fastgpt' ? 'minmax(180px,1.8fr)' : 'minmax(160px,1.5fr)',
+        variant === 'dataset' ? 'minmax(180px,1.8fr)' : 'minmax(160px,1.5fr)',
       sortable: true,
     },
-    ...(variant === 'fastgpt'
+    ...(variant === 'dataset'
       ? ([
           {
             key: 'mode',
@@ -264,8 +264,8 @@ export default function KnowledgeItemsTable({
         ] as DataTableColumn[])),
     {
       key: 'actions',
-      header: variant === 'fastgpt' ? '' : t('knowledgeItems.table.actions'),
-      width: variant === 'fastgpt' ? '36px' : 'minmax(96px,1fr)',
+      header: variant === 'dataset' ? '' : t('knowledgeItems.table.actions'),
+      width: variant === 'dataset' ? '36px' : 'minmax(96px,1fr)',
       center: true,
     },
   );
@@ -281,13 +281,13 @@ export default function KnowledgeItemsTable({
     const isIndexingActive = indexing.some(
       (i) => i.id === knowledge_item.id && i.deadline > Date.now(),
     );
-    const menuCaps = getFastGptMenuCapabilities(
+    const menuCaps = getDatasetMenuCapabilities(
       knowledge_item,
       status,
       isIndexingActive,
     );
-    const fastGptCaps =
-      variant === 'fastgpt'
+    const datasetCaps =
+      variant === 'dataset'
         ? menuCaps
         : { showIndex: false, showRetry: false, showChunks: false };
     return (
@@ -295,7 +295,7 @@ export default function KnowledgeItemsTable({
         className="flex items-center gap-1 justify-center relative"
         onClick={(e) => e.stopPropagation()}
       >
-        {variant !== 'fastgpt' &&
+        {variant !== 'dataset' &&
           knowledge_item.knowledgeItemType === 'document' &&
           !knowledge_item.indexed && (
             <ActionButton
@@ -308,7 +308,7 @@ export default function KnowledgeItemsTable({
               <Search size={12} />
             </ActionButton>
           )}
-        {variant !== 'fastgpt' &&
+        {variant !== 'dataset' &&
           knowledge_item.knowledgeItemType === 'document' &&
           status === 'failed' && (
             <ActionButton
@@ -320,7 +320,7 @@ export default function KnowledgeItemsTable({
               <RotateCcw size={12} />
             </ActionButton>
           )}
-        {variant !== 'fastgpt' &&
+        {variant !== 'dataset' &&
           knowledge_item.knowledgeItemType === 'document' && (
             <ActionButton
               title={t('knowledgeItems.action.chunks')}
@@ -341,7 +341,7 @@ export default function KnowledgeItemsTable({
             }}
             data-testid={`more-${knowledge_item.id}`}
           >
-            <MoreHorizontal size={variant === 'fastgpt' ? 16 : 12} />
+            <MoreHorizontal size={variant === 'dataset' ? 16 : 12} />
           </ActionButton>
           <KnowledgeItemActionsMenu
             open={openId === knowledge_item.id}
@@ -359,9 +359,9 @@ export default function KnowledgeItemsTable({
             onChunks={onChunks}
             onIndex={onIndex}
             onRetry={onRetry}
-            showIndex={fastGptCaps.showIndex}
-            showRetry={fastGptCaps.showRetry}
-            showChunks={fastGptCaps.showChunks}
+            showIndex={datasetCaps.showIndex}
+            showRetry={datasetCaps.showRetry}
+            showChunks={datasetCaps.showChunks}
             onAssign={onAssign}
             onBack={resetMenuMode}
             onAssignMode={setAssignModeId}
@@ -371,9 +371,9 @@ export default function KnowledgeItemsTable({
     );
   };
 
-  if (variant === 'fastgpt') {
+  if (variant === 'dataset') {
     return (
-      <KnowledgeItemsFastGptTable
+      <KnowledgeItemsDatasetTable
         knowledgeItems={knowledgeItems}
         indexing={indexing}
         progressMap={progressMap}

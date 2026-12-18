@@ -1,4 +1,4 @@
-/* 知识库详情页 —— 严格对齐 fastgpt-html/src/index.html 的 d-main / d-side 结构。
+/* 知识库详情页 —— 主从两栏结构（d-main 主区 / d-side 右侧信息栏）。
  *
  * 与旧版详情页的差异：
  * 1. 宽屏是“左侧主卡 + 右侧 272px 信息栏”，配置 Tab 已移除；

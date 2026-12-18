@@ -1,26 +1,28 @@
-import { useRef, type ReactNode, type DragEvent } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useRef, type DragEvent, type ReactNode } from 'react';
+import LoadingState from '../shared/LoadingState';
 import {
-  ArchiveRestore,
-  FilePlus2,
   FileText,
-  Folder,
   FolderPlus,
   Image as ImageIcon,
-  LayoutTemplate,
+  Link2,
   List,
   Search,
 } from '@/components/icons/modules';
-import UiButton from '@/ui/button';
-import UiInput from '@/ui/input';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
 import type { IndexProgress } from '@/data/knowledge_items';
+import UiButton from '@/ui/button';
+import UiInput from '@/ui/input';
+import { useTranslation } from 'react-i18next';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsTable from './KnowledgeItemsTable';
-import LoadingState from '../shared/LoadingState';
 import type { IndexingEntry } from './knowledgeItemUtils';
+import {
+  ALL_ACCEPT,
+  DOCUMENT_ACCEPT,
+  IMAGE_ACCEPT,
+} from './knowledge_item_formats';
 
-interface KnowledgeItemsFastGptViewProps {
+interface KnowledgeItemsDatasetViewProps {
   knowledgeItems: KnowledgeItem[];
   scopeKbName?: string;
   scopeKbId?: string;
@@ -29,7 +31,6 @@ interface KnowledgeItemsFastGptViewProps {
   newMenuOpen: boolean;
   onNewMenu: (value: boolean) => void;
   uploadPending: boolean;
-  notAvailable: (label: string) => void;
   dragging: boolean;
   onDragging: (value: boolean) => void;
   onDrop: (event: DragEvent) => void;
@@ -48,13 +49,16 @@ interface KnowledgeItemsFastGptViewProps {
   onDownload: (item: KnowledgeItem) => void;
   onIndex: (id: string) => void;
   onRetry: (id: string) => void;
+  onUrlImport: () => void;
   kbs: KnowledgeBase[];
   onAssign: (knowledgeItemId: string, kbId: string) => void;
   validateAndUpload: (file: File) => void;
+  /** 已归属知识库时打开四步导入向导；未提供则回退到文件选择器直传。 */
+  onTextDataset?: () => void;
   dialogs: ReactNode;
 }
 
-export default function KnowledgeItemsFastGptView({
+export default function KnowledgeItemsDatasetView({
   knowledgeItems,
   scopeKbName,
   scopeKbId,
@@ -63,7 +67,6 @@ export default function KnowledgeItemsFastGptView({
   newMenuOpen,
   onNewMenu,
   uploadPending,
-  notAvailable,
   dragging,
   onDragging,
   onDrop,
@@ -82,11 +85,13 @@ export default function KnowledgeItemsFastGptView({
   onDownload,
   onIndex,
   onRetry,
+  onUrlImport,
   kbs,
   onAssign,
   validateAndUpload,
+  onTextDataset,
   dialogs,
-}: KnowledgeItemsFastGptViewProps) {
+}: KnowledgeItemsDatasetViewProps) {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -156,29 +161,10 @@ export default function KnowledgeItemsFastGptView({
                   type="button"
                   onClick={() => {
                     onNewMenu(false);
-                    notAvailable(
-                      t('knowledgeItems.dataset.newFolder', {
-                        defaultValue: '文件夹',
-                      }),
-                    );
-                  }}
-                >
-                  <Folder
-                    size={13}
-                    className="text-[#FDB022]"
-                    aria-hidden="true"
-                  />
-                  {t('knowledgeItems.dataset.newFolder', {
-                    defaultValue: '文件夹',
-                  })}
-                </UiButton>
-                <UiButton
-                  type="button"
-                  onClick={() => {
-                    onNewMenu(false);
-                    pickFile(
-                      'text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    );
+                    // 已归属知识库 → 四步导入向导（参数设置是库级配置）；
+                    // 独立条目页没有库可写参数，回退到文件直传。
+                    if (onTextDataset) onTextDataset();
+                    else pickFile(DOCUMENT_ACCEPT);
                   }}
                 >
                   <FileText size={13} aria-hidden="true" />
@@ -190,7 +176,7 @@ export default function KnowledgeItemsFastGptView({
                   type="button"
                   onClick={() => {
                     onNewMenu(false);
-                    pickFile('image/png,image/jpeg,image/webp');
+                    pickFile(IMAGE_ACCEPT);
                   }}
                 >
                   <ImageIcon size={13} aria-hidden="true" />
@@ -202,49 +188,12 @@ export default function KnowledgeItemsFastGptView({
                   type="button"
                   onClick={() => {
                     onNewMenu(false);
-                    notAvailable(
-                      t('knowledgeItems.dataset.newBlank', {
-                        defaultValue: '空白数据集',
-                      }),
-                    );
+                    onUrlImport();
                   }}
                 >
-                  <FilePlus2 size={13} aria-hidden="true" />
-                  {t('knowledgeItems.dataset.newBlank', {
-                    defaultValue: '空白数据集',
-                  })}
-                </UiButton>
-                <div className="kb-ds-new__sep" role="separator" />
-                <UiButton
-                  type="button"
-                  onClick={() => {
-                    onNewMenu(false);
-                    notAvailable(
-                      t('knowledgeItems.dataset.importTemplate', {
-                        defaultValue: '模板导入',
-                      }),
-                    );
-                  }}
-                >
-                  <LayoutTemplate size={13} aria-hidden="true" />
-                  {t('knowledgeItems.dataset.importTemplate', {
-                    defaultValue: '模板导入',
-                  })}
-                </UiButton>
-                <UiButton
-                  type="button"
-                  onClick={() => {
-                    onNewMenu(false);
-                    notAvailable(
-                      t('knowledgeItems.dataset.importBackup', {
-                        defaultValue: '备份导入',
-                      }),
-                    );
-                  }}
-                >
-                  <ArchiveRestore size={13} aria-hidden="true" />
-                  {t('knowledgeItems.dataset.importBackup', {
-                    defaultValue: '备份导入',
+                  <Link2 size={13} aria-hidden="true" />
+                  {t('knowledgeItems.dataset.importUrl', {
+                    defaultValue: '从 URL 导入',
                   })}
                 </UiButton>
               </div>
@@ -255,15 +204,14 @@ export default function KnowledgeItemsFastGptView({
         <UiInput
           ref={fileInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          accept={ALL_ACCEPT}
           className="hidden"
           data-testid="knowledge_item-file-input"
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) validateAndUpload(file);
             event.currentTarget.value = '';
-            event.currentTarget.accept =
-              'image/png,image/jpeg,image/webp,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+            event.currentTarget.accept = ALL_ACCEPT;
           }}
         />
       </div>
@@ -278,9 +226,9 @@ export default function KnowledgeItemsFastGptView({
         onDrop={onDrop}
       >
         {dragging && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)] border-2 border-dashed border-[var(--color-accent)] rounded-[12px] pointer-events-none m-6">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--accent-8)] border-2 border-dashed border-[var(--color-accent)] rounded-xl pointer-events-none m-6">
             <span className="text-sm font-bold text-[var(--color-accent)]">
-              松手上传知识条目
+              {t('knowledgeItems.dropHint', { defaultValue: '松手上传知识条目' })}
             </span>
           </div>
         )}
@@ -290,7 +238,7 @@ export default function KnowledgeItemsFastGptView({
         ) : (
           <KnowledgeItemsTable
             knowledgeItems={visibleItems}
-            variant="fastgpt"
+            variant="dataset"
             emptyMessage={datasetEmptyMessage}
             indexing={indexing}
             progressMap={progressMap}

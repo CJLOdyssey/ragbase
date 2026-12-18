@@ -25,11 +25,20 @@
       "volume": "Chunks",
       "groupUnit": "groups",
       "updated": "Created / updated",
-      "statusReady": "Ready",
-      "statusTraining": "Indexing",
+      "statusReady": "Searchable",
+      "statusTraining": "Processing",
       "statusWaiting": "Queued",
       "statusError": "Index failed",
       "statusNoIndex": "No index needed",
+      "stage": {
+        "queue": "Queued",
+        "parsing": "Parsing",
+        "chunking": "Chunking",
+        "embedding": "Index vectorization",
+        "storing": "Writing index",
+        "done": "Searchable",
+        "failed": "Index failed"
+      },
       "empty": "The dataset is empty",
       "emptySearch": "No matching files",
       "emptyTag": "No files under this tag"
@@ -42,6 +51,7 @@
     "noMatchDesc": "Adjust your search or filters",
     "more": "More",
     "preview": "Preview",
+
     "filterCount": "{{filteredCount}} / {{total}} filtered",
     "prevPage": "Prev",
     "nextPage": "Next",
@@ -50,14 +60,13 @@
     "indexFailed": "Indexing failed",
     "upload": {
       "button": "Upload knowledge items",
-      "selectFile": "Select File",
-      "emptyFile": "\"{{name}}\" is empty. Please choose another file.",
-      "tooLarge": "\"{{name}}\" exceeds the size limit",
-      "typeDenied": "File type not supported: \"{{name}}\"",
+      "emptyFile": "\"{{name}}\" is empty and cannot be imported.",
+      "tooLarge": "\"{{name}}\" exceeds the {{size}} MB limit and cannot be uploaded.",
+      "typeDenied": "\"{{name}}\" cannot be imported. This file type is not supported.",
       "uploading": "Uploading…",
       "success": "Upload successful",
       "failed": "Upload failed",
-      "indexFailed": "Uploaded, but indexing could not start. Build the index manually from the list."
+      "indexFailed": "Indexing could not start. Retry from the list."
     },
     "list": {
       "empty": "No knowledge items yet",
@@ -109,17 +118,21 @@
         "confirm": "Confirm upload"
       },
       "select": {
-        "dropTitle": "Click or drop files here to upload",
-        "dropHint": "PDF, Word, PPT, Excel, TXT, Markdown, HTML, ipynb and more; up to {{max}} files per import, {{size}} MB each",
+        "dropTitle": "Click or drop files here to import",
+        "dropHint": "PDF, Word, Excel, PPT, TXT, Markdown, CSV; up to {{max}} files per import, {{size}} MB each, folders not supported",
         "uploaded": "Uploaded",
         "uploadFailed": "Upload failed",
-        "tooMany": "Up to {{max}} files per import"
+        "removeFailed": "Failed to remove file. Please try again.",
+        "tooMany": "Up to {{max}} files per import; the rest were not added.",
+        "rejectType": "{{count}} file(s) cannot be imported: unsupported file type.",
+        "rejectSize": "{{count}} file(s) exceed the {{size}} MB limit and cannot be uploaded.",
+        "rejectEmpty": "{{count}} file(s) are empty and cannot be imported."
       },
       "config": {
         "pdfEnhanced": "Enhanced PDF parsing",
         "pdfEnhancedHint": "Run OCR on scanned or image-only PDFs — slower, but keeps the full text",
         "processingMode": "Processing mode",
-        "processingModeHint": "Chunk storage splits by section; Q&A extraction rewrites chunks as question/answer pairs",
+        "processingModeHint": "Paragraph chunking suits most documents; Q&A extraction rewrites chunks as question/answer pairs for conversational queries",
         "chunkCondition": "Chunking condition",
         "conditionLength": "Chunk when text is longer than the threshold",
         "conditionModelPct": "Chunk when over 70% of the model context",
@@ -128,30 +141,34 @@
         "chunkParams": "Chunking parameters",
         "paramDefault": "Default",
         "paramCustom": "Custom",
-        "chunkSizeHint": "50 – 2000; counted in characters for Chinese",
-        "overlapHint": "0 – 500; overlap between adjacent chunks",
-        "saveFailed": "Failed to save settings, please retry"
+        "chunkSizeHint": "Larger chunks keep more context; smaller chunks retrieve more precisely",
+        "overlapHint": "Characters shared by adjacent chunks; more overlap keeps context coherent",
+        "appliesToKb": "Settings apply to future imports into this knowledge base",
+        "saved": "Saved",
+        "unsaved": "Not saved, retry"
       },
       "preview": {
         "chunkCountShort": "{{count}} chunks",
-        "noFile": "Upload a file in step 1 first",
+        "noFile": "Select a file to view its chunks",
         "loading": "Parsing and previewing chunks…",
-        "failed": "Parsing failed, adjust the settings and retry",
-        "count": "{{count}} chunks in total, showing up to {{shown}}",
+        "failed": "The document could not be parsed",
+        "retry": "Retry preview",
+        "count": "{{count}} chunks in total, showing the first {{shown}}",
         "textLength": "{{length}} characters of source text",
-        "badge": "Preview"
+        "badge": "Preview",
+        "help": "Preview does not write to the knowledge base; view it as often as needed"
       },
       "confirm": {
         "source": "Source",
         "size": "Size",
         "status": "Status",
         "action": "Actions",
-        "waiting": "Waiting",
+        "waiting": "Queued",
         "indexing": "Processing",
-        "done": "Done",
+        "done": "Searchable",
         "skipped": "No index needed",
         "failed": "Index failed",
-        "indexFailed": "Failed to start indexing"
+        "indexFailed": "Indexing did not start. Retry from the list."
       },
       "footer": {
         "summary": "{{count}} file(s)",
@@ -163,10 +180,10 @@
         "close": "Close"
       },
       "page": {
-        "breadcrumbLabel": "Import path",
+        "breadcrumbLabel": "Current location",
         "current": "File import",
         "backToDataset": "Back to dataset",
-        "expired": "The files from your unfinished import are gone — please pick them again"
+        "expired": "The files from the previous import no longer exist — please choose files again"
       }
     },
     "chunks": {
@@ -315,6 +332,7 @@
       "indexSize": "Index Size",
       "collectionTags": "Collection Tags",
       "viewOriginal": "View Original Content",
+      "viewParsedText": "View parsed text",
       "originalTitle": "Original Content",
       "contentTruncated": "Content is truncated to the first 20000 characters",
       "yes": "Yes",

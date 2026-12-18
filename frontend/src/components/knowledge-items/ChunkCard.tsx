@@ -4,6 +4,7 @@ import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
 import UiButton from '@/ui/button';
 import UiSwitch from '@/ui/switch';
 import UiTextarea from '@/ui/textarea';
+import MarkdownText from '../shared/MarkdownText';
 import { StatusPill } from '../shared/list/badges';
 import { statusColor } from '../shared/statusColors';
 
@@ -58,8 +59,6 @@ export default function ChunkCard({
 }: ChunkCardProps) {
   const { t } = useTranslation();
   const disabledByUser = chunk.enabled === false;
-  // 正文字号 15 / 行高 27、段间距 14：与参考稿的等宽文本节拍一致。
-  const paragraphs = chunk.text.split(/\n+/).filter((line) => line.trim() !== '');
 
   return (
     <div
@@ -191,14 +190,11 @@ export default function ChunkCard({
           }
           aria-label={onOpen ? t('knowledgeItems.detail.openChunkEditor') : undefined}
         >
-          {paragraphs.map((line, i) => (
-            <p
-              key={i}
-              className="m-0 mb-3.5 whitespace-pre-wrap break-words font-mono text-[15px] leading-[27px] text-[var(--color-text-primary)] last:mb-0"
-            >
-              {line}
-            </p>
-          ))}
+          <MarkdownText
+            source={chunk.text}
+            className="text-[15px] leading-[27px]"
+            testId={`chunk-markdown-${index}`}
+          />
         </div>
       )}
     </div>

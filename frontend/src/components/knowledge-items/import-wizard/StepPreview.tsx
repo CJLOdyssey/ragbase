@@ -59,10 +59,15 @@ export default function StepPreview({
       </aside>
 
       <section className="flex min-w-0 flex-col gap-3">
+        <p className="m-0 text-xs text-[var(--color-text-muted)]">
+          {t('knowledgeItems.wizard.preview.help', {
+            defaultValue: '预览不写入知识库，可反复查看',
+          })}
+        </p>
         {(!active || !active.item) && (
           <p className="text-sm text-[var(--color-text-muted)] m-0">
             {t('knowledgeItems.wizard.preview.noFile', {
-              defaultValue: '请先在第一步上传文件',
+              defaultValue: '请选择一个文件查看分块',
             })}
           </p>
         )}
@@ -88,12 +93,24 @@ export default function StepPreview({
             <span className="flex items-center gap-1.5 text-sm text-[var(--color-danger-strong)]">
               <AlertCircle size={14} aria-hidden="true" />
               {t('knowledgeItems.wizard.preview.failed', {
-                defaultValue: '解析失败，请调整参数后重试',
+                defaultValue: '文档解析失败，文件内容无法正常读取',
               })}
             </span>
             <span className="text-xs text-[var(--color-text-muted)]">
               {active.previewError}
             </span>
+            <div>
+              <button
+                type="button"
+                data-testid="wizard-preview-retry"
+                onClick={() => void previewFor(active.uid)}
+                className="text-xs font-medium text-[var(--color-accent)] hover:underline"
+              >
+                {t('knowledgeItems.wizard.preview.retry', {
+                  defaultValue: '重试预览',
+                })}
+              </button>
+            </div>
           </div>
         )}
 
@@ -104,7 +121,7 @@ export default function StepPreview({
                 {t('knowledgeItems.wizard.preview.count', {
                   count: active.preview.total,
                   shown: PREVIEW_LIMIT,
-                  defaultValue: '共 {{count}} 个分块，最多展示 {{shown}} 个',
+                  defaultValue: '共 {{count}} 个分块，显示前 {{shown}} 个',
                 })}
               </span>
               <span>·</span>

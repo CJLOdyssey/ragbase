@@ -4,7 +4,7 @@ Revision ID: p9g3n020
 Revises: p9g3n019
 Create Date: 2026-08-24
 
-将每个知识库绑定到一个 embedding 模型（对齐 Dify/FastGPT）：
+将每个知识库绑定到一个 embedding 模型：
 同一知识库内的向量必须共享同一个嵌入空间。NULL 仅允许用于
 本列出现前创建的旧行 —— 它们在首次编辑前保持全局解析
 行为。

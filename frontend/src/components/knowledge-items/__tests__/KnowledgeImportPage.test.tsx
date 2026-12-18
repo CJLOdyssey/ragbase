@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import KnowledgeImportPage from '../import-page/KnowledgeImportPage';
-import { importWizardStorageKey } from '../import-wizard/import_session_storage';
 
 const kb = {
   id: 'kb-1',
@@ -30,6 +29,7 @@ vi.mock('@/data/knowledge_bases', () => ({
 
 vi.mock('@/data/knowledge_items', () => ({
   uploadKnowledgeItem: vi.fn(),
+  deleteKnowledgeItem: vi.fn(() => Promise.resolve()),
   previewKnowledgeItemParse: vi.fn(),
   indexKnowledgeItem: vi.fn(),
   getIndexProgressBatch: vi.fn(() => Promise.resolve({})),
@@ -37,9 +37,9 @@ vi.mock('@/data/knowledge_items', () => ({
   listKnowledgeItems: vi.fn(() => Promise.resolve([])),
 }));
 
-function renderPage() {
+function renderPage(path = '/knowledge-bases/kb-1/import') {
   return render(
-    <TestProviders initialEntries={['/knowledge-bases/kb-1/import']}>
+    <TestProviders initialEntries={[path]}>
       <Routes>
         <Route
           path="/knowledge-bases/:kbId/import"
@@ -79,71 +79,4 @@ describe('文件导入独立页', () => {
     expect(await screen.findByText('数据集页面')).toBeInTheDocument();
   });
 
-  it('带着 sessionStorage 里的断点再次进入，恢复到原步骤并保留已上传文件', async () => {
-    sessionStorage.setItem(
-      importWizardStorageKey('kb-1'),
-      JSON.stringify({
-        step: 2,
-        activeUid: 'f_1',
-        entries: [
-          {
-            uid: 'f_1',
-            name: '商品知识库导入示例.md',
-            size: 1600,
-            item: { id: 'ki-1', name: '商品知识库导入示例.md' },
-          },
-        ],
-        config: {
-          chunkSize: 512,
-          overlap: 64,
-          pdfEnhancedParsing: false,
-          processingMode: 'chunk',
-          chunkCondition: 'length',
-          chunkLengthThreshold: 1000,
-          titleIndex: false,
-          imageIndex: false,
-          autoSuppIndex: false,
-          contextualRetrieval: false,
-        },
-        savedAt: Date.now(),
-      }),
-    );
-
-    renderPage();
-    await screen.findByTestId('kb-import-page');
-
-    // 停在第 2 步：参数设置面板可见，底部文件计数仍在
-    expect(await screen.findByTestId('wizard-config')).toBeInTheDocument();
-    expect(screen.getByTestId('wizard-summary')).toHaveTextContent('共 1 个文件');
-  });
-
-  it('中断离开时清掉续填缓存，下次进来是空的第 1 步', async () => {
-    sessionStorage.setItem(
-      importWizardStorageKey('kb-1'),
-      JSON.stringify({
-        step: 2,
-        activeUid: null,
-        entries: [],
-        config: {
-          chunkSize: 512,
-          overlap: 64,
-          pdfEnhancedParsing: false,
-          processingMode: 'chunk',
-          chunkCondition: 'length',
-          chunkLengthThreshold: 1000,
-          titleIndex: false,
-          imageIndex: false,
-          autoSuppIndex: false,
-          contextualRetrieval: false,
-        },
-        savedAt: Date.now(),
-      }),
-    );
-
-    renderPage();
-    await screen.findByTestId('kb-import-page');
-    fireEvent.click(screen.getByRole('button', { name: '返回数据集' }));
-
-    expect(sessionStorage.getItem(importWizardStorageKey('kb-1'))).toBeNull();
-  });
 });

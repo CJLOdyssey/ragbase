@@ -10,6 +10,7 @@ import pytest
 from routers.knowledge_items import (
     _candidate_import_urls,
     _extract_format,
+    _fetch_public,
     _sanitize_tags,
     _validate,
 )
@@ -391,6 +392,34 @@ class TestGetKnowledgeItemFile:
             resp = client.get("/api/knowledge-items/a1/file")
         assert resp.status_code == 404
 
+    async def test_pdf_inline_allows_browser_preview(self, client, tmp_path):
+        path = tmp_path / "doc.pdf"
+        path.write_bytes(b"%PDF-1.7")
+        item = _fake_knowledge_item(storage_path=str(path))
+        with patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=item):
+            resp = client.get("/api/knowledge-items/a1/file?inline=1")
+        assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("application/pdf")
+        assert resp.headers["content-disposition"].startswith("inline")
+
+    async def test_default_stays_attachment(self, client, tmp_path):
+        path = tmp_path / "doc.pdf"
+        path.write_bytes(b"%PDF-1.7")
+        item = _fake_knowledge_item(storage_path=str(path))
+        with patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=item):
+            resp = client.get("/api/knowledge-items/a1/file")
+        assert resp.status_code == 200
+        assert resp.headers["content-disposition"].startswith("attachment")
+
+    async def test_non_renderable_type_ignores_inline(self, client, tmp_path):
+        path = tmp_path / "report.docx"
+        path.write_bytes(b"PK\x03\x04")
+        item = _fake_knowledge_item(name="report.docx", storage_path=str(path))
+        with patch("routers.knowledge_items.get_knowledge_item_for_user", return_value=item):
+            resp = client.get("/api/knowledge-items/a1/file?inline=1")
+        assert resp.status_code == 200
+        assert resp.headers["content-disposition"].startswith("attachment")
+
 
 # ── 数据预览（导入向导第 3 步）─────────────────────────────────────
 
@@ -520,3 +549,22 @@ class TestParsePreview:
         assert payload["total"] == 1
         assert payload["chunks"][0]["metadata"]["unsplit"] is True
 
+
+
+class TestFetchPublicContentTypeFallback:
+    async def test_octet_stream_infers_legacy_office_from_url(self):
+        response = SimpleNamespace(
+            content=b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1rest",
+            headers={"content-type": "application/octet-stream"},
+            url="https://example.com/files/report.doc?download=1",
+        )
+        with patch(
+            "routers.knowledge_items.safe_async_request",
+            new_callable=AsyncMock,
+            return_value=response,
+        ):
+            content, content_type = await _fetch_public(
+                response.url, timeout=5
+            )
+        assert content.startswith(b"\xd0\xcf\x11\xe0")
+        assert content_type == "application/msword"

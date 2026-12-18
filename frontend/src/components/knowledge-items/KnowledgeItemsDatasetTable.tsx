@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { ChevronDown } from '@/components/icons/modules';
-import type { KnowledgeItem } from '../../types/knowledgeItems';
 import type { IndexProgress } from '@/data/knowledge_items';
-import KnowledgeFileIcon from './KnowledgeFileIcon';
-import { getKnowledgeItemStatus, type IndexingEntry } from './knowledgeItemUtils';
 import UiButton from '@/ui/button';
+import { useTranslation } from 'react-i18next';
+import type { KnowledgeItem } from '../../types/knowledgeItems';
+import KnowledgeFileIcon from './KnowledgeFileIcon';
+import {
+  getKnowledgeItemStatus,
+  type IndexingEntry,
+} from './knowledgeItemUtils';
 
 function formatUpdatedAt(v?: string | null): string {
   if (!v) return '—';
@@ -22,7 +25,7 @@ function formatUpdatedAt(v?: string | null): string {
   }
 }
 
-interface KnowledgeItemsFastGptTableProps {
+interface KnowledgeItemsDatasetTableProps {
   knowledgeItems: KnowledgeItem[];
   indexing: IndexingEntry[];
   progressMap: Record<string, IndexProgress>;
@@ -32,7 +35,7 @@ interface KnowledgeItemsFastGptTableProps {
   renderActionsCell: (item: KnowledgeItem) => ReactNode;
 }
 
-export default function KnowledgeItemsFastGptTable({
+export default function KnowledgeItemsDatasetTable({
   knowledgeItems,
   indexing,
   progressMap,
@@ -40,7 +43,7 @@ export default function KnowledgeItemsFastGptTable({
   onPreview,
   emptyMessage,
   renderActionsCell,
-}: KnowledgeItemsFastGptTableProps) {
+}: KnowledgeItemsDatasetTableProps) {
   const { t } = useTranslation();
 
   return (
@@ -52,7 +55,6 @@ export default function KnowledgeItemsFastGptTable({
           <col style={{ width: '64px' }} />
           <col style={{ width: '134px' }} />
           <col style={{ width: '88px' }} />
-          <col style={{ width: '58px' }} />
           <col style={{ width: '44px' }} />
         </colgroup>
         <thead>
@@ -87,9 +89,8 @@ export default function KnowledgeItemsFastGptTable({
                 <ChevronDown size={12} aria-hidden="true" />
               </UiButton>
             </th>
-            <th>{t('knowledgeItems.table.status', { defaultValue: '状态' })}</th>
             <th>
-              {t('knowledgeItems.dataset.enabled', { defaultValue: '启用' })}
+              {t('knowledgeItems.table.status', { defaultValue: '状态' })}
             </th>
             <th
               aria-label={t('knowledgeItems.table.actions', {
@@ -106,27 +107,37 @@ export default function KnowledgeItemsFastGptTable({
               progressMap[knowledge_item.id],
             );
             const mode =
-              knowledge_item.knowledgeItemType === 'qa'
-                ? t('knowledgeItems.dataset.modeQa', { defaultValue: 'QA 拆分' })
-                : knowledge_item.indexed
-                  ? t('knowledgeItems.dataset.modeChunk', {
-                      defaultValue: '分块存储',
+              knowledge_item.knowledgeItemType === 'data' ||
+              knowledge_item.knowledgeItemType === 'image'
+                ? t('knowledgeItems.dataset.modeStored', {
+                    defaultValue: '仅存储',
+                  })
+                : knowledge_item.knowledgeItemType === 'qa'
+                  ? t('knowledgeItems.dataset.modeQa', {
+                      defaultValue: 'QA 拆分',
                     })
-                  : t('knowledgeItems.dataset.modePending', {
-                      defaultValue: '待索引',
+                  : t('knowledgeItems.dataset.modeChunk', {
+                      defaultValue: '分块存储',
                     });
+            const progress = progressMap[knowledge_item.id];
+            const stageLabel =
+              status === 'processing' && progress?.stage
+                ? t(`knowledgeItems.dataset.stage.${progress.stage}`, {
+                    defaultValue: '',
+                  })
+                : '';
             const statusLabel =
               status === 'indexed'
                 ? t('knowledgeItems.dataset.statusReady', {
-                    defaultValue: '已就绪',
+                    defaultValue: '可检索',
                   })
                 : status === 'processing'
                   ? t('knowledgeItems.dataset.statusTraining', {
-                      defaultValue: '训练中',
+                      defaultValue: '处理中',
                     })
                   : status === 'failed'
                     ? t('knowledgeItems.dataset.statusError', {
-                        defaultValue: '训练异常',
+                        defaultValue: '索引失败',
                       })
                     : status === 'noIndex'
                       ? t('knowledgeItems.dataset.statusNoIndex', {
@@ -151,7 +162,19 @@ export default function KnowledgeItemsFastGptTable({
             return (
               <tr
                 key={knowledge_item.id}
+                tabIndex={0}
+                aria-label={`${t('knowledgeItems.preview', {
+                  defaultValue: '预览',
+                })} ${knowledge_item.name}`}
                 onClick={() => onPreview(knowledge_item)}
+                onKeyDown={(event) => {
+                  // 键盘用户同样可以打开预览；子元素（更多菜单）自行处理按键。
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onPreview(knowledge_item);
+                  }
+                }}
                 data-testid={`knowledge_item-item-${knowledge_item.id}`}
               >
                 <td>
@@ -190,29 +213,10 @@ export default function KnowledgeItemsFastGptTable({
                   >
                     <span className="kb-ds-status__dot" aria-hidden="true" />
                     {statusLabel}
+                    {stageLabel && (
+                      <span className="kb-ds-status__stage">· {stageLabel}</span>
+                    )}
                   </span>
-                </td>
-                <td>
-                  <UiButton
-                    type="button"
-                    role="switch"
-                    aria-checked={knowledge_item.indexed}
-                    aria-label={t('knowledgeItems.dataset.enabled', {
-                      defaultValue: '启用',
-                    })}
-                    aria-readonly="true"
-                    disabled
-                    title={t('knowledgeItems.dataset.enabledHint', {
-                      defaultValue: '启用状态由索引状态决定；停用需后端支持。',
-                    })}
-                    className={`kb-ds-switch${
-                      knowledge_item.indexed ? ' is-on' : ''
-                    }`}
-                  >
-                    <span className="sr-only">
-                      {knowledge_item.indexed ? '已启用' : '未启用'}
-                    </span>
-                  </UiButton>
                 </td>
                 <td>
                   <div className="kb-ds-more">

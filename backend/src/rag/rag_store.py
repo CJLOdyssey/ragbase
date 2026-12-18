@@ -197,10 +197,12 @@ class PgVectorStore(CurationMixin):
                         text = EXCLUDED.text,
                         tags = EXCLUDED.tags,
                         embedding = EXCLUDED.embedding,
-                        user_id = EXCLUDED.user_id,
                         knowledge_item_id = EXCLUDED.knowledge_item_id,
                         metadata = EXCLUDED.metadata,
-                        embed_model = EXCLUDED.embed_model
+                        embed_model = EXCLUDED.embed_model,
+                        enabled = TRUE
+                    WHERE vector_chunks.user_id = EXCLUDED.user_id
+                      AND vector_chunks.session_id = EXCLUDED.session_id
                     """
                 ),
                 rows,

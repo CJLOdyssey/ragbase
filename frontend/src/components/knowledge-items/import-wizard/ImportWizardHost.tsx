@@ -7,8 +7,6 @@ interface ImportWizardHostProps {
   initialConfig?: KbParserConfig | null;
   onClose: () => void;
   onFinished: () => void;
-  /** 页面模式开启断点续填；单测默认关闭，避免用例之间互相恢复状态。 */
-  persist?: boolean;
 }
 
 /**
@@ -22,14 +20,7 @@ export default function ImportWizardHost({
   initialConfig,
   onClose,
   onFinished,
-  persist = false,
 }: ImportWizardHostProps) {
-  const wizard = useImportWizard({
-    kbId,
-    initialConfig,
-    onClose,
-    onFinished,
-    persist,
-  });
+  const wizard = useImportWizard({ kbId, initialConfig, onClose, onFinished });
   return <ImportWizard wizard={wizard} />;
 }

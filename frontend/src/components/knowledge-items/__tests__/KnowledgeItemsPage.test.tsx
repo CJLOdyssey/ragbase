@@ -115,7 +115,7 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     fireEvent.change(input, {
       target: { files: [makeFile('x.exe', 'application/x-msdownload')] },
     });
-    expect(await screen.findByText('"x.exe" 格式不支持')).toBeTruthy();
+    expect(await screen.findByText('「x.exe」无法导入，该文件类型不在支持范围内。')).toBeTruthy();
     expect(mocks.uploadKnowledgeItem).not.toHaveBeenCalled();
   });
 
@@ -199,7 +199,7 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     fireEvent.change(input, {
       target: { files: [makeFile('empty.docx', 'application/octet-stream', 0)] },
     });
-    expect(await screen.findByText('"empty.docx" 是空文件，请重新选择')).toBeTruthy();
+    expect(await screen.findByText('「empty.docx」是空文件，无法导入。')).toBeTruthy();
     expect(mocks.uploadKnowledgeItem).not.toHaveBeenCalled();
   });
 
@@ -212,7 +212,7 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
         files: [makeFile('big.pdf', 'application/pdf', 55 * 1024 * 1024)],
       },
     });
-    expect(await screen.findByText('"big.pdf" 超过大小限制')).toBeTruthy();
+    expect(await screen.findByText('「big.pdf」超出 50 MB 上限，无法上传。')).toBeTruthy();
     expect(mocks.uploadKnowledgeItem).not.toHaveBeenCalled();
   });
 

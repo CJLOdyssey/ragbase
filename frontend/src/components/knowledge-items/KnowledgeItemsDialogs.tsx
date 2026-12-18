@@ -1,12 +1,9 @@
 import ConfirmDialog from '../shared/ConfirmDialog';
 import { useTranslation } from 'react-i18next';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
-import type { IndexProgress } from '@/data/knowledge_items';
 import KnowledgeItemChunksModal from './KnowledgeItemChunksModal';
-import KnowledgeItemPreviewDrawer from './KnowledgeItemPreviewDrawer';
 import KnowledgeItemsRenameModal from './KnowledgeItemsRenameModal';
 import KnowledgeItemsUrlModal from './KnowledgeItemsUrlModal';
-import type { IndexingEntry } from './knowledgeItemUtils';
 import TagEditModal from './TagEditModal';
 
 interface KnowledgeItemsDialogsProps {
@@ -37,12 +34,6 @@ interface KnowledgeItemsDialogsProps {
   // chunks
   chunksTarget: KnowledgeItem | null;
   onChunksClose: () => void;
-  // preview
-  previewTarget: KnowledgeItem | null;
-  indexing: IndexingEntry[];
-  progressMap: Record<string, IndexProgress>;
-  onPreviewClose: () => void;
-  onPreviewChunks: (a: KnowledgeItem) => void;
 }
 
 /** 知识条目页弹窗编排层 — 从页面拆出，保持 KnowledgeItemsPage 复杂度达标。 */
@@ -69,11 +60,6 @@ export default function KnowledgeItemsDialogs({
   urlSubmitting,
   chunksTarget,
   onChunksClose,
-  previewTarget,
-  indexing,
-  progressMap,
-  onPreviewClose,
-  onPreviewChunks,
 }: KnowledgeItemsDialogsProps) {
   const { t } = useTranslation();
   return (
@@ -121,18 +107,6 @@ export default function KnowledgeItemsDialogs({
         <KnowledgeItemChunksModal knowledge_item={chunksTarget} onClose={onChunksClose} />
       )}
 
-      {previewTarget && (
-        <KnowledgeItemPreviewDrawer
-          knowledge_item={previewTarget}
-          indexing={indexing}
-          progressMap={progressMap}
-          onClose={onPreviewClose}
-          onOpenChunks={(a) => {
-            onPreviewClose();
-            onPreviewChunks(a);
-          }}
-        />
-      )}
     </>
   );
 }

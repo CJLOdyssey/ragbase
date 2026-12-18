@@ -219,8 +219,8 @@
   min-height: 0;
   flex: 1;
 }
-/* 数据集页：FastGPT 式文件表工具栏 */
-.kb-fast-dataset__toolbar {
+/* 数据集视图：文件表工具栏 */
+.kb-dataset__toolbar {
   display: flex;
   flex-shrink: 0;
   flex-wrap: wrap;
@@ -230,7 +230,7 @@
   margin: 0 24px;
   padding: 10px 0 14px;
 }
-.kb-fast-dataset__title {
+.kb-dataset__title {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -240,7 +240,7 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.kb-fast-dataset__search {
+.kb-dataset__search {
   display: flex;
   min-width: 180px;
   max-width: 320px;
@@ -254,7 +254,7 @@
   padding: 0 10px;
   color: var(--color-text-muted);
 }
-.kb-fast-dataset__search input {
+.kb-dataset__search input {
   min-width: 0;
   flex: 1;
   border: 0;
@@ -263,17 +263,17 @@
   color: var(--color-text-primary);
   font-size: 12.5px;
 }
-.kb-fast-dataset__search input::placeholder {
+.kb-dataset__search input::placeholder {
   color: var(--color-text-muted);
 }
-.kb-fast-dataset__actions {
+.kb-dataset__actions {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: 7px;
   margin-left: auto;
 }
-.kb-fast-dataset__actions select {
+.kb-dataset__actions select {
   height: 34px;
   max-width: 142px;
   border: 1px solid var(--color-border);
@@ -284,7 +284,7 @@
   font-size: 12px;
   outline: none;
 }
-.kb-fast-dataset__tag-filter {
+.kb-dataset__tag-filter {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -292,18 +292,18 @@
   color: var(--color-text-muted);
   font-size: 11.5px;
 }
-.kb-fast-dataset__tag-filter select {
+.kb-dataset__tag-filter select {
   max-width: 120px;
 }
-.kb-fast-dataset__ghost--accent {
+.kb-dataset__ghost--accent {
   border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
   color: var(--color-accent);
 }
-.kb-fast-dataset__new-wrap {
+.kb-dataset__new-wrap {
   position: relative;
   flex-shrink: 0;
 }
-.kb-fast-dataset__new-menu {
+.kb-dataset__new-menu {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
@@ -317,7 +317,7 @@
   padding: 4px;
   box-shadow: 0 12px 28px rgba(16, 24, 40, 0.16);
 }
-.kb-fast-dataset__new-menu button {
+.kb-dataset__new-menu button {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -330,12 +330,12 @@
   font-size: 12px;
   text-align: left;
 }
-.kb-fast-dataset__new-menu button:hover {
+.kb-dataset__new-menu button:hover {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
-.kb-fast-dataset__ghost,
-.kb-fast-dataset__primary {
+.kb-dataset__ghost,
+.kb-dataset__primary {
   display: inline-flex;
   height: 34px;
   flex-shrink: 0;
@@ -348,42 +348,42 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.kb-fast-dataset__ghost {
+.kb-dataset__ghost {
   border: 1px solid var(--color-border);
   background: var(--color-surface-raised);
   color: var(--color-text-secondary);
 }
-.kb-fast-dataset__ghost:hover {
+.kb-dataset__ghost:hover {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
-.kb-fast-dataset__primary {
+.kb-dataset__primary {
   border: 1px solid var(--color-accent);
   background: var(--color-accent);
   color: white;
 }
-.kb-fast-dataset__primary:hover {
+.kb-dataset__primary:hover {
   background: #2861e0;
 }
-.kb-fast-dataset__primary:disabled {
+.kb-dataset__primary:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
-.kb-fast-dataset-table .ant-table-thead > tr > th {
+.kb-dataset-table .ant-table-thead > tr > th {
   white-space: nowrap;
   font-size: 11.5px;
 }
-.kb-fast-dataset-table .ant-table-tbody > tr > td {
+.kb-dataset-table .ant-table-tbody > tr > td {
   height: 56px;
 }
 /* 数据集窄屏卡片：避免表格在平板/手机上被截断 */
-.kb-fast-dataset__file-list {
+.kb-dataset__file-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   align-items: start;
   gap: 10px;
 }
-.kb-fast-dataset__file-card {
+.kb-dataset__file-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -396,11 +396,11 @@
     border-color 160ms ease,
     background-color 160ms ease;
 }
-.kb-fast-dataset__file-card:hover {
+.kb-dataset__file-card:hover {
   border-color: var(--color-border-strong);
   background: var(--color-surface-hover);
 }
-.kb-fast-dataset__file-name {
+.kb-dataset__file-name {
   min-width: 0;
   overflow: hidden;
   color: var(--color-text-primary);
@@ -410,7 +410,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kb-fast-dataset__file-meta {
+.kb-dataset__file-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -419,32 +419,32 @@
   color: var(--color-text-muted);
   font-size: 11px;
 }
-.kb-fast-dataset__file-footer {
+.kb-dataset__file-footer {
   display: flex;
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--color-border-subtle);
   padding-top: 10px;
 }
-.kb-fast-dataset__empty {
+.kb-dataset__empty {
   width: 100%;
   max-width: 760px;
   margin: 0 auto;
 }
 @media (max-width: 767px) {
-  .kb-fast-dataset__toolbar {
+  .kb-dataset__toolbar {
     align-items: stretch;
     gap: 8px;
     margin: 0 16px;
     padding: 10px 0 12px;
   }
-  .kb-fast-dataset__title {
+  .kb-dataset__title {
     width: 100%;
   }
-  .kb-fast-dataset__search {
+  .kb-dataset__search {
     max-width: none;
   }
-  .kb-fast-dataset__actions {
+  .kb-dataset__actions {
     width: 100%;
     flex-wrap: wrap;
     margin-left: 0;
@@ -452,27 +452,27 @@
     overflow: visible;
     padding-bottom: 0;
   }
-  .kb-fast-dataset__actions::-webkit-scrollbar {
+  .kb-dataset__actions::-webkit-scrollbar {
     display: none;
   }
 }
 @media (max-width: 359px) {
-  .kb-fast-dataset__actions {
+  .kb-dataset__actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
-  .kb-fast-dataset__tag-filter {
+  .kb-dataset__tag-filter {
     min-width: 0;
   }
-  .kb-fast-dataset__tag-filter select {
+  .kb-dataset__tag-filter select {
     min-width: 0;
   }
-  .kb-fast-dataset__new-wrap {
+  .kb-dataset__new-wrap {
     grid-column: 1 / -1;
     width: 100%;
   }
-  .kb-fast-dataset__new-wrap .kb-fast-dataset__primary {
+  .kb-dataset__new-wrap .kb-dataset__primary {
     width: 100%;
     justify-content: center;
   }

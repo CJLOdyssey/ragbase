@@ -248,7 +248,13 @@ export function useKnowledgeItemActions(
     }
     const limit = IMAGE_TYPE_SET.has(mime) ? MAX_IMAGE_BYTES : MAX_DOC_BYTES;
     if (file.size > limit) {
-      toast(t('knowledgeItems.upload.tooLarge', { name: file.name }), 'error');
+      toast(
+        t('knowledgeItems.upload.tooLarge', {
+          name: file.name,
+          size: Math.round(limit / (1024 * 1024)),
+        }),
+        'error',
+      );
       return;
     }
     uploadMutation.mutate(file);

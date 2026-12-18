@@ -83,3 +83,16 @@ def test_hierarchical_char_unit_and_invalid_unit():
         pass
     else:
         raise AssertionError("unit='token' 应抛 ValueError")
+
+
+def test_force_chunk_nested_sections_respects_max_chunks():
+    """单个章节内的多个子标题也必须受 max_chunks 总量上限约束。"""
+    text = "## 大章节\n" + "\n\n".join(
+        f"### 子节{i}\n" + " ".join(["部署说明内容"] * 10) for i in range(20)
+    )
+    with patch.object(chunking.logger, "warning") as warn:
+        chunks = semantic_chunk(
+            text, session_id="s", chunk_size=5, overlap=0, max_chunks=5,
+        )
+    assert len(chunks) == 5
+    assert warn.called

@@ -28,7 +28,7 @@ const INDEXED_DOC: KnowledgeItem = {
   chunkCount: 3,
 };
 
-function renderFastGptTable(items: KnowledgeItem[] = [DOC]) {
+function renderDatasetTable(items: KnowledgeItem[] = [DOC]) {
   const onDownload = vi.fn();
   const onRename = vi.fn();
   const onDelete = vi.fn();
@@ -37,7 +37,7 @@ function renderFastGptTable(items: KnowledgeItem[] = [DOC]) {
   render(
     <KnowledgeItemsTable
       knowledgeItems={items}
-      variant="fastgpt"
+      variant="dataset"
       indexing={[]}
       progressMap={{}}
       onPreview={vi.fn()}
@@ -52,9 +52,9 @@ function renderFastGptTable(items: KnowledgeItem[] = [DOC]) {
   return { onDownload, onRename, onDelete, onIndex, onChunks };
 }
 
-describe('KnowledgeItemsTable fastgpt 更多菜单', () => {
+describe('KnowledgeItemsTable 数据集视图更多菜单', () => {
   it('待索引文档展示建立索引/重命名/下载/删除', () => {
-    renderFastGptTable();
+    renderDatasetTable();
     fireEvent.click(screen.getByTestId('more-a-1'));
 
     expect(screen.getByTestId('index-menu-a-1')).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('KnowledgeItemsTable fastgpt 更多菜单', () => {
   });
 
   it('已索引文档展示分块预览', () => {
-    renderFastGptTable([INDEXED_DOC]);
+    renderDatasetTable([INDEXED_DOC]);
     fireEvent.click(screen.getByTestId('more-a-2'));
 
     expect(screen.getByTestId('chunks-menu-a-2')).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('KnowledgeItemsTable fastgpt 更多菜单', () => {
   });
 
   it('建立索引触发回调', () => {
-    const { onIndex } = renderFastGptTable();
+    const { onIndex } = renderDatasetTable();
     fireEvent.click(screen.getByTestId('more-a-1'));
     fireEvent.click(screen.getByTestId('index-menu-a-1'));
 
@@ -87,7 +87,7 @@ describe('KnowledgeItemsTable fastgpt 更多菜单', () => {
   });
 
   it('下载触发真实下载回调', () => {
-    const { onDownload } = renderFastGptTable();
+    const { onDownload } = renderDatasetTable();
     fireEvent.click(screen.getByTestId('more-a-1'));
     fireEvent.click(screen.getByTestId('download-a-1'));
 

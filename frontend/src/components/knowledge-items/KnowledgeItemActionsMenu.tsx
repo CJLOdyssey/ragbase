@@ -19,7 +19,7 @@ import UiButton from '@/ui/button';
 interface KnowledgeItemActionsMenuProps {
   open: boolean;
   knowledgeItem: KnowledgeItem;
-  variant: 'default' | 'fastgpt';
+  variant: 'default' | 'dataset';
   menu: {
     pos: { top: number; right: number } | null;
     close: () => void;
@@ -85,7 +85,7 @@ export default function KnowledgeItemActionsMenu({
     >
       {menuMode === 'actions' ? (
         <>
-          {variant === 'fastgpt' ? (
+          {variant === 'dataset' ? (
             <>
               {showIndex && (
                 <UiButton

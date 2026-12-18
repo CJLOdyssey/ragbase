@@ -214,7 +214,8 @@ class TestIndexKnowledgeItem:
                 await _index_knowledge_item("a1", "u1")
 
         store.add.assert_not_awaited()
-        store.clear_knowledge_item.assert_not_awaited()
+        # 失败时清理可能残留的旧向量，避免已失败条目继续被检索。
+        store.clear_knowledge_item.assert_awaited_once_with("a1")
         # 失败终态会写回知识条目行。
         repo["set_knowledge_item_index_result"].assert_awaited_once()
         error_arg = repo["set_knowledge_item_index_result"].call_args.args[2]
@@ -363,8 +364,11 @@ class TestIndexKnowledgeItem:
         kb = MagicMock()
         kb.embed_model = "BAAI/bge-m3"
         kb.parser_config = None
-        # 1 初始读取，2 写入前守卫（仍在），3 写入后复核（已不存在）。
-        repo["get_knowledge_item"].side_effect = [knowledge_item, knowledge_item, None]
+        # 1 初始读取，2 写入前守卫（仍在），3 写入前读取实时标签/名称，
+        # 4 写入后复核（已不存在）。
+        repo["get_knowledge_item"].side_effect = [
+            knowledge_item, knowledge_item, knowledge_item, None
+        ]
         with (
             patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
             patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),

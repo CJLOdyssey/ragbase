@@ -23,7 +23,7 @@ export default function KbDatasetTab({ kb }: KbDatasetTabProps) {
           scopeKbId={kb.id}
           scopeKbName={kb.name}
           embedded
-          fastgpt
+          datasetView
         />
       </div>
     </section>
