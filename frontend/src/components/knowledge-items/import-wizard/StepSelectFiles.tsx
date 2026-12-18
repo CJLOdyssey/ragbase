@@ -10,7 +10,10 @@ import {
 } from '../knowledge_item_formats';
 import type { ImportWizardController } from './useImportWizard';
 
-const SUPPORTED_EXTENSIONS_LINE = DOCUMENT_ACCEPT_WITH_EXTENSIONS.replace(/,/g, ' ');
+/** 仅展示扩展名（过滤掉 DOC_TYPES 里的 MIME 类型），与设计稿「支持 .txt .docx …」一致。 */
+const SUPPORTED_EXTENSIONS_LINE = DOCUMENT_ACCEPT_WITH_EXTENSIONS.split(',')
+  .filter((item) => item.trim().startsWith('.'))
+  .join(' ');
 
 /** 第 1 步：选择文件 —— 拖拽/点选，选完立刻上传（此时不索引）。 */
 export default function StepSelectFiles({
@@ -43,7 +46,7 @@ export default function StepSelectFiles({
   const maxMb = Math.round(WIZARD_MAX_DOC_BYTES / (1024 * 1024));
 
   return (
-    <div className="flex flex-col px-6 pb-5 pt-6">
+    <div className="flex flex-col px-5 pb-4 pt-5">
       <div
         data-testid="wizard-dropzone"
         onDragOver={(event) => {

@@ -41,6 +41,11 @@
   padding: 12px;
   background: var(--kbw-page-bg);
 }
+/* 文件导入页：去掉顶部导航条，内容区贴边铺满，仅保留极窄外边距。 */
+.kb-workbench-page.kb-import-page {
+  padding: 6px;
+  gap: 0;
+}
 .kb-workbench-main {
   display: flex;
   min-width: 0;

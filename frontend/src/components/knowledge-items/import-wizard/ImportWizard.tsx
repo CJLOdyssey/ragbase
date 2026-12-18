@@ -81,8 +81,8 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-6 py-4" data-testid="wizard-page">
-      <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-3.5">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 py-3" data-testid="wizard-page">
+      <div className="flex w-full flex-col gap-2.5">
         <div>
           <UiButton
             type="button"

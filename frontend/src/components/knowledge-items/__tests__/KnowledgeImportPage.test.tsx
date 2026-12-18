@@ -61,21 +61,21 @@ beforeEach(() => {
 });
 
 describe('文件导入独立页', () => {
-  it('渲染面包屑（知识库名 + 文件导入）与四步向导主体', async () => {
+  it('不渲染面包屑与「返回数据集」，直接展示四步向导主体', async () => {
     renderPage();
 
     expect(await screen.findByTestId('kb-import-page')).toBeInTheDocument();
-    expect(screen.getAllByText('数据仓库与数据挖掘').length).toBeGreaterThan(0);
-    expect(screen.getByText('文件导入')).toBeInTheDocument();
+    expect(screen.queryByText('文件导入')).toBeNull();
+    expect(screen.queryByRole('button', { name: '返回数据集' })).toBeNull();
     expect(screen.getByTestId('wizard-page')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-steps')).toBeInTheDocument();
   });
 
-  it('点「返回数据集」回到该知识库的数据集页', async () => {
+  it('点「退出」回到该知识库的数据集页', async () => {
     renderPage();
     await screen.findByTestId('kb-import-page');
 
-    fireEvent.click(screen.getByRole('button', { name: '返回数据集' }));
+    fireEvent.click(screen.getByRole('button', { name: /退出/ }));
     expect(await screen.findByText('数据集页面')).toBeInTheDocument();
   });
 
