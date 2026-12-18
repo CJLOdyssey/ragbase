@@ -15,6 +15,8 @@ export interface KnowledgeItem {
   createdAt?: string | null;
   updatedAt?: string | null;
   chunkCount?: number | null;
+  /** 上次导入/重训时提交的解析参数快照；缺省 = 尚未提交过参数 */
+  parseConfig?: Record<string, unknown> | null;
 }
 
 export interface KnowledgeItemIndexResult {

@@ -126,20 +126,62 @@ beforeEach(() => {
 });
 
 describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
-  it('loads all chunks and shows failed status with retry action', async () => {
+  it('shows failed status and indexes directly when no params were saved', async () => {
     renderPage();
     expect(await screen.findByTestId('detail-status-failed')).toBeTruthy();
     expect(screen.getByText('first chunk')).toBeTruthy();
     expect(screen.getByText('second chunk')).toBeTruthy();
     expect(mocks.listAllKnowledgeItemChunks).toHaveBeenCalledWith('a1');
 
-    const retry = screen.getByTestId('detail-index-action');
-    expect(retry).toHaveTextContent('重试');
-    fireEvent.click(retry);
+    // 从未提交过参数：头部只有「建立索引」，不再提供文件级重试
+    const index = screen.getByTestId('detail-index-action');
+    expect(index).toHaveTextContent('建立索引');
+    expect(screen.queryByTestId('detail-retrain-action')).toBeNull();
+    expect(screen.queryByTestId('detail-more-actions')).toBeNull();
+
+    fireEvent.click(index);
     await waitFor(() =>
-      expect(mocks.retryIndexKnowledgeItem).toHaveBeenCalledWith('a1'),
+      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('a1', undefined),
     );
-    expect(mocks.indexKnowledgeItem).not.toHaveBeenCalled();
+    expect(mocks.retryIndexKnowledgeItem).not.toHaveBeenCalled();
+  });
+
+  it('reindexes with parameters taken from the saved snapshot', async () => {
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...DOC,
+      parseConfig: {
+        chunk_size: 800,
+        overlap: 80,
+        chunk_condition: 'length',
+        chunk_length_threshold: 1200,
+        processing_mode: 'chunk',
+        pdf_enhanced_parsing: true,
+      },
+    });
+    renderPage();
+    const retrain = await screen.findByTestId('detail-retrain-action');
+    expect(retrain).toHaveTextContent('调整训练参数');
+
+    fireEvent.click(retrain);
+    expect(await screen.findByTestId('reindex-params')).toBeTruthy();
+    expect(screen.getByTestId('reindex-chunkSize')).toHaveValue(800);
+    expect(screen.getByTestId('reindex-overlap')).toHaveValue(80);
+
+    fireEvent.change(screen.getByTestId('reindex-chunkSize'), {
+      target: { value: '1000' },
+    });
+    fireEvent.click(screen.getByTestId('reindex-submit'));
+
+    await waitFor(() =>
+      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('a1', {
+        chunkSize: 1000,
+        overlap: 80,
+        chunkCondition: 'length',
+        chunkLengthThreshold: 1200,
+        processingMode: 'chunk',
+        pdfEnhancedParsing: true,
+      }),
+    );
   });
 
   it('opens the original image in a new tab instead of a text modal', async () => {
