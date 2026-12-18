@@ -356,6 +356,41 @@ class TestDimensionNegotiation:
         # 被拒一次后记住该模型，后续批次不再多花一次外呼
         assert "legacy-model" in rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM
 
+    def test_generic_400_without_dimension_word_falls_back(self, monkeypatch):
+        """SiliconFlow 对 dimensions 只回通用 400（code 20015，文案无 dimension）。"""
+        rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM.clear()
+        p = EmbeddingProvider(
+            api_key="sk-test", model="Qwen/Qwen3-VL-Embedding-8B", base_url="https://x/v1"
+        )
+        request = httpx.Request("POST", "https://x/v1/embeddings")
+        rejected = httpx.HTTPStatusError(
+            "Client error '400 Bad Request' for url 'https://x/v1/embeddings'",
+            request=request,
+            response=httpx.Response(400, request=request),
+        )
+        ok = _mock_response({"data": [{"embedding": [0.1] * 4096}]})
+        with patch(
+            "rag.rag_embedding.safe_request", side_effect=[rejected, ok]
+        ) as mock_req:
+            result = p._request_batch(["hello"])
+        assert mock_req.call_count == 2
+        second_body = json.loads(mock_req.call_args_list[1].kwargs["content"].decode("utf-8"))
+        assert "dimensions" not in second_body
+        assert len(result[0]) == rag_embedding.EMBEDDING_DIM
+        assert p.model in rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM
+
+    def test_fallback_failure_does_not_mark_model(self, monkeypatch):
+        """去掉 dimensions 仍失败：异常上抛，且不能把模型误记为不支持。"""
+        rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM.clear()
+        p = EmbeddingProvider(api_key="sk-test", model="still-bad", base_url="https://x/v1")
+        with patch(
+            "rag.rag_embedding.safe_request",
+            side_effect=[Exception("400 bad request"), Exception("400 bad request again")],
+        ):
+            with pytest.raises(Exception, match="again"):
+                p._request_batch(["hello"])
+        assert "still-bad" not in rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM
+
     def test_other_errors_are_not_swallowed(self, monkeypatch):
         rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM.clear()
         p = EmbeddingProvider(api_key="sk-test", model="m2", base_url="https://x/v1")

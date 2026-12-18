@@ -20,11 +20,23 @@ logger = get_logger(__name__)
 
 
 def _looks_like_dimension_rejection(exc: Exception) -> bool:
-    """判断异常是否来自「提供方不认 dimensions 参数」，用于去掉参数重试。"""
+    """判断异常是否来自「提供方不认 dimensions 参数」，用于去掉参数重试。
+
+    部分提供方会点名 dimension（OpenAI 等）；另一些（如 SiliconFlow 的
+    Qwen3-VL-Embedding）只回通用 400``code 20015``，文案里没有 dimension。
+    因此只要请求带了 dimensions 且被 HTTP 400/422 拒绝就降级重试一次，
+    是否真的不支持由「去掉参数后能否成功」确认。
+    """
+    response = getattr(exc, "response", None)
+    if getattr(response, "status_code", None) in (400, 422):
+        return True
     message = str(exc).lower()
-    if "dimension" not in message and "dimensions" not in message:
-        return False
-    return any(token in message for token in ("unknown", "unexpected", "unsupported", "invalid", "400"))
+    if "dimension" in message and any(
+        token in message for token in ("unknown", "unexpected", "unsupported", "invalid")
+    ):
+        return True
+    # 非 httpx 异常（测试替身/自定义包装）只带通用 400 文案时同样按被拒处理
+    return "400 bad request" in message or "400 invalid" in message
 
 
 def _fit_dimension(vector: list[float], *, model: str) -> list[float]:
@@ -187,7 +199,8 @@ class EmbeddingProvider:
 
         OpenAI 兼容端点额外携带 ``dimensions``，让支持 Matryoshka 的模型
         （如 Qwen3-Embedding、text-embedding-3）直接按系统维度输出；
-        提供方不认这个参数时去掉重发一次，再退回本地截断归一化。
+        提供方不认这个参数（点名拒绝或通用 400/422）时去掉重发一次，
+        重试成功才记住该模型，最后退回本地截断/补零。
         """
         if not self.model:
             raise RuntimeError("RAG embedding unavailable: EMBEDDING_MODEL not configured")
@@ -201,12 +214,15 @@ class EmbeddingProvider:
             except Exception as exc:  # noqa: BLE001 — 只要不是参数被拒就必须原样上抛
                 if "dimensions" not in body or not _looks_like_dimension_rejection(exc):
                     raise
-                _MODELS_WITHOUT_DIMENSION_PARAM.add(self.model)
                 logger.info(
-                    "embedding model %s 不接受 dimensions 参数，改为本地维度收敛", self.model
+                    "embedding model %s 拒绝了 dimensions 参数，去掉后重试：%s",
+                    self.model,
+                    str(exc).splitlines()[0][:160],
                 )
                 body.pop("dimensions", None)
                 result = self._post(url, body)
+                # 只有去掉参数确实成功才记住该模型；二次仍失败不误记为不支持
+                _MODELS_WITHOUT_DIMENSION_PARAM.add(self.model)
             response_key = "data"
         else:
             url = DASHSCOPE_EMBEDDING_URL
