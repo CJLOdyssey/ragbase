@@ -73,7 +73,7 @@ function Select({ value, label, options, onSelect, testId }: SelectProps) {
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-72 overflow-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shadow-lg"
+          className="absolute left-0 right-0 top-full z-40 mt-1.5 max-h-72 overflow-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-lg"
         >
           {options.map((opt) => (
             <button
@@ -509,7 +509,7 @@ export default function ParseConfigPanel({
             role="dialog"
             aria-modal="true"
             aria-label="自定义提示词"
-            className="flex max-h-[88vh] w-full max-w-[720px] flex-col overflow-hidden rounded-xl bg-[var(--color-surface-raised)] shadow-2xl"
+            className="flex max-h-[88vh] w-full max-w-[720px] flex-col overflow-hidden rounded-xl bg-[var(--color-surface)] shadow-2xl"
           >
             <div className="flex items-center gap-2 border-b border-[var(--color-border)] px-5 py-4">
               <Sparkles size={16} className="text-[var(--color-accent)]" aria-hidden="true" />
