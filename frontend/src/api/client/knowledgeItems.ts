@@ -83,7 +83,7 @@ export async function deleteKnowledgeItem(
 }
 
 /** 本次索引携带的解析参数；不传则按知识库默认参数索引（不写库）。 */
-export interface IndexParseOptions {
+export interface IndexParseOptions extends ParseAdvancedOptions {
   chunkSize?: number;
   overlap?: number;
   chunkCondition?: 'length' | 'model_pct' | 'force';
@@ -270,7 +270,23 @@ export interface ParsePreviewResult {
   chunks: ParsePreviewChunk[];
 }
 
-export interface ParsePreviewOptions {
+/** 自定义分块与索引增强相关的可选字段（预览与索引两处共用）。 */
+export interface ParseAdvancedOptions {
+  titleIndex?: boolean;
+  autoSuppIndex?: boolean;
+  imageIndex?: boolean;
+  paramMode?: 'default' | 'custom';
+  chunkMode?: 'paragraph' | 'length' | 'delimiter';
+  paragraphDetect?: 'auto' | 'off' | 'force';
+  maxParagraphDepth?: number;
+  maxChunkSize?: number;
+  delimiterPreset?: string;
+  delimiterCustom?: string;
+  indexSize?: number;
+  qaPrompt?: string;
+}
+
+export interface ParsePreviewOptions extends ParseAdvancedOptions {
   limit?: number;
   chunkSize?: number;
   overlap?: number;

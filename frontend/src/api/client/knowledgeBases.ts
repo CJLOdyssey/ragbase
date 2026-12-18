@@ -24,6 +24,18 @@ export interface KbParserConfig {
   chunk_condition?: 'length' | 'model_pct' | 'force';
   /** 分块条件的长度阈值（chunk_condition = length 时生效）。 */
   chunk_length_threshold?: number;
+  /** 分块处理参数：默认 / 自定义。 */
+  param_mode?: 'default' | 'custom';
+  /** 自定义分块模式：按段落 / 按长度 / 按指定分割符。 */
+  chunk_mode?: 'paragraph' | 'length' | 'delimiter';
+  /** 模型识别段落：自动 / 禁用 / 强制处理。 */
+  paragraph_detect?: 'auto' | 'off' | 'force';
+  max_paragraph_depth?: number;
+  max_chunk_size?: number;
+  delimiter_preset?: string;
+  delimiter_custom?: string;
+  index_size?: number;
+  qa_prompt?: string;
 }
 
 export interface KnowledgeBase {

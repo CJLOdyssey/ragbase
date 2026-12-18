@@ -5,7 +5,7 @@ import type { KnowledgeItem } from '../../../types/knowledgeItems';
 export type WizardStep = 1 | 2 | 3 | 4;
 
 export type WizardUploadStatus = 'uploading' | 'uploaded' | 'failed';
-export type WizardIndexStatus = 'waiting' | 'indexing' | 'done' | 'failed' | 'skipped';
+export type WizardIndexStatus = 'waiting' | 'indexing' | 'done' | 'failed' | 'skipped' | 'canceled';
 export type WizardPreviewStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 /** 向导内单个文件的全部状态（上传 → 预览 → 索引）。 */
@@ -34,6 +34,32 @@ export interface WizardFileEntry {
 }
 
 /** 向导里可编辑的解析参数（camelCase，与 ParserConfigForm 对齐）。 */
+export const DEFAULT_QA_PROMPT = [
+  '<Context></Context> 标记中是一段文本，学习和分析它，并整理学习成果：',
+  '- 提出问题并给出每个问题的答案。',
+  '- 答案需详细完整，尽可能保留原文描述，可以适当扩展答案描述。',
+  '- 答案可以包含普通文字、链接、代码、表格、公示、媒体链接等 Markdown 元素。',
+  '- 最多提出 50 个问题。',
+  '- 生成的问题和答案和源文本语言相同。',
+  '',
+  '请按以下格式整理学习成果：',
+  '<Context>',
+  '文本',
+  '</Context>',
+  'Q1: 问题。',
+  'A1: 答案。',
+  'Q2:',
+  'A2:',
+  '',
+  '------',
+  '',
+  '我们开始吧！',
+  '',
+  '<Context>',
+  '{{text}}',
+  '</Context>',
+].join('\n');
+
 export type WizardParserConfig = Required<
   Pick<
     ParserConfigForm,
@@ -47,7 +73,27 @@ export type WizardParserConfig = Required<
     | 'imageIndex'
     | 'autoSuppIndex'
   >
-> & { contextualRetrieval: boolean };
+> & {
+  contextualRetrieval: boolean;
+  paramMode: 'default' | 'custom';
+  chunkMode: 'paragraph' | 'length' | 'delimiter';
+  paragraphDetect: 'auto' | 'off' | 'force';
+  maxParagraphDepth: number;
+  maxChunkSize: number;
+  delimiterPreset:
+    | 'none'
+    | 'br1'
+    | 'br2'
+    | 'period'
+    | 'excl'
+    | 'quest'
+    | 'semi'
+    | 'ellipsis'
+    | 'custom';
+  delimiterCustom: string;
+  indexSize: number;
+  qaPrompt: string;
+};
 
 export const DEFAULT_WIZARD_CONFIG: WizardParserConfig = {
   chunkSize: 512,
@@ -60,6 +106,15 @@ export const DEFAULT_WIZARD_CONFIG: WizardParserConfig = {
   imageIndex: false,
   autoSuppIndex: false,
   contextualRetrieval: false,
+  paramMode: 'default',
+  chunkMode: 'paragraph',
+  paragraphDetect: 'off',
+  maxParagraphDepth: 5,
+  maxChunkSize: 8000,
+  delimiterPreset: 'none',
+  delimiterCustom: '',
+  indexSize: 512,
+  qaPrompt: DEFAULT_QA_PROMPT,
 };
 
 /**
@@ -86,6 +141,17 @@ export function toWizardConfig(
     autoSuppIndex: raw.auto_supp_index ?? DEFAULT_WIZARD_CONFIG.autoSuppIndex,
     contextualRetrieval:
       raw.contextual_retrieval ?? DEFAULT_WIZARD_CONFIG.contextualRetrieval,
+    paramMode: raw.param_mode ?? DEFAULT_WIZARD_CONFIG.paramMode,
+    chunkMode: raw.chunk_mode ?? DEFAULT_WIZARD_CONFIG.chunkMode,
+    paragraphDetect: raw.paragraph_detect ?? DEFAULT_WIZARD_CONFIG.paragraphDetect,
+    maxParagraphDepth:
+      raw.max_paragraph_depth ?? DEFAULT_WIZARD_CONFIG.maxParagraphDepth,
+    maxChunkSize: raw.max_chunk_size ?? DEFAULT_WIZARD_CONFIG.maxChunkSize,
+    delimiterPreset: (raw.delimiter_preset as WizardParserConfig['delimiterPreset']) ??
+      DEFAULT_WIZARD_CONFIG.delimiterPreset,
+    delimiterCustom: raw.delimiter_custom ?? DEFAULT_WIZARD_CONFIG.delimiterCustom,
+    indexSize: raw.index_size ?? DEFAULT_WIZARD_CONFIG.indexSize,
+    qaPrompt: raw.qa_prompt || DEFAULT_WIZARD_CONFIG.qaPrompt,
   };
 }
 
@@ -95,3 +161,29 @@ export const WIZARD_STEPS: { step: WizardStep; labelKey: string }[] = [
   { step: 3, labelKey: 'knowledgeItems.wizard.steps.preview' },
   { step: 4, labelKey: 'knowledgeItems.wizard.steps.confirm' },
 ];
+
+/** 把向导表单转成预览 / 索引接口的请求参数（与后端 ParsePreviewIn 的 camelCase 对齐）。 */
+export function toWizardParseOptions(
+  config: WizardParserConfig,
+): Record<string, unknown> {
+  return {
+    chunkSize: config.chunkSize,
+    overlap: config.overlap,
+    chunkCondition: config.chunkCondition,
+    chunkLengthThreshold: config.chunkLengthThreshold,
+    processingMode: config.processingMode,
+    pdfEnhancedParsing: config.pdfEnhancedParsing,
+    titleIndex: config.titleIndex,
+    autoSuppIndex: config.processingMode === 'chunk' ? config.autoSuppIndex : false,
+    imageIndex: config.processingMode === 'chunk' ? config.imageIndex : false,
+    paramMode: config.paramMode,
+    chunkMode: config.chunkMode,
+    paragraphDetect: config.paragraphDetect,
+    maxParagraphDepth: config.maxParagraphDepth,
+    maxChunkSize: config.maxChunkSize,
+    delimiterPreset: config.delimiterPreset,
+    delimiterCustom: config.delimiterCustom,
+    indexSize: config.indexSize,
+    qaPrompt: config.processingMode === 'qa' ? config.qaPrompt : '',
+  };
+}

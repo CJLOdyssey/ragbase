@@ -152,6 +152,10 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
       parseConfig: {
         chunk_size: 800,
         overlap: 80,
+        param_mode: 'custom',
+        chunk_mode: 'length',
+        max_chunk_size: 2000,
+        index_size: 512,
         chunk_condition: 'length',
         chunk_length_threshold: 1200,
         processing_mode: 'chunk',
@@ -164,23 +168,26 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
 
     fireEvent.click(retrain);
     expect(await screen.findByTestId('reindex-params')).toBeTruthy();
-    expect(screen.getByTestId('reindex-chunkSize')).toHaveValue(800);
-    expect(screen.getByTestId('reindex-overlap')).toHaveValue(80);
+    expect(screen.getByTestId('reindex-maxChunkSize')).toHaveValue(2000);
 
-    fireEvent.change(screen.getByTestId('reindex-chunkSize'), {
-      target: { value: '1000' },
+    fireEvent.change(screen.getByTestId('reindex-maxChunkSize'), {
+      target: { value: '1200' },
     });
+    fireEvent.click(screen.getByTestId('reindex-next'));
+    fireEvent.click(screen.getByTestId('reindex-next'));
     fireEvent.click(screen.getByTestId('reindex-submit'));
 
     await waitFor(() =>
-      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('a1', {
-        chunkSize: 1000,
-        overlap: 80,
+      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('a1', expect.objectContaining({
+        paramMode: 'custom',
+        chunkMode: 'length',
+        maxChunkSize: 1200,
+        indexSize: 512,
         chunkCondition: 'length',
         chunkLengthThreshold: 1200,
         processingMode: 'chunk',
         pdfEnhancedParsing: true,
-      }),
+      })),
     );
   });
 
