@@ -33,16 +33,14 @@ def _fit_dimension(vector: list[float], *, model: str) -> list[float]:
     - 等于目标维度：原样返回；
     - 大于目标维度（如 Qwen3-Embedding 等 Matryoshka 模型默认返回 4096 维）：
       取前 EMBEDDING_DIM 维并做 L2 归一化，保证余弦距离可用；
-    - 小于目标维度：无法补齐语义，直接报错，避免把残缺向量写进向量库。
+    - 小于目标维度（如 bge-m3 的 1024 维）：末尾补零到 EMBEDDING_DIM。
+      补零不改变内积、L2 范数，也不改变欧氏/余弦距离（零分量贡献为 0），
+      所以同一模型内的检索排序与原生维度完全等价，只多占一点存储。
     """
     if len(vector) == EMBEDDING_DIM:
         return vector
     if len(vector) < EMBEDDING_DIM:
-        raise RuntimeError(
-            f"embedding model {model} returned {len(vector)} dims, "
-            f"expected {EMBEDDING_DIM}; 该模型原生维度小于系统向量维度，"
-            f"无法补齐语义，请更换模型或调低 EMBEDDING_DIM 后重建向量"
-        )
+        return list(vector) + [0.0] * (EMBEDDING_DIM - len(vector))
     truncated = list(vector[:EMBEDDING_DIM])
     norm = sum(value * value for value in truncated) ** 0.5
     if norm > 0:
@@ -239,8 +237,8 @@ class EmbeddingProvider:
     def probe_native_dim(self) -> int:
         """探测模型的原生输出维度：请求不带 dimensions，直接读响应长度。
 
-        启动期自检用：只有拿到「模型本来输出多少维」，才能判断当前
-        EMBEDDING_DIM 是截断、等维还是根本无法补齐。
+        启动期自检用：拿到「模型本来输出多少维」，才能判断当前
+        EMBEDDING_DIM 是等维、截断（高维）还是补零（低维）。
         """
         if not self.model:
             raise RuntimeError("EMBEDDING_MODEL not configured")
