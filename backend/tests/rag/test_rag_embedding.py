@@ -271,3 +271,30 @@ class TestEmbeddingProvider:
             result = await p.embed(["a", "a", "b"])
         assert len(mock_batch.call_args_list[0].args[0]) == 2
         assert result == [[0.1] * 4, [0.1] * 4, [0.2] * 4]
+
+
+class TestFitDimension:
+    def test_openai_compat_truncates_and_normalizes_long_vector(self):
+        p = EmbeddingProvider(
+            api_key="sk-test", model="Qwen/Qwen3-VL-Embedding-8B", base_url="https://api.siliconflow.cn/v1"
+        )
+        payload = {"data": [{"embedding": [2.0] * 4096}]}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            result = p._request_batch(["hello"])
+        assert len(result[0]) == EMBEDDING_DIM
+        norm = sum(v * v for v in result[0]) ** 0.5
+        assert abs(norm - 1.0) < 1e-6
+
+    def test_dashscope_truncates_long_vector(self):
+        p = EmbeddingProvider(api_key="sk-test", model="long-vector-model")
+        payload = {"output": {"embeddings": [{"embedding": [0.5] * (EMBEDDING_DIM * 2)}]}}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            result = p._request_batch(["hello"])
+        assert len(result[0]) == EMBEDDING_DIM
+
+    def test_short_vector_raises_clear_error(self):
+        p = EmbeddingProvider(api_key="sk-test", model="tiny-model", base_url="https://x/v1")
+        payload = {"data": [{"embedding": [0.1] * 8}]}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            with pytest.raises(RuntimeError, match="returned 8 dims"):
+                p._request_batch(["hello"])

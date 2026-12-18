@@ -95,7 +95,10 @@ export default function StepConfirm({
                   </span>
                 </span>
                 {entry.indexError && (
-                  <span className="text-xs text-[var(--color-danger-strong)]">
+                  <span
+                    className="line-clamp-2 break-words text-xs text-[var(--color-danger-strong)]"
+                    title={entry.indexError}
+                  >
                     {entry.indexError}
                   </span>
                 )}

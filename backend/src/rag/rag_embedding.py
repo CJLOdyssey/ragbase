@@ -18,6 +18,28 @@ from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
+
+def _fit_dimension(vector: list[float], *, model: str) -> list[float]:
+    """把提供方返回的向量收敛到入库维度 EMBEDDING_DIM。
+
+    - 等于目标维度：原样返回；
+    - 大于目标维度（如 Qwen3-Embedding 等 Matryoshka 模型默认返回 4096 维）：
+      取前 EMBEDDING_DIM 维并做 L2 归一化，保证余弦距离可用；
+    - 小于目标维度：无法补齐语义，直接报错，避免把残缺向量写进向量库。
+    """
+    if len(vector) == EMBEDDING_DIM:
+        return vector
+    if len(vector) < EMBEDDING_DIM:
+        raise RuntimeError(
+            f"embedding model {model} returned {len(vector)} dims, "
+            f"expected {EMBEDDING_DIM}; 请更换输出维度为 {EMBEDDING_DIM} 的嵌入模型"
+        )
+    truncated = list(vector[:EMBEDDING_DIM])
+    norm = sum(value * value for value in truncated) ** 0.5
+    if norm > 0:
+        truncated = [value / norm for value in truncated]
+    return truncated
+
 # 不设默认值：未配置 EMBEDDING_MODEL 即表示嵌入未配置，
 # 必须在调用时明确报错——绝不能默默假定某个提供方。
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL")
@@ -38,7 +60,7 @@ QUERY_TTL_SECONDS = env_int("EMBEDDING_QUERY_CACHE_TTL", 600)
 def _cache_key(model: str, text: str) -> str:
     """按模型与文本内容生成缓存键，模型不同不会命中同一份向量。"""
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    return f"emb:{model}:{digest}"
+    return f"emb:v2:{model}:{digest}"
 
 
 class EmbeddingProvider:
@@ -163,10 +185,16 @@ class EmbeddingProvider:
             embeddings = result.get("data") or []
             if not embeddings or "embedding" not in embeddings[0]:
                 raise RuntimeError("embedding response missing embeddings")
-            return [e["embedding"] for e in embeddings]
+            return [
+                _fit_dimension(e["embedding"], model=self.model or "")
+                for e in embeddings
+            ]
 
         if result.get("output") and result["output"].get("embeddings"):
-            return [e["embedding"] for e in result["output"]["embeddings"]]
+            return [
+                _fit_dimension(e["embedding"], model=self.model or "")
+                for e in result["output"]["embeddings"]
+            ]
         raise RuntimeError("DashScope embedding response missing embeddings")
 
     async def embed_query(self, query: str) -> list[float]:
