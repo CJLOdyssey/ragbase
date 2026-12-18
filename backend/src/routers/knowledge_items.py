@@ -118,6 +118,8 @@ class KnowledgeItem(BaseModel):
     created_at: Any | None = None
     updated_at: Any | None = None
     chunk_count: int | None = None
+    # 该条目上次导入/重训时使用的解析参数快照（可空 = 尚未提交过参数）
+    parse_config: dict[str, Any] | None = None
 
 
 class KnowledgeItemListOut(BaseModel):
@@ -243,6 +245,7 @@ def _to_item(knowledge_item: Any, chunk_count: int | None = None) -> KnowledgeIt
     kb_id = getattr(knowledge_item, "knowledge_base_id", None)
     updated = getattr(knowledge_item, "updated_at", None)
     raw_index_error = getattr(knowledge_item, "index_error", None)
+    raw_parse_config = getattr(knowledge_item, "parse_config", None)
     return KnowledgeItem(
         id=knowledge_item.id,
         name=knowledge_item.name,
@@ -259,6 +262,7 @@ def _to_item(knowledge_item: Any, chunk_count: int | None = None) -> KnowledgeIt
         created_at=getattr(knowledge_item, "created_at", None),
         updated_at=updated,
         chunk_count=chunk_count,
+        parse_config=raw_parse_config if isinstance(raw_parse_config, dict) else None,
     )
 
 

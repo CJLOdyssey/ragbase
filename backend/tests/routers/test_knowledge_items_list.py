@@ -43,6 +43,27 @@ async def test_list_knowledge_items_returns_index_error(client: TestClient):
 
 
 @pytest.mark.asyncio
+async def test_list_knowledge_items_returns_parse_config_snapshot(client: TestClient):
+    """参数快照必须能往返：前端据此回填「调整训练参数」表单。"""
+    await _add_knowledge_item(
+        "a-snap",
+        "snap.pdf",
+        parse_config={"chunk_size": 800, "overlap": 80, "processing_mode": "qa"},
+    )
+    await _add_knowledge_item("a-nosnap", "plain.pdf")
+
+    resp = client.get("/api/knowledge-items")
+    assert resp.status_code == 200
+    items = {a["id"]: a for a in resp.json()["items"]}
+    assert items["a-snap"]["parseConfig"] == {
+        "chunk_size": 800,
+        "overlap": 80,
+        "processing_mode": "qa",
+    }
+    assert items["a-nosnap"]["parseConfig"] is None
+
+
+@pytest.mark.asyncio
 async def test_list_knowledge_items_returns_page_metadata_and_rejects_bad_bounds(client: TestClient):
     await _add_knowledge_item("a-page-1", "one.pdf")
     await _add_knowledge_item("a-page-2", "two.pdf")
