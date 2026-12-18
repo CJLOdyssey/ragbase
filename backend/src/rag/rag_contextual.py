@@ -125,11 +125,13 @@ async def generate_context_prefixes(
     api_key: str,
     model: str | None = None,
     base_url: str | None = None,
+    stats: dict[str, Any] | None = None,
 ) -> list[str]:
     """为一批分块生成文档级上下文前缀。
 
     使用与 RAG 生成流水线相同的 LLM 提供方。
-    每个分块返回一个前缀——失败时返回空字符串（优雅降级）。
+    每个分块返回一个前缀——单批失败时该批返回空字符串；
+    同时把总批次数/失败批次数/最后错误写入 ``stats``，供索引层决定是否中止。
     """
     if not chunk_texts:
         return []
@@ -141,10 +143,11 @@ async def generate_context_prefixes(
     # 分块数多时一次塞进提示词会超出模型窗口，按批请求；
     # 批次并发以信号量限流，兼顾索引速度与 provider 配额。
     failures = 0
+    last_error = ""
     semaphore = asyncio.Semaphore(_CONTEXT_MAX_PARALLEL_BATCHES)
 
     async def _prefixes_for_batch(batch_no: int, batch: list[str]) -> list[str]:
-        nonlocal failures
+        nonlocal failures, last_error
         prompt = build_context_prefix_prompt(document_text, batch)
         started = time.perf_counter()
         async with semaphore:
@@ -153,8 +156,9 @@ async def generate_context_prefixes(
                 return await asyncio.to_thread(
                     _request_prefixes, prompt, api_key, model, base_url, len(batch)
                 )
-            except Exception:
+            except Exception as exc:
                 failures += 1
+                last_error = (str(exc).strip().splitlines() or [type(exc).__name__])[0][:200]
                 logger.exception(
                     "Contextual retrieval: batch %d failed (%d chunks) — prefixes left empty",
                     batch_no,
@@ -179,6 +183,10 @@ async def generate_context_prefixes(
         for prefix in batch_prefixes[: len(batch)]
     ]
 
+    if stats is not None:
+        stats["total_batches"] = len(batches)
+        stats["failed_batches"] = failures
+        stats["last_error"] = last_error
     if failures:
         logger.warning(
             "Contextual retrieval: %d of %d batches failed, prefix coverage may drop",
@@ -259,8 +267,11 @@ def apply_context_prefixes(
     for chunk, prefix in zip(chunks, prefixes, strict=True):
         if not prefix:
             continue
-        # 保留原文，供展示与 LLM 上下文使用
-        chunk.metadata["original_text"] = chunk.text
-        chunk.metadata["context_prefix"] = prefix
+        # 保留原文，供展示与 LLM 上下文使用；已存在 original_text（如 QA
+        # 阶段写入的原文）时不得覆盖
+        metadata = chunk.metadata if isinstance(chunk.metadata, dict) else {}
+        metadata.setdefault("original_text", chunk.text)
+        metadata["context_prefix"] = prefix
+        chunk.metadata = metadata
         # 为嵌入前置上下文——向量捕捉的正是这部分内容
         chunk.text = f"{prefix}\n\n{chunk.text}"

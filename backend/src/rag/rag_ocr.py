@@ -30,6 +30,10 @@ _PAGE_CONCURRENCY = 2
 _MAX_RETRIES = 2
 # 页面文本层字符数低于此值视为无有效文本，需要走 OCR。
 _PAGE_MIN_TEXT_CHARS = 20
+# 文本少于此值且整页被大图覆盖时，文本层可能只是水印/页脚，仍需 OCR。
+_PAGE_SPARSE_TEXT_CHARS = 120
+# 图片覆盖页面面积比例达到此阈值视为「整页图片」。
+_LARGE_IMAGE_RATIO = 0.35
 # 缓存键版本：OCR 提示词或图片参数调整时递增，旧缓存自然失效。
 _OCR_CACHE_VERSION = "v1"
 
@@ -103,6 +107,49 @@ def _page_text_usable(text: str) -> bool:
     from rag.rag_parsing import text_looks_garbled
 
     return not text_looks_garbled(stripped)
+
+
+def _page_needs_ocr(page: Any, layer_text: str) -> bool:
+    """判断单页是否需要 OCR。
+
+    - 文本层为空、过短或疑似乱码 → 需要 OCR；
+    - 文本层看似可用，但整页主要由图片构成且文本很少（常见于扫描页上的
+      水印/页眉/页脚）→ 仍走 OCR，避免整页正文漏识别；
+    - 文本充足或没有大面积图片 → 直接复用文本层。
+    """
+    if not _page_text_usable(layer_text):
+        return True
+    if len(layer_text.strip()) >= _PAGE_SPARSE_TEXT_CHARS:
+        return False
+    try:
+        infos = page.get_image_info()
+        rect = page.rect
+        rx0, ry0, rx1, ry1 = (
+            float(rect.x0),
+            float(rect.y0),
+            float(rect.x1),
+            float(rect.y1),
+        )
+        page_area = abs((rx1 - rx0) * (ry1 - ry0))
+        if page_area <= 0 or not infos:
+            return False
+        covered = 0.0
+        for info in infos:
+            bbox = info.get("bbox")
+            if not bbox or len(bbox) != 4:
+                continue
+            x0, y0, x1, y1 = (float(v) for v in bbox)
+            width = max(0.0, min(rx1, x1) - max(rx0, x0))
+            height = max(0.0, min(ry1, y1) - max(ry0, y0))
+            covered += width * height
+        return bool(covered / page_area >= _LARGE_IMAGE_RATIO)
+    except Exception:  # noqa: BLE001 — 图片面积探测失败时退回文本层判断
+        return False
+
+
+def _cache_scope_hash(user_id: str, file_hash: str) -> str:
+    """按用户隔离缓存键：同一文件不同用户不共享 OCR 缓存。"""
+    return hashlib.sha256(f"{user_id}:{file_hash}".encode()).hexdigest()
 
 
 def _file_sha256(path: str) -> str:
@@ -198,14 +245,15 @@ async def ocr_page(
         raise RuntimeError(f"OCR 响应格式异常: {data.get('error')}") from exc
 
 
-async def ocr_pdf(path: str, user_id: str) -> str:
+async def ocr_pdf(path: str, user_id: str, *, force_ocr: bool = False) -> str:
     """PDF 文本提取：页级分流（文本层可用直接复用，否则走 OCR）。
 
-    - 每页先读文本层：字符数足够且非乱码的页直接采用，不再调用视觉模型；
-      无文本/乱码页（扫描页）才渲染成图片做 OCR；
-    - OCR 结果按「文件 sha256 + 页码 + 模型」持久化缓存，预览、索引、
-      重建索引共享缓存，同一页只识别一次；
-    - 全页无任何可用文本时抛异常并带上最后一次 OCR 错误，由上层给出可读原因。
+    - force_ocr=False（自动兜底）：每页先读文本层，可用且非「大图+少量文本」
+      的页直接采用；无文本/乱码/水印扫描页才渲染成图片做 OCR；
+    - force_ocr=True（用户显式开启 PDF 增强解析）：全部页面走 OCR；
+    - OCR 结果按「用户 + 文件 sha256 + 页码 + 模型」持久化缓存，预览、索引、
+      重建索引共享缓存；同一用户同一页只识别一次；
+    - 任一 OCR 页失败即抛异常并列出失败页码（已成功的页已写入缓存，重试只补失败页）。
     """
     cfg = await resolve_ocr_config(user_id)
     if cfg is None:
@@ -224,33 +272,39 @@ async def ocr_pdf(path: str, user_id: str) -> str:
             return ""
 
         file_hash = await asyncio.to_thread(_file_sha256, path)
+        # 缓存键按用户隔离，避免不同用户之间共享 OCR 结果
+        cache_hash = _cache_scope_hash(user_id, file_hash)
         page_texts: dict[int, str] = {}
         ocr_indexes: list[int] = []
         for idx, page in enumerate(pages):
             layer = (page.get_text("text") or "").strip()
-            if _page_text_usable(layer):
+            if not force_ocr and not _page_needs_ocr(page, layer):
                 page_texts[idx] = layer
             else:
                 ocr_indexes.append(idx)
 
         cache_key = _cache_model_key(cfg["model"])
-        cached = await _cache_get(file_hash, cache_key, ocr_indexes) if ocr_indexes else {}
+        cached = await _cache_get(cache_hash, cache_key, ocr_indexes) if ocr_indexes else {}
         page_texts.update(cached)
         pending = [i for i in ocr_indexes if i not in cached]
 
+        failed_pages: list[int] = []
         last_error: Exception | None = None
         if pending:
             sem = asyncio.Semaphore(_PAGE_CONCURRENCY)
+            # PyMuPDF 的同一 Document 不是线程安全的：渲染串行，OCR 网络请求仍并发
+            render_lock = asyncio.Lock()
 
             async def _one(page_index: int) -> tuple[int, str, Exception | None]:
                 async with sem:
-                    png = await asyncio.to_thread(_render_page_to_png, pages[page_index])
+                    async with render_lock:
+                        png = await asyncio.to_thread(_render_page_to_png, pages[page_index])
                     err: Exception | None = None
                     for attempt in range(_MAX_RETRIES + 1):
                         try:
                             text = await ocr_page(cfg, png, page_index)
                             return page_index, text.strip(), None
-                        except Exception as exc:  # noqa: BLE001 — 单页故障重试后跳过即可，不能中断整份文档 OCR
+                        except Exception as exc:  # noqa: BLE001 — 单页故障重试后记录失败，不中断其余页
                             err = exc
                             if attempt < _MAX_RETRIES:
                                 await asyncio.sleep(1.0 * (attempt + 1))
@@ -261,12 +315,19 @@ async def ocr_pdf(path: str, user_id: str) -> str:
             fresh: dict[int, str] = {}
             for page_index, text, err in results:
                 if err is not None:
+                    failed_pages.append(page_index)
                     last_error = err
-                if text:
+                elif text:
                     page_texts[page_index] = text
                     fresh[page_index] = text
             if fresh:
-                await _cache_save(file_hash, cache_key, fresh)
+                await _cache_save(cache_hash, cache_key, fresh)
+            if failed_pages:
+                # 部分成功也算失败：已成功页已缓存，显式报错避免静默丢页
+                pages_desc = "、".join(str(i + 1) for i in sorted(failed_pages))
+                raise RuntimeError(
+                    f"OCR 第 {pages_desc} 页识别失败（{last_error}），请重试（已成功页已缓存）"
+                )
     finally:
         # 必须等所有页渲染完成后再关闭 doc，否则 page 对象失效。
         doc.close()

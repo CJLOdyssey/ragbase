@@ -1,7 +1,7 @@
 """问答对提取（processing_mode = "qa"）—— 把分块转写成 Q/A 形式再入库。
 
 与「上下文前缀」同源：复用同一套 OpenAI 兼容 chat completions 通道，
-按批调用、失败降级（保留原文分块），绝不让问答生成拖垮整条索引链路。
+按批调用；单批失败时降级保留原文分块，并通过 stats 暴露失败批次数，由索引层明确处理。
 """
 
 from __future__ import annotations
@@ -103,17 +103,21 @@ async def generate_qa_pairs(
     model: str | None = None,
     base_url: str | None = None,
     prompt_template: str | None = None,
+    stats: dict[str, Any] | None = None,
 ) -> list[tuple[str, str]]:
-    """为一批分块生成问答对；任一批失败时该批返回空对（降级为原文分块）。"""
+    """为一批分块生成问答对；单批失败时该批返回空对，并把批次结果写入 stats。"""
     if not chunk_texts:
         return []
     if not api_key:
         logger.warning("QA extraction skipped: no API key")
         return [("", "")] * len(chunk_texts)
 
+    failures = 0
+    last_error = ""
     semaphore = asyncio.Semaphore(_QA_MAX_PARALLEL_BATCHES)
 
     async def _pairs_for_batch(batch_no: int, batch: list[str]) -> list[tuple[str, str]]:
+        nonlocal failures, last_error
         prompt = (
             build_custom_qa_prompt(prompt_template, batch)
             if prompt_template
@@ -124,7 +128,9 @@ async def generate_qa_pairs(
                 return await asyncio.to_thread(
                     _request_pairs, prompt, api_key, model, base_url, len(batch)
                 )
-            except Exception:
+            except Exception as exc:
+                failures += 1
+                last_error = (str(exc).strip().splitlines() or [type(exc).__name__])[0][:200]
                 logger.exception(
                     "QA extraction: batch %d failed (%d chunks) — keeping raw chunks",
                     batch_no,
@@ -139,6 +145,10 @@ async def generate_qa_pairs(
     results = await asyncio.gather(
         *(_pairs_for_batch(i + 1, batch) for i, batch in enumerate(batches))
     )
+    if stats is not None:
+        stats["total_batches"] = len(batches)
+        stats["failed_batches"] = failures
+        stats["last_error"] = last_error
     return [pair for batch_pairs in results for pair in batch_pairs]
 
 

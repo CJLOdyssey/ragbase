@@ -232,7 +232,11 @@ async def _index_knowledge_item_locked(
                 try:
                     from rag.rag_ocr import ocr_pdf
 
-                    ocr_text = await ocr_pdf(knowledge_item.storage_path, user_id)
+                    ocr_text = await ocr_pdf(
+                        knowledge_item.storage_path,
+                        user_id,
+                        force_ocr=plan.pdf_enhanced_parsing,
+                    )
                 except Exception as exc:
                     # OCR 依赖用户的视觉模型配置；不可用时不得让整条索引失败，
                     # 回落到已提取文本（为空或乱码时由后续校验给出明确错误）。
@@ -317,13 +321,20 @@ async def _index_knowledge_item_locked(
             await set_index_progress(
                 knowledge_item_id, "chunking", 35, "Extracting Q&A pairs..."
             )
+            qa_stats: dict[str, Any] = {}
             pairs = await generate_qa_pairs(
                 [c.text for c in chunks],
                 api_key=llm_cfg["api_key"] if llm_cfg else None,
                 model=llm_cfg["model"] if llm_cfg else None,
                 base_url=llm_cfg["base_url"] if llm_cfg else None,
                 prompt_template=plan.qa_prompt or None,
+                stats=qa_stats,
             )
+            if qa_stats.get("failed_batches"):
+                raise RuntimeError(
+                    f"问答对提取失败：{qa_stats['failed_batches']}/{qa_stats.get('total_batches', '?')} "
+                    f"个批次调用失败（{qa_stats.get('last_error') or '未知错误'}），已中止索引"
+                )
             applied = apply_qa_pairs(chunks, pairs)
             if applied == 0:
                 raise RuntimeError(
@@ -345,13 +356,20 @@ async def _index_knowledge_item_locked(
             await set_index_progress(knowledge_item_id, "chunking", 40, "Generating context prefixes...")
             chunk_texts = [c.text for c in chunks]
             # 对话补全必须使用用户配置的 LLM 模型，不能复用嵌入模型。
+            ctx_stats: dict[str, Any] = {}
             prefixes = await generate_context_prefixes(
                 document_text=text,
                 chunk_texts=chunk_texts,
                 api_key=llm_cfg["api_key"] if llm_cfg else "",
                 model=llm_cfg["model"] if llm_cfg else None,
                 base_url=llm_cfg["base_url"] if llm_cfg else None,
+                stats=ctx_stats,
             )
+            if ctx_stats.get("failed_batches"):
+                raise RuntimeError(
+                    f"上下文前缀生成失败：{ctx_stats['failed_batches']}/{ctx_stats.get('total_batches', '?')} "
+                    f"个批次调用失败（{ctx_stats.get('last_error') or '未知错误'}），已中止索引"
+                )
             if chunks and not any(p.strip() for p in prefixes):
                 raise RuntimeError(
                     "上下文前缀生成失败：全部批次均未返回结果，请检查 LLM 模型配置与网络后重试"

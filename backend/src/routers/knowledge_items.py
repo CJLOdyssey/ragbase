@@ -851,7 +851,9 @@ async def preview_knowledge_item_parse(
             try:
                 from rag.rag_ocr import ocr_pdf
 
-                ocr_text = await ocr_pdf(storage_path, user_id)
+                ocr_text = await ocr_pdf(
+                    storage_path, user_id, force_ocr=plan.pdf_enhanced_parsing
+                )
                 if ocr_text.strip() and (
                     garbled or len(ocr_text.strip()) > len(text.strip())
                 ):

@@ -414,3 +414,47 @@ class TestIndexKnowledgeItem:
         assert result == {"indexed": False, "skipped": "stale"}
         store.add.assert_not_awaited()
         repo["set_knowledge_item_index_result"].assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_partial_context_prefix_failure_aborts_index(tmp_path):
+    """增强批次部分失败必须显式中止索引，不能静默写入缺失前缀的结果。"""
+    import rag.rag_contextual as rag_contextual
+    from tests.rag.test_index_knowledge_item import _patch_knowledge_item_env
+
+    repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
+    knowledge_item.knowledge_base_id = "kb-1"
+    kb = MagicMock()
+    kb.embed_model = "BAAI/bge-m3"
+    kb.parser_config = {"contextual_retrieval": True}
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("upstream timeout")
+
+    with (
+        patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+        patch(
+            "repository.knowledge_items.set_knowledge_item_index_result",
+            repo["set_knowledge_item_index_result"],
+        ),
+        patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+        patch(
+            "repository.keys.get_llm_config",
+            AsyncMock(
+                return_value={
+                    "api_key": "sk-llm",
+                    "base_url": "https://x/v1",
+                    "model": "m",
+                }
+            ),
+        ),
+        patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+        patch("rag.rag_store.PgVectorStore", return_value=store),
+        patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+        patch.object(rag_contextual, "_request_prefixes", boom),
+    ):
+        with pytest.raises(RuntimeError, match="上下文前缀生成失败"):
+            await _index_knowledge_item("a1", "u1")
+
+    repo["set_knowledge_item_index_result"].assert_awaited_with("a1", False, ANY)
+    store.add.assert_not_called()
