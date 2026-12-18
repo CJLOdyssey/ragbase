@@ -9,6 +9,7 @@
 """
 
 from datetime import UTC, datetime
+from typing import Any
 
 from core.infra.database import KnowledgeItemDB, get_session_factory
 from sqlalchemy import Select, asc, desc, func, select
@@ -240,5 +241,19 @@ async def update_knowledge_item_tags(
         if knowledge_item is None:
             return None
         knowledge_item.tags = tags
+        await session.commit()
+        return knowledge_item
+
+
+async def set_knowledge_item_parse_config(
+    knowledge_item_id: str, user_id: str, parse_config: dict[str, Any] | None
+) -> KnowledgeItemDB | None:
+    """保存该条目的解析参数快照（限定所有者）；None 表示清空回知识库默认值。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await _get_owned_knowledge_item(session, knowledge_item_id, user_id)
+        if knowledge_item is None:
+            return None
+        knowledge_item.parse_config = parse_config
         await session.commit()
         return knowledge_item

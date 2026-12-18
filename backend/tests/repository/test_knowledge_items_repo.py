@@ -10,6 +10,7 @@ from repository.knowledge_items import (
     list_knowledge_items_by_user,
     list_knowledge_items_page_by_user,
     set_knowledge_item_index_result,
+    set_knowledge_item_parse_config,
     update_knowledge_item_name,
 )
 
@@ -107,3 +108,19 @@ async def test_update_knowledge_item_name_owner_only() -> None:
 
     fetched = await get_knowledge_item(knowledge_item.id)
     assert fetched is not None and fetched.name == "new.md"
+
+
+@pytest.mark.asyncio
+async def test_set_knowledge_item_parse_config_owner_only() -> None:
+    knowledge_item = await create_knowledge_item("u1", "doc.pdf", "document", 1, "/tmp/doc.pdf")
+    assert knowledge_item.parse_config is None
+
+    saved = await set_knowledge_item_parse_config(knowledge_item.id, "u1", {"chunk_size": 300})
+    assert saved is not None and saved.parse_config == {"chunk_size": 300}
+    fetched = await get_knowledge_item(knowledge_item.id)
+    assert fetched is not None and fetched.parse_config == {"chunk_size": 300}
+
+    # 非所有者不能改；清空回落到知识库默认值
+    assert await set_knowledge_item_parse_config(knowledge_item.id, "u2", {"chunk_size": 1}) is None
+    cleared = await set_knowledge_item_parse_config(knowledge_item.id, "u1", None)
+    assert cleared is not None and cleared.parse_config is None

@@ -35,6 +35,7 @@ def _fake_knowledge_item(**overrides) -> SimpleNamespace:
         usage_count=0,
         size_bytes=100,
         storage_path="/tmp/doc.pdf",
+        parse_config=None,
     )
     defaults.update(overrides)
     return SimpleNamespace(**defaults)
