@@ -72,9 +72,7 @@ export default function KnowledgeImportPage() {
         <header className="kb-workbench-nav">
           <nav
             className="kb-workbench-crumbs"
-            aria-label={t('knowledgeItems.wizard.page.breadcrumbLabel', {
-              defaultValue: '导入路径',
-            })}
+            aria-label={t('knowledgeItems.wizard.page.breadcrumbLabel')}
           >
             <SidebarToggle />
             <UiButton type="button" onClick={backToList}>
