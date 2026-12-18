@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 import time
-from typing import Any
+from typing import Any, cast
 
 from core.env import env_int
 from core.infra.logging_config import get_logger
@@ -179,7 +179,7 @@ class EmbeddingProvider:
             content=json.dumps(body).encode("utf-8"),
             timeout=30,
         )
-        return json.loads(response.read().decode("utf-8"))
+        return cast(dict[str, Any], json.loads(response.read().decode("utf-8")))
 
     def _request_batch(self, texts: list[str]) -> list[list[float]]:
         """发送单批嵌入请求并解析向量。
