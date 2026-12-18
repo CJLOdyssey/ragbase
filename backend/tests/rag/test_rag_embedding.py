@@ -271,3 +271,91 @@ class TestEmbeddingProvider:
             result = await p.embed(["a", "a", "b"])
         assert len(mock_batch.call_args_list[0].args[0]) == 2
         assert result == [[0.1] * 4, [0.1] * 4, [0.2] * 4]
+
+
+class TestFitDimension:
+    def test_openai_compat_truncates_and_normalizes_long_vector(self):
+        p = EmbeddingProvider(
+            api_key="sk-test", model="Qwen/Qwen3-VL-Embedding-8B", base_url="https://api.siliconflow.cn/v1"
+        )
+        payload = {"data": [{"embedding": [2.0] * (EMBEDDING_DIM * 2)}]}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            result = p._request_batch(["hello"])
+        assert len(result[0]) == EMBEDDING_DIM
+        norm = sum(v * v for v in result[0]) ** 0.5
+        assert abs(norm - 1.0) < 1e-6
+
+    def test_dashscope_truncates_long_vector(self):
+        p = EmbeddingProvider(api_key="sk-test", model="long-vector-model")
+        payload = {"output": {"embeddings": [{"embedding": [0.5] * (EMBEDDING_DIM * 2)}]}}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            result = p._request_batch(["hello"])
+        assert len(result[0]) == EMBEDDING_DIM
+
+    def test_short_vector_raises_clear_error(self):
+        p = EmbeddingProvider(api_key="sk-test", model="tiny-model", base_url="https://x/v1")
+        payload = {"data": [{"embedding": [0.1] * 8}]}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            with pytest.raises(RuntimeError, match="returned 8 dims"):
+                p._request_batch(["hello"])
+
+
+class TestProbeNativeDim:
+    """启动期自检要读「模型本来输出多少维」，探测请求不能携带 dimensions。"""
+
+    def test_openai_compat_reads_raw_length(self):
+        p = EmbeddingProvider(api_key="sk-test", model="m", base_url="https://x/v1")
+        payload = {"data": [{"embedding": [0.1] * 4096}]}
+        with patch(
+            "rag.rag_embedding.safe_request", return_value=_mock_response(payload)
+        ) as req:
+            assert p.probe_native_dim() == 4096
+        body = json.loads(req.call_args.kwargs["content"].decode("utf-8"))
+        assert "dimensions" not in body
+
+    def test_dashscope_reads_raw_length(self):
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        payload = {"output": {"embeddings": [{"embedding": [0.1] * 1024}]}}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            assert p.probe_native_dim() == 1024
+
+    def test_missing_model_raises(self):
+        p = EmbeddingProvider(api_key="sk-test")
+        with pytest.raises(RuntimeError, match="EMBEDDING_MODEL"):
+            p.probe_native_dim()
+
+
+class TestDimensionNegotiation:
+    """按模型协商输出维度：先带 dimensions，被拒后去掉重试，最后本地收敛。"""
+
+    def test_openai_compat_sends_target_dimensions(self, monkeypatch):
+        rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM.clear()
+        p = EmbeddingProvider(api_key="sk-test", model="Qwen/Qwen3-Embedding-8B", base_url="https://x/v1")
+        response = _mock_response({"data": [{"embedding": [0.1] * rag_embedding.EMBEDDING_DIM}]})
+        with patch("rag.rag_embedding.safe_request", return_value=response) as mock_req:
+            p._request_batch(["hello"])
+        body = json.loads(mock_req.call_args.kwargs["content"].decode("utf-8"))
+        assert body["dimensions"] == rag_embedding.EMBEDDING_DIM
+
+    def test_dimensions_rejected_falls_back_without_param(self, monkeypatch):
+        rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM.clear()
+        p = EmbeddingProvider(api_key="sk-test", model="legacy-model", base_url="https://x/v1")
+        ok = _mock_response({"data": [{"embedding": [0.1] * 4096}]})
+        with patch(
+            "rag.rag_embedding.safe_request",
+            side_effect=[Exception("400 invalid parameter: dimensions unsupported"), ok],
+        ) as mock_req:
+            result = p._request_batch(["hello"])
+        assert mock_req.call_count == 2
+        second_body = json.loads(mock_req.call_args_list[1].kwargs["content"].decode("utf-8"))
+        assert "dimensions" not in second_body
+        assert len(result[0]) == rag_embedding.EMBEDDING_DIM
+        # 被拒一次后记住该模型，后续批次不再多花一次外呼
+        assert "legacy-model" in rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM
+
+    def test_other_errors_are_not_swallowed(self, monkeypatch):
+        rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM.clear()
+        p = EmbeddingProvider(api_key="sk-test", model="m2", base_url="https://x/v1")
+        with patch("rag.rag_embedding.safe_request", side_effect=Exception("502 bad gateway")):
+            with pytest.raises(Exception, match="502"):
+                p._request_batch(["hello"])

@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 import time
-from typing import Any
+from typing import Any, cast
 
 from core.env import env_int
 from core.infra.logging_config import get_logger
@@ -18,10 +18,51 @@ from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
+
+def _looks_like_dimension_rejection(exc: Exception) -> bool:
+    """判断异常是否来自「提供方不认 dimensions 参数」，用于去掉参数重试。"""
+    message = str(exc).lower()
+    if "dimension" not in message and "dimensions" not in message:
+        return False
+    return any(token in message for token in ("unknown", "unexpected", "unsupported", "invalid", "400"))
+
+
+def _fit_dimension(vector: list[float], *, model: str) -> list[float]:
+    """把提供方返回的向量收敛到入库维度 EMBEDDING_DIM。
+
+    - 等于目标维度：原样返回；
+    - 大于目标维度（如 Qwen3-Embedding 等 Matryoshka 模型默认返回 4096 维）：
+      取前 EMBEDDING_DIM 维并做 L2 归一化，保证余弦距离可用；
+    - 小于目标维度：无法补齐语义，直接报错，避免把残缺向量写进向量库。
+    """
+    if len(vector) == EMBEDDING_DIM:
+        return vector
+    if len(vector) < EMBEDDING_DIM:
+        raise RuntimeError(
+            f"embedding model {model} returned {len(vector)} dims, "
+            f"expected {EMBEDDING_DIM}; 该模型原生维度小于系统向量维度，"
+            f"无法补齐语义，请更换模型或调低 EMBEDDING_DIM 后重建向量"
+        )
+    truncated = list(vector[:EMBEDDING_DIM])
+    norm = sum(value * value for value in truncated) ** 0.5
+    if norm > 0:
+        truncated = [value / norm for value in truncated]
+    return truncated
+
 # 不设默认值：未配置 EMBEDDING_MODEL 即表示嵌入未配置，
 # 必须在调用时明确报错——绝不能默默假定某个提供方。
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL")
-EMBEDDING_DIM = 1024  # text-embedding-v3 的输出维度
+
+# 维度探测使用的固定短文本（内容无关，只关心输出长度）。
+PROBE_TEXT = "dimension probe"
+# 入库目标维度：向量表列宽在建表时按它固化，因此只能部署级配置
+# （设 EMBEDDING_DIM 后需迁移表结构并重新索引），不能按模型逐条变化。
+# 默认 4000：Qwen3-Embedding 系列原生 4096 维，经 MRL 取 4000 维即可；
+# 4000 也是 halfvec 的 HNSW 索引上限（vector 只有 2000），因此 4000 维以内
+# 都能走近似索引。想更省存储/更快可调成 1024/1536，改后需重建向量。
+EMBEDDING_DIM = max(1, env_int("EMBEDDING_DIM", 4000))
+# 明确不支持 dimensions 参数的模型：协商被拒后记住，后续批次不再多花一次外呼。
+_MODELS_WITHOUT_DIMENSION_PARAM: set[str] = set()
 DASHSCOPE_EMBEDDING_URL = (
     "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding"
 )
@@ -38,7 +79,7 @@ QUERY_TTL_SECONDS = env_int("EMBEDDING_QUERY_CACHE_TTL", 600)
 def _cache_key(model: str, text: str) -> str:
     """按模型与文本内容生成缓存键，模型不同不会命中同一份向量。"""
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    return f"emb:{model}:{digest}"
+    return f"emb:v2:{model}:{digest}"
 
 
 class EmbeddingProvider:
@@ -128,24 +169,8 @@ class EmbeddingProvider:
         embedding_failures_total.labels(kind=kind).inc()
         raise RuntimeError(f"embedding request failed: {last_error}") from last_error
 
-    def _request_batch(self, texts: list[str]) -> list[list[float]]:
-        """发送单批嵌入请求并解析向量。"""
-        if not self.model:
-            raise RuntimeError("RAG embedding unavailable: EMBEDDING_MODEL not configured")
-        if self.base_url:
-            url = f"{self.base_url.rstrip('/')}/embeddings"
-            body: dict[str, Any] = {"model": self.model, "input": texts}
-            response_key = "data"
-        else:
-            url = DASHSCOPE_EMBEDDING_URL
-            body = {
-                "model": self.model,
-                "input": {"texts": texts},
-                "parameters": {"text_type": "document"},
-            }
-            response_key = "output.embeddings"
-
-        payload = json.dumps(body).encode("utf-8")
+    def _post(self, url: str, body: dict[str, Any]) -> dict[str, Any]:
+        """发送一次嵌入请求并解出 JSON（鉴权头与时序固定在这里）。"""
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -154,20 +179,92 @@ class EmbeddingProvider:
             "POST",
             url,
             headers=headers,
-            content=payload,
+            content=json.dumps(body).encode("utf-8"),
             timeout=30,
         )
-        result = json.loads(response.read().decode("utf-8"))
+        return cast(dict[str, Any], json.loads(response.read().decode("utf-8")))
+
+    def _request_batch(self, texts: list[str]) -> list[list[float]]:
+        """发送单批嵌入请求并解析向量。
+
+        OpenAI 兼容端点额外携带 ``dimensions``，让支持 Matryoshka 的模型
+        （如 Qwen3-Embedding、text-embedding-3）直接按系统维度输出；
+        提供方不认这个参数时去掉重发一次，再退回本地截断归一化。
+        """
+        if not self.model:
+            raise RuntimeError("RAG embedding unavailable: EMBEDDING_MODEL not configured")
+        if self.base_url:
+            url = f"{self.base_url.rstrip('/')}/embeddings"
+            body: dict[str, Any] = {"model": self.model, "input": texts}
+            if self.model not in _MODELS_WITHOUT_DIMENSION_PARAM:
+                body["dimensions"] = EMBEDDING_DIM
+            try:
+                result = self._post(url, body)
+            except Exception as exc:  # noqa: BLE001 — 只要不是参数被拒就必须原样上抛
+                if "dimensions" not in body or not _looks_like_dimension_rejection(exc):
+                    raise
+                _MODELS_WITHOUT_DIMENSION_PARAM.add(self.model)
+                logger.info(
+                    "embedding model %s 不接受 dimensions 参数，改为本地维度收敛", self.model
+                )
+                body.pop("dimensions", None)
+                result = self._post(url, body)
+            response_key = "data"
+        else:
+            url = DASHSCOPE_EMBEDDING_URL
+            body = {
+                "model": self.model,
+                "input": {"texts": texts},
+                "parameters": {"text_type": "document"},
+            }
+            result = self._post(url, body)
+            response_key = "output.embeddings"
 
         if response_key == "data":
             embeddings = result.get("data") or []
             if not embeddings or "embedding" not in embeddings[0]:
                 raise RuntimeError("embedding response missing embeddings")
-            return [e["embedding"] for e in embeddings]
+            return [
+                _fit_dimension(e["embedding"], model=self.model or "")
+                for e in embeddings
+            ]
 
         if result.get("output") and result["output"].get("embeddings"):
-            return [e["embedding"] for e in result["output"]["embeddings"]]
+            return [
+                _fit_dimension(e["embedding"], model=self.model or "")
+                for e in result["output"]["embeddings"]
+            ]
         raise RuntimeError("DashScope embedding response missing embeddings")
+
+    def probe_native_dim(self) -> int:
+        """探测模型的原生输出维度：请求不带 dimensions，直接读响应长度。
+
+        启动期自检用：只有拿到「模型本来输出多少维」，才能判断当前
+        EMBEDDING_DIM 是截断、等维还是根本无法补齐。
+        """
+        if not self.model:
+            raise RuntimeError("EMBEDDING_MODEL not configured")
+        if self.base_url:
+            result = self._post(
+                f"{self.base_url.rstrip('/')}/embeddings",
+                {"model": self.model, "input": [PROBE_TEXT]},
+            )
+            rows = result.get("data") or []
+            vector = rows[0].get("embedding") if rows else None
+        else:
+            result = self._post(
+                DASHSCOPE_EMBEDDING_URL,
+                {
+                    "model": self.model,
+                    "input": {"texts": [PROBE_TEXT]},
+                    "parameters": {"text_type": "document"},
+                },
+            )
+            rows = (result.get("output") or {}).get("embeddings") or []
+            vector = rows[0].get("embedding") if rows else None
+        if not vector:
+            raise RuntimeError("embedding response missing embeddings")
+        return len(vector)
 
     async def embed_query(self, query: str) -> list[float]:
         """嵌入单个查询字符串，返回一个向量。"""

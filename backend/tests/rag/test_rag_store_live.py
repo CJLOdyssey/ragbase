@@ -55,7 +55,7 @@ async def clean_test_rows(engine):
         )
 
 
-def _emb(value: float, dim: int = 1024) -> str:
+def _emb(value: float, dim: int = 4000) -> str:
     return "[" + ",".join(str(value) for _ in range(dim)) + "]"
 
 
@@ -66,7 +66,7 @@ async def _insert_row(engine, chunk_id: str, emb: str, user_id: str, knowledge_i
                 """
                 INSERT INTO vector_chunks
                     (id, session_id, run_id, text, tags, embedding, user_id, knowledge_item_id, metadata)
-                VALUES (:id, :sid, :rid, :text, :tags, CAST(:emb AS vector),
+                VALUES (:id, :sid, :rid, :text, :tags, CAST(:emb AS halfvec),
                         :uid, :aid, CAST(:meta AS jsonb))
                 """
             ),
@@ -95,10 +95,10 @@ class TestLiveVectorStore:
                 await conn.execute(
                     text(
                         """
-                        SELECT id, 1 - (embedding <=> CAST(:emb AS vector)) AS sim
+                        SELECT id, 1 - (embedding <=> CAST(:emb AS halfvec)) AS sim
                         FROM vector_chunks
                         WHERE user_id = :uid
-                        ORDER BY embedding <=> CAST(:emb AS vector)
+                        ORDER BY embedding <=> CAST(:emb AS halfvec)
                         LIMIT 5
                         """
                     ),
@@ -120,11 +120,11 @@ class TestLiveVectorStore:
                 await conn.execute(
                     text(
                         """
-                        SELECT id, 1 - (embedding <=> CAST(:emb AS vector)) AS sim
+                        SELECT id, 1 - (embedding <=> CAST(:emb AS halfvec)) AS sim
                         FROM vector_chunks
                         WHERE user_id = :uid
-                          AND (1 - (embedding <=> CAST(:emb AS vector))) >= :min_score
-                        ORDER BY embedding <=> CAST(:emb AS vector)
+                          AND (1 - (embedding <=> CAST(:emb AS halfvec))) >= :min_score
+                        ORDER BY embedding <=> CAST(:emb AS halfvec)
                         """
                     ),
                     {"emb": _emb(0.95), "uid": _TEST_USER, "min_score": 0.5},
@@ -145,7 +145,7 @@ class TestLiveVectorStore:
                         """
                         SELECT id FROM vector_chunks
                         WHERE user_id = :uid
-                        ORDER BY embedding <=> CAST(:emb AS vector)
+                        ORDER BY embedding <=> CAST(:emb AS halfvec)
                         """
                     ),
                     {"emb": _emb(1.0), "uid": _TEST_USER},
@@ -228,7 +228,7 @@ class TestLiveVectorStore:
                         """
                         SELECT id FROM vector_chunks
                         WHERE user_id = :uid
-                        ORDER BY embedding <=> CAST(:emb AS vector)
+                        ORDER BY embedding <=> CAST(:emb AS halfvec)
                         """
                     ),
                     {"emb": _emb(0.95), "uid": other},

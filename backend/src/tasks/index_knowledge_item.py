@@ -9,6 +9,7 @@
 from typing import Any
 
 from core.infra.logging_config import get_logger
+from rag.rag_embedding import EMBEDDING_DIM
 
 logger = get_logger(__name__)
 
@@ -79,6 +80,18 @@ async def _resolve_llm_generation_config(
     return await get_llm_config(user_id)
 
 
+def _short_error(exc: Exception) -> str:
+    """任务失败落库/推进度的错误摘要：只保留首行并截断，避免整段 SQL 泄漏到 UI。"""
+    raw = str(exc).strip() or type(exc).__name__
+    first_line = raw.splitlines()[0].strip()
+    if "expected" in first_line and "dimensions" in first_line:
+        return (
+            f"嵌入模型输出的向量维度与系统要求的 {EMBEDDING_DIM} 维不一致，"
+            "请更换嵌入模型或调整 EMBEDDING_DIM 后重建向量"
+        )
+    return first_line[:300]
+
+
 async def _index_knowledge_item(
     knowledge_item_id: str,
     user_id: str,
@@ -145,8 +158,10 @@ async def _index_knowledge_item_locked(
         )
         contextual_enabled: bool = plan.contextual_retrieval
     except Exception as exc:
-        await set_knowledge_item_index_result(knowledge_item_id, False, str(exc))
-        await set_index_progress(knowledge_item_id, "failed", 0, str(exc))
+        logger.exception("index: setup failed for %s", knowledge_item_id)
+        message = _short_error(exc)
+        await set_knowledge_item_index_result(knowledge_item_id, False, message)
+        await set_index_progress(knowledge_item_id, "failed", 0, message)
         raise
 
     async def _still_current() -> bool:
@@ -428,6 +443,7 @@ async def _index_knowledge_item_locked(
         # 持久化失败终态（Redis 进度仅有 10 分钟 TTL——
         # 刷新后 UI 必须显示 "failed"，而不是
         # 静默回退到 "未索引"）。
-        await set_knowledge_item_index_result(knowledge_item_id, False, str(exc))
-        await set_index_progress(knowledge_item_id, "failed", 0, str(exc))
+        message = _short_error(exc)
+        await set_knowledge_item_index_result(knowledge_item_id, False, message)
+        await set_index_progress(knowledge_item_id, "failed", 0, message)
         raise

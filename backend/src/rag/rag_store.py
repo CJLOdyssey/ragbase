@@ -1,7 +1,8 @@
 """用于 RAG 流水线的 pgvector + pg_trgm 混合向量库。
 
-表结构（alembic p9g3n006）：vector_chunks (id, session_id, run_id, text, tags,
-embedding vector(1024), user_id, knowledge_item_id, metadata)。
+表结构（alembic p9g3n006 建表、p9g3n040 改为 halfvec）：
+vector_chunks (id, session_id, run_id, text, tags,
+embedding halfvec(EMBEDDING_DIM), user_id, knowledge_item_id, metadata)。
 
 检索为混合式：HNSW 余弦分支（pgvector）‖ pg_trgm 词相似度分支（GIN），
 通过倒数排名融合（Reciprocal Rank Fusion，k=60）合并——来自 pgvector 官方
@@ -22,6 +23,7 @@ from sqlalchemy import text
 from rag.rag_chunking import Chunk
 from rag.rag_embedding import EMBEDDING_DIM
 from rag.rag_store_curation import CurationMixin, _vector_literal
+from rag.rag_vector_type import INDEX_OPS, MAX_INDEX_DIM, PG_TYPE
 
 logger = get_logger(__name__)
 
@@ -87,7 +89,7 @@ async def _bootstrap_schema() -> None:
                     run_id TEXT,
                     text TEXT NOT NULL,
                     tags TEXT[] DEFAULT '{{}}',
-                    embedding vector({EMBEDDING_DIM}),
+                    embedding {PG_TYPE}({EMBEDDING_DIM}),
                     user_id TEXT NOT NULL DEFAULT '',
                     knowledge_item_id TEXT,
                     metadata JSONB,
@@ -98,23 +100,35 @@ async def _bootstrap_schema() -> None:
             )
         )
 
-        try:
-            await session.execute(
-                text(
-                    "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                    "ON vector_chunks USING hnsw (embedding vector_cosine_ops)"
-                )
-            )
-        except Exception:
+        # halfvec 的 HNSW / IVFFlat 索引上限为 4000 维；超过后建索引会被拒绝，
+        # 此时退化为顺序扫描，由启动日志给出明确提示，而不是静默变慢。
+        if EMBEDDING_DIM <= MAX_INDEX_DIM:
             try:
                 await session.execute(
                     text(
                         "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                        "ON vector_chunks USING ivfflat (embedding vector_cosine_ops)"
+                        f"ON vector_chunks USING hnsw (embedding {INDEX_OPS})"
                     )
                 )
             except Exception:
-                logger.warning("No vector index available — searches will be sequential")
+                try:
+                    await session.execute(
+                        text(
+                            "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
+                            f"ON vector_chunks USING ivfflat (embedding {INDEX_OPS})"
+                        )
+                    )
+                except Exception:
+                    logger.warning("No vector index available — searches will be sequential")
+        else:
+            logger.warning(
+                "embedding dimension %d exceeds pgvector index limit %d — "
+                "similarity search falls back to sequential scan; "
+                "set EMBEDDING_DIM<=%d if latency matters",
+                EMBEDDING_DIM,
+                MAX_INDEX_DIM,
+                MAX_INDEX_DIM,
+            )
         await session.commit()
 
 
@@ -185,12 +199,12 @@ class PgVectorStore(CurationMixin):
         async with factory() as session:
             await session.execute(
                 text(
-                    """
+                    f"""
                     INSERT INTO vector_chunks
                         (id, session_id, run_id, text, tags, embedding,
                          user_id, knowledge_item_id, metadata, embed_model)
                     VALUES (:id, :sid, :rid, :text, :tags,
-                            CAST(:emb AS vector), :uid, :aid, CAST(:meta AS jsonb), :em)
+                            CAST(:emb AS {PG_TYPE}), :uid, :aid, CAST(:meta AS jsonb), :em)
                     ON CONFLICT (id) DO UPDATE
                     SET session_id = EXCLUDED.session_id,
                         run_id = EXCLUDED.run_id,
@@ -274,17 +288,19 @@ class PgVectorStore(CurationMixin):
                 vec_where = where_sql
                 vec_params = {**params}
                 if min_score is not None:
-                    vec_where += " AND (1 - (embedding <=> CAST(:emb AS vector))) >= :min_score"
+                    vec_where += (
+                        f" AND (1 - (embedding <=> CAST(:emb AS {PG_TYPE}))) >= :min_score"
+                    )
                     vec_params["min_score"] = min_score
 
                 vec_rows = await session.execute(
                     text(
                         f"""
                         SELECT id, text, tags, session_id, run_id, knowledge_item_id, metadata,
-                               1 - (embedding <=> CAST(:emb AS vector)) AS similarity
+                               1 - (embedding <=> CAST(:emb AS {PG_TYPE})) AS similarity
                         FROM vector_chunks
                         WHERE {vec_where}
-                        ORDER BY embedding <=> CAST(:emb AS vector)
+                        ORDER BY embedding <=> CAST(:emb AS {PG_TYPE})
                         LIMIT :vec_k
                     """
                     ),

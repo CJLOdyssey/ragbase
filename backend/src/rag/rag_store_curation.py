@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rag.rag_vector_type import PG_TYPE
+
 if TYPE_CHECKING:
     from typing import Protocol
 
@@ -23,7 +25,7 @@ else:
 
 
 def _vector_literal(embedding: list[float]) -> str:
-    """将向量格式化为 CAST(... AS vector) 使用的 pgvector 数组字面量。"""
+    """将向量格式化为 CAST(... AS halfvec) 使用的 pgvector 数组字面量。"""
     return "[" + ",".join(str(v) for v in embedding) + "]"
 
 
@@ -96,15 +98,15 @@ class CurationMixin(_Host):
                 if target_exists is not None:
                     await session.execute(
                         text(
-                            """
+                            f"""
                             UPDATE vector_chunks
                             SET text = :txt,
-                                embedding = CAST(:emb AS vector),
+                                embedding = CAST(:emb AS {PG_TYPE}),
                                 embed_model = :em,
                                 metadata = (
                                     jsonb_set(
-                                        COALESCE(metadata, '{}'::jsonb),
-                                        '{embed_model}',
+                                        COALESCE(metadata, '{{}}'::jsonb),
+                                        '{{embed_model}}',
                                         to_jsonb(:em::text)
                                     )
                                     - 'original_text'
@@ -139,16 +141,16 @@ class CurationMixin(_Host):
                     return new_id
             await session.execute(
                 text(
-                    """
+                    f"""
                     UPDATE vector_chunks
                     SET text = :txt,
-                        embedding = CAST(:emb AS vector),
+                        embedding = CAST(:emb AS {PG_TYPE}),
                         id = :new_id,
                         embed_model = :em,
                         metadata = (
                             jsonb_set(
-                                COALESCE(metadata, '{}'::jsonb),
-                                '{embed_model}',
+                                COALESCE(metadata, '{{}}'::jsonb),
+                                '{{embed_model}}',
                                 to_jsonb(:em::text)
                             )
                             - 'original_text'
@@ -260,11 +262,11 @@ class CurationMixin(_Host):
         async with factory() as session:
             await session.execute(
                 text(
-                    """
+                    f"""
                     INSERT INTO vector_chunks
                         (id, session_id, run_id, text, tags, embedding,
                          user_id, knowledge_item_id, metadata, embed_model, enabled)
-                    VALUES (:id, :sid, '', :txt, '{}', CAST(:emb AS vector),
+                    VALUES (:id, :sid, '', :txt, '{{}}', CAST(:emb AS {PG_TYPE}),
                             :uid, :aid, CAST(:meta AS jsonb), :em, TRUE)
                     ON CONFLICT (id) DO UPDATE
                     SET text = EXCLUDED.text,
