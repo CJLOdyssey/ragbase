@@ -17,10 +17,10 @@ class TestCheckConsistency:
         assert len(problems) == 1
         assert "alembic upgrade head" in problems[0]
 
-    def test_model_smaller_than_target_is_fatal(self):
-        problems, _ = guard.check_consistency(4000, 1024, None)
-        assert len(problems) == 1
-        assert "1024" in problems[0] and "小于" in problems[0]
+    def test_model_smaller_than_target_only_warns(self):
+        problems, warnings = guard.check_consistency(4000, 1024, None)
+        assert problems == []
+        assert "1024" in warnings[0] and "补零" in warnings[0]
 
     def test_model_larger_than_target_only_warns(self):
         problems, warnings = guard.check_consistency(4000, 4096, 4000)

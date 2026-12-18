@@ -7,8 +7,8 @@
 
 检查项（``EMBEDDING_DIM_CHECK=0`` 可整体关闭，便于离线开发/CI）：
 1. vector_chunks.embedding 的实际维度 vs EMBEDDING_DIM —— 不一致拒绝启动；
-2. 模型原生输出维度 vs EMBEDDING_DIM —— 小于目标维度拒绝启动（无法补齐语义），
-   大于目标维度仅告警（本地截断 + L2 归一化）；
+2. 模型原生输出维度 vs EMBEDDING_DIM —— 小于目标维度自动补零、大于目标维度
+   自动截断并 L2 归一化，两者都只告警不阻断（同模型检索排序不变）；
 3. EMBEDDING_DIM 超过 halfvec 索引上限（4000）时告警：检索将退化为顺序扫描。
 
 模型探测依赖全局嵌入配置（EMBEDDING_MODEL + EMBEDDING_API_KEY/OPENAI_API_KEY）；
@@ -48,9 +48,9 @@ def check_consistency(
         )
     if native is not None:
         if native < target:
-            problems.append(
-                f"嵌入模型原生输出 {native} 维，小于 EMBEDDING_DIM={target} 维，"
-                "短维无法补齐语义；请调低 EMBEDDING_DIM 或更换模型后重建向量"
+            warnings.append(
+                f"嵌入模型原生输出 {native} 维，入库时补零到 {target} 维"
+                "（同模型内余弦/欧氏距离与原生维度等价）"
             )
         elif native > target:
             warnings.append(

@@ -292,12 +292,15 @@ class TestFitDimension:
             result = p._request_batch(["hello"])
         assert len(result[0]) == EMBEDDING_DIM
 
-    def test_short_vector_raises_clear_error(self):
+    def test_short_vector_zero_pads_to_target(self):
+        """低维模型（如 bge-m3 1024 维）末尾补零：内积/范数不变，余弦距离等价。"""
         p = EmbeddingProvider(api_key="sk-test", model="tiny-model", base_url="https://x/v1")
         payload = {"data": [{"embedding": [0.1] * 8}]}
         with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
-            with pytest.raises(RuntimeError, match="returned 8 dims"):
-                p._request_batch(["hello"])
+            result = p._request_batch(["hello"])
+        assert len(result[0]) == EMBEDDING_DIM
+        assert result[0][:8] == [0.1] * 8
+        assert all(v == 0.0 for v in result[0][8:])
 
 
 class TestProbeNativeDim:
