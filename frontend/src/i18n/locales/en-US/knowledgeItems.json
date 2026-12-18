@@ -117,7 +117,7 @@
         "confirm": "Confirm upload"
       },
       "select": {
-        "dropTitle": "Click or drop files here to import",
+        "dropTitle": "Click or drag files here to upload",
         "dropHint": "PDF, Word, Excel, PPT, TXT, Markdown, CSV; up to {{max}} files per import, {{size}} MB each, folders not supported",
         "uploaded": "Uploaded",
         "uploadFailed": "Upload failed",
@@ -125,7 +125,12 @@
         "tooMany": "Up to {{max}} files per import; the rest were not added.",
         "rejectType": "{{count}} file(s) cannot be imported: unsupported file type.",
         "rejectSize": "{{count}} file(s) exceed the {{size}} MB limit and cannot be uploaded.",
-        "rejectEmpty": "{{count}} file(s) are empty and cannot be imported."
+        "rejectEmpty": "{{count}} file(s) are empty and cannot be imported.",
+        "supportedTypes": "Supports {{types}} files",
+        "limitLine": "Up to {{max}} files, {{size}} MB each",
+        "colName": "File name",
+        "colProgress": "Upload progress",
+        "colSize": "File size"
       },
       "config": {
         "pdfEnhanced": "Enhanced PDF parsing",
@@ -141,7 +146,13 @@
         "paramDefault": "Default",
         "paramCustom": "Custom",
         "chunkSizeHint": "Larger chunks keep more context; smaller chunks retrieve more precisely",
-        "overlapHint": "Characters shared by adjacent chunks; more overlap keeps context coherent"
+        "overlapHint": "Characters shared by adjacent chunks; more overlap keeps context coherent",
+        "parseSection": "File parsing",
+        "modeChunkHint": "Split the text into chunks and embed them — suits most documents",
+        "modeQaHint": "Let the model rewrite chunks as Q/A pairs — better for conversational questions",
+        "paramDefaultDesc": "Chunk size {{size}}, overlap {{overlap}} (recommended)",
+        "paramCustomDesc": "Set chunk size and overlap yourself",
+        "overlap": "Overlap characters"
       },
       "preview": {
         "chunkCountShort": "{{count}} chunks",
@@ -149,22 +160,28 @@
         "loading": "Parsing and previewing chunks…",
         "failed": "The document could not be parsed",
         "retry": "Retry preview",
-        "count": "{{count}} chunks in total, showing the first {{shown}}",
+        "count": "{{count}} chunks in total, showing up to {{shown}}",
         "textLength": "{{length}} characters of source text",
         "badge": "Preview",
-        "help": "Preview does not write to the knowledge base; view it as often as needed"
+        "help": "Preview does not write to the knowledge base; view it as often as needed",
+        "fileList": "Files",
+        "chunkPreview": "Chunk preview",
+        "emptyTip": "Click a file on the left to preview"
       },
       "confirm": {
         "source": "Source",
         "size": "Size",
         "status": "Status",
         "action": "Actions",
-        "waiting": "Queued",
-        "indexing": "Processing",
-        "done": "Searchable",
+        "waiting": "Waiting",
+        "indexing": "Uploading",
+        "done": "Completed",
         "skipped": "No index needed",
-        "failed": "Index failed",
-        "indexFailed": "Indexing did not start. Retry from the list."
+        "failed": "Upload failed",
+        "indexFailed": "Indexing did not start. Retry from the list.",
+        "canceled": "Canceled",
+        "cancel": "Cancel upload",
+        "canceledToast": "Upload canceled: {{name}}"
       },
       "footer": {
         "summary": "{{count}} file(s)",
@@ -173,7 +190,8 @@
         "start": "Start upload",
         "uploading": "Uploading…",
         "done": "Done",
-        "close": "Close"
+        "close": "Close",
+        "exit": "Exit"
       },
       "page": {
         "breadcrumbLabel": "Current location",

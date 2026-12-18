@@ -81,6 +81,8 @@ describe('ReindexParamsModal', { tags: ['unit'] }, () => {
   it('submits every parameter the index endpoint accepts', () => {
     const { onSubmit } = renderModal();
     fireEvent.click(screen.getByTestId('reindex-mode-qa'));
+    // 默认参数下自定义输入框收起，先切到自定义再改分块大小 / 重叠。
+    fireEvent.click(screen.getByTestId('reindex-param-custom'));
     fireEvent.change(screen.getByTestId('reindex-chunkSize'), {
       target: { value: '1024' },
     });
@@ -104,6 +106,7 @@ describe('ReindexParamsModal', { tags: ['unit'] }, () => {
 
   it('clamps typed numbers and rescales overlap with chunk size', () => {
     const { onSubmit } = renderModal();
+    fireEvent.click(screen.getByTestId('reindex-param-custom'));
     fireEvent.change(screen.getByTestId('reindex-chunkSize'), {
       target: { value: '99999' },
     });
@@ -129,6 +132,9 @@ describe('ReindexParamsModal', { tags: ['unit'] }, () => {
     expect(screen.getByTestId('reindex-chunkLengthThreshold')).toBeTruthy();
 
     fireEvent.click(screen.getByText('默认'));
+    // 选默认后自定义输入区收起；再次展开应回到 512 / 64
+    expect(screen.queryByTestId('reindex-chunkSize')).toBeNull();
+    fireEvent.click(screen.getByTestId('reindex-param-custom'));
     expect(screen.getByTestId('reindex-chunkSize')).toHaveValue(512);
     expect(screen.getByTestId('reindex-overlap')).toHaveValue(64);
 

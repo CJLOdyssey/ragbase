@@ -389,16 +389,35 @@ export function useImportWizard({
     setStep((prev) => (prev > 1 ? ((prev - 1) as WizardStep) : prev));
   }, []);
 
-  // 进入预览步骤时自动预览当前选中的文件（少一次点击）。
-  useEffect(() => {
-    if (step !== 3) return;
-    const target =
-      entries.find((entry) => entry.uid === activeUid && entry.item) ??
-      entries.find((entry) => entry.item);
-    if (!target) return;
-    if (!activeUid) setActiveUid(target.uid);
-    if (target.previewStatus === 'idle') void previewFor(target.uid);
-  }, [activeUid, entries, previewFor, step]);
+  // 预览不自动触发：进入第 3 步后由用户点击左侧文件才加载分块（与实拍流程一致）。
+
+  /**
+   * 取消某个文件的导入：把仍在处理中的条目置为「已取消」并停止轮询。
+   * 后端索引接口没有撤销能力，取消只作用于本次向导的跟踪与后续完成态判断。
+   */
+  const cancelUpload = useCallback(
+    (uid: string) => {
+      const target = entries.find((entry) => entry.uid === uid);
+      if (
+        !target ||
+        (target.indexStatus !== 'indexing' && target.indexStatus !== 'waiting')
+      ) {
+        return;
+      }
+      setEntries((prev) =>
+        prev.map((entry) =>
+          entry.uid === uid ? { ...entry, indexStatus: 'canceled' } : entry,
+        ),
+      );
+      toast(
+        t('knowledgeItems.wizard.confirm.canceledToast', {
+          name: target.name,
+          defaultValue: '已取消上传：{{name}}',
+        }),
+      );
+    },
+    [entries, t, toast],
+  );
 
   const startUpload = useCallback(async () => {
     startedRef.current = true;
@@ -518,7 +537,8 @@ export function useImportWizard({
       (entry) =>
         entry.indexStatus === 'done' ||
         entry.indexStatus === 'failed' ||
-        entry.indexStatus === 'skipped',
+        entry.indexStatus === 'skipped' ||
+        entry.indexStatus === 'canceled',
     );
 
   const stats = useMemo(
@@ -556,6 +576,7 @@ export function useImportWizard({
     removeFile,
     retryUpload,
     previewFor,
+    cancelUpload,
     goNext,
     goBack,
     startUpload,

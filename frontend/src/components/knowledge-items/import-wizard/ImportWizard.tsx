@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Check } from '@/components/icons/modules';
+import { ArrowLeft, Check } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 import StepSelectFiles from './StepSelectFiles';
 import StepParseConfig from './StepParseConfig';
 import StepPreview from './StepPreview';
 import StepConfirm from './StepConfirm';
-import { WIZARD_STEPS, type WizardStep } from './import_wizard_types';
+import { WIZARD_STEPS } from './import_wizard_types';
 import type { ImportWizardController } from './useImportWizard';
 
 interface ImportWizardProps {
@@ -13,10 +13,10 @@ interface ImportWizardProps {
 }
 
 /**
- * 文件导入四步向导的页面主体（无弹窗外壳）：步骤条 + 可滚动内容 + 吸底操作。
+ * 文件导入四步向导的页面主体：返回条 + 步骤条 + 卡片内容 + 卡片底部操作。
  *
- * 与参考实现对齐：四步固定顺序（选择文件 → 参数设置 → 数据预览 → 确认上传），
- * 已完成步骤可回退；数据预览允许跳过（预览非强制）。
+ * 四步固定顺序（选择文件 → 参数设置 → 数据预览 → 确认上传）；
+ * 第 1 步底部按钮合并展示「共 N 个文件 | 下一步」，其余步骤只显示动作本身。
  */
 export default function ImportWizard({ wizard }: ImportWizardProps) {
   const { t } = useTranslation();
@@ -28,6 +28,7 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
     allSettled,
     goNext,
     goBack,
+    close,
     startUpload,
     stats,
     finish,
@@ -41,19 +42,23 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
   const canGoNext =
     step === 1 ? hasEntries && hasUploaded && !uploading : true;
 
-  const primaryLabel =
+  const summary = t('knowledgeItems.wizard.footer.summary', {
+    count: entries.length,
+    defaultValue: '共 {{count}} 个文件',
+  });
+
+  const actionLabel =
     step === 4
       ? allSettled
         ? t('knowledgeItems.wizard.footer.done', { defaultValue: '完成' })
         : pending || started
-          ? t('knowledgeItems.wizard.footer.uploading', {
-              defaultValue: '上传中…',
-            })
-          : t('knowledgeItems.wizard.footer.start', {
-              count: entries.length,
-              defaultValue: '开始上传',
-            })
+          ? t('knowledgeItems.wizard.footer.uploading', { defaultValue: '上传中…' })
+          : t('knowledgeItems.wizard.footer.start', { defaultValue: '开始上传' })
       : t('knowledgeItems.wizard.footer.next', { defaultValue: '下一步' });
+
+  // 第 1 步与第 4 步把文件数拼进主按钮：「共 N 个文件 | 下一步 / 开始上传」。
+  const showSummaryInButton =
+    step === 1 || (step === 4 && !allSettled && !pending && !started);
 
   const onPrimary = () => {
     if (step < 4) {
@@ -67,101 +72,104 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
     if (!started) void startUpload();
   };
 
-  const titleForStep: Record<WizardStep, string> = {
-    1: t('knowledgeItems.wizard.titles.select', { defaultValue: '选择文件' }),
-    2: t('knowledgeItems.wizard.titles.config', { defaultValue: '参数设置' }),
-    3: t('knowledgeItems.wizard.titles.preview', { defaultValue: '数据预览' }),
-    4: t('knowledgeItems.wizard.titles.confirm', { defaultValue: '确认上传' }),
+  const onBack = () => {
+    if (step === 1) {
+      close();
+      return;
+    }
+    goBack();
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="wizard-page">
-      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5">
-        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-5">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-[var(--color-text-primary)]">
-              {titleForStep[step]}
-            </span>
-            <span className="text-xs text-[var(--color-text-muted)]">
-              {t('knowledgeItems.wizard.title', { defaultValue: '导入文件' })}
-            </span>
-          </div>
-
-          <ol
-            className="flex items-center gap-2 m-0 p-0 list-none rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3"
-            data-testid="wizard-steps"
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-6 py-4" data-testid="wizard-page">
+      <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-3.5">
+        <div>
+          <UiButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="wizard-back"
+            leadingIcon={<ArrowLeft size={14} aria-hidden="true" />}
+            onClick={onBack}
           >
-            {WIZARD_STEPS.map((item, index) => {
-              const done = step > item.step;
-              const active = step === item.step;
-              return (
-                <li key={item.step} className="flex flex-1 items-center gap-2">
+            {step === 1
+              ? t('knowledgeItems.wizard.footer.exit', { defaultValue: '退出' })
+              : t('knowledgeItems.wizard.footer.back', { defaultValue: '上一步' })}
+          </UiButton>
+        </div>
+
+        <ol
+          className="m-0 flex list-none items-center gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3"
+          data-testid="wizard-steps"
+        >
+          {WIZARD_STEPS.map((item, index) => {
+            const done = step > item.step;
+            const active = step === item.step;
+            return (
+              <li key={item.step} className="flex flex-1 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                    done || active
+                      ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
+                      : 'border border-[var(--color-border-strong)] text-[var(--color-text-muted)]'
+                  }`}
+                >
+                  {done ? <Check size={12} /> : item.step}
+                </span>
+                <span
+                  className={`text-xs whitespace-nowrap ${
+                    active || done
+                      ? 'text-[var(--color-text-primary)]'
+                      : 'text-[var(--color-text-muted)]'
+                  }`}
+                >
+                  {t(item.labelKey, { defaultValue: '' })}
+                </span>
+                {index < WIZARD_STEPS.length - 1 && (
                   <span
                     aria-hidden="true"
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                      done
-                        ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-                        : active
-                          ? 'border border-[var(--color-accent)] text-[var(--color-accent)]'
-                          : 'border border-[var(--color-border)] text-[var(--color-text-muted)]'
+                    className={`h-px flex-1 ${
+                      step > item.step
+                        ? 'bg-[var(--color-accent)]'
+                        : 'bg-[var(--color-border)]'
                     }`}
-                  >
-                    {done ? <Check size={13} /> : item.step}
-                  </span>
-                  <span
-                    className={`text-xs whitespace-nowrap ${
-                      active
-                        ? 'font-medium text-[var(--color-text-primary)]'
-                        : 'text-[var(--color-text-muted)]'
-                    }`}
-                  >
-                    {t(item.labelKey, { defaultValue: '' })}
-                  </span>
-                  {index < WIZARD_STEPS.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className="h-px flex-1 bg-[var(--color-border)]"
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
 
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
           {step === 1 && <StepSelectFiles wizard={wizard} />}
           {step === 2 && <StepParseConfig wizard={wizard} />}
           {step === 3 && <StepPreview wizard={wizard} />}
           {step === 4 && <StepConfirm wizard={wizard} />}
-        </div>
-      </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-3">
-        <span
-          className="mr-auto text-xs text-[var(--color-text-muted)]"
-          data-testid="wizard-summary"
-        >
-          {t('knowledgeItems.wizard.footer.summary', {
-            count: entries.length,
-            defaultValue: '共 {{count}} 个文件',
-          })}
-        </span>
-        {step > 1 && !started && (
-          <UiButton type="button" variant="secondary" onClick={goBack}>
-            {t('knowledgeItems.wizard.footer.back', { defaultValue: '上一步' })}
-          </UiButton>
-        )}
-        <UiButton
-          type="button"
-          variant="primary"
-          data-testid="wizard-primary"
-          disabled={!canGoNext || (step === 4 && (pending || (started && !allSettled)))}
-          loading={step === 4 && pending}
-          onClick={onPrimary}
-        >
-          {step === 4 && started && !allSettled && !pending
-            ? t('knowledgeItems.wizard.footer.close', { defaultValue: '关闭' })
-            : primaryLabel}
-        </UiButton>
+          <div className="flex items-center justify-end rounded-b-xl border-t border-[var(--color-border)] px-6 py-3">
+            <UiButton
+              type="button"
+              variant="primary"
+              data-testid="wizard-primary"
+              disabled={!canGoNext || (step === 4 && (pending || (started && !allSettled)))}
+              loading={step === 4 && pending}
+              onClick={onPrimary}
+            >
+              {showSummaryInButton ? (
+                <>
+                  <span data-testid="wizard-summary">{summary}</span>
+                  <span aria-hidden="true">|</span>
+                  <span>{actionLabel}</span>
+                </>
+              ) : step === 4 && started && !allSettled && !pending ? (
+                t('knowledgeItems.wizard.footer.close', { defaultValue: '关闭' })
+              ) : (
+                actionLabel
+              )}
+            </UiButton>
+          </div>
+        </div>
       </div>
     </div>
   );

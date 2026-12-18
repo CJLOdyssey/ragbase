@@ -109,7 +109,7 @@ describe('导入向导 · 四步流程', () => {
     await waitFor(() =>
       expect(screen.getByTestId('wizard-file-list')).toHaveTextContent('a.md'),
     );
-    expect(screen.getByTestId('wizard-file-list')).toHaveTextContent('已上传');
+    expect(screen.getByTestId('wizard-file-list')).toHaveTextContent('100%');
     expect(screen.getByTestId('wizard-primary')).not.toBeDisabled();
   });
 
@@ -159,9 +159,14 @@ describe('导入向导 · 四步流程', () => {
     await waitFor(() =>
       expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
     );
+    // 进入数据预览先显示空态，点击左侧文件后才加载分块。
+    expect(screen.getByTestId('wizard-preview-empty')).toHaveTextContent(
+      '点击左侧文件后进行预览',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /a\.md/ }));
     await waitFor(() =>
       expect(screen.getByTestId('wizard-preview-count')).toHaveTextContent(
-        '共 1 个分块，显示前 10 个',
+        '共 1 个分块，最多展示 10 个',
       ),
     );
     expect(screen.getByTestId('wizard-preview-chunk-0')).toHaveTextContent(
@@ -178,7 +183,6 @@ describe('导入向导 · 四步流程', () => {
     fireEvent.click(screen.getByTestId('wizard-primary'));
     expect(screen.getByTestId('wizard-chunkLengthThreshold')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('wizard-chunkCondition'));
     fireEvent.click(screen.getByTestId('wizard-chunkCondition-force'));
     expect(
       screen.queryByTestId('wizard-chunkLengthThreshold'),

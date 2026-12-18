@@ -5,7 +5,7 @@ import type { KnowledgeItem } from '../../../types/knowledgeItems';
 export type WizardStep = 1 | 2 | 3 | 4;
 
 export type WizardUploadStatus = 'uploading' | 'uploaded' | 'failed';
-export type WizardIndexStatus = 'waiting' | 'indexing' | 'done' | 'failed' | 'skipped';
+export type WizardIndexStatus = 'waiting' | 'indexing' | 'done' | 'failed' | 'skipped' | 'canceled';
 export type WizardPreviewStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 /** 向导内单个文件的全部状态（上传 → 预览 → 索引）。 */
