@@ -89,6 +89,7 @@ def index_knowledge_item(
     self: Any,
     knowledge_item_id: str,
     user_id: str,
+    parse_overrides: dict[str, Any] | None = None,
 ) -> Any:
     """将资源的分块索引到 pgvector —— 异步、幂等。
 
@@ -102,7 +103,9 @@ def index_knowledge_item(
         knowledge_item_id, user_id, self.request.retries,
     )
     try:
-        result = _run_async(_index_knowledge_item(knowledge_item_id, user_id))
+        result = _run_async(
+            _index_knowledge_item(knowledge_item_id, user_id, parse_overrides)
+        )
         logger.info(
             "Celery index SUCCESS | knowledge_item=%s | elapsed=%.2fs | chunks=%s",
             knowledge_item_id, time.time() - t0, result.get("chunks"),

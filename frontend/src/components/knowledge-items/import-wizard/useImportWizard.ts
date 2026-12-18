@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   assignKnowledgeItemToKb,
-  updateKbParserConfig,
   type KbParserConfig,
 } from '@/data/knowledge_bases';
 import {
@@ -94,9 +93,6 @@ export function useImportWizard({
     toWizardConfig(initialConfig),
   );
   const [activeUid, setActiveUid] = useState<string | null>(null);
-  const [saveState, setSaveState] = useState<
-    'idle' | 'saving' | 'saved' | 'unsaved'
-  >('idle');
   const [started, setStarted] = useState(false);
   const toastRef = useRef(toast);
   const entriesRef = useRef(entries);
@@ -357,22 +353,6 @@ export function useImportWizard({
     [config, entries, patchEntry, t],
   );
 
-  /**
-   * 设置类参数自动保存：变更即生效（本次导入用本地值），后台写库只是留给下次的默认值。
-   * 写库失败不阻断流程、不弹窗，只把状态字置为「未保存」。
-   */
-  const saveConfig = useCallback(async (): Promise<boolean> => {
-    setSaveState('saving');
-    try {
-      await updateKbParserConfig(kbId, config);
-      setSaveState('saved');
-      return true;
-    } catch {
-      setSaveState('unsaved');
-      return false;
-    }
-  }, [config, kbId]);
-
   const goNext = useCallback(async () => {
     if (step === 1) {
       if (entries.length === 0) return;
@@ -380,8 +360,7 @@ export function useImportWizard({
       return;
     }
     if (step === 2) {
-      // 本次导入直接用本地参数，写库结果只影响「下次默认值」，失败不阻断。
-      void saveConfig();
+      // 参数只作用于本次导入：随索引请求下发，不写知识库默认值。
       // 参数已变：清空旧的预览结果/错误并作废在飞请求，
       // 进入第 3 步后按新参数重新解析。
       for (const entry of entriesRef.current) {
@@ -404,7 +383,7 @@ export function useImportWizard({
       return;
     }
     setStep((prev) => (prev < 4 ? ((prev + 1) as WizardStep) : prev));
-  }, [entries.length, saveConfig, step]);
+  }, [entries.length, step]);
 
   const goBack = useCallback(() => {
     setStep((prev) => (prev > 1 ? ((prev - 1) as WizardStep) : prev));
@@ -464,7 +443,7 @@ export function useImportWizard({
           item = { ...item, knowledgeBaseId: kbId };
           patchEntry(entry.uid, { item });
         }
-        await indexKnowledgeItem(item.id);
+        await indexKnowledgeItem(item.id, config);
         patchEntry(entry.uid, { indexStatus: 'indexing' });
       } catch (err) {
         patchEntry(entry.uid, {
@@ -478,7 +457,7 @@ export function useImportWizard({
         });
       }
     }
-  }, [entries, patchEntry, t]);
+  }, [config, entries, kbId, patchEntry, t]);
 
   const indexingIds = useMemo(
     () =>
@@ -569,8 +548,6 @@ export function useImportWizard({
     setConfig,
     activeUid,
     setActiveUid,
-    saveState,
-    saveConfig,
     started,
     pending,
     allSettled,

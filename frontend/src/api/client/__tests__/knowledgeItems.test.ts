@@ -139,4 +139,15 @@ describe('indexKnowledgeItem', { tags: ['unit'] }, () => {
     expect(mockApi.post).toHaveBeenCalledWith('/knowledge-items/a1/index');
     expect(result).toEqual(mockData);
   });
+
+  it('sends parse options as the request body when provided', async () => {
+    mockApi.post.mockResolvedValue({ data: { indexed: true, chunks: 3 } });
+
+    await indexKnowledgeItem('a1', { chunkSize: 512, overlap: 64 });
+
+    expect(mockApi.post).toHaveBeenCalledWith('/knowledge-items/a1/index', {
+      chunkSize: 512,
+      overlap: 64,
+    });
+  });
 });

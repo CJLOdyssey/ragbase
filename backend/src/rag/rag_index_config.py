@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import os
 from dataclasses import dataclass
@@ -105,6 +106,46 @@ def resolve_index_plan(parser_config: dict[str, Any] | None) -> IndexPlan:
         image_index=_flag(config, "image_index"),
         auto_supp_index=_flag(config, "auto_supp_index"),
     )
+
+
+def apply_plan_overrides(plan: IndexPlan, overrides: dict[str, Any] | None) -> IndexPlan:
+    """按单次请求携带的解析参数覆盖知识库默认值 —— 只影响本次，不写库。
+
+    导入向导在预览与入库两个动作上都会带上同一组参数：预览看到的分块
+    与最终入库的分块必须一致，因此两处共用本函数。``None`` 表示沿用
+    知识库默认值；非法字段一律忽略，不因参数异常让索引失败。
+    """
+    if not isinstance(overrides, dict) or not overrides:
+        return plan
+
+    values: dict[str, Any] = {}
+
+    chunk_size = overrides.get("chunk_size")
+    if isinstance(chunk_size, int) and not isinstance(chunk_size, bool):
+        values["chunk_size"] = _clamp_int(chunk_size, 50, 2000, plan.chunk_size)
+
+    target_size = values.get("chunk_size", plan.chunk_size)
+    overlap = overrides.get("overlap")
+    if isinstance(overlap, int) and not isinstance(overlap, bool):
+        values["overlap"] = min(_clamp_int(overlap, 0, 500, plan.overlap), max(0, target_size - 1))
+
+    condition = overrides.get("chunk_condition")
+    if condition in CHUNK_CONDITIONS:
+        values["chunk_condition"] = condition
+
+    threshold = overrides.get("chunk_length_threshold")
+    if isinstance(threshold, int) and not isinstance(threshold, bool):
+        values["chunk_length_threshold"] = _clamp_int(threshold, 1, 100_000, plan.chunk_length_threshold)
+
+    mode = overrides.get("processing_mode")
+    if mode in PROCESSING_MODES:
+        values["processing_mode"] = mode
+
+    pdf_enhanced = overrides.get("pdf_enhanced_parsing")
+    if isinstance(pdf_enhanced, bool):
+        values["pdf_enhanced_parsing"] = pdf_enhanced
+
+    return dataclasses.replace(plan, **values) if values else plan
 
 
 def chunk_unit_for(text: str) -> str:

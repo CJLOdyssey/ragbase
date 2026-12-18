@@ -153,7 +153,7 @@
       "historyHits": "{{count}} hits",
       "resultCount": "{{count}} hits",
       "searchEmptyTitle": "Results will appear here",
-      "searchFailed": "Retrieval test failed. Check that the account has retrieval permission and this knowledge base has indexed items.",
+      "searchFailed": "Retrieval test failed.",
       "searchDesc": "Retrieve only within this knowledge base to validate chunking and search parameters.",
       "searchEmptyDesc": "Ask a question and run the test to inspect matched items, chunks and similarity.",
       "topK": "Top K",
@@ -161,7 +161,7 @@
       "resultFilter": "Result filter",
       "resultFilterHint": "Only filters displayed results; it does not change backend recall. Chunks below this similarity are hidden.",
       "rewriteUnavailable": "This retrieval test API does not accept conversation history, so query optimization has no effect here. Enable it after multi-turn context is wired in.",
-      "searchPermissionDenied": "This account lacks retrieval-test permission. Ask an administrator for the auditor or admin role.",
+      "searchPermissionDenied": "No permission to run retrieval tests.",
       "filteredAllHint": "The backend returned candidates, but all were hidden by the result filter. Try lowering it.",
       "noIndexedHint": "No hits. Confirm this knowledge base has indexed items, then adjust the retrieval method or result filter."
     }

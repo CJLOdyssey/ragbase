@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import UiField from '@/ui/field';
 import UiInput from '@/ui/input';
@@ -8,27 +7,18 @@ import ChunkConditionSelect from './chunk_condition_select';
 import type { ImportWizardController } from './useImportWizard';
 import type { WizardParserConfig } from './import_wizard_types';
 
-/** 第 2 步：参数设置 —— 读写知识库级 parser_config（库内所有文件共享）。 */
+/** 第 2 步：参数设置 —— 只作用于本次导入，随索引请求下发，不写知识库默认值。 */
 export default function StepParseConfig({
   wizard,
 }: {
   wizard: ImportWizardController;
 }) {
   const { t } = useTranslation();
-  const { config, setConfig, saveConfig, saveState } = wizard;
-  const dirtyRef = useRef(false);
+  const { config, setConfig } = wizard;
 
   const patch = (next: Partial<WizardParserConfig>) => {
-    dirtyRef.current = true;
     setConfig((prev) => ({ ...prev, ...next }));
   };
-
-  // 设置即保存：变更后防抖写库，本次导入始终用本地值，写库只影响下次默认值。
-  useEffect(() => {
-    if (!dirtyRef.current) return;
-    const timer = setTimeout(() => void saveConfig(), 600);
-    return () => clearTimeout(timer);
-  }, [config, saveConfig]);
 
   const chunkNumber = (key: 'chunkSize' | 'overlap', min: number, max: number) => (
     <UiInput
@@ -48,30 +38,6 @@ export default function StepParseConfig({
 
   return (
     <div className="flex flex-col gap-5" data-testid="wizard-config">
-      <div className="flex items-center justify-between gap-3 text-xs text-[var(--color-text-muted)]">
-        <span>
-          {t('knowledgeItems.wizard.config.appliesToKb', {
-            defaultValue: '设置应用于本知识库后续导入',
-          })}
-        </span>
-        {saveState === 'saved' && (
-          <span data-testid="wizard-config-save-state">
-            {t('knowledgeItems.wizard.config.saved', { defaultValue: '已保存' })}
-          </span>
-        )}
-        {saveState === 'unsaved' && (
-          <button
-            type="button"
-            data-testid="wizard-config-save-retry"
-            onClick={() => void saveConfig()}
-            className="text-[var(--color-danger-strong)] hover:underline"
-          >
-            {t('knowledgeItems.wizard.config.unsaved', {
-              defaultValue: '未保存，重试',
-            })}
-          </button>
-        )}
-      </div>
       {/* PDF 增强解析 */}
       <section className="flex items-start justify-between gap-4 rounded-lg border border-[var(--color-border)] px-4 py-3">
         <div className="flex flex-col gap-1">

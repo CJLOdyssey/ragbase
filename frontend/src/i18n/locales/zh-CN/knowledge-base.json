@@ -153,7 +153,7 @@
       "historyHits": "{{count}} 条",
       "resultCount": "命中 {{count}} 条",
       "searchEmptyTitle": "测试结果将在这里展示",
-      "searchFailed": "检索测试失败：请确认账号有检索权限，并确认该库已有已索引条目后重试",
+      "searchFailed": "检索测试失败。",
       "searchDesc": "只在当前知识库内召回，验证分块与检索参数是否合适。",
       "searchEmptyDesc": "输入问题并开始测试，查看命中的知识条目、分块与相似度。",
       "topK": "召回数量",
@@ -161,7 +161,7 @@
       "resultFilter": "结果过滤",
       "resultFilterHint": "仅过滤搜索结果展示，不会改变后端实际召回范围；相似度低于该值的片段会被隐藏",
       "rewriteUnavailable": "当前检索测试接口不接收对话历史，问题优化在这里不会生效；接入多轮对话后再启用。",
-      "searchPermissionDenied": "当前账号没有检索测试权限，请联系管理员开通 auditor 或 admin 角色。",
+      "searchPermissionDenied": "无检索测试权限。",
       "filteredAllHint": "后端有召回，但都被结果过滤隐藏了；可适当降低过滤值",
       "noIndexedHint": "没有命中：请确认该库已有已索引条目，再尝试调整检索方式或结果过滤"
     }
