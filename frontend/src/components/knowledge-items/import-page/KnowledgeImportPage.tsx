@@ -5,7 +5,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import UiButton from '@/ui/button';
 import EmptyState from '../../shared/EmptyState';
 import LoadingState from '../../shared/LoadingState';
-import SidebarToggle from '../../studio/SidebarToggle';
 import { useKbDetail } from '../../knowledge-base/detail/useKbDetail';
 import ImportWizardHost from '../import-wizard/ImportWizardHost';
 import '../../../styles/knowledge-base-detail.css';
@@ -67,44 +66,8 @@ export default function KnowledgeImportPage() {
   }
 
   return (
-    <div className="kb-workbench-page" data-testid="kb-import-page">
+    <div className="kb-workbench-page kb-import-page" data-testid="kb-import-page">
       <div className="kb-workbench-main">
-        <header className="kb-workbench-nav">
-          <nav
-            className="kb-workbench-crumbs"
-            aria-label={t('knowledgeItems.wizard.page.breadcrumbLabel')}
-          >
-            <SidebarToggle />
-            <UiButton type="button" onClick={backToList}>
-              {t('kb.detail.root', { defaultValue: '根目录' })}
-            </UiButton>
-            <span className="kb-workbench-crumbs__sep" aria-hidden="true">
-              /
-            </span>
-            <UiButton type="button" onClick={backToDataset} title={kb.name}>
-              {kb.name}
-            </UiButton>
-            <span className="kb-workbench-crumbs__sep" aria-hidden="true">
-              /
-            </span>
-            <span className="kb-workbench-crumbs__current">
-              {t('knowledgeItems.wizard.page.current', {
-                defaultValue: '文件导入',
-              })}
-            </span>
-          </nav>
-
-          {/* 导航条是 [面包屑 | 中部标题 | 右侧操作] 的栅格，占位一格让操作贴右。 */}
-          <div aria-hidden="true" />
-          <div className="kb-workbench-nav__tail flex justify-end">
-            <UiButton type="button" variant="secondary" size="sm" onClick={backToDataset}>
-              {t('knowledgeItems.wizard.page.backToDataset', {
-                defaultValue: '返回数据集',
-              })}
-            </UiButton>
-          </div>
-        </header>
-
         <div className="kb-workbench-main__body">
           <ImportWizardHost
             kbId={kb.id}
