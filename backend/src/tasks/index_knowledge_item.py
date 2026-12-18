@@ -87,10 +87,11 @@ def _require_llm_generation_config(
     if (
         not llm_cfg
         or not (llm_cfg.get("api_key") or "").strip()
+        or not (llm_cfg.get("model") or "").strip()
         or not (llm_cfg.get("base_url") or "").strip()
     ):
         raise RuntimeError(
-            f"已开启「{feature}」，但未配置可用的 LLM 模型或接入地址（base_url），"
+            f"已开启「{feature}」，但未配置可用的 LLM 密钥、模型或接入地址（base_url），"
             "请在模型管理中配置后重试"
         )
 

@@ -11,13 +11,16 @@
 """
 
 import base64
+import json
 import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import fitz
+import httpx
 import pytest
+import rag.rag_advanced as rag_advanced
 import rag.rag_contextual as contextual
 import rag.rag_ocr as rag_ocr
 import rag.rag_qa as rag_qa
@@ -213,6 +216,7 @@ async def test_context_prefixes_report_failed_batches(monkeypatch):
         raise RuntimeError("timeout")
 
     monkeypatch.setattr(contextual, "_request_prefixes", boom)
+    monkeypatch.setattr(contextual, "_CONTEXT_RETRY_BASE_SECONDS", 0.0)
     result = await contextual.generate_context_prefixes(
         "doc", ["chunk"], "key", model="m", base_url="https://x/v1", stats=stats
     )
@@ -231,6 +235,7 @@ async def test_qa_pairs_report_failed_batches(monkeypatch):
         raise RuntimeError("model down")
 
     monkeypatch.setattr(rag_qa, "_request_pairs", boom)
+    monkeypatch.setattr(rag_qa, "_QA_RETRY_BASE_SECONDS", 0.0)
     out = await rag_qa.generate_qa_pairs(
         ["chunk"], "key", model="m", base_url="https://x/v1", stats=stats
     )
@@ -259,3 +264,207 @@ async def test_ocr_cache_repository_upsert(monkeypatch):
         assert got == {0: "a2", 1: "b", 2: "c"}
     finally:
         await engine.dispose()
+
+
+# ── P1 缺口：重试策略 / Retry-After / 模型必填 ───────────────────────────
+
+
+def _status_error(status: int, headers: dict[str, str] | None = None) -> httpx.HTTPStatusError:
+    request = httpx.Request("POST", "https://x/v1/chat/completions")
+    response = httpx.Response(status, headers=headers or {}, request=request)
+    return httpx.HTTPStatusError(f"status {status}", request=request, response=response)
+
+
+def test_retry_policy_only_retries_transient_and_honors_retry_after():
+    from core.infra.retry_policy import (
+        is_retryable_exception,
+        parse_retry_after,
+        retry_delay_seconds,
+    )
+
+    assert is_retryable_exception(_status_error(429))
+    assert is_retryable_exception(_status_error(503))
+    assert is_retryable_exception(httpx.ReadTimeout("timed out"))
+    assert not is_retryable_exception(_status_error(400))
+    assert not is_retryable_exception(_status_error(401))
+    assert not is_retryable_exception(RuntimeError("invalid parameter"))
+    assert parse_retry_after("2.5") == 2.5
+    assert parse_retry_after("not-a-date") is None
+    err = _status_error(429, {"Retry-After": "3"})
+    assert retry_delay_seconds(err, 0, base_seconds=0.5) == 3.0
+    # Retry-After 超长时受上限约束
+    assert retry_delay_seconds(_status_error(429, {"Retry-After": "600"}), 0) == 30.0
+    # 无 Retry-After 时指数退避 + 抖动位于 [base, 1.25*base]
+    delay = retry_delay_seconds(RuntimeError("timeout"), 1, base_seconds=0.5)
+    assert 1.0 <= delay <= 1.25
+
+
+@pytest.mark.asyncio
+async def test_ocr_retry_honors_retry_after(monkeypatch, tmp_path):
+    """OCR 429 时应按 Retry-After 等待后重试，而不是固定 sleep。"""
+    blank = tmp_path / "blank.pdf"
+    doc = fitz.open()
+    doc.new_page()
+    doc.save(blank)
+    doc.close()
+    calls: list[int] = []
+    sleeps: list[float] = []
+
+    async def fake_ocr_page(_cfg, _png, _page_index):
+        calls.append(1)
+        if len(calls) == 1:
+            raise _status_error(429, {"Retry-After": "2"})
+        return "重试后识别的文本"
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    monkeypatch.setattr(rag_ocr, "resolve_ocr_config", lambda _u: _async_return(_CFG))
+    monkeypatch.setattr(rag_ocr, "ocr_page", fake_ocr_page)
+    monkeypatch.setattr(rag_ocr, "_cache_get", lambda *a: _async_return({}))
+    monkeypatch.setattr(rag_ocr, "_cache_save", lambda *a: _async_return(None))
+    monkeypatch.setattr(rag_ocr.asyncio, "sleep", fake_sleep)
+    try:
+        text = await rag_ocr.ocr_pdf(str(blank), "u1")
+    finally:
+        blank.unlink(missing_ok=True)
+    assert len(calls) == 2
+    assert sleeps == [2.0]
+    assert "重试后识别的文本" in text
+
+
+@pytest.mark.asyncio
+async def test_ocr_does_not_retry_non_retryable_400(monkeypatch, tmp_path):
+    blank = tmp_path / "blank_400.pdf"
+    doc = fitz.open()
+    doc.new_page()
+    doc.save(blank)
+    doc.close()
+    calls: list[int] = []
+
+    async def fake_ocr_page(_cfg, _png, _page_index):
+        calls.append(1)
+        raise _status_error(400)
+
+    monkeypatch.setattr(rag_ocr, "resolve_ocr_config", lambda _u: _async_return(_CFG))
+    monkeypatch.setattr(rag_ocr, "ocr_page", fake_ocr_page)
+    monkeypatch.setattr(rag_ocr, "_cache_get", lambda *a: _async_return({}))
+    monkeypatch.setattr(rag_ocr, "_cache_save", lambda *a: _async_return(None))
+    try:
+        with pytest.raises(RuntimeError, match="OCR 第 1 页识别失败"):
+            await rag_ocr.ocr_pdf(str(blank), "u1")
+    finally:
+        blank.unlink(missing_ok=True)
+    assert len(calls) == 1
+
+
+async def _async_return(value):
+    return value
+
+
+@pytest.mark.asyncio
+async def test_context_prefixes_retry_transient_then_success(monkeypatch):
+    calls = 0
+    stats: dict = {}
+
+    def flaky(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("503 Service Unavailable")
+        return ["重试前缀"]
+
+    monkeypatch.setattr(contextual, "_request_prefixes", flaky)
+    monkeypatch.setattr(contextual, "_CONTEXT_RETRY_BASE_SECONDS", 0.0)
+    result = await contextual.generate_context_prefixes(
+        "doc", ["chunk"], "key", model="m", base_url="https://x/v1", stats=stats
+    )
+    assert calls == 2
+    assert result == ["重试前缀"]
+    assert stats["failed_batches"] == 0
+
+
+@pytest.mark.asyncio
+async def test_qa_pairs_retry_transient_then_success(monkeypatch):
+    calls = 0
+    stats: dict = {}
+
+    def flaky(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("502 Bad Gateway")
+        return [("问", "答")]
+
+    monkeypatch.setattr(rag_qa, "_request_pairs", flaky)
+    monkeypatch.setattr(rag_qa, "_QA_RETRY_BASE_SECONDS", 0.0)
+    out = await rag_qa.generate_qa_pairs(
+        ["chunk"], "key", model="m", base_url="https://x/v1", stats=stats
+    )
+    assert calls == 2
+    assert out == [("问", "答")]
+    assert stats["failed_batches"] == 0
+
+
+@pytest.mark.asyncio
+async def test_context_prefixes_do_not_retry_non_retryable_400(monkeypatch):
+    calls = 0
+    stats: dict = {}
+
+    def bad_request(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        raise _status_error(400)
+
+    monkeypatch.setattr(contextual, "_request_prefixes", bad_request)
+    out = await contextual.generate_context_prefixes(
+        "doc", ["chunk"], "key", model="m", base_url="https://x/v1", stats=stats
+    )
+    assert calls == 1
+    assert out == [""]
+    assert stats["failed_batches"] == 1
+
+
+def test_llm_calls_require_explicit_model():
+    """不再硬编码 DeepSeek 默认模型：缺模型必须显式报错。"""
+    with pytest.raises(RuntimeError, match="LLM model not configured"):
+        contextual._request_prefixes("p", "k", None, "https://x/v1", 1)
+    with pytest.raises(RuntimeError, match="LLM model not configured"):
+        rag_qa._request_pairs("p", "k", "  ", "https://x/v1", 1)
+    with pytest.raises(RuntimeError, match="LLM model not configured"):
+        rag_advanced._llm_chat_sync("p", "k", None, "https://x/v1")
+
+
+def test_advanced_llm_retries_transient_then_success(monkeypatch):
+    calls = 0
+
+    class _Resp:
+        def read(self) -> bytes:
+            return json.dumps(
+                {"choices": [{"message": {"content": "答案"}}], "usage": {}}
+            ).encode()
+
+    def fake_request(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("503 Service Unavailable")
+        return _Resp()
+
+    monkeypatch.setattr(rag_advanced, "safe_request", fake_request)
+    monkeypatch.setattr(rag_advanced, "_ADVANCED_RETRY_BASE_SECONDS", 0.0)
+    assert rag_advanced._llm_chat_sync("提示词", "k", "test-model", "https://x/v1") == "答案"
+    assert calls == 2
+
+
+def test_index_generation_config_requires_model():
+    from tasks.index_knowledge_item import _require_llm_generation_config
+
+    with pytest.raises(RuntimeError, match="未配置可用的 LLM"):
+        _require_llm_generation_config(
+            {"api_key": "k", "base_url": "https://x/v1", "model": ""}, "问答对提取"
+        )
+    # 三项齐全时不抛错
+    _require_llm_generation_config(
+        {"api_key": "k", "base_url": "https://x/v1", "model": "m"}, "问答对提取"
+    )

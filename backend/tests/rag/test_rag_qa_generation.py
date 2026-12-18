@@ -68,12 +68,12 @@ def test_request_pairs_success_with_usage(monkeypatch):
 
     monkeypatch.setattr(rag_qa, "safe_request", fake_safe_request)
     out = rag_qa._request_pairs(
-        "prompt", "sk-test", None, "https://example.api/v1", 1
+        "prompt", "sk-test", "test-model", "https://example.api/v1", 1
     )
     assert out == [("问", "答")]
     assert captured["method"] == "POST"
     assert captured["url"] == "https://example.api/v1/chat/completions"
-    assert captured["body"]["model"] == "deepseek-ai/DeepSeek-V3"
+    assert captured["body"]["model"] == "test-model"
 
 
 def test_request_pairs_requires_base_url(monkeypatch):

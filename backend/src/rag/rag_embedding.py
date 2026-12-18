@@ -14,6 +14,7 @@ from core.infra.metrics import (
     embedding_duration_seconds,
     embedding_failures_total,
 )
+from core.infra.retry_policy import retry_delay_seconds
 from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
@@ -145,7 +146,9 @@ class EmbeddingProvider:
                 last_error = exc
                 if attempt >= MAX_RETRIES:
                     break
-                delay = RETRY_BASE_SECONDS * (2**attempt)
+                delay = retry_delay_seconds(
+                    exc, attempt, base_seconds=RETRY_BASE_SECONDS
+                )
                 logger.warning(
                     "embedding batch failed (attempt %d/%d): %s — retry in %.1fs",
                     attempt + 1,

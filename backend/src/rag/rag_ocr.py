@@ -19,6 +19,7 @@ import hashlib
 from typing import Any
 
 from core.infra.logging_config import get_logger
+from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
 
 logger = get_logger(__name__)
 
@@ -26,8 +27,10 @@ logger = get_logger(__name__)
 _MAX_EDGE_PX = 1600
 # 单次 OCR 并发页数：VL 模型吞吐有限，太高会触发限流。
 _PAGE_CONCURRENCY = 2
-# 单页识别失败的最大重试次数。
+# 单页识别失败的最大重试次数（仅重试网络/超时/429/5xx 等瞬时故障）。
 _MAX_RETRIES = 2
+# 重试基础退避秒数（指数增长，上限 30s，优先遵循 Retry-After）。
+_RETRY_BASE_SECONDS = 1.0
 # 页面文本层字符数低于此值视为无有效文本，需要走 OCR。
 _PAGE_MIN_TEXT_CHARS = 20
 # 文本少于此值且整页被大图覆盖时，文本层可能只是水印/页脚，仍需 OCR。
@@ -306,8 +309,13 @@ async def ocr_pdf(path: str, user_id: str, *, force_ocr: bool = False) -> str:
                             return page_index, text.strip(), None
                         except Exception as exc:  # noqa: BLE001 — 单页故障重试后记录失败，不中断其余页
                             err = exc
-                            if attempt < _MAX_RETRIES:
-                                await asyncio.sleep(1.0 * (attempt + 1))
+                            if attempt >= _MAX_RETRIES or not is_retryable_exception(exc):
+                                break
+                            await asyncio.sleep(
+                                retry_delay_seconds(
+                                    exc, attempt, base_seconds=_RETRY_BASE_SECONDS
+                                )
+                            )
                     logger.warning("OCR page %d failed: %s", page_index + 1, err)
                     return page_index, "", err
 

@@ -188,7 +188,7 @@ class TestGenerateContextPrefixes:
 
         with patch("rag.rag_contextual.safe_request", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes(
-                "doc", ["c"], "key", base_url="https://custom.api/v1",
+                "doc", ["c"], "key", model="test-model", base_url="https://custom.api/v1",
             )
 
         assert mock_urlopen.call_args.args[1] == "https://custom.api/v1/chat/completions"
@@ -207,7 +207,8 @@ class TestGenerateContextPrefixes:
 
         with patch("rag.rag_contextual.safe_request", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes(
-                "doc", ["c"], "my-secret-key", base_url="https://example.api/v1"
+                "doc", ["c"], "my-secret-key", model="test-model",
+                base_url="https://example.api/v1",
             )
 
         assert mock_urlopen.call_args.kwargs["headers"]["Authorization"] == "Bearer my-secret-key"
@@ -226,7 +227,7 @@ class TestGenerateContextPrefixes:
 
         with patch("rag.rag_contextual.safe_request", return_value=mock_read) as mock_urlopen:
             await generate_context_prefixes(
-                "doc", ["c"], "key", base_url="https://example.api/v1"
+                "doc", ["c"], "key", model="test-model", base_url="https://example.api/v1"
             )
 
         assert mock_urlopen.call_args.kwargs["headers"]["Content-Type"] == "application/json"

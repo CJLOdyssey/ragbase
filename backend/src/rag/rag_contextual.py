@@ -21,6 +21,7 @@ from core.infra.metrics import (
     llm_tokens_total,
     retrieval_leg_duration_seconds,
 )
+from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
 from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
@@ -34,6 +35,8 @@ _CONTEXT_LLM_TIMEOUT = int(os.environ.get("CONTEXTUAL_LLM_TIMEOUT", "90"))
 # 每批多少个分块；过多会超出模型窗口，过少会放大调用次数
 _CONTEXT_BATCH_SIZE = max(1, int(os.environ.get("CONTEXTUAL_BATCH_SIZE", "20")))
 # 同时在外呼的批次数上限；默认保守值，避免触发 provider 限流
+_CONTEXT_LLM_RETRIES = max(0, int(os.environ.get("CONTEXTUAL_LLM_RETRIES", "2")))
+_CONTEXT_RETRY_BASE_SECONDS = float(os.environ.get("CONTEXTUAL_RETRY_BASE_SECONDS", "0.5"))
 _CONTEXT_MAX_PARALLEL_BATCHES = max(
     1, int(os.environ.get("CONTEXTUAL_MAX_PARALLEL_BATCHES", "4"))
 )
@@ -152,10 +155,29 @@ async def generate_context_prefixes(
         started = time.perf_counter()
         async with semaphore:
             try:
-                # 阻塞的 HTTP 调用放到线程池，避免占住事件循环
-                return await asyncio.to_thread(
-                    _request_prefixes, prompt, api_key, model, base_url, len(batch)
-                )
+                attempts = _CONTEXT_LLM_RETRIES + 1
+                for attempt in range(attempts):
+                    try:
+                        # 阻塞的 HTTP 调用放到线程池，避免占住事件循环
+                        return await asyncio.to_thread(
+                            _request_prefixes, prompt, api_key, model, base_url, len(batch)
+                        )
+                    except Exception as exc:
+                        if attempt >= attempts - 1 or not is_retryable_exception(exc):
+                            raise
+                        delay = retry_delay_seconds(
+                            exc, attempt, base_seconds=_CONTEXT_RETRY_BASE_SECONDS
+                        )
+                        logger.info(
+                            "Contextual retrieval: batch %d retry %d/%d after %.1fs: %s",
+                            batch_no,
+                            attempt + 1,
+                            attempts - 1,
+                            delay,
+                            str(exc).splitlines()[0][:160],
+                        )
+                        await asyncio.sleep(delay)
+                raise RuntimeError("context prefix retry loop exhausted")  # pragma: no cover
             except Exception as exc:
                 failures += 1
                 last_error = (str(exc).strip().splitlines() or [type(exc).__name__])[0][:200]
@@ -208,7 +230,9 @@ def _request_prefixes(
 
     if not base_url or not base_url.strip():
         raise RuntimeError("LLM endpoint unavailable: base_url not configured")
-    provider_model = model or "deepseek-ai/DeepSeek-V3"
+    if not model or not model.strip():
+        raise RuntimeError("LLM model not configured")
+    provider_model = model
     url = base_url.rstrip("/") + "/chat/completions"
 
     body = {

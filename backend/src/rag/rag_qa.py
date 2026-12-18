@@ -19,6 +19,7 @@ from core.infra.metrics import (
     llm_requests_total,
     llm_tokens_total,
 )
+from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
 from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
@@ -26,6 +27,8 @@ logger = get_logger(__name__)
 _QA_LLM_TIMEOUT = int(os.environ.get("QA_LLM_TIMEOUT", "120"))
 _QA_BATCH_SIZE = max(1, int(os.environ.get("QA_BATCH_SIZE", "5")))
 _QA_MAX_PARALLEL_BATCHES = max(1, int(os.environ.get("QA_MAX_PARALLEL_BATCHES", "3")))
+_QA_LLM_RETRIES = max(0, int(os.environ.get("QA_LLM_RETRIES", "2")))
+_QA_RETRY_BASE_SECONDS = float(os.environ.get("QA_RETRY_BASE_SECONDS", "0.5"))
 _QA_MAX_QUESTION_CHARS = 500
 _QA_MAX_ANSWER_CHARS = 2000
 
@@ -125,9 +128,28 @@ async def generate_qa_pairs(
         )
         async with semaphore:
             try:
-                return await asyncio.to_thread(
-                    _request_pairs, prompt, api_key, model, base_url, len(batch)
-                )
+                attempts = _QA_LLM_RETRIES + 1
+                for attempt in range(attempts):
+                    try:
+                        return await asyncio.to_thread(
+                            _request_pairs, prompt, api_key, model, base_url, len(batch)
+                        )
+                    except Exception as exc:
+                        if attempt >= attempts - 1 or not is_retryable_exception(exc):
+                            raise
+                        delay = retry_delay_seconds(
+                            exc, attempt, base_seconds=_QA_RETRY_BASE_SECONDS
+                        )
+                        logger.info(
+                            "QA extraction: batch %d retry %d/%d after %.1fs: %s",
+                            batch_no,
+                            attempt + 1,
+                            attempts - 1,
+                            delay,
+                            str(exc).splitlines()[0][:160],
+                        )
+                        await asyncio.sleep(delay)
+                raise RuntimeError("QA retry loop exhausted")  # pragma: no cover
             except Exception as exc:
                 failures += 1
                 last_error = (str(exc).strip().splitlines() or [type(exc).__name__])[0][:200]
@@ -161,7 +183,11 @@ def _request_pairs(
 ) -> list[tuple[str, str]]:
     if not base_url or not base_url.strip():
         raise RuntimeError("LLM endpoint unavailable: base_url not configured")
-    provider_model = model or "deepseek-ai/DeepSeek-V3"
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
+    if not model or not model.strip():
+        raise RuntimeError("LLM model not configured")
+    provider_model = model
     url = base_url.rstrip("/") + "/chat/completions"
     body = {
         "model": provider_model,
