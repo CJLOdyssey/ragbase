@@ -87,6 +87,8 @@ class TestPgVectorStore:
     async def test_schema_bootstrap_runs_once_per_process(self, monkeypatch):
         """进程内只初始化一次，第二次调用不再碰数据库。"""
         monkeypatch.setattr(rag_store, "_schema_ready", False)
+        # 建表/建索引用例固定在可建索引的 1024 维，高维退化另有专门用例。
+        monkeypatch.setattr(rag_store, "EMBEDDING_DIM", 1024)
         mock_session = _session(regclass=None)
         with _patch_db(mock_session):
             await PgVectorStore()._ensure_table()
@@ -99,6 +101,8 @@ class TestPgVectorStore:
     async def test_schema_bootstrap_skipped_when_table_exists(self, monkeypatch):
         """表已存在时一条 DDL 都不发。"""
         monkeypatch.setattr(rag_store, "_schema_ready", False)
+        # 建表/建索引用例固定在可建索引的 1024 维，高维退化另有专门用例。
+        monkeypatch.setattr(rag_store, "EMBEDDING_DIM", 1024)
         mock_session = _session(regclass="vector_chunks")
         with _patch_db(mock_session):
             await PgVectorStore()._ensure_table()
@@ -109,6 +113,8 @@ class TestPgVectorStore:
     @pytest.mark.asyncio
     async def test_schema_bootstrap_creates_extension_table_index(self, monkeypatch):
         monkeypatch.setattr(rag_store, "_schema_ready", False)
+        # 建表/建索引用例固定在可建索引的 1024 维，高维退化另有专门用例。
+        monkeypatch.setattr(rag_store, "EMBEDDING_DIM", 1024)
         mock_session = _session(regclass=None)
         with _patch_db(mock_session):
             await PgVectorStore()._ensure_table()
@@ -120,6 +126,8 @@ class TestPgVectorStore:
     @pytest.mark.asyncio
     async def test_schema_bootstrap_extension_failure_still_continues(self, monkeypatch):
         monkeypatch.setattr(rag_store, "_schema_ready", False)
+        # 建表/建索引用例固定在可建索引的 1024 维，高维退化另有专门用例。
+        monkeypatch.setattr(rag_store, "EMBEDDING_DIM", 1024)
         mock_session = _session(
             regclass=None,
             effects=[Exception("no superuser"), None, None],
@@ -131,6 +139,8 @@ class TestPgVectorStore:
     @pytest.mark.asyncio
     async def test_schema_bootstrap_index_fallback_to_ivfflat(self, monkeypatch):
         monkeypatch.setattr(rag_store, "_schema_ready", False)
+        # 建表/建索引用例固定在可建索引的 1024 维，高维退化另有专门用例。
+        monkeypatch.setattr(rag_store, "EMBEDDING_DIM", 1024)
         mock_session = _session(
             regclass=None,
             effects=[None, None, Exception("HNSW not supported"), None],
@@ -144,6 +154,8 @@ class TestPgVectorStore:
     @pytest.mark.asyncio
     async def test_schema_bootstrap_both_indexes_fail(self, monkeypatch):
         monkeypatch.setattr(rag_store, "_schema_ready", False)
+        # 建表/建索引用例固定在可建索引的 1024 维，高维退化另有专门用例。
+        monkeypatch.setattr(rag_store, "EMBEDDING_DIM", 1024)
         mock_session = _session(
             regclass=None,
             effects=[None, None, Exception("HNSW not supported"), Exception("IVFFlat not supported")],
@@ -151,6 +163,20 @@ class TestPgVectorStore:
         with _patch_db(mock_session):
             await PgVectorStore()._ensure_table()
             assert rag_store._schema_ready is True
+
+    @pytest.mark.asyncio
+    async def test_schema_bootstrap_skips_index_when_dim_exceeds_limit(self, monkeypatch):
+        """维度超过 pgvector 索引上限（2000）时不建索引，检索退化为顺序扫描。"""
+        monkeypatch.setattr(rag_store, "_schema_ready", False)
+        monkeypatch.setattr(rag_store, "EMBEDDING_DIM", 4096)
+        mock_session = _session(regclass=None)
+        with _patch_db(mock_session):
+            await PgVectorStore()._ensure_table()
+        sqls = [str(c[0][0]) for c in mock_session.execute.call_args_list]
+        assert "CREATE TABLE" in sqls[2]
+        assert "vector(4096)" in sqls[2]
+        assert not any("CREATE INDEX" in s for s in sqls)
+        assert rag_store._schema_ready is True
 
     # ── add() 测试 ────────────────────────────────────────────────────
 
@@ -593,5 +619,7 @@ class TestPgVectorStore:
 
 class TestSearchFormat:
     def test_dimension_constant(self):
-        from rag.rag_embedding import EMBEDDING_DIM
-        assert EMBEDDING_DIM == 1024
+        """默认维度对齐嵌入模型原生输出（Qwen3-Embedding 系列为 4096 维）。"""
+        import rag.rag_store as store_mod
+
+        assert store_mod.EMBEDDING_DIM == 4096

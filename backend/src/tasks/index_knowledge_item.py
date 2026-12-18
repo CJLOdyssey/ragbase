@@ -9,6 +9,7 @@
 from typing import Any
 
 from core.infra.logging_config import get_logger
+from rag.rag_embedding import EMBEDDING_DIM
 
 logger = get_logger(__name__)
 
@@ -83,8 +84,11 @@ def _short_error(exc: Exception) -> str:
     """任务失败落库/推进度的错误摘要：只保留首行并截断，避免整段 SQL 泄漏到 UI。"""
     raw = str(exc).strip() or type(exc).__name__
     first_line = raw.splitlines()[0].strip()
-    if "expected 1024 dimensions" in raw or "expected 1024 dimensions" in first_line:
-        return "嵌入模型输出的向量维度与系统要求（1024 维）不一致，请更换嵌入模型后重试"
+    if "expected" in first_line and "dimensions" in first_line:
+        return (
+            f"嵌入模型输出的向量维度与系统要求的 {EMBEDDING_DIM} 维不一致，"
+            "请更换嵌入模型或调整 EMBEDDING_DIM 后重建向量"
+        )
     return first_line[:300]
 
 

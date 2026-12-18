@@ -278,7 +278,7 @@ class TestFitDimension:
         p = EmbeddingProvider(
             api_key="sk-test", model="Qwen/Qwen3-VL-Embedding-8B", base_url="https://api.siliconflow.cn/v1"
         )
-        payload = {"data": [{"embedding": [2.0] * 4096}]}
+        payload = {"data": [{"embedding": [2.0] * (EMBEDDING_DIM * 2)}]}
         with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
             result = p._request_batch(["hello"])
         assert len(result[0]) == EMBEDDING_DIM
@@ -306,7 +306,7 @@ class TestDimensionNegotiation:
     def test_openai_compat_sends_target_dimensions(self, monkeypatch):
         rag_embedding._MODELS_WITHOUT_DIMENSION_PARAM.clear()
         p = EmbeddingProvider(api_key="sk-test", model="Qwen/Qwen3-Embedding-8B", base_url="https://x/v1")
-        response = _mock_response({"data": [{"embedding": [0.1] * 1024}]})
+        response = _mock_response({"data": [{"embedding": [0.1] * rag_embedding.EMBEDDING_DIM}]})
         with patch("rag.rag_embedding.safe_request", return_value=response) as mock_req:
             p._request_batch(["hello"])
         body = json.loads(mock_req.call_args.kwargs["content"].decode("utf-8"))

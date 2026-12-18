@@ -53,8 +53,11 @@ def _fit_dimension(vector: list[float], *, model: str) -> list[float]:
 # 必须在调用时明确报错——绝不能默默假定某个提供方。
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL")
 # 入库目标维度：向量表列宽在建表时按它固化，因此只能部署级配置
-# （改这里或设 EMBEDDING_DIM 后需重建向量表/重新索引），不能按模型逐条变化。
-EMBEDDING_DIM = max(1, env_int("EMBEDDING_DIM", 1024))
+# （设 EMBEDDING_DIM 后需迁移表结构并重新索引），不能按模型逐条变化。
+# 默认 4096 对齐 Qwen3-Embedding 系列原生维度；pgvector 的 HNSW/IVFFlat
+# 索引上限为 2000 维（vector），超过后检索退化为顺序扫描，追求检索延迟
+# 可把 EMBEDDING_DIM 调成 1024/1536 等可建索引的维度。
+EMBEDDING_DIM = max(1, env_int("EMBEDDING_DIM", 4096))
 # 明确不支持 dimensions 参数的模型：协商被拒后记住，后续批次不再多花一次外呼。
 _MODELS_WITHOUT_DIMENSION_PARAM: set[str] = set()
 DASHSCOPE_EMBEDDING_URL = (

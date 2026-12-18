@@ -1,8 +1,11 @@
 
 
+from rag.rag_embedding import EMBEDDING_DIM
+from tasks.index_knowledge_item import _short_error
+
+
 class TestShortError:
     def test_keeps_first_line_and_truncates(self):
-        from tasks.index_knowledge_item import _short_error
 
         message = _short_error(RuntimeError("第一行错误\n第二行堆栈"))
         assert message == "第一行错误"
@@ -13,6 +16,6 @@ class TestShortError:
         from tasks.index_knowledge_item import _short_error
 
         message = _short_error(
-            RuntimeError("(sqlalchemy...) expected 1024 dimensions, not 4096")
+            RuntimeError("(sqlalchemy...) expected 4096 dimensions, not 1024")
         )
-        assert "1024" in message and "嵌入模型" in message
+        assert str(EMBEDDING_DIM) in message and "嵌入模型" in message

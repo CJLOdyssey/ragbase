@@ -1,7 +1,7 @@
 """用于 RAG 流水线的 pgvector + pg_trgm 混合向量库。
 
 表结构（alembic p9g3n006）：vector_chunks (id, session_id, run_id, text, tags,
-embedding vector(1024), user_id, knowledge_item_id, metadata)。
+embedding vector(EMBEDDING_DIM), user_id, knowledge_item_id, metadata)。
 
 检索为混合式：HNSW 余弦分支（pgvector）‖ pg_trgm 词相似度分支（GIN），
 通过倒数排名融合（Reciprocal Rank Fusion，k=60）合并——来自 pgvector 官方
@@ -21,6 +21,9 @@ from sqlalchemy import text
 
 from rag.rag_chunking import Chunk
 from rag.rag_embedding import EMBEDDING_DIM
+
+# pgvector 对 vector 类型的近似索引维度上限（HNSW / IVFFlat 相同）。
+_MAX_INDEX_DIM = 2000
 from rag.rag_store_curation import CurationMixin, _vector_literal
 
 logger = get_logger(__name__)
@@ -98,23 +101,36 @@ async def _bootstrap_schema() -> None:
             )
         )
 
-        try:
-            await session.execute(
-                text(
-                    "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                    "ON vector_chunks USING hnsw (embedding vector_cosine_ops)"
-                )
-            )
-        except Exception:
+        # pgvector 的 HNSW / IVFFlat 都只支持 vector 类型不超过 2000 维；
+        # 高维模型（如 4096 维）直接建索引会被拒绝，此时退化为顺序扫描，
+        # 由启动日志给出明确提示，而不是静默变慢。
+        if EMBEDDING_DIM <= _MAX_INDEX_DIM:
             try:
                 await session.execute(
                     text(
                         "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
-                        "ON vector_chunks USING ivfflat (embedding vector_cosine_ops)"
+                        "ON vector_chunks USING hnsw (embedding vector_cosine_ops)"
                     )
                 )
             except Exception:
-                logger.warning("No vector index available — searches will be sequential")
+                try:
+                    await session.execute(
+                        text(
+                            "CREATE INDEX IF NOT EXISTS idx_vector_chunks_embedding "
+                            "ON vector_chunks USING ivfflat (embedding vector_cosine_ops)"
+                        )
+                    )
+                except Exception:
+                    logger.warning("No vector index available — searches will be sequential")
+        else:
+            logger.warning(
+                "embedding dimension %d exceeds pgvector index limit %d — "
+                "similarity search falls back to sequential scan; "
+                "set EMBEDDING_DIM<=%d if latency matters",
+                EMBEDDING_DIM,
+                _MAX_INDEX_DIM,
+                _MAX_INDEX_DIM,
+            )
         await session.commit()
 
 
