@@ -550,6 +550,38 @@ class TestParsePreview:
         assert payload["total"] == 1
         assert payload["chunks"][0]["metadata"]["unsplit"] is True
 
+    def test_extract_exception_returns_business_error(self, client, tmp_path):
+        knowledge_item = self._doc(tmp_path, "正文")
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=knowledge_item,
+            ),
+            patch(
+                "rag.rag_parsing.extract_text",
+                side_effect=RuntimeError("pdf broken"),
+            ),
+        ):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={})
+        assert resp.status_code == 400
+        assert "文档解析失败" in resp.json()["detail"]["error"]["message"]
+
+    def test_build_chunks_exception_returns_business_error(self, client, tmp_path):
+        knowledge_item = self._doc(tmp_path, "正文内容")
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=knowledge_item,
+            ),
+            patch(
+                "rag.rag_index_config.build_chunks",
+                side_effect=RuntimeError("chunk broken"),
+            ),
+        ):
+            resp = client.post("/api/knowledge-items/a1/parse-preview", json={})
+        assert resp.status_code == 400
+        assert "文档分块失败" in resp.json()["detail"]["error"]["message"]
+
 
 
 class TestFetchPublicContentTypeFallback:
