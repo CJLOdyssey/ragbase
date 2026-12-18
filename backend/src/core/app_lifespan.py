@@ -215,6 +215,12 @@ async def startup(app: FastAPI) -> None:
             logger.info("[LIFECYCLE] vector schema ready")
         except Exception as exc:  # noqa: BLE001 — 启动探针失败只降级告警，不得中断启动
             logger.warning("[LIFECYCLE] vector schema unavailable: %s", exc)
+
+        # 向量维度自检：EMBEDDING_DIM / 模型原生维度 / 表列宽不一致时拒绝启动，
+        # 把「迁移没跑」「模型维度小于目标维度」暴露在启动阶段而不是入库 500。
+        from rag.rag_dimension_guard import verify_embedding_dimensions
+
+        await verify_embedding_dimensions()
         mark_started()
     except Exception as exc:
         record_crash(exc)

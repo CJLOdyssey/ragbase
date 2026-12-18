@@ -300,6 +300,31 @@ class TestFitDimension:
                 p._request_batch(["hello"])
 
 
+class TestProbeNativeDim:
+    """启动期自检要读「模型本来输出多少维」，探测请求不能携带 dimensions。"""
+
+    def test_openai_compat_reads_raw_length(self):
+        p = EmbeddingProvider(api_key="sk-test", model="m", base_url="https://x/v1")
+        payload = {"data": [{"embedding": [0.1] * 4096}]}
+        with patch(
+            "rag.rag_embedding.safe_request", return_value=_mock_response(payload)
+        ) as req:
+            assert p.probe_native_dim() == 4096
+        body = json.loads(req.call_args.kwargs["content"].decode("utf-8"))
+        assert "dimensions" not in body
+
+    def test_dashscope_reads_raw_length(self):
+        p = EmbeddingProvider(api_key="sk-test", model="m")
+        payload = {"output": {"embeddings": [{"embedding": [0.1] * 1024}]}}
+        with patch("rag.rag_embedding.safe_request", return_value=_mock_response(payload)):
+            assert p.probe_native_dim() == 1024
+
+    def test_missing_model_raises(self):
+        p = EmbeddingProvider(api_key="sk-test")
+        with pytest.raises(RuntimeError, match="EMBEDDING_MODEL"):
+            p.probe_native_dim()
+
+
 class TestDimensionNegotiation:
     """按模型协商输出维度：先带 dimensions，被拒后去掉重试，最后本地收敛。"""
 

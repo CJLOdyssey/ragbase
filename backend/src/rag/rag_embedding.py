@@ -52,12 +52,15 @@ def _fit_dimension(vector: list[float], *, model: str) -> list[float]:
 # 不设默认值：未配置 EMBEDDING_MODEL 即表示嵌入未配置，
 # 必须在调用时明确报错——绝不能默默假定某个提供方。
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL")
+
+# 维度探测使用的固定短文本（内容无关，只关心输出长度）。
+PROBE_TEXT = "dimension probe"
 # 入库目标维度：向量表列宽在建表时按它固化，因此只能部署级配置
 # （设 EMBEDDING_DIM 后需迁移表结构并重新索引），不能按模型逐条变化。
-# 默认 4096 对齐 Qwen3-Embedding 系列原生维度；pgvector 的 HNSW/IVFFlat
-# 索引上限为 2000 维（vector），超过后检索退化为顺序扫描，追求检索延迟
-# 可把 EMBEDDING_DIM 调成 1024/1536 等可建索引的维度。
-EMBEDDING_DIM = max(1, env_int("EMBEDDING_DIM", 4096))
+# 默认 4000：Qwen3-Embedding 系列原生 4096 维，经 MRL 取 4000 维即可；
+# 4000 也是 halfvec 的 HNSW 索引上限（vector 只有 2000），因此 4000 维以内
+# 都能走近似索引。想更省存储/更快可调成 1024/1536，改后需重建向量。
+EMBEDDING_DIM = max(1, env_int("EMBEDDING_DIM", 4000))
 # 明确不支持 dimensions 参数的模型：协商被拒后记住，后续批次不再多花一次外呼。
 _MODELS_WITHOUT_DIMENSION_PARAM: set[str] = set()
 DASHSCOPE_EMBEDDING_URL = (
@@ -232,6 +235,36 @@ class EmbeddingProvider:
                 for e in result["output"]["embeddings"]
             ]
         raise RuntimeError("DashScope embedding response missing embeddings")
+
+    def probe_native_dim(self) -> int:
+        """探测模型的原生输出维度：请求不带 dimensions，直接读响应长度。
+
+        启动期自检用：只有拿到「模型本来输出多少维」，才能判断当前
+        EMBEDDING_DIM 是截断、等维还是根本无法补齐。
+        """
+        if not self.model:
+            raise RuntimeError("EMBEDDING_MODEL not configured")
+        if self.base_url:
+            result = self._post(
+                f"{self.base_url.rstrip('/')}/embeddings",
+                {"model": self.model, "input": [PROBE_TEXT]},
+            )
+            rows = result.get("data") or []
+            vector = rows[0].get("embedding") if rows else None
+        else:
+            result = self._post(
+                DASHSCOPE_EMBEDDING_URL,
+                {
+                    "model": self.model,
+                    "input": {"texts": [PROBE_TEXT]},
+                    "parameters": {"text_type": "document"},
+                },
+            )
+            rows = (result.get("output") or {}).get("embeddings") or []
+            vector = rows[0].get("embedding") if rows else None
+        if not vector:
+            raise RuntimeError("embedding response missing embeddings")
+        return len(vector)
 
     async def embed_query(self, query: str) -> list[float]:
         """嵌入单个查询字符串，返回一个向量。"""

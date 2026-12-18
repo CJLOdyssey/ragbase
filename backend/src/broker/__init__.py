@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from celery import Celery
+from celery.signals import worker_process_init
 from core.infra.logging_config import get_logger
 from redis.asyncio import Redis as AsyncRedis  # noqa: F401  # 向后兼容再导出
 
@@ -59,6 +60,14 @@ celery_app.conf.beat_schedule = {
         "schedule": 3600.0,
     },
 }
+
+@worker_process_init.connect
+def _verify_embedding_dimensions(**_kwargs: Any) -> None:
+    """worker 子进程启动时自检向量维度，配置不一致直接拒绝起 worker。"""
+    from rag.rag_dimension_guard import verify_embedding_dimensions
+
+    asyncio.run(verify_embedding_dimensions())
+
 
 # ---------------------------------------------------------------------------
 # Redis 发布/订阅
