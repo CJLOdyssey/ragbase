@@ -64,8 +64,10 @@ def _llm_chat_sync(
     temperature: float = 0.3,
 ) -> str:
     """在线程池中执行的阻塞式聊天请求。"""
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
     provider_model = model or "deepseek-ai/DeepSeek-V3"
-    url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
+    url = base_url.rstrip("/") + "/chat/completions"
 
     body = {
         "model": provider_model,

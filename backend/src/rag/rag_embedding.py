@@ -1,4 +1,4 @@
-"""RAG 流水线的嵌入提供方（DashScope / OpenAI 兼容）。"""
+"""RAG 流水线的嵌入提供方（OpenAI 兼容协议）。"""
 
 import asyncio
 import hashlib
@@ -19,27 +19,7 @@ from core.infra.safe_http import safe_request
 logger = get_logger(__name__)
 
 
-def _looks_like_dimension_rejection(exc: Exception) -> bool:
-    """判断异常是否来自「提供方不认 dimensions 参数」，用于去掉参数重试。
-
-    部分提供方会点名 dimension（OpenAI 等）；另一些（如 SiliconFlow 的
-    Qwen3-VL-Embedding）只回通用 400``code 20015``，文案里没有 dimension。
-    因此只要请求带了 dimensions 且被 HTTP 400/422 拒绝就降级重试一次，
-    是否真的不支持由「去掉参数后能否成功」确认。
-    """
-    response = getattr(exc, "response", None)
-    if getattr(response, "status_code", None) in (400, 422):
-        return True
-    message = str(exc).lower()
-    if "dimension" in message and any(
-        token in message for token in ("unknown", "unexpected", "unsupported", "invalid")
-    ):
-        return True
-    # 非 httpx 异常（测试替身/自定义包装）只带通用 400 文案时同样按被拒处理
-    return "400 bad request" in message or "400 invalid" in message
-
-
-def _fit_dimension(vector: list[float], *, model: str) -> list[float]:
+def _fit_dimension(vector: list[float]) -> list[float]:
     """把提供方返回的向量收敛到入库维度 EMBEDDING_DIM。
 
     - 等于目标维度：原样返回；
@@ -71,12 +51,6 @@ PROBE_TEXT = "dimension probe"
 # 4000 也是 halfvec 的 HNSW 索引上限（vector 只有 2000），因此 4000 维以内
 # 都能走近似索引。想更省存储/更快可调成 1024/1536，改后需重建向量。
 EMBEDDING_DIM = max(1, env_int("EMBEDDING_DIM", 4000))
-# 明确不支持 dimensions 参数的模型：协商被拒后记住，后续批次不再多花一次外呼。
-_MODELS_WITHOUT_DIMENSION_PARAM: set[str] = set()
-DASHSCOPE_EMBEDDING_URL = (
-    "https://dashscope.aliyuncs.com/api/v1/services/embeddings/text-embedding/text-embedding"
-)
-
 # provider 对单次输入条数有上限，超了直接 400；按批发送更稳
 BATCH_SIZE = max(1, env_int("EMBEDDING_BATCH_SIZE", 32))
 MAX_RETRIES = max(0, env_int("EMBEDDING_MAX_RETRIES", 3))
@@ -93,11 +67,14 @@ def _cache_key(model: str, text: str) -> str:
 
 
 class EmbeddingProvider:
-    """通过 HTTP API 进行嵌入——DashScope 原生协议或任意 OpenAI 兼容端点。
+    """通过 OpenAI 兼容协议调用任意嵌入端点。
 
-    ``base_url=None`` 使用旧版 DashScope 协议（原生请求结构）。
-    设置了 ``base_url``（如 https://api.siliconflow.cn/v1）时使用 OpenAI 兼容协议：
-    POST {base_url}/embeddings，请求体为 {"model", "input": [...]}。
+    统一走 OpenAI 标准：POST {base_url}/embeddings，
+    请求体只含 {"model", "input": [...]}（不传可选的 dimensions 参数，
+    避免部分提供方不认识该参数导致首次请求失败），返回向量在本地
+    按 EMBEDDING_DIM 收敛（高维截断+归一、低维补零）。
+    ``base_url`` 必须配置（如 https://api.siliconflow.cn/v1），
+    为空时直接报配置错误，不再隐式回退到任何厂商原生协议。
     """
 
     def __init__(
@@ -108,7 +85,7 @@ class EmbeddingProvider:
     ):
         self.api_key = api_key
         self.model = model
-        self.base_url = base_url
+        self.base_url = (base_url or "").strip() or None
 
     async def embed(
         self, texts: list[str], kind: str = "document"
@@ -122,6 +99,11 @@ class EmbeddingProvider:
             raise RuntimeError("RAG embedding unavailable: no API key configured")
         if not self.model:
             raise RuntimeError("RAG embedding unavailable: EMBEDDING_MODEL not configured")
+        if not self.base_url:
+            raise RuntimeError(
+                "RAG embedding unavailable: base_url not configured"
+                "（请为该嵌入密钥配置 OpenAI 兼容接入地址）"
+            )
         if not texts:
             return []
 
@@ -195,60 +177,24 @@ class EmbeddingProvider:
         return cast(dict[str, Any], json.loads(response.read().decode("utf-8")))
 
     def _request_batch(self, texts: list[str]) -> list[list[float]]:
-        """发送单批嵌入请求并解析向量。
+        """发送单批嵌入请求并解析向量（纯 OpenAI 协议，不带 dimensions）。
 
-        OpenAI 兼容端点额外携带 ``dimensions``，让支持 Matryoshka 的模型
-        （如 Qwen3-Embedding、text-embedding-3）直接按系统维度输出；
-        提供方不认这个参数（点名拒绝或通用 400/422）时去掉重发一次，
-        重试成功才记住该模型，最后退回本地截断/补零。
+        模型返回的原生维度可能高于或低于目标维度，统一由本地
+        ``_fit_dimension`` 收敛到 EMBEDDING_DIM。
         """
         if not self.model:
             raise RuntimeError("RAG embedding unavailable: EMBEDDING_MODEL not configured")
-        if self.base_url:
-            url = f"{self.base_url.rstrip('/')}/embeddings"
-            body: dict[str, Any] = {"model": self.model, "input": texts}
-            if self.model not in _MODELS_WITHOUT_DIMENSION_PARAM:
-                body["dimensions"] = EMBEDDING_DIM
-            try:
-                result = self._post(url, body)
-            except Exception as exc:  # noqa: BLE001 — 只要不是参数被拒就必须原样上抛
-                if "dimensions" not in body or not _looks_like_dimension_rejection(exc):
-                    raise
-                logger.info(
-                    "embedding model %s 拒绝了 dimensions 参数，去掉后重试：%s",
-                    self.model,
-                    str(exc).splitlines()[0][:160],
-                )
-                body.pop("dimensions", None)
-                result = self._post(url, body)
-                # 只有去掉参数确实成功才记住该模型；二次仍失败不误记为不支持
-                _MODELS_WITHOUT_DIMENSION_PARAM.add(self.model)
-            response_key = "data"
-        else:
-            url = DASHSCOPE_EMBEDDING_URL
-            body = {
-                "model": self.model,
-                "input": {"texts": texts},
-                "parameters": {"text_type": "document"},
-            }
-            result = self._post(url, body)
-            response_key = "output.embeddings"
-
-        if response_key == "data":
-            embeddings = result.get("data") or []
-            if not embeddings or "embedding" not in embeddings[0]:
-                raise RuntimeError("embedding response missing embeddings")
-            return [
-                _fit_dimension(e["embedding"], model=self.model or "")
-                for e in embeddings
-            ]
-
-        if result.get("output") and result["output"].get("embeddings"):
-            return [
-                _fit_dimension(e["embedding"], model=self.model or "")
-                for e in result["output"]["embeddings"]
-            ]
-        raise RuntimeError("DashScope embedding response missing embeddings")
+        if not self.base_url:
+            raise RuntimeError(
+                "RAG embedding unavailable: base_url not configured"
+                "（请为该嵌入密钥配置 OpenAI 兼容接入地址）"
+            )
+        url = f"{self.base_url.rstrip('/')}/embeddings"
+        result = self._post(url, {"model": self.model, "input": texts})
+        embeddings = result.get("data") or []
+        if not embeddings or "embedding" not in embeddings[0]:
+            raise RuntimeError("embedding response missing embeddings")
+        return [_fit_dimension(e["embedding"]) for e in embeddings]
 
     def probe_native_dim(self) -> int:
         """探测模型的原生输出维度：请求不带 dimensions，直接读响应长度。
@@ -258,24 +204,16 @@ class EmbeddingProvider:
         """
         if not self.model:
             raise RuntimeError("EMBEDDING_MODEL not configured")
-        if self.base_url:
-            result = self._post(
-                f"{self.base_url.rstrip('/')}/embeddings",
-                {"model": self.model, "input": [PROBE_TEXT]},
+        if not self.base_url:
+            raise RuntimeError(
+                "base_url not configured（请为该嵌入密钥配置 OpenAI 兼容接入地址）"
             )
-            rows = result.get("data") or []
-            vector = rows[0].get("embedding") if rows else None
-        else:
-            result = self._post(
-                DASHSCOPE_EMBEDDING_URL,
-                {
-                    "model": self.model,
-                    "input": {"texts": [PROBE_TEXT]},
-                    "parameters": {"text_type": "document"},
-                },
-            )
-            rows = (result.get("output") or {}).get("embeddings") or []
-            vector = rows[0].get("embedding") if rows else None
+        result = self._post(
+            f"{self.base_url.rstrip('/')}/embeddings",
+            {"model": self.model, "input": [PROBE_TEXT]},
+        )
+        rows = result.get("data") or []
+        vector = rows[0].get("embedding") if rows else None
         if not vector:
             raise RuntimeError("embedding response missing embeddings")
         return len(vector)

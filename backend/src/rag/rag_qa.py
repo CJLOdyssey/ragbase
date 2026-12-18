@@ -149,8 +149,10 @@ def _request_pairs(
     base_url: str | None,
     expected_count: int,
 ) -> list[tuple[str, str]]:
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
     provider_model = model or "deepseek-ai/DeepSeek-V3"
-    url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
+    url = base_url.rstrip("/") + "/chat/completions"
     body = {
         "model": provider_model,
         "messages": [{"role": "user", "content": prompt}],

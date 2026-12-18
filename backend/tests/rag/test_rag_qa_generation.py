@@ -67,11 +67,27 @@ def test_request_pairs_success_with_usage(monkeypatch):
         )
 
     monkeypatch.setattr(rag_qa, "safe_request", fake_safe_request)
-    out = rag_qa._request_pairs("prompt", "sk-test", None, None, 1)
+    out = rag_qa._request_pairs(
+        "prompt", "sk-test", None, "https://example.api/v1", 1
+    )
     assert out == [("问", "答")]
     assert captured["method"] == "POST"
-    assert captured["url"] == "https://api.siliconflow.cn/v1/chat/completions"
+    assert captured["url"] == "https://example.api/v1/chat/completions"
     assert captured["body"]["model"] == "deepseek-ai/DeepSeek-V3"
+
+
+def test_request_pairs_requires_base_url(monkeypatch):
+    called = False
+
+    def fake_safe_request(*args, **kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError("should not be called")
+
+    monkeypatch.setattr(rag_qa, "safe_request", fake_safe_request)
+    with pytest.raises(RuntimeError, match="base_url"):
+        rag_qa._request_pairs("p", "sk-x", None, None, 1)
+    assert not called
 
 
 def test_request_pairs_custom_endpoint_without_usage(monkeypatch):

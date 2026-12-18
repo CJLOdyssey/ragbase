@@ -11,7 +11,8 @@
    自动截断并 L2 归一化，两者都只告警不阻断（同模型检索排序不变）；
 3. EMBEDDING_DIM 超过 halfvec 索引上限（4000）时告警：检索将退化为顺序扫描。
 
-模型探测依赖全局嵌入配置（EMBEDDING_MODEL + EMBEDDING_API_KEY/OPENAI_API_KEY）；
+模型探测依赖全局嵌入配置（EMBEDDING_MODEL + EMBEDDING_API_KEY/OPENAI_API_KEY +
+EMBEDDING_BASE_URL/OPENAI_BASE_URL，统一 OpenAI 兼容协议）；
 项目默认 BYOK（密钥存在库里、按用户解析），此时跳过模型探测并记录原因，
 模型维度由首次索引时的 ``_fit_dimension`` 兜底校验。
 """
@@ -84,16 +85,13 @@ async def _column_dim() -> int | None:
 
 
 def _env_provider() -> Any:
-    """按环境变量构造探测用 provider；未配置全局密钥时返回 None。"""
+    """按环境变量构造探测用 provider；未配置密钥/模型/接入地址时返回 None。"""
     api_key = os.environ.get("EMBEDDING_API_KEY") or os.environ.get("OPENAI_API_KEY", "")
     model = os.environ.get("EMBEDDING_MODEL", "")
-    if not api_key or not model:
+    base_url = os.environ.get("EMBEDDING_BASE_URL") or os.environ.get("OPENAI_BASE_URL")
+    if not api_key or not model or not base_url:
         return None
-    return EmbeddingProvider(
-        api_key=api_key,
-        model=model,
-        base_url=os.environ.get("EMBEDDING_BASE_URL") or os.environ.get("OPENAI_BASE_URL"),
-    )
+    return EmbeddingProvider(api_key=api_key, model=model, base_url=base_url)
 
 
 async def verify_embedding_dimensions() -> None:

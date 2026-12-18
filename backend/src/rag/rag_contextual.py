@@ -198,8 +198,10 @@ def _request_prefixes(
     """在线程池中请求 LLM 并解析出每个分块的上下文前缀。"""
     import json
 
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
     provider_model = model or "deepseek-ai/DeepSeek-V3"
-    url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
+    url = base_url.rstrip("/") + "/chat/completions"
 
     body = {
         "model": provider_model,
