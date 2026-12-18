@@ -319,6 +319,30 @@ export async function previewKnowledgeItemParse(
       ...(options.pdfEnhancedParsing !== undefined && {
         pdfEnhancedParsing: options.pdfEnhancedParsing,
       }),
+      ...(options.titleIndex !== undefined && { titleIndex: options.titleIndex }),
+      ...(options.autoSuppIndex !== undefined && {
+        autoSuppIndex: options.autoSuppIndex,
+      }),
+      ...(options.imageIndex !== undefined && { imageIndex: options.imageIndex }),
+      ...(options.paramMode !== undefined && { paramMode: options.paramMode }),
+      ...(options.chunkMode !== undefined && { chunkMode: options.chunkMode }),
+      ...(options.paragraphDetect !== undefined && {
+        paragraphDetect: options.paragraphDetect,
+      }),
+      ...(options.maxParagraphDepth !== undefined && {
+        maxParagraphDepth: options.maxParagraphDepth,
+      }),
+      ...(options.maxChunkSize !== undefined && {
+        maxChunkSize: options.maxChunkSize,
+      }),
+      ...(options.delimiterPreset !== undefined && {
+        delimiterPreset: options.delimiterPreset,
+      }),
+      ...(options.delimiterCustom !== undefined && {
+        delimiterCustom: options.delimiterCustom,
+      }),
+      ...(options.indexSize !== undefined && { indexSize: options.indexSize }),
+      ...(options.qaPrompt !== undefined && { qaPrompt: options.qaPrompt }),
     },
     { timeout: 120000 },
   );
