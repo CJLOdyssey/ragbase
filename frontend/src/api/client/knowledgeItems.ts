@@ -98,10 +98,11 @@ export async function indexKnowledgeItem(
   knowledgeItemId: string,
   options?: IndexParseOptions,
 ): Promise<KnowledgeItemIndexResult> {
-  const { data } = await api.post(
-    `/knowledge-items/${knowledgeItemId}/index`,
-    options ?? {},
-  );
+  const url = `/knowledge-items/${knowledgeItemId}/index`;
+  // 不带参数时不发请求体：服务端按知识库默认参数索引（列表页重建/重试）。
+  const { data } = options
+    ? await api.post(url, options)
+    : await api.post(url);
   return data;
 }
 
