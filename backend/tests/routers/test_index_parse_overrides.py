@@ -1,7 +1,7 @@
-"""解析参数按请求覆盖：只作用于本次索引，不写知识库默认值。"""
+"""解析参数按请求覆盖：导入参数保存为条目快照，重建/重试沿用该快照。"""
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from rag.rag_index_config import (
@@ -97,6 +97,7 @@ def _fake_item() -> SimpleNamespace:
         updated_at=None,
         usage_count=0,
         size_bytes=100,
+        parse_config=None,
     )
 
 
@@ -133,7 +134,27 @@ class TestIndexEndpointForwardsOverrides:
         assert resp.status_code == 200
         task.delay.assert_called_once_with("a1", "admin-login", {"chunk_size": 300, "processing_mode": "qa"})
 
-    def test_no_body_forwards_empty_overrides(self, client):
+    def test_body_params_saved_as_item_snapshot(self, client):
+        task = MagicMock()
+        saver = AsyncMock()
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=_fake_item(),
+            ),
+            patch("tasks.registry.index_knowledge_item", task),
+            patch("repository.knowledge_items.set_knowledge_item_parse_config", saver),
+        ):
+            resp = client.post(
+                "/api/knowledge-items/a1/index",
+                json={"chunkSize": 300, "overlap": 32},
+            )
+
+        assert resp.status_code == 200
+        # 导入参数保存到条目上，重建索引/重试才有据可依
+        saver.assert_called_once_with("a1", "admin-login", {"chunk_size": 300, "overlap": 32})
+
+    def test_no_body_without_snapshot_uses_kb_defaults(self, client):
         task = MagicMock()
         with (
             patch(
@@ -145,7 +166,42 @@ class TestIndexEndpointForwardsOverrides:
             resp = client.post("/api/knowledge-items/a1/index")
 
         assert resp.status_code == 200
-        task.delay.assert_called_once_with("a1", "admin-login", {})
+        task.delay.assert_called_once_with("a1", "admin-login")
+
+    def test_no_body_reuses_stored_snapshot(self, client):
+        item = _fake_item()
+        item.parse_config = {"chunk_size": 256, "processing_mode": "qa"}
+        task = MagicMock()
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=item,
+            ),
+            patch("tasks.registry.index_knowledge_item", task),
+        ):
+            resp = client.post("/api/knowledge-items/a1/index")
+
+        assert resp.status_code == 200
+        task.delay.assert_called_once_with(
+            "a1", "admin-login", {"chunk_size": 256, "processing_mode": "qa"}
+        )
+
+    def test_retry_reuses_stored_snapshot(self, client):
+        item = _fake_item()
+        item.parse_config = {"chunk_size": 256}
+        task = MagicMock()
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=item,
+            ),
+            patch("tasks.registry.index_knowledge_item", task),
+            patch("repository.knowledge_items.set_knowledge_item_index_result"),
+        ):
+            resp = client.post("/api/knowledge-items/a1/retry-index")
+
+        assert resp.status_code == 200
+        task.delay.assert_called_once_with("a1", "admin-login", {"chunk_size": 256})
 
     def test_preview_uses_same_override_helper(self):
         from routers.knowledge_items import ParsePreviewIn, _plan_overrides
@@ -167,3 +223,21 @@ class TestIndexEndpointForwardsOverrides:
             "processing_mode",
             "pdf_enhanced_parsing",
         }
+
+
+class TestParserConfigChanged:
+    """本次用条目快照时，知识库默认参数被改动不应作废产物。"""
+
+    def test_kb_default_change_invalidates_without_snapshot(self):
+        from tasks.index_knowledge_item import _parser_config_changed
+
+        assert _parser_config_changed({"chunk_size": 512}, {"chunk_size": 800}, None) is True
+        assert _parser_config_changed({"chunk_size": 512}, {"chunk_size": 512}, {}) is False
+
+    def test_snapshot_ignores_kb_default_change(self):
+        from tasks.index_knowledge_item import _parser_config_changed
+
+        assert (
+            _parser_config_changed({"chunk_size": 512}, {"chunk_size": 800}, {"chunk_size": 300})
+            is False
+        )

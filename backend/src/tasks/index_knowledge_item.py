@@ -47,6 +47,20 @@ async def is_index_in_flight(knowledge_item_id: str) -> bool:
     return progress is not None and progress.get("stage") in _ACTIVE_INDEX_STAGES
 
 
+def _parser_config_changed(
+    kb_parser_config: dict[str, Any] | None,
+    live_parser: dict[str, Any] | None,
+    parse_overrides: dict[str, Any] | None,
+) -> bool:
+    """知识库默认解析参数是否已变（决定本次产物是否过期）。
+
+    本次索引使用条目自带的参数快照时，知识库默认参数被改动不影响结果。
+    """
+    if parse_overrides:
+        return False
+    return live_parser != kb_parser_config
+
+
 async def _resolve_llm_generation_config(
     user_id: str, parser_config: dict[str, Any] | None
 ) -> dict[str, str] | None:
@@ -72,8 +86,8 @@ async def _index_knowledge_item(
 ) -> dict[str, Any]:
     """带原子分布式锁的索引入口，防止并发触发重复解析/嵌入。
 
-    ``parse_overrides`` 是本次请求携带的解析参数（导入向导决定），只作用于
-    这一次索引，不写回知识库；为空时按知识库默认参数索引。
+    ``parse_overrides`` 是本次索引要用的解析参数：导入时由接口保存到条目快照，
+    重建索引/失败重试沿用同一份快照；为空时按知识库默认参数索引。
     """
     from repository.index_progress import acquire_index_lock, release_index_lock
 
@@ -122,7 +136,8 @@ async def _index_knowledge_item_locked(
         )
 
         # 解析参数 → 强类型计划（非 dict 配置一律回落默认值，绝不因此失败）。
-        # 本次请求携带的参数覆盖知识库默认值，保证「预览看到的分块就是入库的分块」。
+        # 条目参数快照（导入时确定）覆盖知识库默认值，
+        # 保证「预览看到的分块就是入库的分块」，重建也与首次导入一致。
         from rag.rag_index_config import apply_plan_overrides, resolve_index_plan
 
         plan = apply_plan_overrides(
@@ -152,7 +167,7 @@ async def _index_knowledge_item_locked(
         if getattr(live_kb, "embed_model", None) != kb_embed_model:
             return False
         live_parser = getattr(live_kb, "parser_config", None) or None
-        return live_parser == kb_parser_config
+        return not _parser_config_changed(kb_parser_config, live_parser, parse_overrides)
 
     from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document
     from rag.rag_parsing import (

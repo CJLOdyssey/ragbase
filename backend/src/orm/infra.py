@@ -129,6 +129,11 @@ class KnowledgeItemDB(Base):
         server_default="[]",
         comment="User-curated labels; injected into chunk tags at index time",
     )
+    parse_config: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+        comment="Parsing params snapshot used by the last import; reused on rebuild/retry",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

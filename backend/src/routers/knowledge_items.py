@@ -425,6 +425,28 @@ def _plan_overrides(opts: ParsePreviewIn) -> dict[str, Any]:
     }
 
 
+async def _resolve_parse_overrides(
+    knowledge_item: Any,
+    user_id: str,
+    body: ParsePreviewIn | None,
+) -> dict[str, Any]:
+    """确定本次索引使用的解析参数，并维护条目上的参数快照。
+
+    三种来源按优先级：
+    1. 本次请求显式传入（导入向导第 2 步）——合并进快照后保存到条目；
+    2. 条目已有的快照——重建索引 / 失败重试沿用，不再回落知识库默认值；
+    3. 知识库默认参数——从未导入过参数的老数据。
+    """
+    incoming = _plan_overrides(body) if body is not None else {}
+    if incoming:
+        from repository.knowledge_items import set_knowledge_item_parse_config
+
+        snapshot = {**(knowledge_item.parse_config or {}), **incoming}
+        await set_knowledge_item_parse_config(knowledge_item.id, user_id, snapshot)
+        return snapshot
+    return dict(knowledge_item.parse_config or {})
+
+
 def _candidate_import_urls(url: str) -> list[str]:
     """Google Workspace 友好：自动将分享链接转为可直接下载的 export 链接."""
     import re
@@ -716,8 +738,9 @@ async def index_knowledge_item(
 ) -> Any:
     """在 Celery 中排队对文档资源进行异步索引。
 
-    ``body`` 可携带本次导入的解析参数：只作用于这一次索引，不写库。
-    不带参数时按所属知识库的默认参数索引（列表页重建索引用这条路径）。
+    ``body`` 可携带本次导入的解析参数：请求成功受理后保存为该条目的参数快照。
+    不带参数时沿用条目已有的快照，从未导入过参数（或快照为空）则按所属知识库
+    的默认参数索引。
     """
     user_id = get_user_id(request)
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
@@ -732,8 +755,11 @@ async def index_knowledge_item(
     # 重活由 Celery worker 执行。
     from tasks.registry import index_knowledge_item as index_knowledge_item_task
 
-    overrides = _plan_overrides(body) if body is not None else {}
-    index_knowledge_item_task.delay(knowledge_item_id, user_id, overrides)
+    overrides = await _resolve_parse_overrides(knowledge_item, user_id, body)
+    if overrides:
+        index_knowledge_item_task.delay(knowledge_item_id, user_id, overrides)
+    else:
+        index_knowledge_item_task.delay(knowledge_item_id, user_id)
     return {"indexing": True}
 
 
@@ -1113,7 +1139,11 @@ async def retry_index_knowledge_item(knowledge_item_id: str, request: Request) -
     # 预先清除过期的失败原因：重试期间知识条目
     # 显示处理中/待处理——而不是之前的错误。
     await set_knowledge_item_index_result(knowledge_item_id, False, None)
-    index_knowledge_item_task.delay(knowledge_item_id, user_id)
+    overrides = await _resolve_parse_overrides(knowledge_item, user_id, None)
+    if overrides:
+        index_knowledge_item_task.delay(knowledge_item_id, user_id, overrides)
+    else:
+        index_knowledge_item_task.delay(knowledge_item_id, user_id)
 
     logger.info("KnowledgeItem re-index retry queued | user=%s | knowledge_item=%s", user_id, knowledge_item_id)
     return {"retrying": True}
