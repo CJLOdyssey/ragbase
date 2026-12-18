@@ -34,16 +34,15 @@
   container-type: inline-size;
   display: flex;
   flex: 1;
-  gap: 8px;
+  gap: 6px;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: 12px;
+  padding: 6px;
   background: var(--kbw-page-bg);
 }
-/* 文件导入页：去掉顶部导航条，内容区贴边铺满，仅保留极窄外边距。 */
+/* 文件导入页：去掉顶部导航条，内容区贴边铺满。 */
 .kb-workbench-page.kb-import-page {
-  padding: 6px;
   gap: 0;
 }
 .kb-workbench-main {
@@ -1154,7 +1153,7 @@
 /* ===== 窄屏：平板 ===== */
 @container kb-workbench (max-width: 900px) {
   .kb-workbench-page {
-    padding: 8px;
+    padding: 4px;
   }
   .kb-workbench-nav {
     padding: 8px 12px;
@@ -1209,7 +1208,7 @@
 /* ===== 窄屏：手机，表格转卡片 ===== */
 @container kb-workbench (max-width: 720px) {
   .kb-workbench-page {
-    padding: 8px;
+    padding: 4px;
   }
   .kb-workbench-nav {
     display: flex;
