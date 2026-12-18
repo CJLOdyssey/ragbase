@@ -181,7 +181,7 @@ export default function ReindexParamsModal({
     >
       <div className="flex flex-col gap-5" data-testid="reindex-params">
         <ol
-          className="m-0 flex list-none items-center gap-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3 p-0"
+          className="m-0 flex list-none items-center gap-4 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-4 py-3 p-0"
           data-testid="reindex-steps"
         >
           {steps.map(([index, label]) => (
@@ -250,7 +250,7 @@ export default function ReindexParamsModal({
                   {preview.chunks.map((chunk, i) => (
                     <div
                       key={i}
-                      className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 py-3"
+                      className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3"
                     >
                       <div className="mb-1.5 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
                         <span>
@@ -274,7 +274,7 @@ export default function ReindexParamsModal({
         {step === 2 && (
           <div className="flex flex-col gap-4" data-testid="reindex-confirm">
             <div className="overflow-hidden rounded-lg border border-[var(--color-border)]">
-              <div className="grid grid-cols-[1fr_120px_100px] bg-[var(--color-surface-raised)] px-4 py-2.5 text-xs text-[var(--color-text-muted)]">
+              <div className="grid grid-cols-[1fr_120px_100px] border-b border-[var(--color-border-subtle)] bg-transparent px-4 py-2.5 text-xs text-[var(--color-text-muted)]">
                 <span>{t('knowledgeItems.wizard.confirm.source', { defaultValue: '来源名' })}</span>
                 <span>{t('knowledgeItems.wizard.confirm.status', { defaultValue: '状态' })}</span>
                 <span>{t('knowledgeItems.wizard.confirm.action', { defaultValue: '操作' })}</span>

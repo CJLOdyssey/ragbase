@@ -99,7 +99,7 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
         </div>
 
         <ol
-          className="m-0 flex list-none items-center gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3"
+          className="m-0 flex list-none items-center gap-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-4 py-3"
           data-testid="wizard-steps"
         >
           {WIZARD_STEPS.map((item, index) => {
@@ -141,13 +141,13 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
           })}
         </ol>
 
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
+        <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
           {step === 1 && <StepSelectFiles wizard={wizard} />}
           {step === 2 && <StepParseConfig wizard={wizard} />}
           {step === 3 && <StepPreview wizard={wizard} />}
           {step === 4 && <StepConfirm wizard={wizard} />}
 
-          <div className="flex items-center justify-end rounded-b-xl border-t border-[var(--color-border)] px-6 py-3">
+          <div className="flex items-center justify-end rounded-b-xl border-t border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-3">
             <UiButton
               type="button"
               variant="primary"
