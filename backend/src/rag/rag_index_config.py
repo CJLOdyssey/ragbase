@@ -146,7 +146,7 @@ def _plan_fields_from(config: dict[str, Any], base: IndexPlan | None = None) -> 
 def resolve_index_plan(parser_config: dict[str, Any] | None) -> IndexPlan:
     """把知识库的 ``parser_config``（JSON 列，任意 dict）解析为强类型计划。
 
-    非 dict（旧版本/未配置/测试替身）一律按默认值处理，绝不抛错 ——
+    非 dict（未配置/测试替身）一律按默认值处理，绝不抛错 ——
     解析参数异常不应让索引整体失败。
     """
     config: dict[str, Any] = parser_config if isinstance(parser_config, dict) else {}

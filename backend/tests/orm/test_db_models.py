@@ -20,7 +20,6 @@ EXPECTED_TABLES = {
     "monitoring_settings",
     "ocr_page_cache",
     "project_runs",
-    "prompts",
     "refresh_tokens",
     "retrieval_logs",
     "roles",

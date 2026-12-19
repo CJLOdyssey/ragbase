@@ -157,8 +157,6 @@ describe('LoginModal', { tags: ['unit'] }, () => {
     expect(
       screen.getByRole('heading', { name: '登录以继续' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText('微信扫码登录')).not.toBeInTheDocument();
-    expect(screen.queryByText('邮箱登录')).not.toBeInTheDocument();
     expect(document.querySelectorAll('form')).toHaveLength(1);
   });
 

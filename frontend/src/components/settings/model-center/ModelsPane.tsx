@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AppTag } from '@/components/common/app_tag';
-import { BrandMark, Icon, TypeBadge } from './Icon';
+import { ProviderIcon } from '@/components/icons/model/ProviderIcon';
+import { Icon, TypeBadge } from './Icon';
 import FilterMenu, { type FilterOption } from '@/components/shared/FilterMenu';
 import {
   MODEL_PURPOSES,
@@ -230,7 +231,7 @@ export default function ModelsPane({
             visible.map((row) => (
               <div className="v6-row" key={row.id}>
                 <div className="v6-row-main">
-                  <BrandMark
+                  <ProviderIcon
                     provider={row.provider}
                     label={row.providerLabel}
                     size={18}

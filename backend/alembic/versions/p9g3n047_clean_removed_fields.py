@@ -1,4 +1,4 @@
-"""清理旧多角色遗留字段：统一消息、运行、会话与记忆结构。
+"""清理不再使用的字段与表，统一消息、运行、会话与记忆结构。
 
 Revision ID: p9g3n047
 Revises: p9g3n046
@@ -17,23 +17,23 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # 1) project_runs：删除旧角色产物字段，回答快照 code -> answer
+    # 1) project_runs：删除冗余产物字段，回答快照 code -> answer
     with op.batch_alter_table("project_runs") as batch_op:
         batch_op.drop_column("pm_document")
         batch_op.drop_column("review")
         batch_op.drop_column("approved")
         batch_op.alter_column("code", new_column_name="answer")
 
-    # 2) memory_entries：删除旧角色与内容分类字段
+    # 2) memory_entries：删除角色与内容分类字段
     with op.batch_alter_table("memory_entries") as batch_op:
         batch_op.drop_column("agent_role")
         batch_op.drop_column("content_type")
 
-    # 3) sessions：删除旧会话类型字段
+    # 3) sessions：删除会话类型字段
     with op.batch_alter_table("sessions") as batch_op:
         batch_op.drop_column("kind")
 
-    # 4) chat_messages：删除旧发送者名称、轮次与版本快照字段，并统一历史角色
+    # 4) chat_messages：删除发送者名称、轮次与版本快照字段，并统一历史角色
     with op.batch_alter_table("chat_messages") as batch_op:
         batch_op.drop_column("agent_name")
         batch_op.drop_column("round_number")
@@ -54,19 +54,14 @@ def upgrade() -> None:
         )
     )
 
-    # 6) 旧 checkpoint 持久化表已不再使用，直接移除
+    # 6) checkpoint 持久化表已不再使用，直接移除
     op.drop_table("agent_checkpoints")
 
-    # 7) 通用版本快照表与提示词库多余字段已无调用方，直接移除
+    # 7) 通用版本快照表与提示词表已无调用方，直接移除
     op.drop_table("versions")
-    with op.batch_alter_table("prompts") as batch_op:
-        batch_op.drop_column("description")
-        batch_op.drop_column("category")
-        batch_op.drop_column("model")
-        batch_op.drop_column("version")
-        batch_op.drop_column("owner_id")
+    op.drop_table("prompts")
 
-    # 8) 旧第三方登录与未接线计费统计字段清理
+    # 8) 第三方登录与未接线计费统计字段清理
     with op.batch_alter_table("users") as batch_op:
         batch_op.drop_column("auth_provider")
         batch_op.drop_column("auth_provider_id")
@@ -85,12 +80,21 @@ def downgrade() -> None:
         batch_op.add_column(sa.Column("auth_provider", sa.String(length=16), server_default="email", nullable=False))
         batch_op.add_column(sa.Column("auth_provider_id", sa.String(length=255), nullable=True))
 
-    with op.batch_alter_table("prompts") as batch_op:
-        batch_op.add_column(sa.Column("description", sa.Text(), server_default="", nullable=False))
-        batch_op.add_column(sa.Column("category", sa.String(length=32), server_default="system", nullable=False))
-        batch_op.add_column(sa.Column("model", sa.String(length=64), nullable=True))
-        batch_op.add_column(sa.Column("version", sa.String(length=16), server_default="v1.0.0", nullable=False))
-        batch_op.add_column(sa.Column("owner_id", sa.String(length=36), nullable=True))
+    op.create_table(
+        "prompts",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("name", sa.String(length=64), nullable=False),
+        sa.Column("category", sa.String(length=32), nullable=False),
+        sa.Column("content", sa.Text(), nullable=False),
+        sa.Column("model", sa.String(length=64), nullable=True),
+        sa.Column("status", sa.String(length=16), nullable=False),
+        sa.Column("version", sa.String(length=16), nullable=False),
+        sa.Column("owner_id", sa.String(length=36), nullable=True),
+        sa.Column("description", sa.Text(), server_default="", nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+    )
 
     op.create_table(
         "versions",

@@ -23,11 +23,10 @@ from streaming.llm_stream import (
 from graph.errors import EmptyCompletionError
 from graph.graph_state import ChatState
 from graph.helpers import (
-    CONTEXT_GUARD_PROMPT,
+    CONTEXT_GUARD_TEMPLATE,
     NO_RAG_HITS_PROMPT,
     _emit_balance_warning,
     _is_balance_error,
-    _load_context_guard_template,
 )
 
 logger = get_logger(__name__)
@@ -131,22 +130,11 @@ class GraphNodesMixin:
             full_messages.append(SystemMessage(content=NO_RAG_HITS_PROMPT))
         if session_context:
             # OWASP LLM01：对不可信的检索/附件文本做确定性净化
-            # （中和指令标记——模型
-            # 看不到指令文本），并用数据库配置的
-            # 防护模板包裹。未配置模板时 → 直接注入净化后的文本，
-            # 不中断会话。
+            # （中和指令标记——模型看不到指令文本），并用防护模板包裹。
             from rag.rag_guard import sanitize_context
 
             safe_ctx = sanitize_context(session_context)
-            template = await _load_context_guard_template()
-            if template:
-                content = template.replace("{context}", safe_ctx)
-            else:
-                logger.debug(
-                    "context guard prompt %r not configured — injecting sanitized context",
-                    CONTEXT_GUARD_PROMPT,
-                )
-                content = safe_ctx
+            content = CONTEXT_GUARD_TEMPLATE.replace("{context}", safe_ctx)
             full_messages.append(SystemMessage(content=content))
         full_messages.extend(messages)
         try:

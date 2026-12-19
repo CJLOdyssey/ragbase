@@ -1,4 +1,4 @@
-/* modals/api.css —— 所有类已迁移到 Tailwind（第 5 阶段），api-modal 和 btn-sm 除外 */
+/* modals/api.css —— 所有类已改用 Tailwind，api-modal 和 btn-sm 除外 */
 /* api-modal — api management modal dimensions
    display 必须是 inline-level（inline-flex）：antd centered 弹层靠 wrap 的
    ::before 占位符 + 行内流垂直居中，块级 flex 会脱离行内流被压到视口外。 */

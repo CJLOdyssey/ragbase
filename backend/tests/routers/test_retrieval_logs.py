@@ -61,19 +61,23 @@ async def test_get_retrieval_logs_pagination(client: TestClient):
             hit_count=i,
         )
 
-    # 取第 1 页
-    response = client.get("/api/retrieval-logs?page=1&page_size=2")
+    response = client.get("/api/retrieval-logs?page_size=2")
     assert response.status_code == 200
     data = response.json()
     assert data["total"] == 5
     assert len(data["items"]) == 2
+    assert data["nextCursor"]
 
-    # 取第 2 页
-    response = client.get("/api/retrieval-logs?page=2&page_size=2")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["total"] == 5
-    assert len(data["items"]) == 2
+    next_response = client.get(
+        f"/api/retrieval-logs?page_size=2&cursor={data['nextCursor']}"
+    )
+    assert next_response.status_code == 200
+    next_data = next_response.json()
+    assert next_data["total"] == 5
+    assert len(next_data["items"]) == 2
+    assert {i["id"] for i in data["items"]}.isdisjoint(
+        {i["id"] for i in next_data["items"]}
+    )
 
 
 @pytest.mark.asyncio

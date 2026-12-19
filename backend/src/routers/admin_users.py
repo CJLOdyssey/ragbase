@@ -26,7 +26,6 @@ from orm import (
     AttachmentDB,
     KnowledgeBaseDB,
     KnowledgeItemDB,
-    PromptDB,
     RefreshTokenDB,
     RoleDB,
     SessionDB,
@@ -215,9 +214,6 @@ async def _owned_data_counts(session: AsyncSession, user_id: str) -> dict[str, i
         ),
         "密钥": select(func.count()).select_from(UserApiKey).where(
             UserApiKey.user_id == user_id
-        ),
-        "提示词": select(func.count()).select_from(PromptDB).where(
-            PromptDB.owner_id == user_id
         ),
     }
     return {

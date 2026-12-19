@@ -144,7 +144,7 @@ async def close_checkpointer(saver: BaseCheckpointSaver[Any]) -> None:
         return
     try:
         # aiosqlite 的 close() 是协程；psycopg AsyncConnection.close() 是同步方法。
-        # 统一兼容两种语义，避免 PG 连接泄漏。
+        # 按返回值类型决定是否 await（同步/异步连接），避免 PG 连接泄漏。
         result = close()
         if hasattr(result, "__await__"):
             await result

@@ -1,8 +1,6 @@
 """RBAC 鉴权模块测试（backend/src/auth/auth_rbac.py）。
 
-与 cookie-token 架构保持一致：身份先经 AuthMiddleware 的
-request.state 解析，再取自 httpOnly JWT cookie——不再有
-AUTH_ENABLED / AUTH_MODE 开关。
+身份先经 AuthMiddleware 的 request.state 解析，再取自 httpOnly JWT cookie。
 """
 
 from unittest.mock import MagicMock

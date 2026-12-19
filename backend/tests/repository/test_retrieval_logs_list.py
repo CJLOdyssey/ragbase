@@ -8,8 +8,15 @@ from core.infra.database import get_session_factory
 from orm import RetrievalLogDB
 from repository.retrieval_logs import (
     create_retrieval_log,
-    list_retrieval_logs,
+    paginate_retrieval_logs,
 )
+
+
+async def _paginate(user_id: str, *, page_size: int = 20, **kwargs):
+    paged = await paginate_retrieval_logs(
+        user_id=user_id, page_size=page_size, **kwargs
+    )
+    return paged.items, paged.total
 
 
 class TestCreateRetrievalLog:
@@ -69,7 +76,7 @@ class TestCreateRetrievalLog:
 class TestListRetrievalLogs:
     async def test_list_empty(self):
         """没有日志时应返回空列表。"""
-        logs, total = await list_retrieval_logs(user_id="nonexistent_user")
+        logs, total = await _paginate(user_id="nonexistent_user")
         assert logs == []
         assert total == 0
 
@@ -89,7 +96,7 @@ class TestListRetrievalLogs:
             hit_count=1,
         )
 
-        logs, total = await list_retrieval_logs(user_id="test_user")
+        logs, total = await _paginate(user_id="test_user")
         assert total == 2
         assert len(logs) == 2
         assert all(log.user_id == "test_user" for log in logs)
@@ -105,23 +112,21 @@ class TestListRetrievalLogs:
                 hit_count=i,
             )
 
-        # Get page 1
-        logs, total = await list_retrieval_logs(
-            user_id="test_user",
-            page=1,
-            page_size=2,
-        )
-        assert total == 5
-        assert len(logs) == 2
+        first = await paginate_retrieval_logs(user_id="test_user", page_size=2)
+        assert first.total == 5
+        assert len(first.items) == 2
+        assert first.next_cursor
 
-        # Get page 2
-        logs, total = await list_retrieval_logs(
+        second = await paginate_retrieval_logs(
             user_id="test_user",
-            page=2,
             page_size=2,
+            cursor=first.next_cursor,
         )
-        assert total == 5
-        assert len(logs) == 2
+        assert second.total == 5
+        assert len(second.items) == 2
+        assert {log.id for log in first.items}.isdisjoint(
+            {log.id for log in second.items}
+        )
 
     async def test_list_filter_empty_only(self):
         """应过滤命中数为零的日志。"""
@@ -138,7 +143,7 @@ class TestListRetrievalLogs:
             hit_count=0,
         )
 
-        logs, total = await list_retrieval_logs(
+        logs, total = await _paginate(
             user_id="test_user",
             empty_only=True,
         )
@@ -160,7 +165,7 @@ class TestListRetrievalLogs:
             hit_count=3,
         )
 
-        logs, total = await list_retrieval_logs(
+        logs, total = await _paginate(
             user_id="test_user",
             min_hit_count=2,
         )
@@ -182,7 +187,7 @@ class TestListRetrievalLogs:
             hit_count=1,
         )
 
-        logs, total = await list_retrieval_logs(
+        logs, total = await _paginate(
             user_id="test_user",
             max_latency_ms=100,
         )
@@ -204,7 +209,7 @@ class TestListRetrievalLogs:
             hit_count=2,
         )
 
-        logs, total = await list_retrieval_logs(user_id="test_user", q="年假")
+        logs, total = await _paginate(user_id="test_user", q="年假")
         assert total == 1
         assert logs[0].query == "年假可以跨年吗"
 
@@ -217,7 +222,7 @@ class TestListRetrievalLogs:
             hit_count=1,
         )
 
-        logs, total = await list_retrieval_logs(user_id="test_user", q="%")
+        logs, total = await _paginate(user_id="test_user", q="%")
         assert total == 0
         assert logs == []
 
@@ -236,6 +241,6 @@ class TestListRetrievalLogs:
             hit_count=1,
         )
 
-        logs, total = await list_retrieval_logs(user_id="alice", all_users=True)
+        logs, total = await _paginate(user_id="alice", all_users=True)
         assert total == 2
         assert {log.user_id for log in logs} == {"alice", "bob"}

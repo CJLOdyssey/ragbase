@@ -132,19 +132,17 @@ def test_get_async_engine_with_pool_kwargs() -> None:
     assert kwargs.get("max_overflow") == 3
 
 
-def test_re_exports_are_accessible() -> None:
-    """所有 ORM 模型都从 database 模块重新导出。"""
+def test_orm_models_accessible() -> None:
+    """ORM 模型可直接从 orm 包导入。"""
     from orm import (
         AttachmentDB,
         ChatMessage,
-        PromptDB,
         SessionDB,
         UserDB,
     )
 
     assert AttachmentDB is not None
     assert ChatMessage is not None
-    assert PromptDB is not None
     assert SessionDB is not None
     assert UserDB is not None
 

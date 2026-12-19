@@ -158,8 +158,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    // 清除非 httpOnly 方式写入的 localStorage 令牌，访问令牌只保留在 httpOnly cookie。
-    localStorage.removeItem('ragbase-access-token');
 
     function applySession(me: Awaited<ReturnType<typeof getMe>>) {
       setUser({
@@ -168,7 +166,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username: me.username,
         roles: me.roles,
       });
-      sm.setUserId(me.id);
       window.dispatchEvent(new CustomEvent('auth:login'));
     }
 
@@ -228,7 +225,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string, rememberMe?: boolean) => {
       const res = await apiLogin(email, password, rememberMe);
-      sm.setUserId(res.user.id);
       setLoading(false);
       setUser({
         userId: res.user.id,
@@ -244,7 +240,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (email: string, code: string, password: string) => {
       const res = await apiRegister(email, code, password);
-      sm.setUserId(res.user.id);
       setLoading(false);
       setUser({
         userId: res.user.id,
@@ -259,7 +254,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verify = useCallback(async (email: string, code: string) => {
     const res = await apiVerify(email, code);
-    sm.setUserId(res.user.id);
     setLoading(false);
     setUser({
       userId: res.user.id,
@@ -287,7 +281,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // access_token 可能已过期
     }
-    localStorage.removeItem('ragbase-access-token');
     setUser(null);
     sm.clearSession();
     useChatStore.getState().reset();

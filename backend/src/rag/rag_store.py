@@ -38,7 +38,7 @@ _HNSW_ITERATIVE = os.environ.get("HNSW_ITERATIVE_SCAN", "relaxed_order")
 
 
 async def _tune_hnsw(session: Any) -> None:
-    """为本次查询设置 HNSW 参数；旧版本或未装索引时静默跳过。"""
+    """为本次查询设置 HNSW 参数；未安装索引时静默跳过。"""
     try:
         await session.execute(
             text(

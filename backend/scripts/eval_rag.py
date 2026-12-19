@@ -160,7 +160,7 @@ async def _resolve_embedding_config(args: argparse.Namespace) -> dict | None:
     env_key = os.environ.get("EMBEDDING_API_KEY")
     if env_key:
         # 绝不继承环境中已有的 EMBEDDING_MODEL（例如 backend/.env 为 DashScope
-        # 旧协议设置了 text-embedding-v3）——模型只取命令行覆盖项或内置默认值，
+        # 模型只取命令行覆盖项或内置默认值，
         # 不接受其他来源。
         return {
             "api_key": env_key,

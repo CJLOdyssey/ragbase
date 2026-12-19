@@ -30,8 +30,7 @@ class MockOutput:
 async def run_mock(requirement: str, run_id: str, session_id: str | None) -> MockOutput:
     """使用预置响应消息运行 mock 对话流水线。
 
-    ``session_id`` 是共享 runner 契约的一部分（为与
-    tasks/pipeline_utils.py 直接兼容而保留），但 mock 不需要它。
+    ``session_id`` 是共享 runner 契约的一部分，但 mock 不使用它。
     """
     emitter = StreamEmitter(run_id)
     messages = [f"收到问题：{requirement[:100]}", *_MESSAGES]

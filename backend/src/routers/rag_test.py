@@ -5,7 +5,7 @@ from typing import Any, Literal
 from auth import get_user_id, require_role
 from core.infra.logging_config import get_logger
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import BaseModel, Field
 from pydantic.alias_generators import to_camel
 from rag.rag_pipeline import retrieve_sources
 from repository.knowledge_items import list_knowledge_item_ids_by_kb
@@ -26,13 +26,7 @@ class RetrievalTestIn(BaseModel):
     knowledge_base_id: str | None = None
     retrieval_method: Literal["hybrid", "semantic", "lexical"] = "hybrid"
     tags: list[str] | None = None
-    # 对齐 FastGPT searchTest 的 similarity 字段，同时兼容 minScore 命名。
-    similarity: float | None = Field(
-        default=None,
-        ge=0,
-        le=1,
-        validation_alias=AliasChoices("similarity", "minScore", "min_score"),
-    )
+    similarity: float | None = Field(default=None, ge=0, le=1)
 
 
 class RetrievalSourceOut(BaseModel):

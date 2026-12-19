@@ -73,19 +73,16 @@ describe('UserMenu', () => {
     expect(setIsSettingsOpen).toHaveBeenCalledWith(true);
   });
 
-  it('shows login instead of guest on the bottom row and opens the login modal', () => {
+  it('shows login on the bottom row and opens the login modal', () => {
     const setIsUserMenuOpen = vi.fn();
     renderMenu({ setIsUserMenuOpen });
     expect(screen.getByText('user.login')).toBeInTheDocument();
-    expect(screen.queryByText('user.guest')).not.toBeInTheDocument();
-    // 访客不再有上弹菜单，登录入口就是底部这一行
-    expect(screen.queryByText('sidebar.modelCenter')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /user.login/ }));
     expect(authMock.openLoginModal).toHaveBeenCalled();
     expect(setIsUserMenuOpen).not.toHaveBeenCalled();
   });
 
-  it('reveals the menu card when hovering the guest row', async () => {
+  it('reveals the menu card when hovering the logged-out row', async () => {
     const user = userEvent.setup();
     render(
       <UserMenu
@@ -146,11 +143,10 @@ describe('UserMenu', () => {
     expect(setIsUserMenuOpen).toHaveBeenCalledWith(false);
   });
 
-  it('hides the account module and status for guests', () => {
+  it('hides the account module and status for logged-out users', () => {
     renderMenu({});
     expect(document.querySelector('[data-ai="userMenu.account"]')).toBeNull();
     expect(screen.queryByText('user.notLoggedIn')).not.toBeInTheDocument();
-    expect(screen.queryByText('user.guest')).not.toBeInTheDocument();
   });
 
   it('toggles open state via the user button', () => {

@@ -2,7 +2,6 @@
   "common": {
     "all": "全部",
     "selectAll": "全选",
-    "comingSoon": "功能开发中",
     "close": "关闭",
     "error": "出错了",
     "retry": "重试",
@@ -154,7 +153,6 @@
     "older": "更早",
     "month": "本月",
     "pendingReply": "等待回复",
-    "replied": "已回复",
     "settings": "设置",
     "help": "帮助",
     "logout": "退出登录",
@@ -207,8 +205,7 @@
     "previewLoadFailedHint": "无法在线解析该文件，可下载原文件查看；若文件尚未索引，不影响后续建立索引。",
     "unsupportedType": "暂不支持预览该类型",
     "emptyPreview": "文件为空或无可预览内容",
-    "failed": "失败",
-    "countSelected": "{{count}} 个文件已选择"
+    "failed": "失败"
   },
   "chat": {
     "configureKeyFirst": "请先在设置中配置 API Key",
@@ -233,7 +230,6 @@
     "empty": "暂无记忆",
     "emptyDesc": "对话过程中产生的记忆会在完成后显示",
     "exportJson": "导出 JSON",
-    "exportMd": "导出 Markdown",
     "deleteTitle": "删除记忆",
     "deleteConfirm": "确认删除该记忆？"
   },
@@ -242,7 +238,6 @@
     "viewDetails": "查看详情"
   },
   "retrievalLogs": {
-    "navTitle": "检索记录",
     "title": "检索记录",
     "emptyOnly": "仅显示空召回",
     "maxLatency": "最大延迟",
@@ -255,13 +250,11 @@
     "noLogsDesc": "发起检索后将在此显示记录",
     "loadFailed": "检索日志加载失败",
     "loadFailedDesc": "网络或服务异常，请稍后重试",
-    "sourceDetail": "来源详情",
     "detail": "日志详情",
     "timeRange": "时间范围",
     "last72h": "近 72 小时"
   },
   "admin": {
-    "navTitle": "用户管理",
     "users": {
       "title": "用户管理",
       "search": "搜索用户...",
@@ -274,7 +267,6 @@
       "createdAt": "创建时间",
       "noUsers": "暂无用户",
       "noUsersDesc": "注册用户后将在此显示",
-      "confirmRoleChange": "确认修改该用户的角色？",
       "confirmStatusChange": "确认修改该用户的状态？",
       "viewDetails": "查看详情",
       "userDetails": "用户详情",
@@ -284,7 +276,6 @@
     }
   },
   "kb": {
-    "navTitle": "知识库",
     "title": "知识库",
     "create": "新建知识库",
     "name": "名称",
@@ -298,8 +289,6 @@
   "ragTest": {
     "button": "召回测试",
     "title": "召回测试",
-    "queryLabel": "测试问题",
-    "queryPlaceholder": "输入一个检索测试问题…",
     "topK": "返回条数",
     "rewrite": "先改写查询",
     "run": "开始测试",
@@ -307,22 +296,16 @@
     "hits": "命中 {{count}} 条",
     "noHits": "无命中",
     "embeddingNotConfigured": "未配置 Embedding，无法检索",
-    "emptyHint": "无命中：可尝试开启「改写查询」，或在知识条目库补充文档",
     "similarity": "相似度",
     "source": "来源",
     "method": "检索方式",
-    "methodHybrid": "混合检索（向量+关键词）",
-    "methodSemantic": "仅向量检索",
-    "methodLexical": "仅关键词检索",
     "tagFilter": "标签过滤",
-    "tagFilterPlaceholder": "逗号分隔，如: api, 部署",
-    "sectionParams": "检索参数"
+    "tagFilterPlaceholder": "逗号分隔，如: api, 部署"
   },
   "feedback": {
     "feedbackNotice": "感谢反馈，这将帮助优化后续检索"
   },
   "monitoring": {
-    "navTitle": "质量报告",
     "title": "质量报告",
     "windowDay": "近24小时",
     "windowWeek": "近7天",
@@ -334,14 +317,12 @@
       "requests": "检索请求数",
       "emptyRecall": "空召回率",
       "p50": "P50延迟",
-      "p95": "P95延迟",
-      "noSamples": "暂无检索数据"
+      "p95": "P95延迟"
     },
     "feedback": {
       "title": "答案好评率",
       "good": "好评数",
       "bad": "差评数",
-      "noSamples": "暂无反馈数据",
       "description": "基于用户对答案的点赞/点踩统计"
     },
     "alerts": {

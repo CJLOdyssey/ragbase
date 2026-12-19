@@ -10,7 +10,7 @@ class TestRunContinue:
         })
         resp = client.post("/api/runs/complete", json={
             "content": "continue here", "session_id": "s-1",
-        }, headers={"X-User-ID": "admin"})
+        })
         assert resp.status_code == 200
         assert resp.json()["run_id"] == "r-1"
 
@@ -21,7 +21,7 @@ class TestRunContinue:
         })
         resp = client.post("/api/runs/complete", json={
             "content": "", "session_id": "s-1",
-        }, headers={"X-User-ID": "admin"})
+        })
         assert resp.status_code == 200
 
     @patch("routers.run_continue.run_service", new_callable=MagicMock)
@@ -29,14 +29,14 @@ class TestRunContinue:
         mock_service.continue_run = AsyncMock(side_effect=ValueError("bad"))
         resp = client.post("/api/runs/complete", json={
             "content": "test",
-        }, headers={"X-User-ID": "admin"})
+        })
         assert resp.status_code == 400
 
     @patch("routers.run_continue.run_service", new_callable=MagicMock)
     def test_continue_run_http_exception(self, mock_service, client):
         from fastapi import HTTPException
         mock_service.continue_run = AsyncMock(side_effect=HTTPException(status_code=400, detail="bad"))
-        resp = client.post("/api/runs/complete", json={"content": "x"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs/complete", json={"content": "x"})
         assert resp.status_code == 400
 
     @patch("routers.run_continue.run_service", new_callable=MagicMock)
@@ -44,7 +44,7 @@ class TestRunContinue:
         mock_service.continue_run = AsyncMock(side_effect=RuntimeError("error"))
         resp = client.post("/api/runs/complete", json={
             "content": "test",
-        }, headers={"X-User-ID": "admin"})
+        })
         assert resp.status_code == 500
 
     def test_complete_run_request_model(self):

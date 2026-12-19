@@ -4,15 +4,11 @@ import * as Sentry from '@sentry/react';
 import App from './App';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { installGlobalErrorHandlers } from './utils/errorHandler';
-import { getStorageManager } from './utils/storage';
 import Logger from './utils/logger';
 import './i18n/index';
 import './styles/tailwind-entry.css';
 import './styles/modals/index.css';
 import './styles/antd/index.css';
-
-// 验证 localStorage 旧数据
-getStorageManager().validateAll();
 
 Sentry.init({
   dsn: import.meta.env.VITE_SENTRY_DSN || '',

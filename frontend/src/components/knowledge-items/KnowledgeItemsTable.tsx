@@ -153,7 +153,7 @@ export default function KnowledgeItemsTable({
   const isMobile = useIsMobile();
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // 与提示词/管理列表共用的行菜单状态机（DIP）。
+  // 列表共用的行菜单状态机（DIP）。
   const menu = useRowMenu({ menuRef });
   const openId = menu.openId;
 

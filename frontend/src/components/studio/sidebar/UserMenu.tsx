@@ -126,7 +126,7 @@ export default function UserMenu({
   } = useAuth();
   const menuRef = useRef<HTMLDivElement>(null);
   /** 未登录时不锁死入口：鼠标悬停账号行即预览菜单卡片，点击行仍直接拉起登录 */
-  const [isGuestMenuOpen, setIsGuestMenuOpen] = useState(false);
+  const [isLoginMenuOpen, setIsLoginMenuOpen] = useState(false);
 
   const closeMenu = useCallback(
     () => setIsUserMenuOpen(false),
@@ -156,32 +156,32 @@ export default function UserMenu({
   }, [isUserMenuOpen, closeMenu]);
 
   useEffect(() => {
-    if (!isGuestMenuOpen) return;
+    if (!isLoginMenuOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsGuestMenuOpen(false);
+        setIsLoginMenuOpen(false);
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isGuestMenuOpen]);
+  }, [isLoginMenuOpen]);
 
   const handleItemClick = (action: () => void) => {
     closeMenu();
-    setIsGuestMenuOpen(false);
+    setIsLoginMenuOpen(false);
     action();
   };
 
   const handleMouseEnter = () => {
-    if (!authLoading && !isAuthenticated) setIsGuestMenuOpen(true);
+    if (!authLoading && !isAuthenticated) setIsLoginMenuOpen(true);
   };
 
   const handleMouseLeave = () => {
-    setIsGuestMenuOpen(false);
+    setIsLoginMenuOpen(false);
   };
 
   const isMenuVisible =
-    !authLoading && (isAuthenticated ? isUserMenuOpen : isGuestMenuOpen);
+    !authLoading && (isAuthenticated ? isUserMenuOpen : isLoginMenuOpen);
 
   return (
     <div
@@ -234,7 +234,7 @@ export default function UserMenu({
         onClick={() => {
           if (authLoading) return;
           if (!isAuthenticated) {
-            setIsGuestMenuOpen(false);
+            setIsLoginMenuOpen(false);
             openLoginModal();
             return;
           }

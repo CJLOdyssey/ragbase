@@ -256,7 +256,6 @@ class TestAttachments:
             "/api/attachments",
             files={"file": ("pre.txt", b"pre-session upload", "text/plain")},
             data={},
-            headers={"X-User-ID": "admin"},
         )
         assert resp.status_code == 201
         data = resp.json()
@@ -268,7 +267,6 @@ class TestAttachments:
             "/api/attachments",
             files={"file": ("pre.txt", b"pre-session upload", "text/plain")},
             data={},
-            headers={"X-User-ID": "admin"},
         )
         assert resp.status_code == 201
         from repository.attachments import get_attachment_by_id
@@ -283,7 +281,6 @@ class TestAttachments:
             "/api/attachments",
             files={"file": ("pre.txt", b"pre-session upload", "text/plain")},
             data={},
-            headers={"X-User-ID": "admin"},
         )
         attachment_id = resp.json()["id"]
         # 另一真实用户（Bearer 覆盖身份）≠ 上传者 → 403

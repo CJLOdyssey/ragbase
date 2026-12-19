@@ -120,15 +120,3 @@ class TestRagTestRetrieval:
         assert response.json()["similarity"] == 0.15
         kwargs = mock_rs.await_args.kwargs
         assert kwargs["min_score"] == 0.15
-
-    async def test_similarity_accepts_min_score_alias(self, client):
-        with patch(
-            "routers.rag_test.retrieve_sources",
-            new=AsyncMock(return_value=[]),
-        ) as mock_rs:
-            response = client.post(
-                "/api/rag/test-retrieval",
-                json={"query": "部署方式", "minScore": 0.2},
-            )
-        assert response.status_code == 200
-        assert mock_rs.await_args.kwargs["min_score"] == 0.2

@@ -21,7 +21,6 @@ from orm.infra import (
 )
 from orm.key import KeyUsageLog, UserApiKey
 from orm.monitoring import MonitoringSettingsDB
-from orm.prompt_db import PromptDB
 from orm.session import ChatMessage, MemoryEntry, ProjectRun, SessionDB
 
 __all__ = [
@@ -42,7 +41,6 @@ __all__ = [
     "MemoryEntry",
     "MonitoringSettingsDB",
     "ProjectRun",
-    "PromptDB",
     "RefreshTokenDB",
     "RetrievalLogDB",
     "RoleDB",

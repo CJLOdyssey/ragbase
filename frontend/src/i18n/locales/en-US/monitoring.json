@@ -8,7 +8,6 @@
       "diagnosis": "Root causes",
       "feedback": "Review"
     },
-    "windowLabel": "Window",
     "windowDay": "Last 24h",
     "windowWeek": "Last 7 days",
     "windowMonth": "Last 30 days",
@@ -38,8 +37,7 @@
       "emptyRecall": "Empty recall rate",
       "p50": "Latency P50",
       "p95": "Latency P95",
-      "p99": "Latency P99",
-      "noSamples": "No data"
+      "p99": "Latency P99"
     },
     "feedback": {
       "title": "Answer Good-Rate",
@@ -47,8 +45,7 @@
       "bad": "Bad",
       "unrated": "Unrated",
       "unratedRuns": "Unrated answers",
-      "coverage": "Rating coverage",
-      "noSamples": "No feedback yet"
+      "coverage": "Rating coverage"
     },
     "alerts": {
       "title": "Alerts",
@@ -108,8 +105,6 @@
       "avgLatency": "Avg. latency",
       "emptyDesc": "No such queries in this window"
     },
-    "kpiTotal": "Total retrievals",
-    "kpiPeak": "Peak",
     "kpiAvgHit": "Avg. hits",
     "kpiAvgLatency": "P50 latency",
     "coverage": "Coverage",
@@ -121,10 +116,8 @@
     "chartGoodRateTitle": "Positive share (rated samples)",
     "chartEmptyRecallTitle": "Empty-recall trend",
     "prevPeriod": "Previous period",
-    "chartQualityTitle": "Retrieval quality trend",
     "chartQualityLabel": "Retrievals",
     "chartLatencyTitle": "Response latency trend",
-    "chartLatencyLabel": "Avg. latency (ms)",
     "feedbackSectionTitle": "User feedback",
     "feedbackEmptyTitle": "No feedback data yet",
     "feedbackEmptyDesc": "Shows here after users rate conversations",

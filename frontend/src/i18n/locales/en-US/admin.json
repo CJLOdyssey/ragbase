@@ -46,7 +46,6 @@
       "moreActions": "More Actions",
       "user": "User",
       "actions": "Actions",
-      "inviting": "Inviting",
       "selectAll": "Select all on this page",
       "selectUser": "Select user {{name}}",
       "filterRole": "Filter by role",
@@ -84,10 +83,7 @@
       "emailLabel": "Email Address",
       "nameLabel": "Display Name (optional)",
       "namePlaceholder": "Defaults to the email prefix",
-      "role": "Role",
-      "memberDesc": "Member",
-      "auditorDesc": "Auditor (read-only retrieval and quality data)",
-      "adminDesc": "Admin"
+      "role": "Role"
     },
     "credentials": {
       "createdTitle": "Account Created",

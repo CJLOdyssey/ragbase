@@ -1,1 +1,1 @@
-export { ProviderIcon, ProviderIcon as BrandMark } from './ProviderIcon';
+export { ProviderIcon } from './ProviderIcon';

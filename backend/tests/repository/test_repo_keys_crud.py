@@ -388,13 +388,13 @@ async def test_get_default_api_key_none(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_get_default_api_key_guest_fallback(db_engine):
+async def test_get_default_api_key_returns_user_default(db_engine):
     from repository.keys_crud import create_api_key, get_default_api_key
 
-    await create_api_key("u_guest1", "openai", plaintext_key="sk-guest-def", is_default=True)
-    result = await get_default_api_key("u_guest1")
+    await create_api_key("u_default1", "openai", plaintext_key="sk-user-def", is_default=True)
+    result = await get_default_api_key("u_default1")
     assert result is not None
-    assert result["api_key"] == "sk-guest-def"
+    assert result["api_key"] == "sk-user-def"
 
 
 @pytest.mark.asyncio
@@ -402,7 +402,7 @@ async def test_get_default_api_key_does_not_use_other_users_default(db_engine):
     from repository.keys_crud import create_api_key, get_default_api_key
 
     await create_api_key("otheruser", "openai", plaintext_key="sk-other", is_default=True)
-    assert await get_default_api_key("u_newguest_xyz") is None
+    assert await get_default_api_key("u_no_key_xyz") is None
 
 
 @pytest.mark.asyncio
@@ -754,8 +754,8 @@ async def test_get_api_keys_with_last_used_at(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_get_default_api_key_non_guest_no_fallback(db_engine):
-    """非访客用户且无 key、无匿名 key 时返回 None。"""
+async def test_get_default_api_key_without_keys_returns_none(db_engine):
+    """用户无 key、无匿名 key 时返回 None。"""
     from repository.keys_crud import get_default_api_key
 
     result = await get_default_api_key("regular_user_123")

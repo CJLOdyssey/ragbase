@@ -1,6 +1,5 @@
 """backend/auth/auth_jwt.py 的单元测试（JWT token 创建与解码）。"""
 
-import time
 
 import pytest
 
@@ -75,33 +74,7 @@ class TestDecodeJWT:
         payload = decode_jwt(tampered, TEST_SECRET)
         assert payload is None
 
-    def test_base64_simplified_token_rejected(self):
-        """非 JWT 结构的 base64 令牌（即使签名正确）必须被拒绝。"""
-        import base64
-        import hashlib
-        import hmac
 
-        from auth.auth_jwt import decode_jwt
-
-        now = int(time.time())
-        raw = f"testuser:{now}"
-        sig = hmac.new(b"secret", raw.encode(), hashlib.sha256).hexdigest()[:16]
-        token = base64.urlsafe_b64encode(f"{raw}:{sig}".encode()).rstrip(b"=").decode()
-        assert decode_jwt(token, "secret") is None
-
-    def test_base64_simplified_token_expired_rejected(self):
-        """base64 简化令牌过期/未过期均被拒绝。"""
-        from auth.auth_jwt import decode_jwt
-
-        past = int(time.time()) - 90000
-        import base64
-        import hashlib
-        import hmac
-
-        raw = f"testuser:{past}"
-        sig = hmac.new(b"secret", raw.encode(), hashlib.sha256).hexdigest()[:16]
-        token = base64.urlsafe_b64encode(f"{raw}:{sig}".encode()).rstrip(b"=").decode()
-        assert decode_jwt(token, "secret") is None
 
     def test_decode_jwt_exception_catch_all(self):
         """兜底 except 分支优雅处理意外错误。"""

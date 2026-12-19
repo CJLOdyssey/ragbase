@@ -224,7 +224,7 @@ async def retrieve_with_advanced_strategies(
     一次提问的扇出分三段：拆解与 HyDE 生成并发；所有待检索文本批量嵌入一次；
     子查询检索用 ``asyncio.gather`` 一波并发；合并去重后统一重排一次。
 
-    ``embed_fn``/``rerank_fn`` 缺省时保持「每条子查询各自嵌入、各自重排」的旧语义，
+    ``embed_fn``/``rerank_fn`` 缺省时保持「每条子查询各自嵌入、各自重排」的默认语义，
     便于尚未改造的调用方按原样使用。
     """
     started = time.perf_counter()

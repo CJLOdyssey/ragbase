@@ -14,17 +14,17 @@ class TestRuns:
     # ── 创建 run ─────────────────────────────────────────────────────────
 
     def test_create_run_empty_requirement(self, client):
-        resp = client.post("/api/runs", json={"requirement": ""}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"requirement": ""})
         assert resp.status_code == 422
 
     def test_create_run_whitespace_only(self, client):
-        resp = client.post("/api/runs", json={"requirement": "   "}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"requirement": "   "})
         assert resp.status_code == 400
 
     def test_create_run_max_length(self, client):
         resp = client.post("/api/runs", json={
             "requirement": "x" * 20000
-        }, headers={"X-User-ID": "admin"})
+        })
         assert resp.status_code == 422
 
     @patch("routers.runs.load_config")
@@ -34,7 +34,7 @@ class TestRuns:
         mock_config.return_value = mock_cfg
         resp = client.post("/api/runs", json={
             "requirement": "x" * 20
-        }, headers={"X-User-ID": "admin"})
+        })
         assert resp.status_code == 400
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
@@ -42,7 +42,7 @@ class TestRuns:
         mock_service.create_run = AsyncMock(return_value={
             "run_id": "r-1", "status": "running", "session_id": "s-1",
         })
-        resp = client.post("/api/runs", json={"requirement": "build a website"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"requirement": "build a website"})
         assert resp.status_code == 201
         data = resp.json()
         assert data["run_id"] == "r-1"
@@ -51,20 +51,20 @@ class TestRuns:
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_create_run_value_error(self, mock_service, client):
         mock_service.create_run = AsyncMock(side_effect=ValueError("bad input"))
-        resp = client.post("/api/runs", json={"requirement": "test"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"requirement": "test"})
         assert resp.status_code == 400
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_create_run_http_exception_reraise(self, mock_service, client):
         from fastapi import HTTPException
         mock_service.create_run = AsyncMock(side_effect=HTTPException(status_code=400, detail="bad"))
-        resp = client.post("/api/runs", json={"requirement": "test"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"requirement": "test"})
         assert resp.status_code == 400
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_create_run_generic_error(self, mock_service, client):
         mock_service.create_run = AsyncMock(side_effect=RuntimeError("something broke"))
-        resp = client.post("/api/runs", json={"requirement": "test"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"requirement": "test"})
         assert resp.status_code == 500
 
     # ── 获取 run 详情 ───────────────────────────────────────────────────

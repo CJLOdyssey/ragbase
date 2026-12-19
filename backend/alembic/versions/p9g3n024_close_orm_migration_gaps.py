@@ -4,7 +4,7 @@ Revision ID: p9g3n024
 Revises: p9g3n023
 Create Date: 2026-08-25
 
-ORM（orm/infra.py、orm/prompt_db.py、orm/session.py）声明了这些
+ORM（orm/infra.py、orm/session.py）声明了这些
 对象，但没有迁移创建它们 —— 运行时的 init_db() create_all() 和
 临时 ALTER 语句填补了缺口。本次迁移让 Alembic 链路在生产环境
 自给自足（只需 alembic upgrade head）。

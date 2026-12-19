@@ -131,19 +131,6 @@ describe('instance', { tags: ['unit'] }, () => {
       const result = handlers.request!({ headers: {} });
       expect(result.headers.Authorization).toBeUndefined();
     });
-
-    it('does not add X-User-ID header (user identity comes from JWT cookie)', async () => {
-      localStorage.setItem('ragbase_user_id', 'stale-user-id');
-      const handlers = captureHandlers();
-      await import('../instance');
-      const result = handlers.request!({
-        headers: {},
-        method: 'GET',
-        url: '/test',
-      });
-      expect(result.headers['X-User-ID']).toBeUndefined();
-      expect(result.headers.Authorization).toBeUndefined();
-    });
   });
 
   describe('response interceptor', () => {

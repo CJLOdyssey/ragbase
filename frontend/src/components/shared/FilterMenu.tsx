@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import { Check, ChevronDown, Search } from '@/components/icons/modules';
-import { ProviderIcon as BrandMark } from '@/components/icons/model/ProviderIcon';
+import { ProviderIcon } from '@/components/icons/model/ProviderIcon';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import '../../styles/filter-menu.css';
@@ -134,7 +134,7 @@ function FilterMenuButton({
     >
       {reserveMark ? (
         <span className="ui-filter-mark">
-          {brandProvider ? <BrandMark provider={brandProvider} /> : null}
+          {brandProvider ? <ProviderIcon provider={brandProvider} /> : null}
         </span>
       ) : null}
       {showLabel ? <span className="ui-filter-label">{label}</span> : null}
@@ -179,7 +179,7 @@ function FilterResults({
               >
                 <span className="ui-filter-name">
                   {option.brandProvider ? (
-                    <BrandMark provider={option.brandProvider} />
+                    <ProviderIcon provider={option.brandProvider} />
                   ) : null}
                   <span title={option.label}>{option.label}</span>
                 </span>
