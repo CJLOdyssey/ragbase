@@ -28,8 +28,6 @@ export {
   indexKnowledgeItem,
 } from './knowledgeItems';
 export type { KnowledgeItem, KnowledgeItemIndexResult } from '../../types/knowledgeItems';
-export { listVersions, getVersionDetail } from './versions';
-export type { VersionItem } from './versions';
 export { createFeedback } from './feedback';
 export { rewriteQuery } from './query';
 export type { RewriteRequest, RewriteResponse } from './query';

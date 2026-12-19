@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { KeyItem } from '@/data/keys';
 import { AppTag } from '@/components/common/app_tag';
 import ConfirmDialog from '@/components/shared/ConfirmDialog';
-import FilterMenu, { type FilterOption } from './FilterMenu';
+import FilterMenu, { type FilterOption } from '@/components/shared/FilterMenu';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import { Icon } from './Icon';

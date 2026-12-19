@@ -237,12 +237,6 @@ async def change_indexing_config(
         return kb, affected
 
 
-async def change_embed_model(
-    kb_id: str, user_id: str, embed_model: str
-) -> tuple[KnowledgeBaseDB | None, list[str]]:
-    """向后兼容垫片——只重新绑定嵌入模型。"""
-    return await change_indexing_config(kb_id, user_id, embed_model=embed_model)
-
 
 async def assign_knowledge_item_to_kb(knowledge_item_id: str, kb_id: str | None, user_id: str) -> bool:
     """将资源分配到 KB（kb_id 为 None 时置空）。

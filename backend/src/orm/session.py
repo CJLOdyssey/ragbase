@@ -117,6 +117,7 @@ class MemoryEntry(Base):
 
     session: Mapped["SessionDB"] = relationship(back_populates="memories")
 
+
 class ChatMessage(Base):
     __tablename__ = "chat_messages"
 
@@ -136,12 +137,6 @@ class ChatMessage(Base):
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
     thinking: Mapped[str | None] = mapped_column(Text, nullable=True)
-    versions: Mapped[str | None] = mapped_column(
-        Text, nullable=True, comment="JSON array of prior answer versions"
-    )
-    thinking_versions: Mapped[str | None] = mapped_column(
-        Text, nullable=True, comment="JSON array of prior thinking versions"
-    )
     sources: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="JSON array of RAG citation sources"
     )

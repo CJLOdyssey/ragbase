@@ -6,7 +6,6 @@ pytestmark = pytest.mark.unit
 
 from repository.knowledge_bases import (
     assign_knowledge_item_to_kb,
-    change_embed_model,
     change_indexing_config,
     create_kb,
     delete_kb,
@@ -165,8 +164,8 @@ class TestChangeEmbedModel:
             await set_knowledge_item_index_result(knowledge_item.id, True, None)
         await assign_knowledge_item_to_kb(kept.id, kb.id, "test_user")
 
-        updated, affected = await change_embed_model(
-            kb.id, "test_user", "text-embedding-v3"
+        updated, affected = await change_indexing_config(
+            kb.id, "test_user", embed_model="text-embedding-v3"
         )
 
         assert updated is not None
@@ -192,7 +191,7 @@ class TestChangeEmbedModel:
         await set_knowledge_item_index_result(knowledge_item.id, True, None)
         await assign_knowledge_item_to_kb(knowledge_item.id, kb.id, "test_user")
 
-        updated, affected = await change_embed_model(kb.id, "test_user", "bge-m3")
+        updated, affected = await change_indexing_config(kb.id, "test_user", embed_model="bge-m3")
 
         assert updated is not None
         assert affected == []
@@ -203,8 +202,8 @@ class TestChangeEmbedModel:
         kb = await create_kb(
             user_id="test_user", name="库", description="", embed_model="bge-m3"
         )
-        updated, affected = await change_embed_model(
-            kb.id, "wrong_user", "text-embedding-v3"
+        updated, affected = await change_indexing_config(
+            kb.id, "wrong_user", embed_model="text-embedding-v3"
         )
         assert updated is None
         assert affected == []

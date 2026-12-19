@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AppTag } from '@/components/common/app_tag';
 import { BrandMark, Icon, TypeBadge } from './Icon';
-import FilterMenu, { type FilterOption } from './FilterMenu';
+import FilterMenu, { type FilterOption } from '@/components/shared/FilterMenu';
 import {
   MODEL_PURPOSES,
   PROVIDER_GROUP_ORDER,

@@ -1,6 +1,6 @@
 """离线灌库脚本 —— 把「数据仓库与数据挖掘」教材配套资源灌入 RagBase 知识库。
 
-针对毕业设计：将 ``毕设知识库`` 目录下的教材课件/教案/源码/习题，解析、
+将 ``book-dir`` 目录下的教材课件/教案/源码/习题，解析、
 分块、嵌入后写入 RagBase 的 pgvector，形成可检索问答的知识库。
 
 设计：
@@ -16,8 +16,8 @@
 用法（需在 backend 目录、激活 .venv、pgvector + Redis 已就绪）：
     PYTHONPATH=backend/src \
       uv run python backend/scripts/ingest_book.py \
-          --book-dir "C:/Users/odyssey/Desktop/毕业设计/毕设知识库" \
-          --user-id 287c4540-d52a-4982-a327-d343f6f482b3
+          --book-dir "/path/to/book" \
+          --user-id <user-id>
 
 参数：
     --book-dir      书籍资源根目录（必填）

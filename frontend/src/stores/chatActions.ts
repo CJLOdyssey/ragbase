@@ -227,8 +227,6 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
     streamingId: null,
     continuingId: null,
     editTargetId,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
     // 分支语义：编辑 = 切到新分支，分支点之后的消息（后续 turn）从视图
     // 截断隐藏（DB 留存），只保留本 turn 供流式替换。

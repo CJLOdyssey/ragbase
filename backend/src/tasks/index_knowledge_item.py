@@ -50,16 +50,6 @@ def _is_pdf(storage_path: str) -> bool:
     return str(storage_path).lower().endswith(".pdf")
 
 
-def _chunk_unit_for(text: str) -> str:
-    """按文本的语言特征选择分块口径（实现已收敛到 rag_index_config）。
-
-    保留此别名是为了既有调用方/测试的兼容；新代码请直接用
-    ``rag.rag_index_config.chunk_unit_for``。
-    """
-    from rag.rag_index_config import chunk_unit_for
-
-    return chunk_unit_for(text)
-
 
 async def is_index_in_flight(knowledge_item_id: str) -> bool:
     """当该资源似乎已有另一个索引任务在运行时返回 True。

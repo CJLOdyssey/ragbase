@@ -23,8 +23,6 @@ const INITIAL_STATE = {
   continuingId: null,
   editTargetId: null,
   skipThinking: false,
-  pendingVersions: null,
-  pendingThinkingVersions: null,
   pendingRegenerate: null,
   wsStatus: 'disconnected' as ChatState['wsStatus'],
   submissionConvId: null,

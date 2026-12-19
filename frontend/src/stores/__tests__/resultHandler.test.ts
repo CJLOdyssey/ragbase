@@ -35,8 +35,6 @@ function makeState(overrides: Record<string, unknown> = {}) {
     wsStatus: 'connected',
     skipThinking: false,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     ...overrides,
   };
 }
@@ -82,25 +80,6 @@ describe('handleThinkingDone', { tags: ['unit'] }, () => {
     expect(result.messages).toBeDefined();
   });
 
-  it('clears pendingVersions without archival (dead field in branch model)', () => {
-    const s = makeState({
-      continuingId: 'msg-1',
-      pendingVersions: ['v1', 'v2'],
-      pendingThinkingVersions: ['tv1'],
-      messages: [
-        makeMsg('msg-1', { content: 'old content', thinking: 'old think' }),
-      ],
-    });
-
-    const result = handleThinkingDone(s as never, {
-      type: 'thinking_done',
-      thinking: 'new think',
-    });
-
-    expect(result.pendingVersions).toBeNull();
-    expect(result.pendingThinkingVersions).toBeNull();
-    expect(result.messages![0].versions).toBeUndefined();
-  });
 });
 
 describe('handleThinkingDoneEvent', { tags: ['unit'] }, () => {

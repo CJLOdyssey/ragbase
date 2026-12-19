@@ -86,6 +86,16 @@ frontend/.auth/
 frontend/test-results/
 .playwright-cli/
 
+# 前端临时调试脚本/截图/本地快照（不入库）
+frontend/.*.mjs
+frontend/.*.py
+frontend/*.png
+frontend/*.rdb
+frontend/cmp/
+frontend/dist-cascade-check/
+frontend/test-picker.cjs
+frontend/icon-preview.html
+
 # ── Build Artifacts ───────────────────────────────────────────────────────
 frontend/lighthouse-report.json
 frontend/antd-migration-screenshot.png

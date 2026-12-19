@@ -159,8 +159,5 @@ _default_engine = QueryRewriteEngine()
 
 
 def rewrite_query(query: str, history: Sequence[HistoryMessage] | None) -> str:
-    """使用默认引擎的便捷函数。
-
-    用于保持与现有代码的向后兼容。
-    """
+    """使用默认引擎的便捷函数。"""
     return _default_engine.rewrite(query, history)

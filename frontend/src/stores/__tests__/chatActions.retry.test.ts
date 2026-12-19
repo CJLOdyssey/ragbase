@@ -260,28 +260,6 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
     expect(state.status).toBe('running');
   });
 
-  it('does not archive versions into pending state (dead field in branch model)', async () => {
-    // 分支模型：续写替换被中断的消息；版本
-    // 不写入 pendingVersions（该字段已废弃，不再使用）。
-    const interrupted = makeMsg({
-      id: 'int-2',
-      role: 'assistant',
-      content: 'v2 content',
-      thinking: undefined,
-      versions: ['v1', 'v2'],
-    } as Partial<ChatMessage> & { versions: string[] });
-    useChatStore.setState({
-      interruptedMessageId: 'int-2',
-      messages: [interrupted],
-      currentSessionId: 'sess-1',
-    });
-
-    await continueGeneration();
-
-    const state = useChatStore.getState();
-    expect(state.pendingVersions).toBeNull();
-    expect(state.pendingThinkingVersions).toBeNull();
-  });
 
   it('handles error during resume', async () => {
     mockResumeRun.mockRejectedValueOnce(new Error('Resume failed'));

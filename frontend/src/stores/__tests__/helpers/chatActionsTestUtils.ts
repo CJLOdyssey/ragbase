@@ -51,8 +51,6 @@ export const initialState = {
   interruptedMessageId: null as string | null,
   continuingId: null as string | null,
   skipThinking: false,
-  pendingVersions: null as string[] | null,
-  pendingThinkingVersions: null as string[] | null,
   wsStatus: 'disconnected' as const,
   submissionConvId: null as string | null,
 };

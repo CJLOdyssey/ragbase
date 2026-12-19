@@ -162,7 +162,7 @@ backend/src/
 | 表 | 说明 |
 |---|---|
 | `knowledge_items` | id, user_id, name, knowledge_item_type(document), size_bytes, storage_path, usage_count, indexed, created_at, updated_at — 用户级知识库文档 |
-| `project_runs` | 通用 run（requirement/answer/status/parent_run_id），generation 列已删除——parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径；chat_messages.versions/thinking_versions 列废弃不再写入 |
+| `project_runs` | 通用 run（requirement/answer/status/parent_run_id），parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径 |
 | 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/prompts/versions/attachments/日志） |
 
 ### 3.5 前端目录（目标态）

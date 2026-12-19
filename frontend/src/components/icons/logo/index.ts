@@ -1,1 +1,1 @@
-export { AppLogo, BrandLogo } from './AppLogo';
+export { AppLogo } from './AppLogo';

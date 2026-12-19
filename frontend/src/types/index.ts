@@ -1,23 +1,5 @@
 export type MessageRole = 'user' | 'assistant';
 
-export interface WsMessage {
-  type:
-    | 'message'
-    | 'stream'
-    | 'thinking_stream'
-    | 'thinking_done'
-    | 'status'
-    | 'result'
-    | 'error';
-  role?: string;
-  content?: string;
-  thinking?: string;
-  sources?: RagSource[];
-  status?: string;
-  error?: string;
-  code?: string;
-}
-
 export interface RunResult {
   content: string;
   status: string;

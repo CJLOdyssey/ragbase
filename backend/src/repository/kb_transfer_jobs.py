@@ -13,7 +13,6 @@ from core.infra.database import (
     get_session_factory,
 )
 from sqlalchemy import delete, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 _EXPORT_FIELDS = {
     "status",
@@ -402,7 +401,3 @@ async def find_item_by_external_id(
                 )
             )
         ).scalar_one_or_none()
-
-
-def _unused(_: AsyncSession) -> None:  # pragma: no cover - 保留类型引用
-    return None

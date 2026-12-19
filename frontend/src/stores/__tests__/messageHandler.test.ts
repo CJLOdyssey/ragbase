@@ -125,8 +125,6 @@ describe('handleErrorEvent', { tags: ['unit'] }, () => {
     const result = set.mock.results[0].value as Record<string, unknown>;
     expect(result.continuingId).toBeNull();
     expect(result.editTargetId).toBeNull();
-    expect(result.pendingVersions).toBeNull();
-    expect(result.pendingThinkingVersions).toBeNull();
     expect(result.streamingId).toBeNull();
   });
 

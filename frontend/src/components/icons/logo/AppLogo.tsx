@@ -410,6 +410,3 @@ export function AppLogo({ className = '', size }: AppLogoProps) {
     </svg>
   );
 }
-
-/** 兼容旧命名；新代码统一使用 AppLogo。 */
-export { AppLogo as BrandLogo };

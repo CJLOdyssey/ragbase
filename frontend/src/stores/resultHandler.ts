@@ -61,8 +61,6 @@ export function handleThinkingDone(
   return {
     streamingId: newId,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     messages: [
       ...base,
       buildReplacementMessage(newId, oldContent, thinking),

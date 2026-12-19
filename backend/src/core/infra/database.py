@@ -144,9 +144,6 @@ async def init_db() -> None:
 
     迁移历史见 alembic/versions/。
     """
-    # 延迟注册 checkpoint 模型，避免循环导入；导入本身即完成模型注册。
-    from checkpoint import CheckpointDB  # noqa: F401 — side-effect import：注册进 Base.metadata
-
     engine = get_async_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

@@ -408,7 +408,7 @@ async def get_embedding_config(
 
 
 async def get_embedding_api_key(user_id: str) -> str | None:
-    """获取某用户用于嵌入的解密后 API key（向后兼容垫片）。"""
+    """获取某用户用于嵌入的解密后 API key。"""
     cfg = await get_embedding_config(user_id)
     return cfg["api_key"] if cfg else None
 

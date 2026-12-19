@@ -29,8 +29,6 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
       wsStatus: 'connected',
       skipThinking: false,
       continuingId: null,
-      pendingVersions: null,
-      pendingThinkingVersions: null,
       currentSessionId: 'sess-1',
     };
   }
@@ -43,8 +41,6 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
         currentRunId: 'run-1',
         streamingId: 'stream-1',
         continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
       }));
 
       const handler = createStreamHandler(set as never, get as never);
@@ -66,8 +62,6 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
             },
           ],
           continuingId: null,
-          pendingVersions: null,
-          pendingThinkingVersions: null,
         };
         const result = updater(s);
         expect(result.status).toBe('idle');

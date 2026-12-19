@@ -18,8 +18,6 @@ export function makeState(overrides: Record<string, unknown> = {}) {
     wsStatus: 'connected',
     skipThinking: false,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     ...overrides,
   };
 }

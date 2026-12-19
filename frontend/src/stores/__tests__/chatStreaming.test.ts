@@ -29,8 +29,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       wsStatus: 'connected',
       skipThinking: false,
       continuingId: null,
-      pendingVersions: null,
-      pendingThinkingVersions: null,
       currentSessionId: 'sess-1',
     };
   }
@@ -54,8 +52,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           streamingId: null as string | null,
           messages: [] as typeof s.messages,
           continuingId: null as string | null,
-          pendingVersions: null as string[] | null,
-          pendingThinkingVersions: null as string[] | null,
         };
       }
 
@@ -90,8 +86,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         ],
         currentRunId: 'run-1',
         continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
       }));
 
       const handler = createStreamHandler(set as never, get as never);
@@ -114,8 +108,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           ],
           currentRunId: 'run-1',
           continuingId: null,
-          pendingVersions: null,
-          pendingThinkingVersions: null,
         };
         const result = updater(state);
         expect(result.messages[0].thinking).toBe('thinking chunk');
@@ -232,8 +224,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         currentRunId: 'run-1',
         streamingId: null,
         continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
       }));
 
       const handler = createStreamHandler(set as never, get as never);

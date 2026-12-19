@@ -1,7 +1,7 @@
-"""对话 checkpoint 系统。
+"""对话 checkpoint 工厂。
 
-在对话步骤后持久化对话状态，使对话在重启后仍能保留，
-并可从中断处继续。
+LangGraph checkpointer 负责在对话运行中保存与恢复状态；
+本包只负责按配置创建和关闭 checkpointer。
 """
 
 from checkpoint.factory import (
@@ -9,20 +9,9 @@ from checkpoint.factory import (
     create_checkpointer,
     create_checkpointer_async,
 )
-from checkpoint.models import ChatCheckpoint, CheckpointDB
-from checkpoint.repository import (
-    list_checkpoints,
-    load_latest_checkpoint,
-    save_checkpoint,
-)
 
 __all__ = [
-    "ChatCheckpoint",
-    "CheckpointDB",
     "close_checkpointer",
     "create_checkpointer",
     "create_checkpointer_async",
-    "list_checkpoints",
-    "load_latest_checkpoint",
-    "save_checkpoint",
 ]

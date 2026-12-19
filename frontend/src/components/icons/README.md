@@ -49,7 +49,6 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 - 目录：`components/icons/logo/AppLogo.tsx`
 - 产品品牌资产，仅用于侧边栏、首页、登录页等品牌位置。
 - 不放进按钮、表格单元格做装饰，不通过 `currentColor` 改色。
-- `components/shared/BrandLogo.tsx` 仅保留旧路径兼容转发。
 
 ## 自检
 

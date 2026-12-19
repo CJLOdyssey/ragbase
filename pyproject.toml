@@ -125,10 +125,7 @@ markers = [
     "xdist_group: marks tests that must run in the same xdist worker (e.g. shared state, ordering)",
 ]
 filterwarnings = [
-    "ignore::DeprecationWarning:langchain.*",
     "ignore::DeprecationWarning:langgraph.*",
-    "ignore::DeprecationWarning:langevals_*",
-    "ignore::UserWarning:langchain.*",
     "ignore::ImportWarning:langgraph.*",
 ]
 
@@ -139,10 +136,9 @@ omit = [
 ]
 
 [tool.bandit]
-exclude_dirs = ["backend/tests", ".venv", ".opencode"]
+exclude_dirs = ["backend/tests", ".venv"]
 skips = [
     "B101",  # assert —— tests/ 已排除；其余 assert 均为有意的防御性检查
-    "B102",  # exec —— 沙箱化工具代码校验器运行在空 __builtins__ 下（无法执行任意代码）
     "B104",  # 0.0.0.0 —— Docker 容器网络所需；未暴露到公网
     "B608",  # SQL 注入 —— 误报：所有 SQL 均使用带绑定参数的 text()
     "B324",  # hashlib.md5 —— 仅 backend/scripts/seed_demo_data.py 用于演示数据确定性分桶，非安全用途

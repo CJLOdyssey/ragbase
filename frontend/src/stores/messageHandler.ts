@@ -56,8 +56,6 @@ export function handleErrorEvent(set: SetFn, msg: WsErrorEvent): void {
     // 失败即终止流程：清理续写/编辑挂起状态，避免 UI 卡在「继续生成中…」。
     continuingId: null,
     editTargetId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     wsStatus: 'connected' as ChatState['wsStatus'],
   }));
 }
@@ -74,8 +72,6 @@ export function handleBalanceWarningEvent(
     streamingId: null,
     continuingId: null,
     editTargetId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     wsStatus: 'connected' as ChatState['wsStatus'],
   }));
 }

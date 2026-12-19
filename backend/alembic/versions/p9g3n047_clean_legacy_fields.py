@@ -33,10 +33,12 @@ def upgrade() -> None:
     with op.batch_alter_table("sessions") as batch_op:
         batch_op.drop_column("kind")
 
-    # 4) chat_messages：删除旧发送者名称与轮次字段，并统一历史角色
+    # 4) chat_messages：删除旧发送者名称、轮次与版本快照字段，并统一历史角色
     with op.batch_alter_table("chat_messages") as batch_op:
         batch_op.drop_column("agent_name")
         batch_op.drop_column("round_number")
+        batch_op.drop_column("versions")
+        batch_op.drop_column("thinking_versions")
     op.execute(
         sa.text(
             "UPDATE chat_messages SET role = 'assistant' "
@@ -52,16 +54,32 @@ def upgrade() -> None:
         )
     )
 
-    # 6) 旧 checkpoint 表与状态列改名，保留已有数据
-    op.rename_table("agent_checkpoints", "chat_checkpoints")
-    with op.batch_alter_table("chat_checkpoints") as batch_op:
-        batch_op.alter_column("agent_state", new_column_name="state_json")
+    # 6) 旧 checkpoint 持久化表已不再使用，直接移除
+    op.drop_table("agent_checkpoints")
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("chat_checkpoints") as batch_op:
-        batch_op.alter_column("state_json", new_column_name="agent_state")
-    op.rename_table("chat_checkpoints", "agent_checkpoints")
+    op.create_table(
+        "agent_checkpoints",
+        sa.Column("id", sa.VARCHAR(length=36), nullable=False),
+        sa.Column("session_id", sa.VARCHAR(length=36), nullable=False),
+        sa.Column("run_id", sa.VARCHAR(length=36), nullable=True),
+        sa.Column("step_index", sa.Integer(), nullable=False),
+        sa.Column("agent_state", sa.Text(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["run_id"], ["project_runs.id"], name=op.f("checkpoints_run_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.ForeignKeyConstraint(
+            ["session_id"], ["sessions.id"], name=op.f("checkpoints_session_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("checkpoints_pkey")),
+    )
+    op.create_index(
+        op.f("ix_checkpoints_session_id"), "agent_checkpoints", ["session_id"], unique=False
+    )
 
     with op.batch_alter_table("chat_messages") as batch_op:
         batch_op.add_column(
@@ -70,6 +88,8 @@ def downgrade() -> None:
         batch_op.add_column(
             sa.Column("round_number", sa.Integer(), server_default="1", nullable=False)
         )
+        batch_op.add_column(sa.Column("versions", sa.Text(), nullable=True))
+        batch_op.add_column(sa.Column("thinking_versions", sa.Text(), nullable=True))
 
     with op.batch_alter_table("sessions") as batch_op:
         batch_op.add_column(

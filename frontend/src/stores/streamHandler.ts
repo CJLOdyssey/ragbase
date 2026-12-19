@@ -18,8 +18,6 @@ function startEditBranch(
     streamingId: newId,
     editTargetId: null,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
     messages: s.messages.map((m) => {
       if (m.id !== s.editTargetId) return m;
@@ -49,8 +47,6 @@ function startContinueBranch(
   return {
     streamingId: newId,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
     messages: [
       ...base,
@@ -73,8 +69,6 @@ function startFreshStream(
 ): Partial<ChatState> {
   return {
     streamingId: newId,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
     messages: [
       ...s.messages,
@@ -99,8 +93,6 @@ function startFreshThinking(
   return {
     streamingId: newId,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     messages: [
       ...s.messages,
       {
