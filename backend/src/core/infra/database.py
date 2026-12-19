@@ -144,6 +144,8 @@ async def init_db() -> None:
 
     迁移历史见 alembic/versions/。
     """
+    import orm  # noqa: F401 — 确保全部 ORM 表注册到 Base.metadata
+
     engine = get_async_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -173,45 +175,3 @@ async def get_session() -> AsyncIterator[AsyncSession]:
     factory = get_session_factory()
     async with factory() as session:
         yield session
-
-# ── 向后兼容的再导出 ─────────────────────────────────────
-# 所有 ORM 模型已迁移到 backend.orm 包。
-# 这些导入保证 `from core.infra.database import XxxDB` 仍然可用。
-from orm import (  # noqa: F401 — 向后兼容再导出：`from core.infra.database import XxxDB` 口径不变
-    AttachmentDB,
-    AuditLogDB,
-    ChatMessage,
-    FeedbackLog,
-    FeedbackReviewDB,
-    HealthScoreSnapshotDB,
-    KBExportJobDB,
-    KBImportItemMapDB,
-    KBImportJobDB,
-    KeyUsageLog,
-    KnowledgeBaseDB,
-    KnowledgeItemDB,
-    MemoryEntry,
-    MonitoringSettingsDB,
-    ProjectRun,
-    PromptDB,
-    RefreshTokenDB,
-    RetrievalLogDB,
-    RoleDB,
-    SessionDB,
-    UserApiKey,
-    UserDB,
-    UserRoleDB,
-)
-
-__all__ = [
-    "KnowledgeItemDB", "AttachmentDB", "AuditLogDB",
-    "FeedbackLog", "FeedbackReviewDB", "HealthScoreSnapshotDB",
-    "ChatMessage", "KeyUsageLog",
-    "KnowledgeBaseDB",
-    "KBExportJobDB", "KBImportItemMapDB", "KBImportJobDB",
-    "MemoryEntry", "MonitoringSettingsDB", "ProjectRun",
-    "PromptDB", "RefreshTokenDB", "RetrievalLogDB",
-    "RoleDB", "SessionDB",
-    "UserApiKey",
-    "UserDB", "UserRoleDB",
-]

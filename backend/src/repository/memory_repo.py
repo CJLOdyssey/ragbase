@@ -3,7 +3,8 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from core.infra.database import MemoryEntry, get_session_factory
+from core.infra.database import get_session_factory
+from orm import MemoryEntry
 from sqlalchemy import select
 
 

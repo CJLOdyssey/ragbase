@@ -51,7 +51,7 @@ describe('SettingsModal', { tags: ['unit'] }, () => {
     expect(screen.getByText('settings.reduceMotion')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'settings.chat' }));
     expect(screen.getByText('settings.sendMode')).toBeInTheDocument();
-    // 已移除无消费方的设置项
+    // 不暴露无实际生效链路的设置项
     expect(screen.queryByText('settings.autoSave')).toBeNull();
     expect(screen.queryByText('settings.streamOutput')).toBeNull();
     // 未改动时保存按钮禁用，页脚不显示脏值文案

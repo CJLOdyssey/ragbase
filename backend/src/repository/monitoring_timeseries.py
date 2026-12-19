@@ -10,9 +10,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from core.infra.database import (
+    get_session_factory,
+)
+from orm import (
     FeedbackLog,
     RetrievalLogDB,
-    get_session_factory,
 )
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -1,7 +1,7 @@
 """通过 PyJWT 创建与校验 JWT 令牌（HS256）。
 
 只接受标准 JWT（三段式、强制 ``exp``）；早期自研 HMAC 简化令牌
-``base64(user_id:ts:sig[:16])`` 已废弃并被拒绝。
+只接受标准 JWT；``base64(user_id:ts:sig[:16])`` 格式一律拒绝。
 """
 
 import time

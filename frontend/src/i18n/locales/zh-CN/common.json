@@ -32,15 +32,10 @@
     "delete": "删除",
     "danger": "危险操作",
     "info": "确认操作",
-    "title": "确认删除",
-    "tip": "提示"
+    "title": "确认删除"
   },
   "toast": {
-    "newChat": "已创建新对话",
-    "saved": "已自动保存",
-    "requestAbandoned": "已切换对话，当前请求已中断",
     "saveSuccess": "保存成功",
-    "saveFailed": "保存失败",
     "deleteSuccess": "删除成功",
     "deleteFailed": "删除失败",
     "error": "操作失败，请重试"
@@ -67,14 +62,6 @@
     "kbMenuHead": "选择知识库",
     "kbMenuFoot": "已选 {{selected}} / 共 {{total}}",
     "modelFoot": "切换对话模型不影响已建索引：入库嵌入固定为 bge-m3",
-    "enhance": {
-      "tip": "用已选模型改写你的提问",
-      "busy": "改写中…",
-      "done": "已改写，可再次点击还原",
-      "undo": "还原原文",
-      "unavailable": "后端尚未接入改写接口，已保留原文",
-      "failed": "改写失败，已保留原文"
-    },
     "maxFiles": "最多附加 {{count}} 个文件",
     "fileTooLarge": "\"{{name}}\" 超过 50MB 限制",
     "fileTypeDenied": "\"{{name}}\" 格式不支持",
@@ -95,14 +82,11 @@
     "register": "注册",
     "loginTitle": "登录以继续",
     "registerTitle": "创建账号",
-    "logout": "退出登录",
     "emailPlaceholder": "邮箱地址",
     "passwordPlaceholder": "密码",
     "confirmPasswordPlaceholder": "确认密码",
     "codePlaceholder": "验证码",
-    "mismatch": "○ 与密码不一致",
     "sendCode": "获取验证码",
-    "passwordHint": "至少8位 · 数字 · 小写 · 大写 · 特殊字符",
     "enterEmailFirst": "请先输入邮箱",
     "sendFailed": "发送失败",
     "enterPassword": "请输入密码",
@@ -117,16 +101,13 @@
     "resetPassword": "重置密码",
     "forgotPassword": "忘记密码？",
     "passwordResetDone": "密码已重置",
-    "reloginPrompt": "请使用新密码重新登录",
     "backToLogin": "返回登录",
-    "codeSentTo": "验证码已发送至 {{email}}",
     "newPasswordPlaceholder": "新密码",
     "confirmNewPasswordPlaceholder": "确认新密码",
     "resetting": "重置中...",
     "sending": "发送中...",
     "sendResetCode": "发送验证码",
     "back": "返回",
-    "fillComplete": "请填写完整信息",
     "resetFailed": "重置失败",
     "emailHint": "输入注册邮箱，我们将发送验证码",
     "resetDescription": "请输入你注册的邮箱用于接收验证码，我们将为你重置密码。",
@@ -140,17 +121,6 @@
     "enterNewPassword": "请输入新密码",
     "emailLabel": "注册邮箱",
     "codeSent": "验证码已发送",
-    "strength": "密码强度",
-    "strengthWeak": "弱",
-    "strengthMedium": "中",
-    "strengthStrong": "强",
-    "pwdLen8": "至少 8 位",
-    "pwdNumber": "包含数字",
-    "pwdLower": "包含小写字母",
-    "pwdUpper": "包含大写字母",
-    "pwdSpecial": "包含特殊字符",
-    "pwdCommon": "非常见密码",
-    "allMet": "全部满足 ✓",
     "passwordRuleHint": "至少8位，需包含大小写字母、数字和特殊字符",
     "passwordRules": {
       "tooLong": "密码不能超过 128 位",
@@ -322,12 +292,8 @@
     "knowledgeItemCount": "知识条目数量",
     "noKbs": "暂无知识库",
     "createDesc": "创建知识库来组织你的知识条目",
-    "uncategorized": "未分类知识条目",
-    "assignTo": "分配到...",
-    "noUncategorized": "所有知识条目已分类",
     "deleteConfirm": "确认删除该知识库？其中的知识条目将变为未分类。",
-    "editTitle": "编辑知识库",
-    "createTitle": "新建知识库"
+    "editTitle": "编辑知识库"
   },
   "ragTest": {
     "button": "召回测试",
@@ -387,7 +353,7 @@
     }
   },
   "assistant": {
-    "label": "助手",
+    "label": "记忆",
     "thinking": "正在思考..."
   }
 }

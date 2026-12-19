@@ -17,7 +17,8 @@ logger = get_logger(__name__)
 
 
 async def _reindex_sweep() -> dict[str, int]:
-    from core.infra.database import KnowledgeItemDB, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import KnowledgeItemDB
     from repository.knowledge_items import (
         INDEX_SWEEP_MAX_ATTEMPTS,
         prepare_knowledge_item_index_retry,

@@ -6,11 +6,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.infra.database import (
+    get_session_factory,
+)
+from orm import (
     KBExportJobDB,
     KBImportItemMapDB,
     KBImportJobDB,
     KnowledgeItemDB,
-    get_session_factory,
 )
 from sqlalchemy import delete, select
 

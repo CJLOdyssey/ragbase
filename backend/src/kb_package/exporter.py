@@ -538,10 +538,12 @@ async def run_export_job(job_id: str) -> dict[str, Any]:
     writer: ArchiveWriter | None = None
     try:
         from core.infra.database import (
-            KnowledgeBaseDB,
-            KnowledgeItemDB,
             get_async_engine,
             get_session_factory,
+        )
+        from orm import (
+            KnowledgeBaseDB,
+            KnowledgeItemDB,
         )
         from rag.rag_store import PgVectorStore
         from sqlalchemy import select

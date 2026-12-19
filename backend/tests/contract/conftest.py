@@ -39,8 +39,9 @@ async def contract_user_key():
     """
     if not _USE_REAL_DB:
         pytest.skip("契约写库用例需 RAGBASE_TEST_REAL_DB=1 并连接真实数据库")
-    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.database import get_session_factory
     from core.infra.key_vault import encrypt_api_key
+    from orm import UserApiKey
     from orm.auth import UserDB
     from sqlalchemy import delete, select
 

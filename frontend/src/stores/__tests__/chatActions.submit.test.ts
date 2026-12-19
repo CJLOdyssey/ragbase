@@ -312,7 +312,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
 
   it('uses parentRunId from the loaded message (not synthetic id parsing)', async () => {
     // 加载的用户消息带有 parent_run_id（buildPathTurns）；编辑会从它
-    // 生成兄弟分支。已移除合成 id "run-{id}-requirement" 的解析。
+    // 生成兄弟分支，按真实 run id 解析。
     useChatStore.setState({
       messages: [
         makeMsg({

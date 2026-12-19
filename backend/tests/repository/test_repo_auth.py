@@ -238,7 +238,8 @@ async def test_consume_refresh_token_invalid(db_engine):
 async def test_consume_refresh_token_expired(db_engine):
     from datetime import UTC, datetime, timedelta
 
-    from core.infra.database import RefreshTokenDB, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import RefreshTokenDB
     from repository.auth import consume_refresh_token, create_refresh_token, create_user
 
     user = await create_user("test@example.com", "hash")
@@ -278,7 +279,8 @@ async def test_consume_refresh_token_replay_attack(db_engine):
 @pytest.mark.asyncio
 async def test_consume_refresh_token_no_user(db_engine):
     """token 所属用户在 token 创建后被删除。"""
-    from core.infra.database import UserDB, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserDB
     from repository.auth import consume_refresh_token, create_refresh_token, create_user
 
     user = await create_user("test@example.com", "hash")

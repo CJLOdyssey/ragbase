@@ -88,7 +88,7 @@ backend/src/
 └── ...
 
 frontend/src/
-├── components/    页面组件（工作台、知识库、监控、提示词）
+├── components/    页面组件（工作台、知识库、监控）
 ├── api/client/    API 客户端
 ├── stores/        状态管理
 └── i18n/          国际化

@@ -12,7 +12,8 @@ import os
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from core.infra.database import KnowledgeItemDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import KnowledgeItemDB
 from sqlalchemy import Select, asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 

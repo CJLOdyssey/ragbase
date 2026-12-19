@@ -62,7 +62,7 @@ async def get_bad_feedback(
 ) -> Any:
     """列出差评反馈（可按分诊状态与根因过滤）。
 
-    传 ``cursor`` 时走稳定游标分页；不传时保留 page 兼容既有调用方。
+    传 ``cursor`` 时走稳定游标分页；不传时按 ``page`` 分页。
     """
     user_id = get_user_id(request)
     items, total = await list_bad_feedback(

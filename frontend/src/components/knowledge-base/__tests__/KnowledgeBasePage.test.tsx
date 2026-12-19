@@ -136,7 +136,7 @@ describe('KnowledgeBasePage', () => {
       expect(screen.getByText('这是一个测试知识库')).toBeInTheDocument();
     });
 
-    // 创建者筛选和卡片类型标签已移除
+    // 不展示创建者筛选与卡片类型标签
     expect(screen.queryByText('kb.list.creator')).not.toBeInTheDocument();
     expect(screen.queryByText('kb.list.general')).not.toBeInTheDocument();
   });

@@ -13,7 +13,7 @@ Strategy:
 
 import pytest
 from _global_state import patch_test_globals
-from core.infra.database import Base
+from orm import Base
 from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,

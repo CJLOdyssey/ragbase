@@ -13,7 +13,8 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from core.infra.database import ProjectRun, SessionDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import ProjectRun, SessionDB
 from sqlalchemy import select
 
 

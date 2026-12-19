@@ -1,7 +1,6 @@
 """LLM SSE 流式处理 —— 解析数据块、触发回调、记录指标。
 
-分块拆分器与请求构建位于 ``splitters`` / ``request_builder``；
-本模块重新导出它们的公开函数。
+分块拆分器与请求构建位于 ``splitters`` / ``request_builder``。
 """
 
 from __future__ import annotations
@@ -36,14 +35,12 @@ from streaming.request_builder import (  # noqa: E402
     build_llm_request_body,
     convert_messages_to_api,
 )
-from streaming.splitters import ReasoningSplitter, ThinkTagSplitter  # noqa: E402  # 向后兼容再导出
+from streaming.splitters import ReasoningSplitter, ThinkTagSplitter  # noqa: E402
 
 __all__ = [
     "stream_llm_response",
     "build_llm_request_body",
     "convert_messages_to_api",
-    "ThinkTagSplitter",
-    "ReasoningSplitter",
 ]
 
 logger = get_logger(__name__)

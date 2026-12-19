@@ -3,8 +3,9 @@
 from datetime import UTC, datetime
 
 import pytest
-from core.infra.database import KnowledgeItemDB, get_session_factory
+from core.infra.database import get_session_factory
 from fastapi.testclient import TestClient
+from orm import KnowledgeItemDB
 from routers.models import ModelInfo
 
 

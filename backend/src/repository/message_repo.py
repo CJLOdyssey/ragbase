@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from core.infra.database import ChatMessage, ProjectRun, get_session_factory
+from core.infra.database import get_session_factory
+from orm import ChatMessage, ProjectRun
 from sqlalchemy import select
 
 

@@ -55,8 +55,8 @@ if (typeof window !== 'undefined') {
     saved = null;
   }
 }
-const legacyMap: Record<string, string> = { en: 'en-US' };
-const lang = saved ? legacyMap[saved] || saved : 'zh-CN';
+const LANG_ALIASES: Record<string, string> = { en: 'en-US' };
+const lang = saved ? LANG_ALIASES[saved] || saved : 'zh-CN';
 
 const LANG_TO_HTML: Record<string, string> = {
   'zh-CN': 'zh-CN',

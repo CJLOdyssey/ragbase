@@ -1,5 +1,5 @@
 import { RotateCcw } from '@/components/icons/modules';
-import ToggleSwitch from '@/components/shared/ToggleSwitch';
+import UiSwitch from '@/ui/switch';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import UiSelect from '@/ui/select';
@@ -37,10 +37,10 @@ export default function SettingsRow({
     switch (field.type) {
       case 'toggle':
         return (
-          <ToggleSwitch
+          <UiSwitch
             checked={Boolean(value)}
             label={t(field.labelKey)}
-            onChange={(checked) => onChange(checked)}
+            onCheckedChange={(checked) => onChange(checked)}
           />
         );
 

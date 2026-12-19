@@ -73,9 +73,11 @@ def is_expired(expires_at: datetime | None, now: datetime | None = None) -> bool
 async def cleanup_expired_transfer_jobs() -> dict[str, int]:
     """清理过期下载包、上传包与错误报告，并把对应任务置为 expired。"""
     from core.infra.database import (
+        get_session_factory,
+    )
+    from orm import (
         KBExportJobDB,
         KBImportJobDB,
-        get_session_factory,
     )
     from repository.kb_transfer_jobs import update_export_job, update_import_job
     from sqlalchemy import select

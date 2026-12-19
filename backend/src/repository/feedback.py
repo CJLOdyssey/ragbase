@@ -14,7 +14,8 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from core.infra.database import FeedbackLog, ProjectRun, get_session_factory
+from core.infra.database import get_session_factory
+from orm import FeedbackLog, ProjectRun
 from sqlalchemy import select
 
 from repository.message_repo import get_messages

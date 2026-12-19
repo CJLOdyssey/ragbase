@@ -4,7 +4,8 @@ import json
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from core.infra.database import ProjectRun, SessionDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import ProjectRun, SessionDB
 from sqlalchemy import desc, func, literal, select
 from sqlalchemy.orm import aliased
 

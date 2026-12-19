@@ -6,7 +6,8 @@ pytestmark = pytest.mark.unit
 
 from datetime import UTC, datetime
 
-from core.infra.database import FeedbackLog, get_session_factory
+from core.infra.database import get_session_factory
+from orm import FeedbackLog
 
 OWNER = "admin-login"
 

@@ -66,8 +66,25 @@ def upgrade() -> None:
         batch_op.drop_column("version")
         batch_op.drop_column("owner_id")
 
+    # 8) 旧第三方登录与未接线计费统计字段清理
+    with op.batch_alter_table("users") as batch_op:
+        batch_op.drop_column("auth_provider")
+        batch_op.drop_column("auth_provider_id")
+    with op.batch_alter_table("refresh_tokens") as batch_op:
+        batch_op.drop_column("replaced_by_token_hash")
+    with op.batch_alter_table("key_usage_logs") as batch_op:
+        batch_op.drop_column("cost_estimate_usd")
+
 
 def downgrade() -> None:
+    with op.batch_alter_table("key_usage_logs") as batch_op:
+        batch_op.add_column(sa.Column("cost_estimate_usd", sa.Float(), server_default="0", nullable=False))
+    with op.batch_alter_table("refresh_tokens") as batch_op:
+        batch_op.add_column(sa.Column("replaced_by_token_hash", sa.String(length=64), nullable=True))
+    with op.batch_alter_table("users") as batch_op:
+        batch_op.add_column(sa.Column("auth_provider", sa.String(length=16), server_default="email", nullable=False))
+        batch_op.add_column(sa.Column("auth_provider_id", sa.String(length=255), nullable=True))
+
     with op.batch_alter_table("prompts") as batch_op:
         batch_op.add_column(sa.Column("description", sa.Text(), server_default="", nullable=False))
         batch_op.add_column(sa.Column("category", sa.String(length=32), server_default="system", nullable=False))

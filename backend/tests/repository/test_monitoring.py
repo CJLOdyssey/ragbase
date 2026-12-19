@@ -2,7 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 
-from core.infra.database import FeedbackLog, RetrievalLogDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import FeedbackLog, RetrievalLogDB
 from repository.monitoring import (
     evaluate_alerts,
     feedback_summary,

@@ -43,7 +43,7 @@ const VARIANT: Record<Exclude<ButtonVariant, 'unstyled'>, string> = {
 
 /**
  * 全站按钮原子。
- * - `variant="unstyled"` 是存量迁移用的透明壳：只接管标签，不覆盖既有 className。
+ * - `variant="unstyled"` 是透明壳：只接管标签，不覆盖既有 className。
  * - 新代码优先使用 primary / secondary / ghost / danger / link。
  */
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

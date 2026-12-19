@@ -13,10 +13,12 @@ import pytest
 pytestmark = pytest.mark.unit
 
 from core.infra.database import (
+    get_session_factory,
+)
+from orm import (
     FeedbackLog,
     HealthScoreSnapshotDB,
     RetrievalLogDB,
-    get_session_factory,
 )
 from sqlalchemy import select
 from tasks.health_snapshot import _health_snapshot

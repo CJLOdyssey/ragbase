@@ -181,7 +181,7 @@ export function getKnowledgeItemStatus(
   indexing: IndexingEntry[],
   progress?: IndexProgress | null,
 ): KnowledgeItemStatus {
-  // 图片与历史遗留的 data 类型条目不进入向量索引；直接显示“无需索引”。
+  // 图片与 data 类型条目不进入向量索引；直接显示“无需索引”。
   // 注：CSV/XLSX 现由后端按 document 入库并正常索引。
   if (
     knowledge_item.knowledgeItemType === 'image' ||

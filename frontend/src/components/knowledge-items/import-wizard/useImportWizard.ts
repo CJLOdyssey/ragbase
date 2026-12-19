@@ -153,7 +153,7 @@ export function useImportWizard({
           kbId,
         );
         if (kbId && item.knowledgeBaseId !== kbId) {
-          // 防御旧版后端/异常响应未写入归属：在进入后续步骤前补齐；
+          // 防御响应缺少归属字段：在进入后续步骤前补齐；
           // 若归属失败则删除刚上传的条目，避免留下无法索引的孤儿文件。
           try {
             await assignKnowledgeItemToKb(item.id, kbId);
@@ -453,7 +453,7 @@ export function useImportWizard({
       try {
         let item = entry.item!;
         if (item.knowledgeBaseId !== kbId) {
-          // 断点续填的旧缓存可能没有 knowledgeBaseId（例如旧版本未原子归属）：
+          // 断点续填的历史缓存可能没有 knowledgeBaseId：
           // 第 4 步启动索引前补归属，避免后端报「请先将知识条目分配到知识库」。
           await assignKnowledgeItemToKb(item.id, kbId);
           item = { ...item, knowledgeBaseId: kbId };

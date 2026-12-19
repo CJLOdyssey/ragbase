@@ -515,7 +515,7 @@ def test_decrypt_empty_key_raises():
 
 
 def test_user_api_key_model_columns():
-    from core.infra.database import UserApiKey
+    from orm import UserApiKey
 
     cols = {c.name for c in UserApiKey.__table__.columns}
     assert "encrypted_key" in cols
@@ -527,7 +527,7 @@ def test_user_api_key_model_columns():
 
 
 def test_user_api_key_defaults():
-    from core.infra.database import UserApiKey
+    from orm import UserApiKey
 
     c_map = {c.name: c for c in UserApiKey.__table__.columns}
     caps_default = c_map["capabilities"].default.arg

@@ -62,7 +62,7 @@
 |---|---|---|
 | 问答工作台 | `/` | 主流程（提问 → RAG 检索 → 流式回答），会话列表在左栏 |
 | 知识库 | `/knowledge_items` | 文档上传/列表/重命名/删除/索引（RAG 输入侧） |
-| 设置 | `/settings` | API Key、模型、提示词模板、账号 |
+| 设置 | `/settings` | API Key、模型、账号 |
 
 ### 2.2 问答工作台交互细节
 
@@ -91,7 +91,7 @@
 ### 2.5 密钥能力体系（统一分类）
 
 - `user_api_keys.capabilities`：JSON 数组，取值 ∈ {llm, embedding, rerank, speech2text, tts}（5 类模型能力）。真源为 backend `domain/capabilities.py`（5 类）。
-- 图像生成（image）与内容审核（moderation）类别已移除，不再作为可配置模型用途；图片生成运行时与 Stability 供应商同步删除。
+- 模型能力仅包含 LLM / 嵌入 / 重排序 / 语音转文字 / 文字转语音 5 类可配置用途。
 - 自定义供应商统一以 `provider="custom"` 表示，不再按能力拆分为 `custom_*` 分组。
 - 分组标签 zh-CN：LLM / 嵌入(Embedding) / 重排序(Rerank) / 语音转文字 / 文字转语音。
 - 分类规则唯一真源：backend `domain/capabilities.py`（5 类）；`routers/providers.py` 的供应商能力值在导入时校验，前端不再维护独立的 capability 词表。

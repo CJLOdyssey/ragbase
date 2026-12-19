@@ -37,7 +37,8 @@ async def test_create_api_key_default_clears_others(db_engine):
     key2 = await create_api_key("user1", "deepseek", plaintext_key="sk-key-2", is_default=True)
     assert key2.is_default is True
 
-    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserApiKey
     factory = get_session_factory()
     async with factory() as session:
         from sqlalchemy import select
@@ -83,7 +84,8 @@ async def test_get_api_keys_no_fallback_for_anonymous(db_engine):
 async def test_get_api_keys_decrypt_failure_graceful(db_engine):
     from unittest.mock import patch
 
-    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserApiKey
     from repository.keys_crud import get_api_keys
 
     factory = get_session_factory()
@@ -201,7 +203,8 @@ async def test_get_api_key_for_use_not_found(db_engine):
 async def test_get_api_key_for_use_decrypt_failure_returns_none(db_engine):
     from unittest.mock import patch
 
-    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserApiKey
     from repository.keys_crud import get_api_key_for_use
 
     factory = get_session_factory()
@@ -309,7 +312,8 @@ async def test_update_api_key_default_clears_others(db_engine):
 
     await update_api_key(k2.id, "user1", is_default=True)
 
-    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserApiKey
     factory = get_session_factory()
     async with factory() as session:
         from sqlalchemy import select
@@ -584,7 +588,8 @@ async def test_log_key_usage(db_engine):
     k = await create_api_key("user1", "openai", plaintext_key="sk-log")
     await log_key_usage(k.id, "user1", "run-1", "openai", "gpt-4", tokens_prompt=10, tokens_completion=20)
 
-    from core.infra.database import KeyUsageLog, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import KeyUsageLog
     factory = get_session_factory()
     async with factory() as session:
         from sqlalchemy import select
@@ -604,7 +609,8 @@ async def test_log_key_usage_with_error(db_engine):
         error_message="timeout"
     )
 
-    from core.infra.database import KeyUsageLog, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import KeyUsageLog
     factory = get_session_factory()
     async with factory() as session:
         from sqlalchemy import select
@@ -731,7 +737,8 @@ async def test_get_api_key_for_use_models_list(db_engine):
 async def test_get_api_keys_with_last_used_at(db_engine):
     from datetime import UTC, datetime
 
-    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserApiKey
     from repository.keys_crud import create_api_key, get_api_keys
 
     k = await create_api_key("user1", "openai", plaintext_key="sk-lastused")
@@ -864,7 +871,8 @@ async def test_get_key_usage_daily_groups_days_and_filters(db_engine):
     """按日聚合只统计成功调用，并支持 key/model 维度过滤。"""
     from datetime import UTC, date, datetime
 
-    from core.infra.database import KeyUsageLog, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import KeyUsageLog
     from repository.keys_crud import (
         create_api_key,
         get_key_usage_daily,

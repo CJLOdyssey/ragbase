@@ -75,7 +75,7 @@ class KnowledgeBaseDB(Base):
         Text,
         nullable=True,
         comment="Bound embedding model — vectors in this KB share one space; "
-        "NULL only on legacy rows (global resolution until first edit)",
+        "NULL until the KB model is first set (global resolution)",
     )
     parser_config: Mapped[dict[str, Any] | None] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),

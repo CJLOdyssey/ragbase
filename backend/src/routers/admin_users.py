@@ -18,6 +18,11 @@ from auth.auth_rbac import require_role
 from core.audit import log_audit
 from core.error_codes import ErrorCode, error_response
 from core.infra.database import (
+    get_session_factory,
+)
+from core.infra.logging_config import get_logger
+from fastapi import APIRouter, Depends, HTTPException, Query
+from orm import (
     AttachmentDB,
     KnowledgeBaseDB,
     KnowledgeItemDB,
@@ -28,10 +33,7 @@ from core.infra.database import (
     UserApiKey,
     UserDB,
     UserRoleDB,
-    get_session_factory,
 )
-from core.infra.logging_config import get_logger
-from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, EmailStr, Field
 from pydantic.alias_generators import to_camel
 from repository.auth import get_user_roles
@@ -385,7 +387,6 @@ async def create_user(
             password_hash=await _hash_password(temp_password),
             is_active=True,
             is_verified=True,
-            auth_provider="email",
         )
         session.add(user)
         await session.flush()

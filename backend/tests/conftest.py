@@ -38,10 +38,10 @@ os.environ.update({
 })
 
 from _global_state import capture_global_state, patch_test_globals, restore_global_state
-from core.infra.database import Base  # type: ignore[attr-defined]
 from core.infra.redis_sentinel import (
     create_redis as _original_create_redis,  # noqa: F401 — saved before test_client patches it
 )
+from orm import Base  # type: ignore[attr-defined]
 
 _base = Path(__file__).parent.parent
 if str(_base) not in sys.path:

@@ -1,6 +1,4 @@
-"""按领域拆分的 ORM 模型定义。
-
-"""
+"""按领域拆分的 ORM 模型定义。"""
 
 from core.base import Base
 

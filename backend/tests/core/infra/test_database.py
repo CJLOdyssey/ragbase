@@ -134,7 +134,7 @@ def test_get_async_engine_with_pool_kwargs() -> None:
 
 def test_re_exports_are_accessible() -> None:
     """所有 ORM 模型都从 database 模块重新导出。"""
-    from core.infra.database import (
+    from orm import (
         AttachmentDB,
         ChatMessage,
         PromptDB,

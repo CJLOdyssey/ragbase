@@ -4,7 +4,7 @@ import type { TextareaHTMLAttributes } from 'react';
 export interface TextareaProps
   extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   invalid?: boolean;
-  /** 传 true 时套用设计系统默认外观；存量迁移默认透明。 */
+  /** 传 true 时套用设计系统默认外观；默认透明。 */
   styled?: boolean;
 }
 

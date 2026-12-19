@@ -8,7 +8,8 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from core.infra.database import MonitoringSettingsDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import MonitoringSettingsDB
 from sqlalchemy import select
 
 DEFAULT_THRESHOLDS: dict[str, Any] = {

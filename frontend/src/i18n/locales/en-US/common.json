@@ -32,15 +32,10 @@
     "delete": "Delete",
     "danger": "Dangerous Action",
     "info": "Confirmation",
-    "title": "Confirm Delete",
-    "tip": "Notice"
+    "title": "Confirm Delete"
   },
   "toast": {
-    "newChat": "New chat created",
-    "saved": "Auto saved",
-    "requestAbandoned": "Switched conversation, current request abandoned",
     "saveSuccess": "Saved successfully",
-    "saveFailed": "Failed to save",
     "deleteSuccess": "Deleted successfully",
     "deleteFailed": "Failed to delete",
     "error": "Operation failed, please retry"
@@ -67,14 +62,6 @@
     "kbMenuHead": "Select knowledge bases",
     "kbMenuFoot": "{{selected}} selected / {{total}} total",
     "modelFoot": "Switching the chat model does not affect built indexes: ingestion embeddings are fixed to bge-m3",
-    "enhance": {
-      "tip": "Rewrite your question with the selected model",
-      "busy": "Rewriting…",
-      "done": "Rewritten — click again to undo",
-      "undo": "Restore original",
-      "unavailable": "Rewrite endpoint is not available yet; original text kept",
-      "failed": "Rewrite failed; original text kept"
-    },
     "maxFiles": "You can attach up to {{count}} files",
     "fileTooLarge": "\"{{name}}\" exceeds the 50MB limit",
     "fileTypeDenied": "File type not supported: \"{{name}}\"",
@@ -95,14 +82,11 @@
     "register": "Sign up",
     "loginTitle": "Continue to RagBase",
     "registerTitle": "Create account",
-    "logout": "Log out",
     "emailPlaceholder": "Email address",
     "passwordPlaceholder": "Password",
     "confirmPasswordPlaceholder": "Confirm password",
     "codePlaceholder": "Verification code",
-    "mismatch": "○ Does not match password",
     "sendCode": "Send code",
-    "passwordHint": "8+ chars · number · lowercase · uppercase · special",
     "enterEmailFirst": "Please enter your email first",
     "sendFailed": "Failed to send",
     "enterPassword": "Please enter your password",
@@ -117,16 +101,13 @@
     "resetPassword": "Reset password",
     "forgotPassword": "Forgot password?",
     "passwordResetDone": "Password reset",
-    "reloginPrompt": "Please log in again with your new password",
     "backToLogin": "Back to login",
-    "codeSentTo": "Code sent to {{email}}",
     "newPasswordPlaceholder": "New password",
     "confirmNewPasswordPlaceholder": "Confirm new password",
     "resetting": "Resetting...",
     "sending": "Sending...",
     "sendResetCode": "Send reset code",
     "back": "Back",
-    "fillComplete": "Please fill in all fields",
     "resetFailed": "Reset failed",
     "emailHint": "Enter your registered email and we will send a code",
     "resetDescription": "Enter your registered email to receive a verification code. We will use it to reset your password.",
@@ -140,17 +121,6 @@
     "enterNewPassword": "Please enter a new password",
     "emailLabel": "Registered email",
     "codeSent": "Code sent",
-    "strength": "Password strength",
-    "strengthWeak": "Weak",
-    "strengthMedium": "Medium",
-    "strengthStrong": "Strong",
-    "pwdLen8": "At least 8 chars",
-    "pwdNumber": "Contains a number",
-    "pwdLower": "Contains lowercase",
-    "pwdUpper": "Contains uppercase",
-    "pwdSpecial": "Contains a special char",
-    "pwdCommon": "Not a common password",
-    "allMet": "All met ✓",
     "passwordRuleHint": "At least 8 characters with uppercase, lowercase, numbers and special characters",
     "passwordRules": {
       "tooLong": "Password must be at most 128 characters",
@@ -322,12 +292,8 @@
     "knowledgeItemCount": "Knowledge item count",
     "noKbs": "No knowledge bases yet",
     "createDesc": "Create a knowledge base to organize your knowledge items",
-    "uncategorized": "Uncategorized knowledge items",
-    "assignTo": "Assign to...",
-    "noUncategorized": "All knowledge items are categorized",
     "deleteConfirm": "Delete this knowledge base? Knowledge items in it will become uncategorized.",
-    "editTitle": "Edit Knowledge Base",
-    "createTitle": "New Knowledge Base"
+    "editTitle": "Edit Knowledge Base"
   },
   "ragTest": {
     "button": "Test Retrieval",
@@ -387,7 +353,7 @@
     }
   },
   "assistant": {
-    "label": "Assistant",
+    "label": "Memory",
     "thinking": "Thinking..."
   }
 }

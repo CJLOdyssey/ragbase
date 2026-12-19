@@ -17,7 +17,7 @@ const ROLE_OPTIONS: AdminUserRole[] = ['member', 'auditor', 'admin'];
 /**
  * 角色修改弹窗 —— 显式三选一。
  *
- * 旧版是「admin ↔ 其它」的二元切换：auditor 一旦被编辑就会被误提成 admin。
+ * 角色编辑需要区分 admin / auditor / member 三档，避免编辑时误提升权限。
  * 这里以用户当前角色为默认值，保存时提交用户真正选择的角色。
  */
 export default function RoleEditDialog({

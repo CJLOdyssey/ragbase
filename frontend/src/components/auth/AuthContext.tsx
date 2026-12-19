@@ -158,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    // 清除遗留的 localStorage 令牌，访问令牌只保留在 httpOnly cookie。
+    // 清除非 httpOnly 方式写入的 localStorage 令牌，访问令牌只保留在 httpOnly cookie。
     localStorage.removeItem('ragbase-access-token');
 
     function applySession(me: Awaited<ReturnType<typeof getMe>>) {

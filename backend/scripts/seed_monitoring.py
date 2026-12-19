@@ -40,7 +40,7 @@ NORMAL_QUERIES = [
     "知识库检索的相似度阈值如何设置",
     "JWT Bearer Token 的过期时间配置",
     "NPS 指标的计算方法",
-    "OAuth 第三方登录的接入流程",
+    "API Key Vault 的密钥加密方式",
     "技术文档的开发规范在哪里",
 ]
 

@@ -9,14 +9,16 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.infra.database import (
+    get_session_factory,
+)
+from core.infra.logging_config import get_logger
+from orm import (
     FeedbackLog,
     FeedbackReviewDB,
     ProjectRun,
     RetrievalLogDB,
     SessionDB,
-    get_session_factory,
 )
-from core.infra.logging_config import get_logger
 from sqlalchemy import ColumnElement, distinct, func, select
 from sqlalchemy.sql.functions import FunctionElement
 

@@ -33,6 +33,7 @@ EXPECTED_TABLES = {
 
 
 def test_tables_registered():
+    import orm  # noqa: F401
     from core.base import Base
 
     tables = {t.name for t in Base.metadata.sorted_tables}

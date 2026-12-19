@@ -133,7 +133,7 @@ describe('instance', { tags: ['unit'] }, () => {
     });
 
     it('does not add X-User-ID header (user identity comes from JWT cookie)', async () => {
-      localStorage.setItem('ragbase_user_id', 'legacy-uid');
+      localStorage.setItem('ragbase_user_id', 'stale-user-id');
       const handlers = captureHandlers();
       await import('../instance');
       const result = handlers.request!({

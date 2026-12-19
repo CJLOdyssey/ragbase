@@ -4,7 +4,8 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-from core.infra.database import RetrievalLogDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import RetrievalLogDB
 from repository.retrieval_logs import (
     create_retrieval_log,
     list_retrieval_logs,

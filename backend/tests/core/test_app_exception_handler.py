@@ -58,10 +58,12 @@ def client():
         await seed_default_roles_and_admin()
         import bcrypt
         from core.infra.database import (
+            get_session_factory,
+        )
+        from orm import (
             RoleDB,
             UserDB,
             UserRoleDB,
-            get_session_factory,
         )
         from sqlalchemy import select
         factory = get_session_factory()

@@ -15,7 +15,7 @@ const SIZE: Record<InputSize, string> = {
 };
 
 /**
- * 输入框原子。`uiSize` / `invalid` 不传时完全透传，供存量代码平滑迁移。
+ * 输入框原子。`uiSize` / `invalid` 不传时完全透传，由调用方 `className` 控制样式。
  */
 const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { uiSize, invalid, className = '', ...rest },

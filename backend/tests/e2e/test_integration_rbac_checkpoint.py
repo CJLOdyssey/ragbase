@@ -22,7 +22,7 @@ class TestOwnedChatRuns:
                 asyncio.run(close_checkpointer(cp))
 
     def test_apply_owner_filter_exists(self):
-        from core.infra.database import SessionDB
+        from orm import SessionDB
         from repository.core import apply_owner_filter
         from sqlalchemy import select
 

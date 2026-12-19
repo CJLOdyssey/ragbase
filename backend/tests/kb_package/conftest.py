@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import pytest
-from core.infra.database import Base
+from orm import Base
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 

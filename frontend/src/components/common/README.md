@@ -48,4 +48,4 @@
 2. 文件用 `lower_case_with_underscores` 命名；
 3. 默认值写在这里，页面不重复写；
 4. 补一个渲染 / 交互单测（参考 `__tests__/app_select.test.tsx`、`src/ui/__tests__/checkbox.test.tsx`）；
-5. 迁移存量调用点单独提交，便于回滚时定位视觉差异。
+5. 迁移调用点单独提交，便于回滚时定位视觉差异。

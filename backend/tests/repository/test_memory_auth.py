@@ -5,7 +5,8 @@
 
 import uuid
 
-from core.infra.database import RoleDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import RoleDB
 from repository.auth import (
     consume_refresh_token,
     create_refresh_token,

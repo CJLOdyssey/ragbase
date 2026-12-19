@@ -68,10 +68,6 @@ vi.mock('@/components/input/SessionKBSelector', () => ({
   default: () => <div data-testid="kb-selector" />,
 }));
 
-vi.mock('@/components/input/EnhanceButton', () => ({
-  default: () => <div data-testid="enhance-button" />,
-}));
-
 vi.mock('@/components/input/FileAttach', () => ({
   default: ({
     onReject,
@@ -143,7 +139,7 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(screen.getByTestId('model-selector')).toBeInTheDocument();
   });
 
-  it('keeps kb/model on the left and attach/enhance/send on the right', () => {
+  it('keeps kb/model on the left and attach/send on the right', () => {
     render(
       <InputToolbar
         {...defaultProps}
@@ -158,13 +154,11 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(left).toContainElement(screen.getByTestId('model-selector'));
     expect(left).not.toContainElement(screen.getByTestId('file-attach'));
     expect(right).toContainElement(screen.getByTestId('file-attach'));
-    expect(right).toContainElement(screen.getByTestId('enhance-button'));
     expect(right).toContainElement(
       document.querySelector('[data-ai="composer.send"]') as HTMLElement,
     );
     const order = [
       screen.getByTestId('file-attach'),
-      screen.getByTestId('enhance-button'),
       document.querySelector('[data-ai="composer.send"]') as HTMLElement,
     ];
     for (let i = 0; i < order.length - 1; i += 1) {

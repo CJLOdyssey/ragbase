@@ -11,9 +11,10 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from core.infra.database import UserApiKey, get_session_factory
+from core.infra.database import get_session_factory
 from core.infra.key_vault import decrypt_api_key, try_decrypt_api_key
 from core.infra.logging_config import get_logger
+from orm import UserApiKey
 from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 

@@ -65,10 +65,12 @@ def client():
         await seed_default_roles_and_admin()
         import bcrypt
         from core.infra.database import (
+            get_session_factory,
+        )
+        from orm import (
             RoleDB,
             UserDB,
             UserRoleDB,
-            get_session_factory,
         )
         from sqlalchemy import select
         factory = get_session_factory()
@@ -129,7 +131,7 @@ def client():
         patch.object(lifespan_mod, "init_db", _init_db),
         patch("broker.get_redis", return_value=mock_redis),
         # repository.health 在模块顶部 from broker import get_redis 绑定命名，
-        # 打 broker.get_redis 不生效；须打其自身命名空间（QA 遗留 #9）
+        # 打 broker.get_redis 不生效；须打其自身命名空间
         patch("repository.health.get_redis", return_value=mock_redis),
         patch("core.app_lifespan.get_redis", return_value=mock_redis),
         patch("routers.auth.login.get_redis", return_value=mock_redis),
@@ -137,7 +139,7 @@ def client():
         patch("routers.auth.password.get_redis", return_value=mock_redis),
     ):
         with TestClient(app) as c:
-            # 认证已无 legacy 旁路：通过真实登录取得 httpOnly JWT cookie，
+            # 通过真实登录取得 httpOnly JWT cookie，
             # 后续请求以 admin-login 身份通过 AuthMiddleware。
             resp = c.post(
                 "/api/auth/login",
@@ -153,7 +155,8 @@ SECOND_USER_ID = "second-login"
 async def _ensure_second_user() -> None:
     """若不存在则创建跨用户测试身份。"""
     import bcrypt
-    from core.infra.database import UserDB, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserDB
     from sqlalchemy import select
 
     factory = get_session_factory()

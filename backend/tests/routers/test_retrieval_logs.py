@@ -5,11 +5,13 @@ import io
 
 import pytest
 from core.infra.database import (
-    KnowledgeBaseDB,
-    KnowledgeItemDB,
     get_session_factory,
 )
 from fastapi.testclient import TestClient
+from orm import (
+    KnowledgeBaseDB,
+    KnowledgeItemDB,
+)
 from repository.retrieval_logs import create_retrieval_log
 
 

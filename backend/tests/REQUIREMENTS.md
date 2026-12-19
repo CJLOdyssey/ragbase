@@ -25,7 +25,6 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 |---------|---------|---------------|------|
 | REQ-AUTH-001 | 用户名密码登录成功 | `tests/test_requirement_markers.py::test_login_success` *marker*；`tests/routers/auth/test_login.py` | ✅ |
 | REQ-AUTH-002 | 密码错误提示 | `tests/test_requirement_markers.py::test_login_wrong_password` *marker* | ✅ |
-| REQ-AUTH-003 | OAuth Google 登录 | —（后端无 OAuth provider 实现，ragbase 未启用） | 📝 |
 | REQ-AUTH-004 | JWT Token 生成与验证 | `tests/auth/test_auth_jwt.py` *marker ×3* | ✅ |
 | REQ-AUTH-005 | Token 刷新机制 | `tests/test_requirement_markers.py` *marker*；`tests/auth/test_auth_schemas.py::test_logout` 等 | ✅ |
 | REQ-AUTH-006 | 登出与 Token 失效 | `tests/routers/auth/test_auth_api.py`、`tests/routers/auth/test_auth_routers.py` | ✅ |
@@ -92,17 +91,16 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 
 | 模块 | 需求总数 | 已覆盖 | 覆盖率 |
 |------|---------|--------|--------|
-| 认证模块 | 10 | 9 | 90% |
+| 认证模块 | 9 | 9 | 100% |
 | 会话管理 | 7 | 5 | 71% |
 | 运行管理 | 7 | 6 | 86% |
 | 模型管理 | 3 | 3 | 100% |
 | 知识库（RAG） | 6 | 5 | 83% |
 | 监控 | 3 | 3 | 100% |
-| **总计** | **36** | **31** | **86.1%** |
+| **总计** | **35** | **31** | **88.6%** |
 
 ## 跟踪中的需求
 
-1. **REQ-AUTH-003**: OAuth Google 登录 — ragbase 未启用 OAuth provider，实现后补测试
 2. **REQ-SES-006**: 会话分页 — 需要补充分页参数的 API 测试
 3. **REQ-SES-007**: 会话搜索 — 需要补充关键词搜索的 API 测试
 4. **REQ-RUN-007**: 并发运行控制 — 需要多实例基础设施，暂不阻塞

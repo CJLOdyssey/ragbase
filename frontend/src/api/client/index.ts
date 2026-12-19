@@ -31,6 +31,4 @@ export type { KnowledgeItem, KnowledgeItemIndexResult } from '../../types/knowle
 export { createFeedback } from './feedback';
 export { rewriteQuery } from './query';
 export type { RewriteRequest, RewriteResponse } from './query';
-export { enhancePrompt } from './enhance';
-export type { EnhanceRequest, EnhanceResponse } from './enhance';
 export { default } from './instance';

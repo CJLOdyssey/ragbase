@@ -75,8 +75,8 @@ class TestDecodeJWT:
         payload = decode_jwt(tampered, TEST_SECRET)
         assert payload is None
 
-    def test_legacy_simplified_token_rejected(self):
-        """已废弃的 base64 简化令牌（即使签名正确）必须被拒绝。"""
+    def test_base64_simplified_token_rejected(self):
+        """非 JWT 结构的 base64 令牌（即使签名正确）必须被拒绝。"""
         import base64
         import hashlib
         import hmac
@@ -89,8 +89,8 @@ class TestDecodeJWT:
         token = base64.urlsafe_b64encode(f"{raw}:{sig}".encode()).rstrip(b"=").decode()
         assert decode_jwt(token, "secret") is None
 
-    def test_legacy_simplified_token_expired_rejected(self):
-        """已废弃的简化令牌过期/未过期均被拒绝。"""
+    def test_base64_simplified_token_expired_rejected(self):
+        """base64 简化令牌过期/未过期均被拒绝。"""
         from auth.auth_jwt import decode_jwt
 
         past = int(time.time()) - 90000

@@ -3,8 +3,9 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from core.infra.database import SessionDB, get_session_factory
+from core.infra.database import get_session_factory
 from core.infra.logging_config import get_logger
+from orm import SessionDB
 from sqlalchemy import desc, select, text
 
 logger = get_logger(__name__)

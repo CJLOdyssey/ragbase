@@ -14,7 +14,6 @@ import {
 import AttachmentList from './AttachmentList';
 import AttachmentPreviewModal from './AttachmentPreviewModal';
 import FileAttach from './FileAttach';
-import EnhanceButton from './EnhanceButton';
 import ModelSelector from './ModelSelector';
 import SessionKBSelector from './SessionKBSelector';
 import { useMessageComposer } from '../../hooks/useMessageComposer';
@@ -316,13 +315,6 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
                 onAdd={addFiles}
                 onReject={handleReject}
                 fileCount={files.length}
-              />
-              <EnhanceButton
-                value={composer.value}
-                model={selectedModel}
-                onApply={(v) => {
-                  composer.setValue(v);
-                }}
               />
               {isRunning ? (
                 <UiButton

@@ -1,6 +1,6 @@
 /**
  * 知识条目上传格式白名单 —— 菜单选择器、拖拽上传、导入向导与后端校验共用一份定义。
- * 旧版 .doc/.xls/.ppt 通过 LibreOffice / xlrd / olefile 兼容解析，已加入白名单。
+ * Office 97-2003 的 .doc/.xls/.ppt 通过 LibreOffice / xlrd / olefile 解析，已加入白名单。
  * 只有 rag_parsing 真正能抽出文本的格式才进入白名单：接收了却解析不出来的
  * 文件会变成一个永远索引失败的条目，比直接拒绝更糟。
  */
