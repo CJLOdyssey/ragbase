@@ -1,6 +1,6 @@
 """基线 schema：一次性建立当前全部业务表与向量检索结构。
 
-Revision ID: p9g3n047
+Revision ID: 20261220_0001
 Create Date: 2026-12-19
 
 迁移历史已压缩为单一基线：全新数据库执行一次迁移即可得到当前 schema。
@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "p9g3n047"
+revision: str = "20261220_0001"
 down_revision: str | Sequence[str] | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
