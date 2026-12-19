@@ -138,9 +138,8 @@ def _indexing_signature(config: dict[str, Any] | None) -> dict[str, Any]:
 
     文本/图片理解模型（text_model / image_model）与头像（avatar）只影响
     展示或后续解析，不应触发已索引资源的重建。
-    title_index / image_index / auto_supp_index 当前是详情页展示开关，
-    尚未接入索引管线（docs/knowledge_item_detail_ui_plan.md §5.5），改动
-    它们同样不应使已有向量过期；Phase 2 接入管线时需从豁免集中移除对应键。
+    title_index（向量化输入前置文档标题）与 image_index（OOXML 图片 OCR）
+    都会改变入库文本或向量，因此必须保留在签名中；改动后重建已有向量。
 
     导入向导的四项解析参数（pdf_enhanced_parsing / processing_mode /
     chunk_condition / chunk_length_threshold）会改变解析与分块结果，因此
@@ -167,9 +166,6 @@ def _indexing_signature(config: dict[str, Any] | None) -> dict[str, Any]:
             "text_model",
             "image_model",
             "avatar",
-            "title_index",
-            "image_index",
-            "auto_supp_index",
         }
     }
 
@@ -224,8 +220,15 @@ async def change_indexing_config(
                 await session.execute(
                     update(KnowledgeItemDB)
                     .where(KnowledgeItemDB.id.in_(affected))
-                    .values(indexed=False)
+                    .values(indexed=False, index_status="pending")
                 )
+            # 知识库级索引配置变更后统一采用新配置：清空条目级旧快照，
+            # 避免详情展示、重建任务和失败重试三处读到不同参数。
+            await session.execute(
+                update(KnowledgeItemDB)
+                .where(KnowledgeItemDB.knowledge_base_id == kb_id)
+                .values(parse_config=None)
+            )
             if model_changed:
                 kb.embed_model = embed_model
         if config_changed:
@@ -256,6 +259,8 @@ async def assign_knowledge_item_to_kb(knowledge_item_id: str, kb_id: str | None,
         # If assigning to a KB, verify KB ownership
         if kb_id is not None and not await _kb_belongs_to(session, kb_id, user_id):
             return False
+        if knowledge_item.knowledge_base_id != kb_id:
+            knowledge_item.parse_config = None
         knowledge_item.knowledge_base_id = kb_id
         await session.commit()
         return True
@@ -291,6 +296,7 @@ async def assign_knowledge_items_to_kb_batch(
             if knowledge_item.knowledge_base_id != kb_id:
                 # 记录变更前的归属：路由层据此清旧向量/失效索引并重新入队。
                 previous_kb_ids[knowledge_item_id] = knowledge_item.knowledge_base_id
+                knowledge_item.parse_config = None
             knowledge_item.knowledge_base_id = kb_id
             assigned.append(knowledge_item_id)
 

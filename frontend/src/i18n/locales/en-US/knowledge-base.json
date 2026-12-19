@@ -102,6 +102,7 @@
       "noMatch": "No matching knowledge bases",
       "noMatchDesc": "Try a different keyword or clear the filters",
       "batchDeleteConfirm": "Delete the {{count}} selected knowledge bases?",
+      "batchDeletePartial": "Deleted {{success}} knowledge bases, {{failed}} failed",
       "time": {
         "minutes": "{{count}} min ago",
         "hours": "{{count}} hr ago",

@@ -337,19 +337,30 @@ class PgVectorStore(CurationMixin):
                 "hybrid",
                 "lexical",
             ):
-                await session.execute(text("SET LOCAL pg_trgm.word_similarity_threshold = 0.3"))
+                # 词法分支的召回下限与调用方阈值联动：降低阈值时不再被
+                # pg_trgm 固定的 0.3 卡死；提高阈值时后置统一过滤。
+                lexical_threshold = (
+                    0.3
+                    if min_score is None
+                    else max(0.0, min(0.3, float(min_score)))
+                )
                 lex_rows = await session.execute(
                     text(
                         f"""
                         SELECT id, text, tags, session_id, run_id, knowledge_item_id, metadata,
                                word_similarity(:q, text) AS similarity
                         FROM vector_chunks
-                        WHERE {where_sql} AND text <% :q
+                        WHERE {where_sql} AND word_similarity(:q, text) >= :lex_min
                         ORDER BY word_similarity(:q, text) DESC
                         LIMIT :lex_k
                     """
                     ),
-                    {**params, "q": query_text.strip(), "lex_k": top_k * 5},
+                    {
+                        **params,
+                        "q": query_text.strip(),
+                        "lex_k": top_k * 5,
+                        "lex_min": lexical_threshold,
+                    },
                 )
                 legs.append(_rows_to_dicts(lex_rows.fetchall()))
 
@@ -467,6 +478,23 @@ class PgVectorStore(CurationMixin):
                 for r in rows.fetchall()
             ]
 
+    async def count_knowledge_item_chunks(
+        self, knowledge_item_id: str, user_id: str
+    ) -> int:
+        """统计条目当前保留的分块总数（含禁用项），用于人工增删后的索引态联动。"""
+        from core.infra.database import get_session_factory
+
+        factory = get_session_factory()
+        async with factory() as session:
+            row = await session.execute(
+                text(
+                    "SELECT COUNT(*) FROM vector_chunks "
+                    "WHERE knowledge_item_id = :aid AND user_id = :uid"
+                ),
+                {"aid": knowledge_item_id, "uid": user_id},
+            )
+            return int(row.scalar() or 0)
+
     async def clear_session(self, session_id: str) -> None:
         await self._ensure_table()
         from core.infra.database import get_session_factory
@@ -538,11 +566,25 @@ def _rrf_fuse(
         # 第 0 腿是向量（余弦），第 1 腿是词法（pg_trgm），两者的相似度不可直接比较
         sim_key = "vector_similarity" if leg_index == 0 else "lexical_similarity"
         for rank, row in enumerate(leg, start=1):
-            entry = merged.setdefault(row["id"], {**row, "score": 0.0})
+            entry = merged.setdefault(
+                row["id"],
+                {**row, "score": 0.0, "_best_similarity": None},
+            )
             entry["score"] += 1.0 / (k + rank)
-            entry.setdefault(sim_key, row.get("similarity"))
+            original_similarity = row.get("similarity")
+            entry.setdefault(sim_key, original_similarity)
+            if original_similarity is not None and (
+                entry["_best_similarity"] is None
+                or original_similarity > entry["_best_similarity"]
+            ):
+                entry["_best_similarity"] = original_similarity
 
     fused = sorted(merged.values(), key=lambda r: r["score"], reverse=True)[:top_k]
     for row in fused:
         row["rrf_score"] = row["score"]
+        # 展示/阈值字段取可比较分支中的最高原始相似度；排序仍以 RRF 融合分为准，
+        # 避免混合检索结果沿用“先出现的那条腿”导致相似度口径随召回顺序漂移。
+        best_similarity = row.pop("_best_similarity", None)
+        if best_similarity is not None:
+            row["similarity"] = round(float(best_similarity), 4)
     return fused

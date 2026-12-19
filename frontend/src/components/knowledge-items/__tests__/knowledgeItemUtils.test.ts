@@ -84,3 +84,39 @@ describe('getKnowledgeItemStatus — 非文档类型不进入索引队列', () =
     expect(stats.total).toBe(2);
   });
 });
+
+
+describe('getKnowledgeItemStatus — persisted indexStatus', () => {
+  it('queued/processing wins over stale indexed=true', () => {
+    expect(
+      getKnowledgeItemStatus(
+        { ...DOC, indexed: true, indexStatus: 'queued' },
+        NO_INDEXING,
+      ),
+    ).toBe('processing');
+    expect(
+      getKnowledgeItemStatus(
+        { ...DOC, indexed: true, indexStatus: 'processing' },
+        NO_INDEXING,
+      ),
+    ).toBe('processing');
+  });
+
+  it('failed indexStatus without indexError still reports failed', () => {
+    expect(
+      getKnowledgeItemStatus({ ...DOC, indexStatus: 'failed' }, NO_INDEXING),
+    ).toBe('failed');
+  });
+});
+
+describe('computeStats — progress map consistency', () => {
+  it('does not mark a non-failed progress entry as failed', () => {
+    const stats = computeStats(
+      [{ ...DOC, id: 'a1', indexStatus: 'processing' }],
+      NO_INDEXING,
+      { a1: { stage: 'embedding', percentage: 40, message: '' } },
+    );
+    expect(stats.processing).toBe(1);
+    expect(stats.failed).toBe(0);
+  });
+});

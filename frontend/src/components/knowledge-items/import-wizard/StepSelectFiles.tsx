@@ -4,14 +4,15 @@ import { Trash2, Upload } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 import KnowledgeFileIcon from '../KnowledgeFileIcon';
 import {
-  DOCUMENT_ACCEPT_WITH_EXTENSIONS,
+  ALL_ACCEPT_WITH_EXTENSIONS,
   WIZARD_MAX_DOC_BYTES,
+  WIZARD_MAX_IMAGE_BYTES,
   WIZARD_MAX_FILES,
 } from '../knowledge_item_formats';
 import type { ImportWizardController } from './useImportWizard';
 
 /** 仅展示扩展名（过滤掉 DOC_TYPES 里的 MIME 类型），与设计稿「支持 .txt .docx …」一致。 */
-const SUPPORTED_EXTENSIONS_LINE = DOCUMENT_ACCEPT_WITH_EXTENSIONS.split(',')
+const SUPPORTED_EXTENSIONS_LINE = ALL_ACCEPT_WITH_EXTENSIONS.split(',')
   .filter((item) => item.trim().startsWith('.'))
   .join(' ');
 
@@ -91,13 +92,19 @@ export default function StepSelectFiles({
             defaultValue: '单次可上传 {{max}} 个 {{size}} MB 的文件',
           })}
         </p>
+        <p className="m-0 text-xs text-[var(--color-text-muted)]">
+          {t('knowledgeItems.wizard.select.imageHint', {
+            max: Math.round(WIZARD_MAX_IMAGE_BYTES / (1024 * 1024)),
+            defaultValue: '图片（单张 ≤ {{max}} MB）仅作为文件存储，不参与索引',
+          })}
+        </p>
       </div>
 
       <input
         ref={inputRef}
         type="file"
         multiple
-        accept={DOCUMENT_ACCEPT_WITH_EXTENSIONS}
+        accept={ALL_ACCEPT_WITH_EXTENSIONS}
         className="hidden"
         data-testid="wizard-file-input"
         onChange={(event) => {

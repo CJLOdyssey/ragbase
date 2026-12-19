@@ -68,7 +68,6 @@ class IndexPlan:
     contextual_retrieval: bool
     title_index: bool
     image_index: bool
-    auto_supp_index: bool
     # ===== 自定义分块（param_mode = custom） =====
     param_mode: str = "default"
     chunk_mode: str = "paragraph"
@@ -178,7 +177,6 @@ def resolve_index_plan(parser_config: dict[str, Any] | None) -> IndexPlan:
         contextual_retrieval=_flag(config, "contextual_retrieval"),
         title_index=_flag(config, "title_index"),
         image_index=_flag(config, "image_index"),
-        auto_supp_index=_flag(config, "auto_supp_index"),
         **_plan_fields_from(config),
     )
 
@@ -220,7 +218,7 @@ def apply_plan_overrides(plan: IndexPlan, overrides: dict[str, Any] | None) -> I
     if isinstance(pdf_enhanced, bool):
         values["pdf_enhanced_parsing"] = pdf_enhanced
 
-    for flag in ("title_index", "auto_supp_index", "image_index"):
+    for flag in ("title_index", "image_index"):
         value = overrides.get(flag)
         if isinstance(value, bool):
             values[flag] = value

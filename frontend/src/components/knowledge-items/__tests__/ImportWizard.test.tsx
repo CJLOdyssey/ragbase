@@ -92,6 +92,16 @@ describe('导入向导 · 四步流程', () => {
     expect(screen.getByTestId('wizard-primary')).toBeDisabled();
   });
 
+  it('统一接受图片文件并明示仅存储、不参与索引', () => {
+    renderWizard();
+    const input = screen.getByTestId('wizard-file-input') as HTMLInputElement;
+    expect(input.accept).toContain('image/png');
+    expect(input.accept).toContain('.pdf');
+    expect(screen.getByText(/仅作为文件存储，不参与索引/)).toBeInTheDocument();
+    pickFile('cover.png', 'image/png');
+    expect(screen.getByTestId('wizard-summary')).toHaveTextContent('共 1 个文件');
+  });
+
   it('选择文件后随上传原子归属知识库，列表显示已上传', async () => {
     renderWizard();
     pickFile('a.md');

@@ -83,8 +83,8 @@ def _parser_config_changed(
 
     本次索引使用条目自带的参数快照时，知识库默认参数被改动不影响结果。
     """
-    if parse_overrides:
-        return False
+    # 知识库级解析参数变更表示全局索引口径已更新；即使本次任务带着
+    # 旧条目快照，也必须放弃旧产物，避免新旧配置并存。
     return live_parser != kb_parser_config
 
 
@@ -386,7 +386,13 @@ async def _index_knowledge_item_locked(
             model=cfg["model"],
             base_url=cfg["base_url"],
         )
-        embeddings = await provider.embed([c.text for c in chunks])
+        # 对齐 FastGPT「索引前缀标题」：仅向量化输入前置 `# 文档标题`，
+        # 保留分块展示文本与检索摘要为原文，不污染引用内容。
+        embed_inputs = [c.text for c in chunks]
+        title_prefix = (getattr(knowledge_item, "name", "") or "").strip()
+        if plan.title_index and title_prefix:
+            embed_inputs = [f"# {title_prefix}\n{text_value}" for text_value in embed_inputs]
+        embeddings = await provider.embed(embed_inputs)
         for idx, (chunk, emb) in enumerate(
             zip(chunks, embeddings, strict=False)
         ):
@@ -431,6 +437,7 @@ async def _index_knowledge_item_locked(
             await set_index_progress(
                 knowledge_item_id, "failed", 0, "条目或其知识库配置已变更，本次索引已取消"
             )
+            await set_knowledge_item_index_result(knowledge_item_id, False, None)
             return {"indexed": False, "skipped": "stale"}
 
         # 慢速嵌入期间用户可能修改了标签或重命名：写入前读取实时值，
@@ -440,6 +447,7 @@ async def _index_knowledge_item_locked(
             await set_index_progress(
                 knowledge_item_id, "failed", 0, "条目已删除，本次索引已取消"
             )
+            await set_knowledge_item_index_result(knowledge_item_id, False, None)
             return {"indexed": False, "skipped": "stale"}
         live_tags = [
             t.strip().lower()
@@ -473,6 +481,7 @@ async def _index_knowledge_item_locked(
             await set_index_progress(
                 knowledge_item_id, "failed", 0, "条目或其知识库配置已变更，本次索引已取消"
             )
+            await set_knowledge_item_index_result(knowledge_item_id, False, None)
             return {"indexed": False, "skipped": "stale"}
 
         await set_knowledge_item_index_result(

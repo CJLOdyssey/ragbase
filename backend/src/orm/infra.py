@@ -118,6 +118,13 @@ class KnowledgeItemDB(Base):
     )
     usage_count: Mapped[int] = mapped_column(Integer, default=0)
     indexed: Mapped[bool] = mapped_column(Boolean, default=False)
+    index_status: Mapped[str] = mapped_column(
+        String(16),
+        default="pending",
+        server_default="pending",
+        nullable=False,
+        comment="pending | queued | processing | indexed | failed",
+    )
     index_error: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,

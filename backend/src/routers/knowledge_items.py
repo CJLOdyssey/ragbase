@@ -121,6 +121,7 @@ class KnowledgeItem(BaseModel):
     size_bytes: int
     usage_count: int
     indexed: bool
+    index_status: str = "pending"
     index_error: str | None = None
     knowledge_base_id: str | None = None
     source: str = "upload"
@@ -289,6 +290,14 @@ def _to_item(knowledge_item: Any, chunk_count: int | None = None) -> KnowledgeIt
     raw_index_error = getattr(knowledge_item, "index_error", None)
     raw_parse_config = getattr(knowledge_item, "parse_config", None)
     raw_text_len = getattr(knowledge_item, "raw_text_length", None)
+    raw_index_status = getattr(knowledge_item, "index_status", None)
+    if raw_index_status not in {"pending", "queued", "processing", "indexed", "failed"}:
+        if knowledge_item.indexed:
+            raw_index_status = "indexed"
+        elif isinstance(raw_index_error, str) and raw_index_error:
+            raw_index_status = "failed"
+        else:
+            raw_index_status = "pending"
     return KnowledgeItem(
         id=knowledge_item.id,
         name=knowledge_item.name,
@@ -297,6 +306,7 @@ def _to_item(knowledge_item: Any, chunk_count: int | None = None) -> KnowledgeIt
         size_bytes=knowledge_item.size_bytes,
         usage_count=knowledge_item.usage_count,
         indexed=knowledge_item.indexed,
+        index_status=raw_index_status,
         index_error=raw_index_error if isinstance(raw_index_error, str) else None,
         knowledge_base_id=kb_id if isinstance(kb_id, str) else None,
         source=knowledge_item.source,
@@ -475,7 +485,6 @@ class ParsePreviewIn(BaseModel):
     processing_mode: Literal["chunk", "qa"] | None = None
     pdf_enhanced_parsing: bool | None = None
     title_index: bool | None = None
-    auto_supp_index: bool | None = None
     image_index: bool | None = None
     # 自定义分块：分块模式 / 段落识别 / 分隔符 / 索引大小 / QA 引导词
     param_mode: Literal["default", "custom"] | None = None
@@ -502,7 +511,6 @@ def _plan_overrides(opts: ParsePreviewIn) -> dict[str, Any]:
         "processing_mode",
         "pdf_enhanced_parsing",
         "title_index",
-        "auto_supp_index",
         "image_index",
         "param_mode",
         "chunk_mode",
@@ -1116,6 +1124,26 @@ async def get_knowledge_item_chunks(
     )
 
 
+async def _sync_manual_chunk_index_state(
+    knowledge_item_id: str, user_id: str
+) -> None:
+    """人工增删分块后同步条目的索引终态。
+
+    - 仍有分块：条目可被检索，标记为已索引并清除历史错误；
+    - 分块清零：条目不再可检索，回退为待索引，避免列表继续展示“已索引”。
+    """
+    from rag.rag_store import PgVectorStore
+    from repository.knowledge_items import set_knowledge_item_index_result
+
+    count = await PgVectorStore().count_knowledge_item_chunks(
+        knowledge_item_id, user_id
+    )
+    if count > 0:
+        await set_knowledge_item_index_result(knowledge_item_id, True, None)
+    else:
+        await set_knowledge_item_index_result(knowledge_item_id, False, None)
+
+
 @router.post("/api/knowledge-items/{knowledge_item_id}/chunks", response_model=KnowledgeItemChunkOut, status_code=201)
 async def add_knowledge_item_chunk(knowledge_item_id: str, req: ChunkTextIn, request: Request) -> Any:
     """手动追加人工精选分块（使用 KB 绑定的模型嵌入）。"""
@@ -1141,6 +1169,7 @@ async def add_knowledge_item_chunk(knowledge_item_id: str, req: ChunkTextIn, req
         model,
         knowledge_item_name=knowledge_item.name,
     )
+    await _sync_manual_chunk_index_state(knowledge_item_id, user_id)
     logger.info(
         "Manual chunk added | user=%s | knowledge_item=%s | chunk=%s", user_id, knowledge_item_id, chunk_id
     )
@@ -1172,6 +1201,7 @@ async def edit_knowledge_item_chunk(
     )
     if new_id is None:
         raise error_response(ErrorCode.CHUNK_NOT_FOUND, detail="chunk 不存在")
+    await _sync_manual_chunk_index_state(knowledge_item_id, user_id)
     logger.info(
         "Chunk edited | user=%s | knowledge_item=%s | chunk=%s -> %s",
         user_id, knowledge_item_id, chunk_id, new_id,
@@ -1194,6 +1224,7 @@ async def delete_knowledge_item_chunk(
     ok = await PgVectorStore().delete_chunk(chunk_id, knowledge_item_id, user_id)
     if not ok:
         raise error_response(ErrorCode.CHUNK_NOT_FOUND, detail="chunk 不存在")
+    await _sync_manual_chunk_index_state(knowledge_item_id, user_id)
     return {"deleted": True}
 
 
@@ -1231,29 +1262,28 @@ async def get_knowledge_item_content(knowledge_item_id: str, request: Request) -
     if knowledge_item.knowledge_item_type == "image":
         return {"content": "", "truncated": False, "knowledgeItemType": knowledge_item.knowledge_item_type}
     try:
-        from rag.rag_parsing import extract_text, text_looks_garbled
+        from rag.rag_document_parse import parse_document_text
+        from rag.rag_index_config import apply_plan_overrides, resolve_index_plan
+        from repository.knowledge_bases import get_kb
 
-        text = await asyncio.to_thread(extract_text, storage_path)
-        if str(storage_path).lower().endswith(".pdf") and (
-            text_looks_garbled(text) or not text.strip()
-        ):
-            try:
-                from rag.rag_ocr import ocr_pdf
-
-                ocr_text = await ocr_pdf(storage_path, user_id)
-                if ocr_text.strip() and (
-                    text_looks_garbled(text)
-                    or not text.strip()
-                    or len(ocr_text.strip()) > len(text.strip())
-                ):
-                    text = ocr_text
-            except Exception:
-                logger.exception("content preview: OCR failed for %s", knowledge_item_id)
+        kb_id = getattr(knowledge_item, "knowledge_base_id", None)
+        kb = await get_kb(kb_id, user_id) if kb_id else None
+        plan = apply_plan_overrides(
+            resolve_index_plan(getattr(kb, "parser_config", None) if kb else None),
+            getattr(knowledge_item, "parse_config", None),
+        )
+        parsed = await parse_document_text(storage_path, user_id, plan)
+        text = parsed.text
         truncated = False
         if len(text) > 20000:
             text = text[:20000]
             truncated = True
-        return {"content": text, "truncated": truncated, "knowledgeItemType": knowledge_item.knowledge_item_type}
+        return {
+            "content": text,
+            "truncated": truncated,
+            "parseEngine": parsed.parse_engine,
+            "knowledgeItemType": knowledge_item.knowledge_item_type,
+        }
     except Exception as e:
         logger.warning("extract failed for %s: %s", knowledge_item_id, e)
         raise error_response(ErrorCode.INTERNAL_ERROR, detail="文件解析失败") from e
@@ -1367,6 +1397,7 @@ async def add_qa_chunks(knowledge_item_id: str, req: ChunkBatchQAIn, request: Re
             extra_metadata={"qa": True, "question": pair.question.strip()},
         )
         ids.append(cid)
+    await _sync_manual_chunk_index_state(knowledge_item_id, user_id)
     logger.info(
         "QA chunks imported | user=%s | knowledge_item=%s | n=%d", user_id, knowledge_item_id, len(ids)
     )

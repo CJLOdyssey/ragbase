@@ -297,6 +297,38 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     );
   });
 
+  it('preserves multi-segment dotted names without truncating after the first dot', async () => {
+    mocks.listKnowledgeItems.mockResolvedValue([DOC]);
+    renderPage();
+    await screen.findByTestId('knowledge_item-item-a1');
+    fireEvent.click(screen.getByTestId('more-a1'));
+    fireEvent.click(await screen.findByTestId('rename-a1'));
+    const input = await screen.findByTestId('rename-input');
+    fireEvent.change(input, { target: { value: 'report.v2' } });
+    fireEvent.click(screen.getByText('确认'));
+    await waitFor(() =>
+      expect(mocks.renameKnowledgeItem).toHaveBeenCalledWith('a1', 'report.v2.md'),
+    );
+  });
+
+  it('shows only index-start failure toast when upload succeeds but indexing fails', async () => {
+    mocks.uploadKnowledgeItem.mockResolvedValue({
+      ...DOC,
+      name: 'note.md',
+      knowledgeBaseId: 'kb-1',
+    });
+    mocks.indexKnowledgeItem.mockRejectedValue(new Error('embedding unavailable'));
+    renderScopedPage();
+    await screen.findByText('暂无知识条目');
+    fireEvent.change(screen.getByTestId('knowledge_item-file-input'), {
+      target: { files: [makeFile('note.md', 'text/markdown')] },
+    });
+    expect(
+      await screen.findByText('上传成功，但索引启动失败，请在列表中手动建立索引'),
+    ).toBeTruthy();
+    expect(screen.queryByText('上传成功')).toBeNull();
+  });
+
   it('indexes a document knowledge_item', async () => {
     mocks.listKnowledgeItems.mockResolvedValue([DOC]);
     renderPage();
@@ -365,9 +397,8 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     renderPage();
     await screen.findByTestId('knowledge_item-item-a1');
     fireEvent.click(screen.getByTestId('index-a1'));
-    expect(
-      await screen.findByText('仅支持为文档类型知识条目建立索引'),
-    ).toBeTruthy();
+    // 失败提示应展示后端/错误本身的 detail，而不是固定误导为“仅文档可索引”。
+    expect(await screen.findByText('boom')).toBeTruthy();
   });
 
   it('cancels delete dialog without deleting', async () => {

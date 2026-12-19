@@ -140,6 +140,18 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     expect(screen.queryByText('CHUNK')).toBeNull();
   });
 
+  it('polls progress for a queued reindex even when cached indexed is true', async () => {
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...DOC,
+      indexError: null,
+      indexed: true,
+      indexStatus: 'queued',
+    });
+    renderPage();
+    expect(await screen.findByTestId('detail-status-processing')).toBeTruthy();
+    await waitFor(() => expect(mocks.getIndexProgress).toHaveBeenCalledWith('a1'));
+  });
+
   it('navigates to the retrain page instead of opening a modal', async () => {
     mocks.getKnowledgeItem.mockResolvedValue({
       ...DOC,
@@ -203,7 +215,6 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
         processing_mode: 'qa',
         title_index: true,
         image_index: false,
-        auto_supp_index: true,
         chunk_size: 500,
         overlap: 50,
         index_size: 512,

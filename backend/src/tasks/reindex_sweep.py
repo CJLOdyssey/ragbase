@@ -18,7 +18,11 @@ logger = get_logger(__name__)
 
 async def _reindex_sweep() -> dict[str, int]:
     from core.infra.database import KnowledgeItemDB, get_session_factory
-    from repository.knowledge_items import INDEX_SWEEP_MAX_ATTEMPTS
+    from repository.knowledge_items import (
+        INDEX_SWEEP_MAX_ATTEMPTS,
+        prepare_knowledge_item_index_retry,
+        set_knowledge_item_index_result,
+    )
     from sqlalchemy import select
 
     factory = get_session_factory()
@@ -76,6 +80,8 @@ async def _reindex_sweep() -> dict[str, int]:
         overrides = getattr(row, "parse_config", None)
         if not isinstance(overrides, dict) or not overrides:
             overrides = None
+        # 入队前先持久化 queued，列表页无需内存状态即可恢复轮询。
+        await prepare_knowledge_item_index_retry(row.id)
         try:
             if overrides:
                 index_knowledge_item.delay(row.id, row.user_id, overrides)
@@ -83,6 +89,9 @@ async def _reindex_sweep() -> dict[str, int]:
                 index_knowledge_item.delay(row.id, row.user_id)
         except Exception:  # noqa: BLE001 — 单条入队失败不拖垮整轮扫描
             logger.exception("reindex sweep: enqueue failed | id=%s", row.id)
+            await set_knowledge_item_index_result(
+                row.id, False, "索引任务排队失败，请稍后重试"
+            )
             continue
         queued += 1
     return {"queued": queued}

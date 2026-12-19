@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { ToastProvider } from '../../../utils/useToast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../api/client/knowledgeBases', () => ({
@@ -349,15 +350,19 @@ describe('KnowledgeBasePage', () => {
     fireEvent.click(await screen.findByText('kb.list.export'));
 
     await waitFor(() => {
-      expect(listKnowledgeItems).toHaveBeenCalledWith(
-        expect.objectContaining({
-          knowledge_base_id: 'kb-1',
-          page: 1,
-          page_size: 100,
-        }),
-      );
+      expect(listKnowledgeItems).toHaveBeenCalledWith({
+        knowledge_base_id: 'kb-1',
+        sort_by: 'created_at',
+        order: 'asc',
+      });
       expect(createObjectURL).toHaveBeenCalledTimes(1);
     });
+    // listKnowledgeItems 自身会翻页，导出层不得再次按 page 循环导致重复数据。
+    expect(
+      vi.mocked(listKnowledgeItems).mock.calls.filter(
+        ([params]) => params?.knowledge_base_id === 'kb-1' && params?.page !== undefined,
+      ),
+    ).toHaveLength(0);
     expect(clickSpy).toHaveBeenCalled();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:kb-export');
   });
@@ -438,5 +443,62 @@ describe('KnowledgeBasePage', () => {
       expect(deleteKnowledgeBase).toHaveBeenCalledWith('kb-1');
       expect(deleteKnowledgeBase).not.toHaveBeenCalledWith('kb-2');
     });
+  });
+
+  it('batch delete keeps failed cards selected and refreshes after partial failure', async () => {
+    vi.mocked(listKnowledgeBases).mockResolvedValue([
+      {
+        id: 'kb-1',
+        name: '可删库',
+        description: '',
+        embedModel: 'bge-m3',
+        knowledgeItemCount: 0,
+        createdAt: '2024-01-01T00:00:00Z',
+        updatedAt: '2024-01-01T00:00:00Z',
+      },
+      {
+        id: 'kb-2',
+        name: '失败库',
+        description: '',
+        embedModel: 'bge-m3',
+        knowledgeItemCount: 0,
+        createdAt: '2024-01-01T00:00:00Z',
+        updatedAt: '2024-01-01T00:00:00Z',
+      },
+    ]);
+    vi.mocked(listKnowledgeItems).mockResolvedValue([]);
+    vi.mocked(deleteKnowledgeBase)
+      .mockResolvedValueOnce({ deleted: true } as never)
+      .mockRejectedValueOnce(new Error('boom'));
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <ToastProvider>
+            <KnowledgeBasePage />
+          </ToastProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText('可删库');
+    fireEvent.click(screen.getByRole('button', { name: 'kb.list.batch' }));
+    fireEvent.click(screen.getByText('可删库').closest('article')!);
+    fireEvent.click(screen.getByText('失败库').closest('article')!);
+    fireEvent.click(screen.getByRole('button', { name: 'kb.list.batchDelete' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'confirm.confirm' }),
+    );
+
+    await waitFor(() => {
+      expect(deleteKnowledgeBase).toHaveBeenCalledWith('kb-1');
+      expect(deleteKnowledgeBase).toHaveBeenCalledWith('kb-2');
+      expect(screen.getByText('kb.list.batchDeletePartial')).toBeInTheDocument();
+      // 列表与条目缓存都必须刷新，即使有一个删除失败。
+      expect(listKnowledgeItems.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+    // 失败项保留选中，批量模式保持开启，便于直接重试。
+    expect(
+      screen.getByRole('button', { name: 'kb.list.batch' }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 });

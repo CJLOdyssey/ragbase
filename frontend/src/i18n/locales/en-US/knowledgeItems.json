@@ -65,7 +65,7 @@
       "uploading": "Uploading…",
       "success": "Upload successful",
       "failed": "Upload failed",
-      "indexFailed": "Indexing could not start. Retry from the list."
+      "indexFailed": "Uploaded, but indexing could not start. Please index it from the list."
     },
     "list": {
       "empty": "No knowledge items yet",
@@ -341,7 +341,6 @@
       "processModeValue": "Chunked Storage",
       "titleIndex": "Include Title in Index",
       "imageIndex": "Image Index",
-      "autoSuppIndex": "Auto Supplementary Index",
       "chunkSizeLabel": "Chunk Size",
       "indexSize": "Index Size",
       "collectionTags": "Collection Tags",

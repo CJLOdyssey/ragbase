@@ -102,6 +102,7 @@
       "noMatch": "没有匹配的知识库",
       "noMatchDesc": "换个关键词或清除筛选条件试试",
       "batchDeleteConfirm": "确认删除已选的 {{count}} 个知识库？",
+      "batchDeletePartial": "已删除 {{success}} 个知识库，{{failed}} 个删除失败",
       "time": {
         "minutes": "{{count}} 分钟前",
         "hours": "{{count}} 小时前",

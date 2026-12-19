@@ -122,14 +122,35 @@ export default function KnowledgeBasePage() {
 
   const batchDeleteMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      await Promise.all(ids.map((id) => deleteKnowledgeBase(id)));
+      const results = await Promise.allSettled(
+        ids.map((id) => deleteKnowledgeBase(id)),
+      );
+      const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
+      const failed = ids.filter((_, i) => results[i].status === 'rejected');
+      return { succeeded, failed };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+    onSuccess: async ({ succeeded, failed }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail'] }),
+      ]);
+      // 已成功的删除必须立即反映到 UI；失败项保留选中，便于用户重试。
       setBatchDeleteOpen(false);
-      setBatchMode(false);
-      setSelected(new Set());
-      toast(t('toast.deleteSuccess'), 'success');
+      setSelected(new Set(failed));
+      if (failed.length === 0) setBatchMode(false);
+      if (failed.length === 0) {
+        toast(t('toast.deleteSuccess'), 'success');
+      } else {
+        toast(
+          t('kb.list.batchDeletePartial', {
+            defaultValue: '已删除 {{success}} 个知识库，{{failed}} 个删除失败',
+            success: succeeded.length,
+            failed: failed.length,
+          }),
+          'error',
+        );
+      }
     },
     onError: () => toast(t('toast.deleteFailed'), 'error'),
   });
@@ -219,18 +240,13 @@ export default function KnowledgeBasePage() {
 
   const handleExport = async (kb: KnowledgeBase) => {
     try {
-      const items: Awaited<ReturnType<typeof listKnowledgeItems>> = [];
-      for (let page = 1; page <= 100; page += 1) {
-        const batch = await listKnowledgeItems({
-          knowledge_base_id: kb.id,
-          page,
-          page_size: 100,
-          sort_by: 'created_at',
-          order: 'asc',
-        });
-        items.push(...batch);
-        if (batch.length < 100) break;
-      }
+      // listKnowledgeItems 内部已自动翻页并返回全部条目；外层再按 page 循环
+      // 会把第 1 页重复追加，导致导出重复数据。
+      const items = await listKnowledgeItems({
+        knowledge_base_id: kb.id,
+        sort_by: 'created_at',
+        order: 'asc',
+      });
 
       const safeName =
         kb.name

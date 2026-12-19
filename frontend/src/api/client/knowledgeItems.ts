@@ -275,7 +275,6 @@ export interface ParsePreviewResult {
 /** 自定义分块与索引增强相关的可选字段（预览与索引两处共用）。 */
 export interface ParseAdvancedOptions {
   titleIndex?: boolean;
-  autoSuppIndex?: boolean;
   imageIndex?: boolean;
   paramMode?: 'default' | 'custom';
   chunkMode?: 'paragraph' | 'length' | 'delimiter';
@@ -322,9 +321,6 @@ export async function previewKnowledgeItemParse(
         pdfEnhancedParsing: options.pdfEnhancedParsing,
       }),
       ...(options.titleIndex !== undefined && { titleIndex: options.titleIndex }),
-      ...(options.autoSuppIndex !== undefined && {
-        autoSuppIndex: options.autoSuppIndex,
-      }),
       ...(options.imageIndex !== undefined && { imageIndex: options.imageIndex }),
       ...(options.paramMode !== undefined && { paramMode: options.paramMode }),
       ...(options.chunkMode !== undefined && { chunkMode: options.chunkMode }),

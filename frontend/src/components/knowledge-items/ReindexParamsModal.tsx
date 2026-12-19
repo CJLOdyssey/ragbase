@@ -59,7 +59,14 @@ export function toReindexFormConfig(
       typeof raw.pdf_enhanced_parsing === 'boolean'
         ? raw.pdf_enhanced_parsing
         : fallback.pdfEnhancedParsing,
-    paramMode: raw.param_mode === 'custom' ? 'custom' : fallback.paramMode,
+    titleIndex:
+      typeof raw.title_index === 'boolean' ? raw.title_index : fallback.titleIndex,
+    imageIndex:
+      typeof raw.image_index === 'boolean' ? raw.image_index : fallback.imageIndex,
+    paramMode:
+      raw.param_mode === 'custom' || raw.param_mode === 'default'
+        ? raw.param_mode
+        : fallback.paramMode,
     chunkMode:
       raw.chunk_mode === 'paragraph' || raw.chunk_mode === 'length' || raw.chunk_mode === 'delimiter'
         ? raw.chunk_mode

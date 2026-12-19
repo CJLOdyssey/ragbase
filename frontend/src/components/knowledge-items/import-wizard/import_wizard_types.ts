@@ -71,7 +71,6 @@ export type WizardParserConfig = Required<
     | 'chunkLengthThreshold'
     | 'titleIndex'
     | 'imageIndex'
-    | 'autoSuppIndex'
   >
 > & {
   contextualRetrieval: boolean;
@@ -104,7 +103,6 @@ export const DEFAULT_WIZARD_CONFIG: WizardParserConfig = {
   chunkLengthThreshold: 1000,
   titleIndex: false,
   imageIndex: false,
-  autoSuppIndex: false,
   contextualRetrieval: false,
   paramMode: 'default',
   chunkMode: 'paragraph',
@@ -138,7 +136,6 @@ export function toWizardConfig(
       raw.chunk_length_threshold ?? DEFAULT_WIZARD_CONFIG.chunkLengthThreshold,
     titleIndex: raw.title_index ?? DEFAULT_WIZARD_CONFIG.titleIndex,
     imageIndex: raw.image_index ?? DEFAULT_WIZARD_CONFIG.imageIndex,
-    autoSuppIndex: raw.auto_supp_index ?? DEFAULT_WIZARD_CONFIG.autoSuppIndex,
     contextualRetrieval:
       raw.contextual_retrieval ?? DEFAULT_WIZARD_CONFIG.contextualRetrieval,
     paramMode: raw.param_mode ?? DEFAULT_WIZARD_CONFIG.paramMode,
@@ -174,7 +171,6 @@ export function toWizardParseOptions(
     processingMode: config.processingMode,
     pdfEnhancedParsing: config.pdfEnhancedParsing,
     titleIndex: config.titleIndex,
-    autoSuppIndex: config.processingMode === 'chunk' ? config.autoSuppIndex : false,
     imageIndex: config.processingMode === 'chunk' ? config.imageIndex : false,
     paramMode: config.paramMode,
     chunkMode: config.chunkMode,

@@ -432,6 +432,16 @@ async def _search_results(
         merged = [row for rows in search_results for row in rows]
         results = sorted(merged, key=lambda r: r["score"], reverse=True)[:candidate_k]
 
+    # 统一阈值语义：混合/词法/语义结果都按对外展示的 similarity 做最终过滤，
+    # 保证前端阈值与后端召回口径一致（包括降低阈值时的词法分支）。
+    if min_score is not None:
+        results = [
+            row
+            for row in results
+            if row.get("similarity") is not None
+            and float(row["similarity"]) >= float(min_score)
+        ]
+
     if results and rerank and len(results) > top_k:
         results = await _timed_leg(
             "rerank", _rerank_results(query, results, top_k, user_id)

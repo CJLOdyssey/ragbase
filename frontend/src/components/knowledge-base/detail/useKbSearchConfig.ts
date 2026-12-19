@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../../auth/AuthContext';
 import {
   DEFAULT_SEARCH_CONFIG,
   SEARCH_CONFIG_STORAGE_PREFIX,
@@ -6,10 +7,15 @@ import {
   type KbSearchConfig,
 } from './kbDetailTypes';
 
-function readConfig(kbId: string): KbSearchConfig {
+/** 存储键带账号维度，避免同一浏览器切换账号后串用检索配置。 */
+export function searchConfigStorageKey(owner: string, kbId: string): string {
+  return `${SEARCH_CONFIG_STORAGE_PREFIX}${owner}.${kbId}`;
+}
+
+function readConfig(owner: string, kbId: string): KbSearchConfig {
   try {
     const raw = window.localStorage.getItem(
-      `${SEARCH_CONFIG_STORAGE_PREFIX}${kbId}`,
+      searchConfigStorageKey(owner, kbId),
     );
     return raw ? normalizeSearchConfig(JSON.parse(raw)) : { ...DEFAULT_SEARCH_CONFIG };
   } catch {
@@ -22,24 +28,26 @@ function readConfig(kbId: string): KbSearchConfig {
  * 不写后端、不影响索引。跨设备不同步，符合方案中的 localStorage 约定。
  */
 export function useKbSearchConfig(kbId: string) {
+  const { user } = useAuth();
+  const owner = user?.userId ?? 'anonymous';
   const [config, setConfigState] = useState<KbSearchConfig>(() =>
-    readConfig(kbId),
+    readConfig(owner, kbId),
   );
 
   useEffect(() => {
-    setConfigState(readConfig(kbId));
-  }, [kbId]);
+    setConfigState(readConfig(owner, kbId));
+  }, [owner, kbId]);
 
   useEffect(() => {
     try {
       window.localStorage.setItem(
-        `${SEARCH_CONFIG_STORAGE_PREFIX}${kbId}`,
+        searchConfigStorageKey(owner, kbId),
         JSON.stringify(config),
       );
     } catch {
       // 隐私模式或配额满时静默降级：测试仍可使用内存中的配置。
     }
-  }, [kbId, config]);
+  }, [owner, kbId, config]);
 
   const setConfig = useCallback((next: KbSearchConfig) => {
     setConfigState(normalizeSearchConfig(next));

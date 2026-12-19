@@ -5,7 +5,7 @@ from typing import Any, Literal
 from auth import get_user_id, require_role
 from core.infra.logging_config import get_logger
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 from pydantic.alias_generators import to_camel
 from rag.rag_pipeline import retrieve_sources
 from repository.knowledge_items import list_knowledge_item_ids_by_kb
@@ -26,6 +26,13 @@ class RetrievalTestIn(BaseModel):
     knowledge_base_id: str | None = None
     retrieval_method: Literal["hybrid", "semantic", "lexical"] = "hybrid"
     tags: list[str] | None = None
+    # 对齐 FastGPT searchTest 的 similarity 字段，同时兼容 minScore 命名。
+    similarity: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        validation_alias=AliasChoices("similarity", "minScore", "min_score"),
+    )
 
 
 class RetrievalSourceOut(BaseModel):
@@ -42,6 +49,7 @@ class RetrievalTestOut(BaseModel):
     query: str
     hit_count: int
     embedding_configured: bool
+    similarity: float | None = None
     sources: list[RetrievalSourceOut]
 
 
@@ -107,16 +115,19 @@ async def run_retrieval_test(
     if req.knowledge_base_id:
         knowledge_item_ids = await list_knowledge_item_ids_by_kb(req.knowledge_base_id, user_id)
 
-    sources = await retrieve_sources(
-        query=effective,
-        user_id=user_id,
-        knowledge_item_ids=knowledge_item_ids,
-        top_k=req.top_k,
-        rerank=req.rerank,
-        tags=[t.strip().lower() for t in req.tags or [] if t.strip()],
-        retrieval_method=req.retrieval_method,
-        provider=provider,
-    )
+    retrieve_kwargs: dict[str, Any] = {
+        "query": effective,
+        "user_id": user_id,
+        "knowledge_item_ids": knowledge_item_ids,
+        "top_k": req.top_k,
+        "rerank": req.rerank,
+        "tags": [t.strip().lower() for t in req.tags or [] if t.strip()],
+        "retrieval_method": req.retrieval_method,
+        "provider": provider,
+    }
+    if req.similarity is not None:
+        retrieve_kwargs["min_score"] = req.similarity
+    sources = await retrieve_sources(**retrieve_kwargs)
     sources = _limit_source_tokens(sources, req.limit)
 
     logger.info(
@@ -129,5 +140,6 @@ async def run_retrieval_test(
         query=effective,
         hit_count=len(sources),
         embedding_configured=provider is not None,
+        similarity=req.similarity,
         sources=[RetrievalSourceOut(**s) for s in sources],
     )

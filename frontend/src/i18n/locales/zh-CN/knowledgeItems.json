@@ -65,7 +65,7 @@
       "uploading": "上传中…",
       "success": "上传成功",
       "failed": "上传失败",
-      "indexFailed": "索引未能启动，可在列表中重试。"
+      "indexFailed": "上传成功，但索引启动失败，请在列表中手动建立索引"
     },
     "list": {
       "empty": "暂无知识条目",
@@ -341,7 +341,6 @@
       "processModeValue": "分块存储",
       "titleIndex": "将标题加入索引",
       "imageIndex": "图片索引",
-      "autoSuppIndex": "自动生成补充索引",
       "chunkSizeLabel": "分块大小",
       "indexSize": "索引大小",
       "collectionTags": "集合标签",

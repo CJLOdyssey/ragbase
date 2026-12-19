@@ -10,12 +10,10 @@ export interface KbParserConfig {
   text_model?: string | null;
   /** 图片理解模型；空值表示未配置。 */
   image_model?: string | null;
-  /** 详情页展示开关：将标题加入索引（当前仅存储 + 展示）。 */
+  /** 向量化时将文档标题前置到索引文本（对齐 FastGPT indexPrefixTitle）。 */
   title_index?: boolean;
-  /** 详情页展示开关：图片索引（当前仅存储 + 展示）。 */
+  /** 识别 OOXML 内嵌图片文字并并入索引。 */
   image_index?: boolean;
-  /** 详情页展示开关：自动生成补充索引（当前仅存储 + 展示）。 */
-  auto_supp_index?: boolean;
   /** PDF 增强解析：显式走 OCR（影响索引结果）。 */
   pdf_enhanced_parsing?: boolean;
   /** 处理方式：分块存储 / 问答对提取（影响索引结果）。 */
@@ -59,7 +57,6 @@ export interface ParserConfigForm {
   imageModel?: string | null;
   titleIndex?: boolean;
   imageIndex?: boolean;
-  autoSuppIndex?: boolean;
   pdfEnhancedParsing?: boolean;
   processingMode?: 'chunk' | 'qa';
   chunkCondition?: 'length' | 'model_pct' | 'force';
@@ -78,9 +75,6 @@ function toBackendConfig(c: ParserConfigForm): KbParserConfig {
       : {}),
     ...(c.titleIndex !== undefined ? { title_index: c.titleIndex } : {}),
     ...(c.imageIndex !== undefined ? { image_index: c.imageIndex } : {}),
-    ...(c.autoSuppIndex !== undefined
-      ? { auto_supp_index: c.autoSuppIndex }
-      : {}),
     ...(c.pdfEnhancedParsing !== undefined
       ? { pdf_enhanced_parsing: c.pdfEnhancedParsing }
       : {}),

@@ -11,7 +11,17 @@ from tasks.reindex_sweep import _reindex_sweep
 @pytest.fixture(autouse=True)
 def _no_inflight():
     """默认让 in-flight 守卫保持离线（单元测试中没有 Redis）。"""
-    with patch("tasks.reindex_sweep.is_index_in_flight", new=AsyncMock(return_value=False)):
+    with (
+        patch("tasks.reindex_sweep.is_index_in_flight", new=AsyncMock(return_value=False)),
+        patch(
+            "repository.knowledge_items.prepare_knowledge_item_index_retry",
+            new=AsyncMock(),
+        ),
+        patch(
+            "repository.knowledge_items.set_knowledge_item_index_result",
+            new=AsyncMock(),
+        ),
+    ):
         yield
 
 

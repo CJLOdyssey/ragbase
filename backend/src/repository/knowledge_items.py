@@ -16,6 +16,13 @@ from core.infra.database import KnowledgeItemDB, get_session_factory
 from sqlalchemy import Select, asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+INDEX_STATUS_PENDING = "pending"
+INDEX_STATUS_QUEUED = "queued"
+INDEX_STATUS_PROCESSING = "processing"
+INDEX_STATUS_INDEXED = "indexed"
+INDEX_STATUS_FAILED = "failed"
+INDEX_STATUS_ACTIVE = frozenset({INDEX_STATUS_QUEUED, INDEX_STATUS_PROCESSING})
+
 INDEX_SWEEP_MAX_ATTEMPTS = max(1, int(os.environ.get("INDEX_SWEEP_MAX_ATTEMPTS", "8")))
 INDEX_SWEEP_BACKOFF_BASE_SECONDS = max(
     1.0, float(os.environ.get("INDEX_SWEEP_BACKOFF_BASE_SECONDS", "300"))
@@ -71,6 +78,7 @@ async def create_knowledge_item(
         source=source,
         source_ref=source_ref,
         knowledge_base_id=knowledge_base_id,
+        index_status=INDEX_STATUS_PENDING,
     )
     factory = get_session_factory()
     async with factory() as session:
@@ -252,6 +260,12 @@ async def set_knowledge_item_index_result(
             knowledge_item.indexed = indexed
             knowledge_item.index_error = index_error
             if indexed:
+                knowledge_item.index_status = INDEX_STATUS_INDEXED
+            elif index_error is not None:
+                knowledge_item.index_status = INDEX_STATUS_FAILED
+            else:
+                knowledge_item.index_status = INDEX_STATUS_PENDING
+            if indexed:
                 # 成功即清零失败计数，后续文件变更重建按首次失败重新退避。
                 knowledge_item.index_retry_count = 0
                 knowledge_item.index_next_retry_at = None
@@ -287,10 +301,16 @@ async def prepare_knowledge_item_index_retry(
         if knowledge_item is None:
             return None
         snapshot: dict[str, Any] = {
+            "indexed": bool(knowledge_item.indexed),
+            "index_status": getattr(knowledge_item, "index_status", None),
             "index_error": knowledge_item.index_error,
             "index_retry_count": int(knowledge_item.index_retry_count or 0),
             "index_next_retry_at": knowledge_item.index_next_retry_at,
         }
+        # 重建/重训也视为一次新的索引入队：清除历史失败并离开 indexed 终态，
+        # 否则已索引条目重建期间仍会被判定为“已完成”，前端不会展示处理中进度。
+        knowledge_item.indexed = False
+        knowledge_item.index_status = INDEX_STATUS_QUEUED
         knowledge_item.index_error = None
         knowledge_item.index_retry_count = 0
         knowledge_item.index_next_retry_at = None
@@ -306,6 +326,23 @@ async def restore_knowledge_item_index_retry(
     async with factory() as session:
         knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
         if knowledge_item is not None:
+            restored_indexed = bool(snapshot.get("indexed", False))
+            knowledge_item.indexed = restored_indexed
+            restored_status = snapshot.get("index_status")
+            if restored_status not in {
+                INDEX_STATUS_PENDING,
+                INDEX_STATUS_QUEUED,
+                INDEX_STATUS_PROCESSING,
+                INDEX_STATUS_INDEXED,
+                INDEX_STATUS_FAILED,
+            }:
+                if restored_indexed:
+                    restored_status = INDEX_STATUS_INDEXED
+                elif snapshot.get("index_error") is not None:
+                    restored_status = INDEX_STATUS_FAILED
+                else:
+                    restored_status = INDEX_STATUS_PENDING
+            knowledge_item.index_status = restored_status
             knowledge_item.index_error = snapshot.get("index_error")
             knowledge_item.index_retry_count = int(snapshot.get("index_retry_count") or 0)
             knowledge_item.index_next_retry_at = snapshot.get("index_next_retry_at")

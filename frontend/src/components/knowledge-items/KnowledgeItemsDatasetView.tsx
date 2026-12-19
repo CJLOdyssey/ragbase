@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsTable from './KnowledgeItemsTable';
 import type { IndexingEntry } from './knowledgeItemUtils';
-import { DOCUMENT_ACCEPT } from './knowledge_item_formats';
+import { ALL_ACCEPT_WITH_EXTENSIONS } from './knowledge_item_formats';
 
 interface KnowledgeItemsDatasetViewProps {
   knowledgeItems: KnowledgeItem[];
@@ -139,7 +139,7 @@ export default function KnowledgeItemsDatasetView({
         <UiInput
           ref={fileInputRef}
           type="file"
-          accept={DOCUMENT_ACCEPT}
+          accept={ALL_ACCEPT_WITH_EXTENSIONS}
           className="hidden"
           data-testid="knowledge_item-file-input"
           onChange={(event) => {

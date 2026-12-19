@@ -174,9 +174,6 @@ export default function KnowledgeItemInfoPanel({
             <p className={valueCls}>{boolValue(config?.image_index)}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.autoSuppIndex')}>
-            <p className={valueCls}>{boolValue(config?.auto_supp_index)}</p>
-          </Field>
 
           <Field label={t('knowledgeItems.detail.chunkSizeLabel')}>
             <p className={`${valueCls} tabular-nums`}>

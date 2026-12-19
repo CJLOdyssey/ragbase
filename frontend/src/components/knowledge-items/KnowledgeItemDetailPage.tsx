@@ -9,6 +9,7 @@ import {
   Search,
 } from '@/components/icons/modules';
 import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
+import type { KnowledgeItem } from '../../types/knowledgeItems';
 import {
   deleteKnowledgeItemChunk,
   exportKnowledgeItemChunks,
@@ -27,7 +28,7 @@ import { statusColor } from '../shared/statusColors';
 import ChunkCard from './ChunkCard';
 import KnowledgeItemInfoPanel from './KnowledgeItemInfoPanel';
 import InsertIndexModal from './InsertIndexModal';
-import { getKnowledgeItemStatus } from './knowledgeItemUtils';
+import { getKnowledgeItemStatus, hasActiveIndexStatus } from './knowledgeItemUtils';
 import { useToast } from '../../utils/useToast';
 
 function errorText(err: unknown, fallback: string): string {
@@ -63,6 +64,11 @@ export default function KnowledgeItemDetailPage() {
     queryKey: ['knowledge-item-detail', id],
     queryFn: () => getKnowledgeItem(id!),
     enabled: Boolean(id),
+    // 持久化 queued/processing 时持续刷新条目本身，进度 key 过期也不丢终态。
+    refetchInterval: (query) => {
+      const data = query.state.data as KnowledgeItem | undefined;
+      return data && hasActiveIndexStatus(data) ? 2000 : false;
+    },
   });
   const chunksQuery = useQuery({
     queryKey: ['knowledge_item-chunks', id],
@@ -75,17 +81,24 @@ export default function KnowledgeItemDetailPage() {
 
   const isDocument = item?.knowledgeItemType === 'document';
   const canIndex = Boolean(isDocument && item?.knowledgeBaseId);
+  const backendIndexActive = Boolean(item && hasActiveIndexStatus(item));
   const progressQuery = useQuery({
     queryKey: ['knowledge-item-progress', id],
     queryFn: () => getIndexProgress(id!),
-    enabled: Boolean(id) && canIndex && !item?.indexed,
+    // 不再用 !item.indexed 做互斥：重训时后端会先把条目置为 queued，
+    // 即使缓存里仍有旧 indexed=true，也必须继续拉进度。
+    enabled:
+      Boolean(id) &&
+      canIndex &&
+      !item?.indexError &&
+      (backendIndexActive || !item?.indexed),
     refetchInterval: (query) => {
       const stage = query.state.data?.stage;
       if (stage === 'done' || stage === 'failed') return false;
-      if (stage) return 2000;
-      // 重训刚提交时进度 key 可能尚未写入：只要条目已有参数快照且未报错，
+      if (backendIndexActive || stage) return 2000;
+      // 重训刚提交时进度 key 或列表缓存可能尚未刷新：只要条目未标记完成且未报错，
       // 就持续轮询，避免从重训页返回详情页后停在初始态不刷新。
-      return item?.parseConfig && !item?.indexError ? 2000 : false;
+      return item && !item.indexed && !item.indexError ? 2000 : false;
     },
   });
   const progressStage = progressQuery.data?.stage;
@@ -97,6 +110,7 @@ export default function KnowledgeItemDetailPage() {
     void queryClient.invalidateQueries({
       queryKey: ['knowledge_item-chunks', id],
     });
+    void queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
   }, [progressStage, id, queryClient]);
 
   const fallbackError = t('toast.error', { defaultValue: '操作失败' });

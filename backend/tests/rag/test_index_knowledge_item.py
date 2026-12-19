@@ -358,7 +358,7 @@ class TestIndexKnowledgeItem:
         assert result == {"indexed": False, "skipped": "stale"}
         store.add.assert_not_awaited()
         store.clear_knowledge_item.assert_not_called()
-        repo["set_knowledge_item_index_result"].assert_not_awaited()
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", False, None)
 
     @pytest.mark.asyncio
     async def test_deleted_during_store_rolls_back_vectors(self, tmp_path):
@@ -387,7 +387,7 @@ class TestIndexKnowledgeItem:
         store.add.assert_awaited_once()
         # 写入已通过原子 replace 完成，不再预先 clear；回滚只清理一次。
         assert store.clear_knowledge_item.await_count == 1
-        repo["set_knowledge_item_index_result"].assert_not_awaited()
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", False, None)
 
     @pytest.mark.asyncio
     async def test_config_changed_mid_index_aborts_before_store(self, tmp_path):
@@ -416,7 +416,7 @@ class TestIndexKnowledgeItem:
 
         assert result == {"indexed": False, "skipped": "stale"}
         store.add.assert_not_awaited()
-        repo["set_knowledge_item_index_result"].assert_not_awaited()
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", False, None)
 
 
 @pytest.mark.asyncio

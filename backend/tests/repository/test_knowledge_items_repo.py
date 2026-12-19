@@ -62,6 +62,7 @@ async def test_set_knowledge_item_index_result_persists_error() -> None:
     assert failed is not None
     assert failed.indexed is False
     assert failed.index_error == "startxref not found"
+    assert failed.index_status == "failed"
 
     await set_knowledge_item_index_result(
         knowledge_item.id, True, None, raw_text_length=321
@@ -69,6 +70,7 @@ async def test_set_knowledge_item_index_result_persists_error() -> None:
     ok = await get_knowledge_item(knowledge_item.id)
     assert ok is not None
     assert ok.indexed is True
+    assert ok.index_status == "indexed"
     assert ok.index_error is None
     assert ok.raw_text_length == 321
 
@@ -153,6 +155,8 @@ async def test_index_retry_backoff_and_prepare_restore_roundtrip() -> None:
     assert snapshot is not None
     prepared = await get_knowledge_item(item.id)
     assert prepared is not None
+    assert prepared.indexed is False
+    assert prepared.index_status == "queued"
     assert prepared.index_error is None
     assert prepared.index_retry_count == 0
     assert prepared.index_next_retry_at is None
@@ -160,6 +164,7 @@ async def test_index_retry_backoff_and_prepare_restore_roundtrip() -> None:
     await restore_knowledge_item_index_retry(item.id, snapshot)
     restored = await get_knowledge_item(item.id)
     assert restored is not None
+    assert restored.index_status == "failed"
     assert restored.index_error == "second failure"
     assert restored.index_retry_count == 2
     assert restored.index_next_retry_at == second.index_next_retry_at

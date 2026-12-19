@@ -6,6 +6,8 @@ export interface KnowledgeItem {
   sizeBytes: number;
   usageCount: number;
   indexed: boolean;
+  /** 后端持久化的索引阶段：pending | queued | processing | indexed | failed */
+  indexStatus?: 'pending' | 'queued' | 'processing' | 'indexed' | 'failed';
   /** 最近一次索引失败原因（后端持久化终态）；null/缺省 = 无失败 */
   indexError?: string | null;
   knowledgeBaseId?: string | null;

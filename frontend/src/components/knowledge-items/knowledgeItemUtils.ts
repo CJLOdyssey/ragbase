@@ -159,6 +159,23 @@ export function isLiveIndexing(
   return indexing.some((i) => i.id === knowledge_item.id && i.deadline > now);
 }
 
+const ACTIVE_INDEX_STATUSES = new Set(['queued', 'processing']);
+
+/** 后端持久化的进行中状态，跨页面刷新/重新进入仍可恢复轮询。 */
+export function hasActiveIndexStatus(knowledge_item: KnowledgeItem): boolean {
+  return Boolean(
+    knowledge_item.indexStatus &&
+      ACTIVE_INDEX_STATUSES.has(knowledge_item.indexStatus),
+  );
+}
+
+export function isIndexInFlight(
+  knowledge_item: KnowledgeItem,
+  indexing: IndexingEntry[],
+): boolean {
+  return hasActiveIndexStatus(knowledge_item) || isLiveIndexing(knowledge_item, indexing);
+}
+
 export function getKnowledgeItemStatus(
   knowledge_item: KnowledgeItem,
   indexing: IndexingEntry[],
@@ -172,12 +189,15 @@ export function getKnowledgeItemStatus(
   ) {
     return 'noIndex';
   }
-  if (knowledge_item.indexed) return 'indexed';
-  if (isLiveIndexing(knowledge_item, indexing)) {
+  // 持久化的进行中状态优先于历史 indexed：重训提交后后端先清 indexed 并标 queued，
+  // 即使列表缓存短暂保留旧 indexed=true，也不能把正在处理的任务显示成已完成。
+  // 正在进行的重试同时覆盖缓存里尚未清掉的旧 indexError。
+  if (hasActiveIndexStatus(knowledge_item) || isLiveIndexing(knowledge_item, indexing)) {
     return progress?.stage === 'failed' ? 'failed' : 'processing';
   }
+  if (knowledge_item.indexed) return 'indexed';
   // 后端持久化的失败终态（Redis progress 10 分钟 TTL 过期后仍可见）
-  if (knowledge_item.indexError) return 'failed';
+  if (knowledge_item.indexStatus === 'failed' || knowledge_item.indexError) return 'failed';
   // 仅显式 failed 阶段才算失败：120s 轮询 deadline 过期后 progressMap
   // 残留条目不代表失败（后端可能仍在索引），误标 failed 会永久红色 +
   // 误导重试；真实失败由后端 index_error 持久化兜底。
@@ -210,25 +230,11 @@ export function computeStats(
     if (a.knowledgeItemType === 'image' || a.knowledgeItemType === 'data') {
       continue;
     }
-    if (a.indexed) {
-      indexed += 1;
-      continue;
-    }
-    if (isLiveIndexing(a, indexing)) {
-      const p = progressMap[a.id];
-      if (p?.stage === 'failed') failed += 1;
-      else processing += 1;
-      continue;
-    }
-    if (a.indexError) {
-      failed += 1;
-      continue;
-    }
-    if (progressMap[a.id]) {
-      failed += 1;
-      continue;
-    }
-    pending += 1;
+    const status = getKnowledgeItemStatus(a, indexing, progressMap[a.id]);
+    if (status === 'indexed') indexed += 1;
+    else if (status === 'processing') processing += 1;
+    else if (status === 'failed') failed += 1;
+    else pending += 1;
   }
   return {
     total: knowledgeItems.length,

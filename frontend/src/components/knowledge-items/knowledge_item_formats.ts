@@ -51,6 +51,18 @@ export const DOCUMENT_ACCEPT_WITH_EXTENSIONS = [
   '.ppt',
 ].join(',');
 
+/** 导入向导与快速上传统一入口的 accept：文档 + 图片（图片仅存储、不参与索引）。 */
+export const ALL_ACCEPT_WITH_EXTENSIONS = [
+  ...DOCUMENT_ACCEPT_WITH_EXTENSIONS.split(','),
+  ...IMAGE_TYPES,
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.bmp',
+].join(',');
+
 /** MIME 缺失时按扩展名补全；仅覆盖当前白名单中的扩展名。 */
 export const EXTENSION_MIME: Record<string, string> = {
   pdf: 'application/pdf',
