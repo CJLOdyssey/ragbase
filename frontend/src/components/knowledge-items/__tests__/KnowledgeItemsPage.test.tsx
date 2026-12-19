@@ -1,4 +1,5 @@
 import { TestProviders } from '../../../test/setup';
+import { Route, Routes } from 'react-router-dom';
 import type { KnowledgeItem } from '../../../types/knowledgeItems';
 import KnowledgeItemsPage, {
   KnowledgeItemsWorkspace,
@@ -80,6 +81,29 @@ function renderScopedPage() {
   );
 }
 
+function renderScopedDatasetPage() {
+  return render(
+    <TestProviders initialEntries={['/knowledge-bases/kb-1']}>
+      <Routes>
+        <Route
+          path="/knowledge-bases/:kbId"
+          element={
+            <KnowledgeItemsWorkspace
+              scopeKbId="kb-1"
+              scopeKbName="团队知识库"
+              datasetView
+            />
+          }
+        />
+        <Route
+          path="/knowledge-bases/:kbId/import"
+          element={<div>导入独立页</div>}
+        />
+      </Routes>
+    </TestProviders>,
+  );
+}
+
 function makeFile(name: string, type: string, size = 1024): File {
   return new File([new Uint8Array(size)], name, { type });
 }
@@ -157,6 +181,33 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     );
     // 不再走「上传后单独归属」的两步请求。
     expect(kbMocks.assignKnowledgeItemToKb).not.toHaveBeenCalled();
+  });
+
+  it('全局知识条目页只保留一个导入入口，URL 导入收进更多菜单', async () => {
+    renderPage();
+    await screen.findByText('暂无知识条目');
+
+    expect(screen.getByTestId('knowledgeItems-global-import-btn')).toHaveTextContent('导入');
+    expect(screen.queryByRole('button', { name: 'URL 导入' })).toBeNull();
+
+    fireEvent.click(screen.getByTestId('knowledgeItems-global-import-menu-btn'));
+    fireEvent.click(await screen.findByTestId('knowledgeItems-global-import-url'));
+
+    expect(await screen.findByPlaceholderText('https://example.com/document.pdf')).toBeInTheDocument();
+  });
+
+  it('单知识库数据集页只保留一个导入按钮，点击默认进入本地导入页', async () => {
+    renderScopedDatasetPage();
+    const importButton = await screen.findByTestId('knowledgeItems-import-btn');
+
+    expect(importButton).toHaveTextContent('导入');
+    expect(screen.queryByText('新建/导入')).toBeNull();
+    expect(screen.queryByText('文本数据集')).toBeNull();
+    expect(screen.queryByText('图片数据集')).toBeNull();
+    expect(screen.queryByText('从 URL 导入')).toBeNull();
+
+    fireEvent.click(importButton);
+    expect(await screen.findByText('导入独立页')).toBeInTheDocument();
   });
 
   it('accepts docx and xlsx like the backend does', async () => {

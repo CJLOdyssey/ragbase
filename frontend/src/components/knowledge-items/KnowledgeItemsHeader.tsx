@@ -1,7 +1,7 @@
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import PageHeader from '../shared/PageHeader';
 import SidebarToggle from '../studio/SidebarToggle';
-import { FileUp, LayoutGrid, Link, Table2 } from '@/components/icons/modules';
+import { ChevronDown, FileUp, LayoutGrid, Link, Table2 } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +30,7 @@ export default function KnowledgeItemsHeader({
   hideTitle = false,
 }: KnowledgeItemsHeaderProps) {
   const { t } = useTranslation();
+  const [importMenuOpen, setImportMenuOpen] = useState(false);
 
   return (
     <PageHeader
@@ -37,27 +38,68 @@ export default function KnowledgeItemsHeader({
       description={hideTitle ? undefined : t('knowledgeItems.subtitle')}
       leading={hideTitle ? undefined : <SidebarToggle />}
     >
-      {/* URL导入 + 上传知识条目 + 视图切换 */}
-      <div className="flex w-full items-center justify-between gap-2">
-        <UiButton
-          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full text-sm font-medium cursor-pointer border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors"
-          onClick={onUrlImport}
-        >
-          <Link size={15} />
-          {t('knowledgeItems.urlImport.button')}
-        </UiButton>
-
+      {/* 单一导入入口（默认本地文件）+ 更多导入来源 + 视图切换 */}
+      <div className="flex w-full items-center justify-end gap-2">
         <div className="flex items-center gap-2 shrink-0">
-          <UiButton
-            className="inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 rounded-full border-none text-white text-sm font-medium cursor-pointer bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-hover))] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] hover:-translate-y-px transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadPending}
-          >
-            <FileUp size={15} />
-            {uploadPending
-              ? t('knowledgeItems.upload.uploading')
-              : t('knowledgeItems.upload.button')}
-          </UiButton>
+          <div className="relative flex items-center">
+            <UiButton
+              className="inline-flex items-center gap-2 min-h-[44px] px-3 sm:px-4 rounded-l-full rounded-r-none border-none text-white text-sm font-medium cursor-pointer bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-hover))] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] hover:-translate-y-px transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadPending}
+              data-testid="knowledgeItems-global-import-btn"
+            >
+              <FileUp size={15} />
+              {uploadPending
+                ? t('knowledgeItems.upload.uploading')
+                : t('knowledgeItems.dataset.import', { defaultValue: '导入' })}
+            </UiButton>
+            <UiButton
+              className="inline-flex items-center justify-center min-h-[44px] min-w-[36px] rounded-r-full rounded-l-none border-none border-l border-white/25 text-white text-sm cursor-pointer bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-hover))] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              onClick={() => setImportMenuOpen((open) => !open)}
+              disabled={uploadPending}
+              aria-label={t('knowledgeItems.importPage.moreSources', {
+                defaultValue: '更多导入方式',
+              })}
+              aria-expanded={importMenuOpen}
+              data-testid="knowledgeItems-global-import-menu-btn"
+            >
+              <ChevronDown size={14} />
+            </UiButton>
+            {importMenuOpen && (
+              <>
+                <UiButton
+                  type="button"
+                  variant="ghost"
+                  className="fixed inset-0 z-20 cursor-default"
+                  aria-label={t('common.close', { defaultValue: '关闭' })}
+                  onClick={() => setImportMenuOpen(false)}
+                />
+                <div
+                  className="absolute right-0 top-full z-30 mt-1 min-w-[160px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shadow-[var(--shadow-md)]"
+                  role="menu"
+                >
+                  <UiButton
+                    type="button"
+                    role="menuitem"
+                    variant="ghost"
+                    size="sm"
+                    fullWidth
+                    className="justify-start"
+                    onClick={() => {
+                      setImportMenuOpen(false);
+                      onUrlImport();
+                    }}
+                    data-testid="knowledgeItems-global-import-url"
+                  >
+                    <Link size={14} aria-hidden="true" />
+                    {t('knowledgeItems.urlImport.button', {
+                      defaultValue: 'URL 导入',
+                    })}
+                  </UiButton>
+                </div>
+              </>
+            )}
+          </div>
 
           <div className="flex items-center p-0.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
             {(['table', 'grid'] as const).map((v) => (

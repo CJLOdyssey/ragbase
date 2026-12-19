@@ -372,6 +372,13 @@
       "sourceApi": "API",
       "chars": "{{count}} chars",
       "startRetrain": "Start Reindexing"
+    },
+    "importPage": {
+      "sourceTabsLabel": "Import source",
+      "sourceLocal": "Local files",
+      "sourceUrl": "Import from URL",
+      "urlHint": "Enter a publicly accessible document URL. It will be added to this knowledge base and indexed.",
+      "moreSources": "More import options"
     }
   }
 }

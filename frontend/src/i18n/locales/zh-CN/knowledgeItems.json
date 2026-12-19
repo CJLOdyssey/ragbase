@@ -372,6 +372,13 @@
       "sourceApi": "API",
       "chars": "{{count}} 字符",
       "startRetrain": "开始重建索引"
+    },
+    "importPage": {
+      "sourceTabsLabel": "导入来源",
+      "sourceLocal": "本地文件",
+      "sourceUrl": "从 URL 导入",
+      "urlHint": "输入可公开访问的文档链接，导入后会保存到当前知识库并开始建立索引。",
+      "moreSources": "更多导入方式"
     }
   }
 }

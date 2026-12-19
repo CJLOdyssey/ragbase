@@ -214,11 +214,6 @@ export function KnowledgeItemsWorkspace({
   };
 
   const [tagTarget, setTagTarget] = useState<KnowledgeItem | null>(null);
-  const [newMenuOpen, setNewMenuOpen] = useState(false);
-
-  useEffect(() => {
-    setNewMenuOpen(false);
-  }, [scopeKbId]);
 
   // setTagsMutation 收敛到 useKnowledgeItemActions；关闭弹窗是页面编排职责，
   // 通过 mutate(vars, { onSuccess }) 注入而非复制请求逻辑。
@@ -303,8 +298,6 @@ export function KnowledgeItemsWorkspace({
         scopeKbId={scopeKbId}
         search={search}
         onSearch={setSearch}
-        newMenuOpen={newMenuOpen}
-        onNewMenu={setNewMenuOpen}
         uploadPending={uploadMutation.isPending}
         dragging={dragging}
         onDragging={setDragging}
@@ -324,13 +317,12 @@ export function KnowledgeItemsWorkspace({
         onDownload={handleDownloadWithBump}
         onIndex={(id) => indexMutation.mutate(id)}
         onRetry={(id) => retryIndexMutation.mutate(id)}
-        onUrlImport={() => setUrlImportOpen(true)}
         kbs={kbs}
         onAssign={(knowledgeItemId, kbId) =>
           assignMutation.mutate({ knowledgeItemId, kbId })
         }
         validateAndUpload={validateAndUpload}
-        onTextDataset={openImportPage}
+        onImport={openImportPage}
         dialogs={dialogs}
       />
     );
