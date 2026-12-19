@@ -25,7 +25,8 @@ describe('AttachmentList', { tags: ['unit'] }, () => {
         <AttachmentList files={[]} onRemove={vi.fn()} />
       </TestProviders>,
     );
-    expect(container.querySelector('.ragbase-attached-files')).toBeNull();
+    expect(container).toHaveTextContent('');
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
   });
 
   it('renders file names', () => {

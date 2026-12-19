@@ -253,7 +253,7 @@ export default function UserMenu({
             data-ai="userMenu.account"
             className="flex items-center gap-3 overflow-hidden w-full"
           >
-            <div className="w-9 h-9 rounded-full bg-[var(--text-primary-12)] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[var(--text-12)] flex items-center justify-center shrink-0">
               <span className="text-sm font-medium uppercase leading-none text-[var(--color-text-muted)]">
                 {(user.username || user.email || '?').trim().charAt(0)}
               </span>

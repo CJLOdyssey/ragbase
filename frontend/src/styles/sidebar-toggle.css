@@ -3,7 +3,7 @@
    —— 不再占一条通栏 header，而是并入页头标题行的最左侧。
    `--sidebar-toggle-inset` = 从面板左缘到页头内容列左缘的距离，
    由外壳提供（.page-shell 见 page-shell.css，知识库详情页见 knowledge-base-detail.css）。
-   按钮靠负的外边距落进这段内边距里，标题因此保持在原来的 40px 内容列上。
+   按钮靠负的外边距落进这段内边距里，标题因此保持在 40px 内容列上。
    ============================================ */
 .sidebar-toggle {
   display: inline-flex;

@@ -1,4 +1,4 @@
-"""S8 本地 OpenAPI 契约：sessions/memories 响应必须声明 JSON schema。"""
+"""本地 OpenAPI 契约：sessions/memories 响应必须声明 JSON schema。"""
 
 import pytest
 

@@ -8,7 +8,7 @@ from services.email_service import EmailSendError
 class TestAuthLogin:
     async def test_login_inactive_user(self, client):
         # 使用 pytest-asyncio 的事件循环：新建的 asyncio.new_event_loop()
-        # （旧写法）可能让 aiosqlite 连接跨循环绑定/使用，
+        # 直接初始化的异步引擎可能让 aiosqlite 连接跨循环绑定/使用，
         # 并在清理静默失败时把管理员账号留在停用状态。
         from core.infra.database import get_session_factory
         from orm import UserDB

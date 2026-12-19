@@ -51,7 +51,7 @@
 }
 
 /* 用户管理页用浅灰画布 + 白色卡片，筛选按钮也用卡片色从画布上浮起；
-   模型中心弹层本身是白底，按钮保留原来的 raised 灰底以便区分。 */
+   模型中心弹层本身是白底，按钮使用 surface-low 灰底以便区分。 */
 .admin-users-page-header .ui-filter-menu .ui-filter-btn {
   background: var(--color-surface-card);
 }

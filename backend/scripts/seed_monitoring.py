@@ -1,4 +1,4 @@
-"""填充逼真的监控数据——清除旧图表数据，注入 7 天的数据。
+"""填充逼真的监控数据——清除先前图表数据，注入 7 天的数据。
 
 覆盖质量监控页面背后的三个数据源：
 - retrieval_logs   → 请求量 / 命中 / 延迟 / 空召回趋势 + 热门查询
@@ -191,7 +191,7 @@ async def main():
         admin_id = admin.id
         print(f"✅ Found admin user: {admin.username} ({admin_id})")
 
-    # ── 清空旧监控数据（外键顺序：reviews → logs）──
+    # ── 清空已有监控数据（外键顺序：reviews → logs）──
     async with factory() as session:
         r1 = await session.execute(delete(FeedbackReviewDB))
         r2 = await session.execute(delete(FeedbackLog))

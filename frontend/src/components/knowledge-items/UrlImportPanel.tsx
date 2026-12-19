@@ -26,8 +26,7 @@ function errorText(err: unknown, fallback: string): string {
 /**
  * 知识库导入页的 URL 来源面板。
  *
- * 与本地文件向导并列，固定在当前知识库下导入并自动启动文档索引；
- * 原先散落在列表页下拉菜单里的 URL 弹窗统一收口到这里。
+ * 与本地文件向导并列，固定在当前知识库下导入并自动启动文档索引。
  */
 export default function UrlImportPanel({ kbId, onFinished }: UrlImportPanelProps) {
   const { t } = useTranslation();

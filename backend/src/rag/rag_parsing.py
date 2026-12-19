@@ -456,7 +456,7 @@ def _has_meaningful_text(s: str) -> bool:
 
 def _extract_doc_via_mupdf(path: Path) -> str:
     try:
-        # pymupdf 是旧 .doc 的第二方案，可选依赖，延迟导入使缺失只降级。
+        # pymupdf 是传统 .doc 的第二方案，可选依赖，延迟导入使缺失只降级。
         import fitz  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""

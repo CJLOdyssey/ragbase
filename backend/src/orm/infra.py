@@ -413,7 +413,7 @@ class HealthScoreSnapshotDB(Base):
 
 
 class ShadowRetrievalLogDB(Base):
-    """O4：仅追加的影子检索日志（变体配置对比）。
+    """仅追加的影子检索日志（变体配置对比）。
 
     设置 RAG_SHADOW_VARIANTS 后，每个用户问题写入一次；镜像
     retrieval_logs 并附加变体标签。单独存放，使影子回放绝不会

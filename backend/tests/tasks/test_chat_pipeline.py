@@ -130,7 +130,7 @@ class TestRunChatPipeline:
         mock_chat_deps["_get_rag_context"].assert_awaited_once()
 
     async def test_no_rag_hits_signal_true_when_zero_sources(self, mock_chat_deps):
-        """R1: 检索 0 命中 → 补全请求收到 no_rag_hits=True（注入拒答指引）。"""
+        """检索 0 命中 → 补全请求收到 no_rag_hits=True（注入拒答指引）。"""
         _default_mocks(mock_chat_deps)
         mock_chat_deps["_get_rag_context"].return_value = ("rag_ctx", [])
         await _run_chat_pipeline(
@@ -146,7 +146,7 @@ class TestRunChatPipeline:
         assert call_kwargs["no_rag_hits"] is True
 
     async def test_no_rag_hits_signal_false_when_sources_exist(self, mock_chat_deps):
-        """R1 反例：有检索命中 → 不注入拒答指引（防 0.253 式保守化）。"""
+        """反例：有检索命中 → 不注入拒答指引。"""
         _default_mocks(mock_chat_deps)
         mock_chat_deps["_get_rag_context"].return_value = ("rag_ctx", [{"id": "c1", "text": "spec"}])
         await _run_chat_pipeline(

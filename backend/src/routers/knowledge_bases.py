@@ -34,7 +34,7 @@ class KBParserConfig(BaseModel):
     overlap: int = Field(default=64, ge=0, le=500)
     contextual_retrieval: bool = Field(default=False)
     # 会改变解析/向量结果的索引增强开关：
-    # title_index: 向量化输入前置 `# 文档标题`（indexPrefixTitle）；
+    # title_index: 向量化输入前置 `# 文档标题`；
     # image_index: 识别 OOXML 文档内嵌图片并并入正文（OCR）。
     title_index: bool = Field(default=False)
     image_index: bool = Field(default=False)
@@ -42,7 +42,7 @@ class KBParserConfig(BaseModel):
     # 以下字段都会改变解析与分块结果，因此保留在索引签名里：
     # 改动后会重建该库已有向量。
     # PDF 增强解析：显式走 OCR 解析 PDF（扫描件/图片版文档），取代
-    # 原先「抽不出文字才 OCR」的隐式兜底。
+    # 不再依赖「抽不出文字才 OCR」的隐式兜底。
     pdf_enhanced_parsing: bool = Field(default=False)
     # 处理方式：分块存储（chunk）或问答对提取（qa）。
     processing_mode: Literal["chunk", "qa"] = Field(default="chunk")

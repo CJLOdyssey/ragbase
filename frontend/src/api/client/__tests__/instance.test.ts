@@ -227,10 +227,9 @@ describe('instance', { tags: ['unit'] }, () => {
 
       rejectRefresh(new Error('Refresh failed'));
 
-      // 两个调用方都必须结束 —— 排队的那个此前会被丢弃并
-      // 永远挂起，导致 AuthContext 的 Promise.all 无法完成
-      // 加载状态卡在骨架屏。单飞协调器生效后，
-      // 两个调用都会以各自的 401 错误拒绝；刷新失败通过
+      // 两个调用方都必须结束 —— 排队请求不能被丢弃并永远挂起，
+      // 否则 AuthContext 的 Promise.all 无法完成，加载状态会卡在骨架屏。
+      // 单飞协调器保证两者都以各自的 401 错误拒绝；刷新失败通过
       // auth:unauthorized 事件暴露。
       await expect(p1).rejects.toBeDefined();
       await expect(p2).rejects.toBeDefined();

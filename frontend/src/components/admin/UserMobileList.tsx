@@ -65,7 +65,7 @@ function SortChip({
 
 /**
  * 窄屏用户卡片列表：把 7 列表格拆成单卡。
- * 768px 以上按两列排布，角色/状态与时间合并成一行，行高比原先三行堆叠低约 40%，
+ * 768px 以上按两列排布，角色/状态与时间合并成一行，避免三行堆叠，行高降低约 40%，
  * 1100px 下同屏可见条数接近桌面表格。
  */
 export default function UserMobileList({
@@ -130,7 +130,7 @@ export default function UserMobileList({
               key={user.userId}
               className={`flex items-start gap-2.5 px-3.5 py-2.5 transition-colors ${
                 selected
-                  ? 'bg-[var(--accent-6-on-raised)]'
+                  ? 'bg-[var(--accent-6-on-surface-low)]'
                   : 'bg-[var(--color-surface-low)]'
               }`}
             >

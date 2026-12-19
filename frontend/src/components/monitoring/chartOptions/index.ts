@@ -1,4 +1,4 @@
-// 按需导出所有 chartOptions builder — 与旧 chartOptions.ts 的公共 API 完全一致。
+// 按需导出所有 chartOptions builder。
 export { hexA, compact, legendStyle } from './shared';
 export type { SeriesFmtMap } from './shared';
 export {

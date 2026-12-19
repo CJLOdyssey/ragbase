@@ -35,8 +35,7 @@ dependencies = [
 
 # PEP 735 依赖组 —— 使用 `uv sync --group dev --group test`（uv 0.6+）。
 # 注意：CI（astral-sh/setup-uv@v6）安装的新版 uv 只读取此表；
-# 旧式的 [project.optional-dependencies] `dev` 组会让每次 CI
-# 报错 "Group dev is not defined"。
+# 独立依赖组可避免每次 CI 报错 "Group dev is not defined"。
 [dependency-groups]
 dev = [
     "bandit>=1.7.0",

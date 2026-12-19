@@ -28,7 +28,7 @@ class TestAuthPassword:
             assert "密码已修改" in resp.json()["message"]
 
     def test_change_password_user_not_found(self, client):
-        """第 128 行：修改密码时用户不存在。"""
+        """修改密码时用户不存在。"""
         with patch("routers.auth.password.get_user_by_id", new_callable=AsyncMock, return_value=None):
             resp = client.post("/api/auth/change-password", json={
                 "old_password": "Old@Pass123",
@@ -37,7 +37,7 @@ class TestAuthPassword:
             assert resp.status_code == 404
 
     def test_change_password_wrong_old_password(self, client):
-        """第 131 行：旧密码错误。"""
+        """旧密码错误。"""
         mock_user = MagicMock()
         mock_user.id = "u-cp-wrong"
         mock_user.password_hash = bcrypt.hashpw(b"Old@Pass123", bcrypt.gensalt()).decode()
@@ -50,7 +50,7 @@ class TestAuthPassword:
             assert resp.status_code == 401
 
     def test_change_password_same_password(self, client):
-        """第 134 行：新密码与旧密码相同。"""
+        """新密码与旧密码相同。"""
         pwd = "Same@Pass123"
         mock_user = MagicMock()
         mock_user.id = "u-cp-same"
@@ -65,7 +65,7 @@ class TestAuthPassword:
             assert resp.json()["detail"]["error"]["rule"] == "SAME_AS_OLD"
 
     def test_change_password_weak_new_password(self, client):
-        """第 138 行：修改密码时新密码强度不足。"""
+        """修改密码时新密码强度不足。"""
         mock_user = MagicMock()
         mock_user.id = "u-cp-weak"
         mock_user.password_hash = bcrypt.hashpw(b"Old@Pass123", bcrypt.gensalt()).decode()
@@ -82,7 +82,7 @@ class TestAuthPassword:
     # ── 忘记密码 ─────────────────────────────────────────────────────
 
     def test_forgot_password_rate_limited(self, client):
-        """第 57 行：忘记密码接口的限流。"""
+        """忘记密码接口的限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.incr = AsyncMock(return_value=4)

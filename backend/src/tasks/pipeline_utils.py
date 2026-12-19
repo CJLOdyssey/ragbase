@@ -251,7 +251,7 @@ async def _get_rag_context(
 async def _run_shadow_retrieval(
     query: str, session_id: str | None, user_id: str, provider: Any = None
 ) -> None:
-    """O4：影子检索 —— 在变体配置下重放查询。
+    """影子检索——在变体配置下重放查询。
 
     由环境变量 RAG_SHADOW_VARIANTS 启用，例如
     "rerank:false,min_score:0.55"（覆盖主配置的 key:value 对）。

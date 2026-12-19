@@ -10,7 +10,7 @@
  * 下拉与弹窗挂在 body 上，不在这个作用域内，不受影响。
  */
 .da-composer {
-  /* 尺寸：比原来的 56px / 48px 更紧凑一档 */
+  /* 尺寸：紧凑一档 */
   --da-input-radius: 14px;
   --da-input-height: 50px;
   --da-toolbar-height: 44px;

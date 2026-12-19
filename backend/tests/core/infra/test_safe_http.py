@@ -1,4 +1,4 @@
-"""S14: 连接时 pin IP、SNI/Host 保留与逐跳重定向测试。"""
+"""连接时 pin IP、SNI/Host 保留与逐跳重定向测试。"""
 
 from unittest.mock import AsyncMock, patch
 

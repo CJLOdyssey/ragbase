@@ -59,7 +59,7 @@ class TestStoreQueueFull:
 class TestWriterLoopException:
     """写入循环的韧性：单批失败不得终止写入线程。
 
-    契约（QA A9 之后）：每批错误都会被捕获并计入
+    契约：每批错误都会被捕获并计入
     ``write_errors``，循环继续——只有 BaseException（如
     SystemExit）会通过 ``finally: conn.close()`` 向外传播。
     """
@@ -187,7 +187,7 @@ class TestWriterLoopException:
 
 
 class TestStoreWriteDiscardZeroDisk:
-    """覆盖 store.py 第 60 行：free == 0 不应被视为磁盘已满。"""
+    """覆盖 store.py free == 0 不应被视为磁盘已满。"""
 
     def test_write_allows_when_disk_free_is_zero(self):
         """当 _disk_free 返回 0 时，判断 0 < 0 < MIN 为假，因此继续写入。"""
@@ -227,7 +227,7 @@ class TestStoreWriteDiscardZeroDisk:
 
 
 class TestStoreSelfCheckDiskFreeNegative:
-    """覆盖 store.py 第 76 行：free <= 0 时的 disk_free_mb。"""
+    """覆盖 store.py free <= 0 时的 disk_free_mb。"""
 
     def test_self_check_disk_free_negative(self):
         from observability.store import EventStore

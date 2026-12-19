@@ -31,7 +31,7 @@ export interface BreachTintSpec {
 
 /**
  * 把逐桶阈值突破编码进系列本体：越线数据项改写为 { value, itemStyle }，
- * 颜色长在数据几何上，不新增悬浮元素（替代旧 markPoint 红点）。
+ * 颜色长在数据几何上，不新增悬浮元素。
  * 纯组合：无命中时原样返回。
  */
 export function withBreachTint(

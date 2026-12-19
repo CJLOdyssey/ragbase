@@ -263,8 +263,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
 }
 
 /**
- * 调整训练参数独立页面 —— 替代原来的 ReindexParamsModal 弹窗，
- * 从分块详情页可跳转到重训流程页。
+ * 调整训练参数独立页面：从分块详情页可跳转到重训流程页。
  */
 export default function KnowledgeItemRetrainPage() {
   const { t } = useTranslation();

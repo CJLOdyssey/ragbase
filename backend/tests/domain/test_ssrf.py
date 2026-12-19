@@ -1,4 +1,4 @@
-"""S14: 统一 URL/DNS SSRF 校验测试。"""
+"""统一 URL/DNS SSRF 校验测试。"""
 
 import socket
 from unittest.mock import patch

@@ -157,7 +157,7 @@ async def get_run_ancestors(run_id: str) -> list[ChatRun]:
     """通过 parent_run_id 返回该运行及其所有祖先，根最先。
 
     用一条递归 CTE 查询获取整条链，而非逐层调用 ``session.get``。
-    深度设有上限，以防损坏数据中出现环（此前通过 seen 集合遍历来限制）。
+    深度设有上限，以防损坏数据中出现环。
     """
     factory = get_session_factory()
     async with factory() as session:

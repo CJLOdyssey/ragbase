@@ -105,6 +105,3 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 3. **REQ-SES-007**: 会话搜索 — 需要补充关键词搜索的 API 测试
 4. **REQ-RUN-007**: 并发运行控制 — 需要多实例基础设施，暂不阻塞
 5. **REQ-RAG-006**: knowledge_items 上传/索引 API 路由测试 — routers/knowledge_items.py 为 ragbase 核心，优先补充
-
-> 注：历史矩阵（2026-08 前）曾引用不存在的函数名（如 `test_document_upload`/`test_rag_generation`）与已裁剪模块需求，已全部按真实测试重写。
-

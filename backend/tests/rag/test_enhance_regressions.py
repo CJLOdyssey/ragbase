@@ -266,7 +266,7 @@ async def test_ocr_cache_repository_upsert(monkeypatch):
         await engine.dispose()
 
 
-# ── P1 缺口：重试策略 / Retry-After / 模型必填 ───────────────────────────
+# ── 重试策略 / Retry-After / 模型必填 ───────────────────────────
 
 
 def _status_error(status: int, headers: dict[str, str] | None = None) -> httpx.HTTPStatusError:

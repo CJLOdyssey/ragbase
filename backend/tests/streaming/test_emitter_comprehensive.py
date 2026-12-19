@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestStreamEmitterInit:
     """StreamEmitter 初始化测试。"""
 
@@ -18,7 +18,7 @@ class TestStreamEmitterInit:
         assert emitter._thinking_buffer == []
         assert emitter._pending_thinking is None
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomToken:
     """on_custom_token 事件处理测试。"""
 
@@ -64,7 +64,7 @@ class TestOnCustomToken:
             await emitter({"event": "on_custom_token", "data": {"content": "chunk"}})
             assert emitter._stream_buffer == ["chunk"]
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomThinking:
     """on_custom_thinking 事件处理测试。"""
 
@@ -100,7 +100,7 @@ class TestOnCustomThinking:
             await emitter({"event": "on_custom_thinking", "data": {"content": "thought"}})
             assert emitter._thinking_buffer == ["thought"]
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestOnNodeEnd:
     """on_node_end 事件测试 — 刷新两个缓冲区。"""
 
@@ -131,7 +131,7 @@ class TestOnNodeEnd:
 
 
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomThinkingStart:
     """思考链内容以 on_custom_thinking 形式发出。"""
 
@@ -177,7 +177,7 @@ class TestOnCustomThinkingStart:
                 assert "chunk-0-" not in buffered
                 assert "chunk-9-" in buffered
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestCustomThinking:
     """思考链事件处理。"""
 
@@ -217,7 +217,7 @@ class TestCustomThinking:
             # Thinking is streamed verbatim (no truncation).
             assert payload["content"] == f"步骤 → {long_output}"
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestEmitBalanceWarning:
     """emit_balance_warning 测试。"""
 
@@ -253,7 +253,7 @@ class TestEmitBalanceWarning:
         ):
             await emitter.emit_balance_warning()
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestFlushBuffers:
     """_flush_buffers 内部方法测试。"""
 
@@ -394,7 +394,7 @@ class TestFlushBuffers:
             # 不应抛出异常
             await emitter._flush_buffers()
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestPersistPartial:
     """取消路径：半截正文与思考内容落库（persist_partial）。"""
 
@@ -452,7 +452,7 @@ class TestPersistPartial:
 
         assert mock_save.await_args.kwargs["thinking"] is None
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestEmitMethod:
     """_emit 内部方法测试。"""
 
@@ -526,7 +526,7 @@ class TestEmitMethod:
                 await emitter.emit_message("output")
                 mock_save.assert_awaited_once()
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestUnknownEvents:
     """未知/无法识别的事件类型测试。"""
 
@@ -539,7 +539,7 @@ class TestUnknownEvents:
             await emitter({"event": "on_unknown_event", "data": {"key": "val"}})
             mock_pub.assert_not_awaited()
 
-@pytest.mark.question("REQ-RUN-002")
+@pytest.mark.requirement("REQ-RUN-002")
 class TestEventWithMissingData:
     """data 键缺失或格式错误的事件测试。"""
 

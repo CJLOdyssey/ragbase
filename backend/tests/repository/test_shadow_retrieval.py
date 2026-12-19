@@ -1,4 +1,4 @@
-"""影子检索日志（O4）repository 测试——创建与序列化。"""
+"""影子检索日志 repository 测试——创建与序列化。"""
 
 
 import pytest

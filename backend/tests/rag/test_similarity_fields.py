@@ -1,7 +1,7 @@
 """混合检索必须区分余弦相似度、词法相似度与融合分。
 
-改前三者共用一个 `similarity` 字段，0.3 的余弦和 0.3 的 pg_trgm 分数
-被当成同一把尺子展示，阈值与调参失去可比性。
+三者必须分别展示，避免 0.3 的余弦和 0.3 的 pg_trgm 分数被当成同一把尺子，
+导致阈值与调参失去可比性。
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch

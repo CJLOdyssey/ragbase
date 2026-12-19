@@ -254,8 +254,8 @@ RAG_DESIGN_PARAS = [
 
 FRONTEND_PARAS = [
     "前端视觉规范以“深色优先、亮色可读”为原则，色彩通过 CSS 变量集中管理，禁止在组件内写死十六进制颜色。",
-    "文字层级分四档：一级标题使用 text-primary，正文使用 text-secondary，辅助说明使用 text-muted，"
-    "图标与分隔线使用 text-tertiary；亮色主题下正文对比度不得低于 4.5:1。",
+    "文字层级分四档：一级标题使用主文字色，正文使用次级文字色，辅助说明使用弱化文字色，"
+    "图标与分隔线使用最弱文字色；亮色主题下正文对比度不得低于 4.5:1。",
     "列表页统一使用 PageHeader 结构：图标、标题、副标题、搜索与筛选、次操作、主按钮。列表页（知识条目、知识库、"
     "检索记录）必须同构，主按钮位置保持一致。",
     "空态必须包含一句原因说明与至少一个可执行入口，禁止只写“暂无数据”。图表在零数据时显示占位说明，"
@@ -959,7 +959,7 @@ class Seeder:
             ("user.enable", "user", "王强", "恢复账号"),
             ("feedback.review", "feedback", "wrong_answer", "差评复核：标记为已解决"),
             ("monitoring.config", "settings", "告警规则", "更新空召回率阈值为 15%"),
-            ("session.delete", "session", "旧的测试会话", "删除会话及其消息"),
+            ("session.delete", "session", "待删除的测试会话", "删除会话及其消息"),
             ("knowledge_item.delete", "knowledge_item", "过期的临时文件.txt", "删除知识条目并清理分块"),
             ("knowledge_base.update", "knowledge_base", "客户支持 FAQ", "更新分块参数"),
             ("key.delete", "api_key", "临时测试密钥", "删除已失效密钥"),

@@ -4,7 +4,7 @@ Retrieval (default, no LLM): recall@k / MRR over the golden set — "does any
 expected_snippet appear verbatim in the retrieved chunks", deterministic and
 CI-stable. Cases may declare ``negative_snippets`` (corpus verbatim text that
 must NOT be retrieved for that query) — the reported negative_pass_rate gates
-the precision side (Q4: irrelevant high-scoring chunks hurt answers).
+the precision side (irrelevant high-scoring chunks hurt answers).
 
 --ragas adds RAGAS-style quality metrics (faithfulness / answer relevancy /
 context precision / context recall) judged by the configured LLM (OpenAI-

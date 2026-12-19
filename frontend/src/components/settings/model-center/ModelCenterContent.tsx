@@ -23,9 +23,8 @@ interface EditorState {
 /**
  * 模型中心内容区（页面态）。
  *
- * 原先是 antd Modal 的正文（ModelCenterModal），迁为一级页面后由
- * ModelCenterPage 用 PageShell + PageHeader 承载。这里只保留内容：
- * Tab / 列表 / 用量 / 编辑器 / toast，不再自带遮罩与标题栏。
+ * 由 ModelCenterPage 用 PageShell + PageHeader 承载。
+ * 这里只包含 Tab / 列表 / 用量 / 编辑器 / toast，不自带遮罩与标题栏。
  *
  * `.mc7-root` 只包内容区，不包 PageHeader —— model-center-core.css 里
  * `.mc7-root *` 是全局 reset（margin/padding/border 归零、button 压平），

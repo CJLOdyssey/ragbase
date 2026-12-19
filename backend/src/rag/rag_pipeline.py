@@ -80,7 +80,7 @@ async def resolve_embedding_provider(
 
     返回 ``None`` 表示该用户没有可用的嵌入配置：调用方应降级（返回空
     上下文/无来源），而不是借用他人密钥。不允许跨请求复用实例——缓存
-    会在用户换 key 或换模型后把旧配置永久钉住。
+    会在用户换 key 或换模型后继续沿用先前配置。
     """
     from repository.keys import get_embedding_config
 

@@ -1,4 +1,4 @@
-"""资源库 API 路由——SPEC §3.3 资源 CRUD + 索引。"""
+"""资源库 API 路由——资源 CRUD 与索引。"""
 
 import asyncio
 import os

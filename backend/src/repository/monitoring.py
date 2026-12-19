@@ -1,4 +1,4 @@
-"""在线质量指标聚合 + 告警评估（R3，ENTERPRISE_RAG_TOP_BAR §4 #7）。
+"""在线质量指标聚合 + 告警评估。
 
 对只追加的 retrieval_logs 与 feedback_logs 进行只读分析。
 计数在 SQL 中聚合；延迟分位数在 Python 中基于窗口内最新的有界样本计算
@@ -123,7 +123,7 @@ async def feedback_summary(
 ) -> dict[str, Any]:
     """聚合窗口内的回答质量反馈：数量、好评率与“回答 run”漏斗。
 
-    反馈行数（``total``）与回答 run 数原本是两个口径：用户可以对同一
+    反馈行数（``total``）与回答 run 数采用不同口径：用户可以对同一
     run 重复评价，也可能在窗口外回答后才补评价。若直接用
     ``feedback.total`` 当作“已评价”，漏斗第三级就会超过回答数。
     因此漏斗统一按 ``run_id`` 去重，并只统计“窗口内 completed 的 run”：

@@ -8,7 +8,7 @@ const SPEC = {
 };
 
 describe(
-  'rootCauseParetoOption（P1：排序条 + 累计数字标签）',
+  'rootCauseParetoOption（排序条 + 累计数字标签）',
   { tags: ['unit'] },
   () => {
     it('单一条形系列：无累计折线、无顶部 % 轴、无 markLine', () => {

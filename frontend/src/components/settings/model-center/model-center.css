@@ -2570,9 +2570,7 @@
 .mc7-root.is-page .v6-list-wrap {
   margin-inline: var(--mc-page-gutter);
 }
-/* 用量页签同理：原来 sections 内缩 16/20（弹窗尺寸下的贴边值），
-   切到「用量」时卡片会比「模型」页签整体左移 20px，两个页签互相跳。
-   这里让它与列表卡片同一条导轨。 */
+/* 用量页签与列表卡片保持同一条导轨，切换页签时卡片不横向跳动。 */
 .mc7-root.is-page #paneUsage .v7-ua-sec {
   padding-inline: var(--mc-page-gutter);
 }

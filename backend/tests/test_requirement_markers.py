@@ -109,7 +109,7 @@ class TestSessionForRun:
 
         response = await authenticated_client.post(
             "/api/runs",
-            json={"requirement": "test requirement", "session_id": session_id}
+            json={"question": "test question", "session_id": session_id}
         )
         # 401 不在允许列表：认证失败不能被视为运行端点测试成功。
         assert response.status_code in [200, 201, 400, 404, 422]

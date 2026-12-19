@@ -22,7 +22,7 @@ class TestSessions:
 
     @pytest.mark.parametrize("limit", ["0", "-1", "101", "1000"])
     def test_list_sessions_limit_out_of_range(self, client, limit):
-        """limit 必须落在 1..100，越界一律 422（S9 分页边界口径）。"""
+        """limit 必须落在 1..100，越界一律 422。"""
         resp = client.get(f"/api/sessions?limit={limit}")
         assert resp.status_code == 422
 

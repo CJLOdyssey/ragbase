@@ -119,8 +119,7 @@ useEffect(() => {
     // 仅当焦点不在其他文件/文本输入框时拦截
     if (active instanceof HTMLInputElement && active.type === 'file') return;
     if (active?.closest('[data-input-wrapper]')) return; // handled by InputToolbar
-    // 全局粘贴即上传：焦点不在输入框内时由本组件接管文件粘贴
-    // （原实现只做条件判断、无任何实际操作的死代码）。
+    // 全局粘贴即上传：焦点不在输入框内时由本组件接管文件粘贴。
     e.preventDefault();
     handleFiles(Array.from(e.clipboardData.files));
   };

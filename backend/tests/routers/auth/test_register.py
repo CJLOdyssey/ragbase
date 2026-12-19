@@ -42,7 +42,7 @@ class TestAuthRegister:
         assert "access_token" in resp.json()
 
     def test_register_rate_limited(self, client):
-        """第 80 行：注册接口的限流。"""
+        """注册接口的限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.incr = AsyncMock(return_value=4)
@@ -146,7 +146,7 @@ class TestAuthRegister:
             assert resp.status_code == 400
 
     def test_register_existing_email(self, client):
-        """第 104 行：使用已存在的邮箱注册。"""
+        """使用已存在的邮箱注册。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"123456")
         mock_redis.incr = AsyncMock(return_value=1)
@@ -219,7 +219,7 @@ class TestAuthRegister:
             mock_mark.assert_called_once_with("verify-user")
 
     def test_verify_rate_limited(self, client):
-        """第 126 行：verify 接口的限流。"""
+        """verify 接口的限流。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=None)
         mock_redis.incr = AsyncMock(return_value=6)
@@ -265,7 +265,7 @@ class TestAuthRegister:
             assert resp.status_code == 400
 
     def test_verify_user_not_found(self, client):
-        """第 149 行：verify 时用户不存在。"""
+        """verify 时用户不存在。"""
         mock_redis = AsyncMock()
         mock_redis.get = AsyncMock(return_value=b"111111")
         mock_redis.incr = AsyncMock(return_value=1)

@@ -136,7 +136,7 @@ jobs:
           uv run pytest backend/tests/contract backend/tests/migration \
             -m "integration and not benchmark" --reruns 0 -q
 
-  # 检索质量门禁（Q2/Q4）：黄金集 recall/MRR + 负样本精确率。
+  # 检索质量门禁：黄金集 recall/MRR + 负样本精确率。
   # 阈值唯一来源：0.97 / 0.90 / 0.65。缺少 secret 时显式失败，不再静默跳过。
   eval-gate:
     runs-on: ubuntu-latest
