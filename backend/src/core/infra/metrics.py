@@ -1,5 +1,5 @@
 """Prometheus RED 指标，用于 HTTP 端点可观测性和应用级监控
-（LLM 调用、工具调用、图执行）。"""
+（LLM 调用与图执行）。"""
 
 from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from starlette.responses import Response
@@ -84,19 +84,6 @@ rerank_duration_seconds = Histogram(
     "Rerank provider duration in seconds",
     labelnames=["status"],
     buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
-)
-
-tool_invocations_total = Counter(
-    "tool_invocations_total",
-    "Total tool invocations",
-    labelnames=["tool_name", "status"],
-)
-
-tool_invocation_duration_seconds = Histogram(
-    "tool_invocation_duration_seconds",
-    "Tool invocation duration in seconds",
-    labelnames=["tool_name"],
-    buckets=(0.01, 0.05, 0.1, 0.5, 1, 2, 5, 10, 30),
 )
 
 graph_runs_total = Counter(

@@ -14,8 +14,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 # 在导入任何 core 模块前强制清理测试环境。
 # core/infra/database.py 在导入时读取 DATABASE_URL（及其他变量）；
-# 宿主机 shell 中污染的 DATABASE_URL（例如 opencode 自身的
-# skill-tracker.db）否则会泄漏到每个测试 worker。
+# 宿主机 shell 中污染的 DATABASE_URL外部进程设置的 DATABASE_URL 否则会泄漏到每个测试 worker。
 _TEST_REDIS_URL = os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0")
 
 # 集成契约夹具需要直接读写 CI job 注入的真实数据库；常规测试仍强制内存 SQLite。

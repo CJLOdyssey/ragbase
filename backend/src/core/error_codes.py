@@ -42,17 +42,6 @@ class ErrorCode(StrEnum):
     PROMPT_NOT_FOUND = "PROMPT_001"
     PROMPT_DUPLICATE = "PROMPT_002"
 
-    # ── 工具 ───────────────────────────────────────────────────────────
-    TOOL_NOT_FOUND = "TOOL_001"
-    TOOL_GENERATE_FAILED = "TOOL_002"
-
-    # ── MCP ──────────────────────────────────────────────────────────
-    MCP_NOT_FOUND = "MCP_001"
-
-    # ── 技能 ───────────────────────────────────────────────────────────
-    SKILL_NOT_FOUND = "SKILL_001"
-    SKILL_GENERATE_FAILED = "SKILL_002"
-
     # ── 密钥 ───────────────────────────────────────────────────────────
     KEY_NOT_FOUND = "KEY_001"
     KEY_INVALID = "KEY_002"
@@ -60,9 +49,6 @@ class ErrorCode(StrEnum):
 
     # ── 知识条目 ───────────────────────────────────────────────────────────
     KNOWLEDGE_ITEM_NOT_FOUND = "KNOWLEDGE_ITEM_001"
-
-    # ── 编排 ───────────────────────────────────────────────────────────
-    TEMPLATE_NOT_FOUND = "COMPOSE_001"
 
     # ── 生成 ───────────────────────────────────────────────────────────
     GENERATION_LIMIT = "GEN_001"
@@ -79,12 +65,6 @@ class ErrorCode(StrEnum):
 
     # ── 版本 ──────────────────────────────────────────────────────────
     VERSION_NOT_FOUND = "VERSION_001"
-
-    # ── 命令 ──────────────────────────────────────────────────────────
-    COMMAND_NOT_FOUND = "COMMAND_001"
-
-    # ── 工作流 ─────────────────────────────────────────────────────────
-    WORKFLOW_NOT_FOUND = "WORKFLOW_001"
 
     # ── 认证 ───────────────────────────────────────────────────────────
     AUTH_UNAUTHORIZED = "AUTH_001"
@@ -154,16 +134,11 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     # 404
     ErrorCode.CHUNK_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.PROMPT_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.TOOL_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.MCP_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.SKILL_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.AUDIO_KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.SESSION_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.ATTACHMENT_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.VERSION_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.COMMAND_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.WORKFLOW_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.RUN_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.REVIEW_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.MEMORY_NOT_FOUND: HTTP_404_NOT_FOUND,
@@ -171,7 +146,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.USER_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.TEMPLATE_NOT_FOUND: HTTP_404_NOT_FOUND,
     # 409
     ErrorCode.PROMPT_DUPLICATE: HTTP_409_CONFLICT,
     ErrorCode.AUTH_EMAIL_EXISTS: HTTP_409_CONFLICT,
@@ -194,8 +168,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.RATE_LIMITED: HTTP_429_TOO_MANY_REQUESTS,
     # 500
     ErrorCode.INTERNAL_ERROR: HTTP_500_INTERNAL_SERVER_ERROR,
-    ErrorCode.TOOL_GENERATE_FAILED: HTTP_500_INTERNAL_SERVER_ERROR,
-    ErrorCode.SKILL_GENERATE_FAILED: HTTP_500_INTERNAL_SERVER_ERROR,
     # 503
     ErrorCode.EMAIL_SEND_FAILED: HTTP_503_SERVICE_UNAVAILABLE,
 }
@@ -204,11 +176,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
 _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.PROMPT_NOT_FOUND: "提示词不存在",
     ErrorCode.PROMPT_DUPLICATE: "提示词名称已存在",
-    ErrorCode.TOOL_NOT_FOUND: "工具不存在",
-    ErrorCode.TOOL_GENERATE_FAILED: "工具生成失败",
-    ErrorCode.MCP_NOT_FOUND: "MCP 服务不存在",
-    ErrorCode.SKILL_NOT_FOUND: "技能不存在",
-    ErrorCode.SKILL_GENERATE_FAILED: "技能生成失败",
     ErrorCode.KEY_NOT_FOUND: "密钥不存在或无权访问",
     ErrorCode.KEY_INVALID: "密钥无效",
     ErrorCode.KEY_MODEL_DUPLICATE: "该供应商下模型已存在",
@@ -218,7 +185,6 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.AUDIO_FILE_TOO_LARGE: "音频文件超出大小限制",
     ErrorCode.AUDIO_FILE_TYPE_INVALID: "不支持该音频格式",
     ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND: "资源不存在",
-    ErrorCode.TEMPLATE_NOT_FOUND: "模板不存在",
     ErrorCode.GENERATION_LIMIT: "生成次数已达上限",
     ErrorCode.SESSION_NOT_FOUND: "会话不存在",
     ErrorCode.SESSION_FORBIDDEN: "无权访问该会话",
@@ -227,8 +193,6 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.ATTACHMENT_TYPE_INVALID: "不支持该附件类型",
     ErrorCode.ATTACHMENT_FILE_MISSING: "附件文件缺失",
     ErrorCode.VERSION_NOT_FOUND: "版本不存在",
-    ErrorCode.COMMAND_NOT_FOUND: "命令不存在",
-    ErrorCode.WORKFLOW_NOT_FOUND: "工作流不存在",
     ErrorCode.AUTH_UNAUTHORIZED: "未登录或登录已失效",
     ErrorCode.AUTH_INSUFFICIENT_ROLE: "权限不足",
     ErrorCode.AUTH_TOKEN_EXPIRED: "登录已过期，请重新登录",

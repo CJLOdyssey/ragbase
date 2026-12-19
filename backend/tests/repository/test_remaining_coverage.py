@@ -1,4 +1,4 @@
-"""其余未覆盖 repository 代码的测试：attachments、memory、auth、tools、mcps、skills、keys_connectivity。"""
+"""其余未覆盖 repository 代码的测试：attachments、memory、auth、keys_connectivity。"""
 
 import os
 import unittest.mock
@@ -228,8 +228,6 @@ class TestAuthRevokeTokenFamily:
         consumed2, _, _ = await consume_refresh_token(token2)
         assert consumed2 is None
 
-
-# ── 工具/MCP/技能：to_dict 与 list_tool_plugins ────────────────────
 
 
 class TestKeysConnectivityV1Slash:

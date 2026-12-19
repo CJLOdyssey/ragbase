@@ -279,7 +279,7 @@ OPERATION_PARAS = [
 ]
 
 MARKET_PARAS = [
-    "Market research shows that enterprise knowledge assistants are moving from single-turn QA to workflow embedded "
+    "Market research shows that enterprise knowledge assistants are moving from single-turn QA to process embedded "
     "copilots, with procurement decisions driven by data residency and citation traceability.",
     "Among 46 interviewed organizations, 71 percent rank citation accuracy above answer fluency; 58 percent require private "
     "deployment or a dedicated VPC.",

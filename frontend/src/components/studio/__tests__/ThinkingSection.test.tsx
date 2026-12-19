@@ -59,10 +59,10 @@ describe('ThinkingSection', () => {
   it('renders grouped tool-call thinking nodes', () => {
     renderSection(
       makeMsg({
-        thinking: '[tools] python\n\n[result] ok',
+        thinking: '[tool] python\n\n[result] ok',
         thinkingDone: true,
       }),
     );
-    expect(screen.getByText(/\[tools\]/)).toBeInTheDocument();
+    expect(screen.getByText(/\[tool\]/)).toBeInTheDocument();
   });
 });

@@ -48,16 +48,16 @@ describe('buildPathTurns', { tags: ['unit'] }, () => {
         '你是什么模型',
         '你知道什么是助手吗',
       ]),
-      makeRun('r3', '你知道什么是skill 吗', 'r1', '2026-08-08T00:02:00Z', [
+      makeRun('r3', '你知道什么是知识库吗', 'r1', '2026-08-08T00:02:00Z', [
         '你是什么模型',
-        '你知道什么是skill 吗',
+        '你知道什么是知识库吗',
       ]),
     ];
     const loaded = buildPathTurns([runs[0], runs[1]], runs);
     const assistantMsg = loaded.find((m) => m.content === '你知道什么是助手吗');
     expect(assistantMsg?.userVersions).toEqual([
       '你知道什么是助手吗',
-      '你知道什么是skill 吗',
+      '你知道什么是知识库吗',
     ]);
     expect(assistantMsg?.versionRunIds).toEqual(['r2', 'r3']);
     expect(assistantMsg?.currentUserVersion).toBe(0);
@@ -77,34 +77,34 @@ describe('buildPathTurns', { tags: ['unit'] }, () => {
         '你是什么模型',
         '你知道什么是助手吗',
       ]),
-      makeRun('r3', '你知道什么是skill 吗', 'r1', '2026-08-08T00:02:00Z', [
+      makeRun('r3', '你知道什么是知识库吗', 'r1', '2026-08-08T00:02:00Z', [
         '你是什么模型',
-        '你知道什么是skill 吗',
+        '你知道什么是知识库吗',
       ]),
-      makeRun('r4', '你知道什么是skill 吗', 'r1', '2026-08-08T00:03:00Z', [
+      makeRun('r4', '你知道什么是知识库吗', 'r1', '2026-08-08T00:03:00Z', [
         '你是什么模型',
-        '你知道什么是skill 吗',
+        '你知道什么是知识库吗',
       ]),
     ];
     const loaded = buildPathTurns([runs[0], runs[3]], runs);
 
     // user 消息版本器 = unique 文本分支（assistant / 技能）：同文本的重新生成
     // 分支（r4）折叠进模型答案分页，不在用户版本器重复出现
-    const userMsg = loaded.find((m) => m.content === '你知道什么是skill 吗');
+    const userMsg = loaded.find((m) => m.content === '你知道什么是知识库吗');
     expect(userMsg?.userVersions).toEqual([
       '你知道什么是助手吗',
-      '你知道什么是skill 吗',
+      '你知道什么是知识库吗',
     ]);
     expect(userMsg?.versionRunIds).toEqual(['r2', 'r3']);
     expect(userMsg?.currentUserVersion).toBe(1);
 
-    // 模型消息分页 = 同一问题的 2 个回答（r3 skill 原始, r4 重新生成）
+    // 模型消息分页 = 同一问题的 2 个回答（r3 知识库原始, r4 重新生成）
     const assistantTurn = loaded.find(
-      (m) => m.content === '回答:你知道什么是skill 吗',
+      (m) => m.content === '回答:你知道什么是知识库吗',
     );
     expect(assistantTurn?.answerVersions).toEqual([
-      '你知道什么是skill 吗',
-      '你知道什么是skill 吗',
+      '你知道什么是知识库吗',
+      '你知道什么是知识库吗',
     ]);
     expect(assistantTurn?.answerRunIds).toEqual(['r3', 'r4']);
     expect(assistantTurn?.currentAnswerVersion).toBe(1);
@@ -118,9 +118,9 @@ describe('buildPathTurns', { tags: ['unit'] }, () => {
         '你是什么模型',
         '你知道什么是助手吗',
       ]),
-      makeRun('r3', '你知道什么是skill 吗', 'r1', '2026-08-08T00:02:00Z', [
+      makeRun('r3', '你知道什么是知识库吗', 'r1', '2026-08-08T00:02:00Z', [
         '你是什么模型',
-        '你知道什么是skill 吗',
+        '你知道什么是知识库吗',
       ]),
       makeRun('r4', '助手出现的年份', 'r2', '2026-08-08T00:03:00Z', [
         '你是什么模型',
@@ -140,24 +140,24 @@ describe('buildPathTurns', { tags: ['unit'] }, () => {
     expect(followUpTurn?.userMsgId).toBeUndefined();
   });
 
-  it('非分支点：skill 分支无后续消息', () => {
+  it('非分支点：知识库分支无后续消息', () => {
     const runs = [
       makeRun('r1', '你是什么模型', null, '2026-08-08T00:00:00Z'),
       makeRun('r2', '你知道什么是助手吗', 'r1', '2026-08-08T00:01:00Z', [
         '你是什么模型',
         '你知道什么是助手吗',
       ]),
-      makeRun('r3', '你知道什么是skill 吗', 'r1', '2026-08-08T00:02:00Z', [
+      makeRun('r3', '你知道什么是知识库吗', 'r1', '2026-08-08T00:02:00Z', [
         '你是什么模型',
-        '你知道什么是skill 吗',
+        '你知道什么是知识库吗',
       ]),
     ];
     const loaded = buildPathTurns([runs[0], runs[2]], runs);
     expect(loaded.map((m) => m.content)).toEqual([
       '你是什么模型',
       '回答:你是什么模型',
-      '你知道什么是skill 吗',
-      '回答:你知道什么是skill 吗',
+      '你知道什么是知识库吗',
+      '回答:你知道什么是知识库吗',
     ]);
   });
 

@@ -147,19 +147,8 @@ type ParsedNode = { prefix: string; rest: string } | null;
 
 function parseNode(text: string): ParsedNode {
   const t = text.trim();
-  const match = t.match(/^\[(tools|mcp|skill|result|info)\]\s+(.*)/);
+  const match = t.match(/^\[(tool|result)\]\s+(.*)/);
   if (match) return { prefix: match[1], rest: match[2] };
-
-  if (t.startsWith('🔧'))
-    return { prefix: 'tools', rest: t.replace(/^🔧\s*/, '') };
-  if (t.startsWith('📡'))
-    return { prefix: 'mcp', rest: t.replace(/^📡\s*/, '') };
-  if (t.startsWith('🛠️'))
-    return { prefix: 'skill', rest: t.replace(/^🛠️\s*/, '') };
-  if (t.startsWith('📥'))
-    return { prefix: 'result', rest: t.replace(/^📥\s*/, '') };
-  if (t.startsWith('📋') || t.startsWith('📏'))
-    return { prefix: 'info', rest: t.replace(/^[^\s]+\s*/, '') };
 
   return null;
 }
@@ -176,16 +165,12 @@ type ThinkingItem =
 
 export function groupThinkingNodes(text: string): ThinkingItem[] {
   const nodes = text
-    .split(/\n{2,}|(?=\[(?:tools|mcp|skill|result|info)\]|🔧|📡|🛠️|📋|📥)/)
+    .split(/\n{2,}|(?=\[(?:tool|result)\])/)
     .filter(Boolean);
   const items: ThinkingItem[] = [];
   for (let i = 0; i < nodes.length; i++) {
     const cur = parseNode(nodes[i]);
-    const isToolCall =
-      cur &&
-      (cur.prefix === 'tools' ||
-        cur.prefix === 'mcp' ||
-        cur.prefix === 'skill');
+    const isToolCall = cur && cur.prefix === 'tool';
     if (isToolCall && i + 1 < nodes.length) {
       const nxt = parseNode(nodes[i + 1]);
       if (nxt && nxt.prefix === 'result') {
@@ -200,7 +185,7 @@ export function groupThinkingNodes(text: string): ThinkingItem[] {
         continue;
       }
     }
-    // 有 [tools] 而无 [result] → 创建结果为空的 toolPair
+    // 有 [tool] 而无 [result] → 创建结果为空的 toolPair
     if (isToolCall) {
       items.push({
         type: 'toolPair',
@@ -292,15 +277,11 @@ export function ThinkingNodeItem({
   }
 
   const parsed = item.parsed;
-  const isInfo = parsed?.prefix === 'info';
   const displayText = parsed === null ? item.node.trim() : parsed.rest;
   return (
     <div className="relative mb-2.5 last:mb-0 leading-[1.65] pl-3">
       <ThinkingNodeDot />
       <div className="text-[var(--color-text-subtle)]">
-        {isInfo && (
-          <span className="text-[var(--color-text-subtle)]">[info] </span>
-        )}
         <ThinkingMarkdown t={t}>{displayText}</ThinkingMarkdown>
       </div>
     </div>

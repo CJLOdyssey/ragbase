@@ -1,7 +1,7 @@
 """Tests for backend.tasks.chat_pipeline — single-assistant content generation pipeline.
 
 Mock all external dependencies: Redis, LLM APIs, LangGraph, repositories.
-ragbase 场景无额外角色配置/工具/MCP 绑定，管线直接以默认提示词运行。
+ragbase 场景无额外角色配置、无工具绑定，管线直接以默认提示词运行。
 """
 from unittest.mock import AsyncMock, MagicMock, patch
 
