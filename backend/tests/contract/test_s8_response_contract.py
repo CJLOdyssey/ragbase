@@ -1,4 +1,4 @@
-"""S8 本地 OpenAPI 契约：sessions/prompts 响应必须声明 JSON schema。"""
+"""S8 本地 OpenAPI 契约：sessions/memories 响应必须声明 JSON schema。"""
 
 import pytest
 
@@ -60,49 +60,12 @@ def _response_schema(document, path, method, status="200", media_type="applicati
             "SessionDeleteOut",
             {"status"},
         ),
-        (
-            "/api/prompts/categories",
-            "get",
-            None,
-            {"value", "label"},
-        ),
-        (
-            "/api/prompts",
-            "get",
-            "PromptOut",
-            {
-                "id", "name", "description", "category", "content", "model",
-                "status", "version", "created_at", "updated_at",
-            },
-        ),
-        (
-            "/api/prompts",
-            "post",
-            "PromptOut",
-            {
-                "id", "name", "description", "category", "content", "model",
-                "status", "version", "created_at", "updated_at",
-            },
-        ),
-        (
-            "/api/prompts/{prompt_id}",
-            "put",
-            "PromptOut",
-            {
-                "id", "name", "description", "category", "content", "model",
-                "status", "version", "created_at", "updated_at",
-            },
-        ),
     ],
 )
 async def test_s8_operations_declare_response_schemas(test_client, path, method, model_name, properties):
     document = (await test_client.get("/openapi.json")).json()
     success_status = "201" if method == "post" else "200"
     schema = _response_schema(document, path, method, status=success_status)
-
-    if path == "/api/prompts/categories" or (path == "/api/prompts" and method == "get"):
-        assert schema["type"] == "array"
-        schema = _resolve(schema["items"], document)
 
     assert schema["type"] == "object"
     assert set(schema["properties"]) == properties
@@ -148,10 +111,3 @@ async def test_session_memory_list_and_export_declare_schemas(test_client):
         "get",
         media_type="text/markdown",
     ) == {"type": "string"}
-
-
-async def test_prompt_delete_remains_204_without_response_model(test_client):
-    document = (await test_client.get("/openapi.json")).json()
-    operation = document["paths"]["/api/prompts/{prompt_id}"]["delete"]
-    assert "204" in operation["responses"]
-    assert "content" not in operation["responses"]["204"]

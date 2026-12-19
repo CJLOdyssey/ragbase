@@ -8,7 +8,7 @@ interface Props {
 }
 
 /**
- * 兼容旧 API 的开关包装；实际交互与焦点环由 `@/ui/switch` 统一。
+ * 开关包装组件；实际交互与焦点环由 `@/ui/switch` 统一。
  */
 export default function ToggleSwitch({
   checked,

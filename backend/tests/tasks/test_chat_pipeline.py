@@ -1,7 +1,7 @@
-"""Tests for backend.tasks.chat_pipeline — single-assistant content generation pipeline.
+"""Tests for backend.tasks.chat_pipeline — 单会话内容生成管线。
 
 Mock all external dependencies: Redis, LLM APIs, LangGraph, repositories.
-ragbase 场景无额外角色配置，管线直接以默认提示词运行。
+ragbase 场景直接以默认模型配置运行。
 """
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -24,7 +24,7 @@ def mock_chat_deps(monkeypatch):
         patch(
             "tasks.chat_pipeline.get_run_ancestors",
             new_callable=AsyncMock,
-            # 分支记忆：父链必须有成员，否则 memories/rag 分支被空链短路跳过。
+            # 分支记忆：父链需非空，否则 memories/rag 分支被空链短路跳过。
             # MagicMock.__eq__ 恒真 → 过滤必然通过。
             return_value=[MagicMock(id="ancestor-1")],
         ),
@@ -51,7 +51,7 @@ def mock_chat_deps(monkeypatch):
 
 
 def _default_mocks(mocks):
-    """配置默认的正常路径 mock（无额外角色配置）。"""
+    """配置默认的正常路径 mock。"""
     cfg = MagicMock()
     cfg.model = "test-model"
     mocks["load_config"].return_value = cfg
@@ -87,38 +87,6 @@ class TestRunChatPipeline:
         )
         assert result is not None
         mock_chat_deps["ChatGraph"].assert_called_once()
-
-    async def test_prompt_id_injects_system_prompt(self, mock_chat_deps):
-        """启用提示词经 prompt_id 加载并注入为 system_prompt。"""
-        graph = _default_mocks(mock_chat_deps)
-        with patch(
-            "graph.helpers.load_active_user_prompt",
-            new=AsyncMock(return_value="你是产品问答助手。"),
-        ):
-            await _run_chat_pipeline(
-                run_id="run-prompt",
-                requirement="问题",
-                session_id=None,
-                user_id="user-1",
-                prompt_id="prompt-1",
-            )
-        assert graph.run.call_args[1]["system_prompt"] == "你是产品问答助手。"
-
-    async def test_draft_prompt_yields_empty_system_prompt(self, mock_chat_deps):
-        """草稿提示词即使被直接传入也不注入（后端 active 硬门禁）。"""
-        graph = _default_mocks(mock_chat_deps)
-        with patch(
-            "graph.helpers.load_active_user_prompt",
-            new=AsyncMock(return_value=""),
-        ):
-            await _run_chat_pipeline(
-                run_id="run-draft",
-                requirement="问题",
-                session_id=None,
-                user_id="user-1",
-                prompt_id="draft-1",
-            )
-        assert graph.run.call_args[1]["system_prompt"] == ""
 
     async def test_runs_with_default_graph(self, mock_chat_deps):
         """管线直接以默认对话图运行。"""

@@ -31,25 +31,6 @@ describe('StorageManager (integration)', () => {
     });
   });
 
-  describe('ensureGuestId', () => {
-    it('returns existing valid ID', () => {
-      adapter.setItem('ragbase_user_id', 'u_existing');
-      expect(sm.ensureGuestId()).toBe('u_existing');
-    });
-
-    it('generates new u_ prefix ID', () => {
-      const id = sm.ensureGuestId();
-      expect(id.startsWith('u_')).toBe(true);
-      expect(adapter.getItem('ragbase_user_id')).toBe(id);
-    });
-
-    it('generates new ID when old value is invalid', () => {
-      adapter.setItem('ragbase_user_id', 'admin');
-      const id = sm.ensureGuestId();
-      expect(id.startsWith('u_')).toBe(true);
-    });
-  });
-
   describe('session management', () => {
     it('setUserId / getUserId', () => {
       sm.setUserId('test-id');

@@ -48,7 +48,6 @@
   "dependencies": {
     "@ant-design/cssinjs": "^2.1.2",
     "@ant-design/icons": "^6.3.2",
-    "@fontsource/great-vibes": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@lobehub/icons": "1.98.0",
     "@sentry/browser": "^10.55.0",
@@ -88,7 +87,6 @@
     "@vitejs/plugin-react": "4.7.0",
     "@vitest/coverage-v8": "^4.1.11",
     "axe-core": "^4.10.0",
-    "c8": "^12.0.0",
     "eslint": "^10.4.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",

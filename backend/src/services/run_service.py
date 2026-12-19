@@ -72,7 +72,6 @@ class RunService:
         model: str | None = None,
         parent_run_id: str | None = None,
         attachment_ids: list[str] | None = None,
-        prompt_id: str | None = None,
         knowledge_base_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         """创建 run、解析凭据、订阅缓冲区并派发流水线。
@@ -205,7 +204,6 @@ class RunService:
                     requirement=requirement, run_id=run_id, session_id=session_id,
                     api_key=api_key, api_base=api_base,
                     model=effective_model, user_id=user_id,
-                    prompt_id=prompt_id,
                     model_settings=model_settings,
                 )
                 logger.info("Task -> celery | run=%s", run_id)
@@ -223,7 +221,6 @@ class RunService:
                     api_base=api_base,
                     model=effective_model,
                     user_id=user_id,
-                    prompt_id=prompt_id,
                     model_settings=model_settings,
                 )
             )

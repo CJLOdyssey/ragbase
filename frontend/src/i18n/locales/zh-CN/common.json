@@ -46,11 +46,8 @@
     "error": "操作失败，请重试"
   },
   "user": {
-    "onlineStatus": "在线状态",
     "loginToManage": "登录后可管理",
-    "login": "登录",
-    "guest": "游客",
-    "notLoggedIn": "未登录"
+    "login": "登录"
   },
   "app": {
     "title": "RagBase",
@@ -119,9 +116,6 @@
     "loginFailed": "登录失败",
     "resetPassword": "重置密码",
     "forgotPassword": "忘记密码？",
-    "or": "或",
-    "wechat": "微信",
-    "socialLoginTitle": "{{label}}登录（即将支持）",
     "passwordResetDone": "密码已重置",
     "reloginPrompt": "请使用新密码重新登录",
     "backToLogin": "返回登录",
@@ -229,14 +223,12 @@
     "thinkingPending": "思考中",
     "thinkingStopped": "思考已停止",
     "sources": "引用来源 ({{count}})",
-    "sourceKnowledgeItem": "知识条目",
-    "unknownAssistant": "未知助手"
+    "sourceKnowledgeItem": "知识条目"
   },
   "fileAttach": {
     "attach": "附加文件",
     "dropHere": "释放文件以添加附件"
   },
-
   "attachment": {
     "truncated": "…(内容过长，已截断)",
     "imageLoadFailed": "图片加载失败",
@@ -396,8 +388,6 @@
   },
   "assistant": {
     "label": "助手",
-    "welcome": "你好！我可以帮你解答知识库问题。",
-    "startChat": "与 {{name}} 开始对话",
-    "thinking": "{{name}} 正在思考..."
+    "thinking": "正在思考..."
   }
 }

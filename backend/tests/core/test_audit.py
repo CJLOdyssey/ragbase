@@ -65,7 +65,7 @@ class TestLogAudit:
             request_id="rid-123",
         )
         try:
-            await log_audit("update", "prompt", "p1")
+            await log_audit("update", "knowledge_item", "p1")
         finally:
             # 清理 ContextVar，避免污染同 worker 的其他测试
             set_audit_context()

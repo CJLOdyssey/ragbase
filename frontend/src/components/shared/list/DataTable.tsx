@@ -17,7 +17,7 @@ export interface DataTableColumn {
   /** CSS grid track，例如 '84px' | 'minmax(160px,1.5fr)'。默认 '1fr'。 */
   width?: string;
   sortable?: boolean;
-  /** 表头和单元格内容居中（兼容旧列配置）。 */
+  /** 表头和单元格内容居中。 */
   center?: boolean;
   /** 表头和单元格对齐方式；优先级高于 center。 */
   align?: 'left' | 'center' | 'right';

@@ -75,15 +75,6 @@ from repository.message_repo import (
     update_message_content,
 )
 
-from repository.prompts import (
-    create_prompt,
-    delete_prompt,
-    get_prompt,
-    get_prompts,
-    get_prompts_as_dicts,
-    update_prompt,
-)
-
 from repository.run_repo import (
     create_run,
     get_run,
@@ -108,12 +99,6 @@ from repository.session_repo import (
     update_session_title,
 )
 
-from repository.versions import (
-    create_version,
-    get_version,
-    list_versions,
-)
-
 __all__ = [
     "apply_owner_filter",
     "check_database",
@@ -125,17 +110,14 @@ __all__ = [
     "create_attachment",
     "create_audit_entry",
     "create_memory_entry",
-    "create_prompt",
     "create_refresh_token",
     "create_run",
     "create_session",
     "create_user",
-    "create_version",
     "delete_api_key",
     "delete_knowledge_item",
     "delete_attachment",
     "delete_memory_entry",
-    "delete_prompt",
     "delete_session",
     "delete_vector_chunks_by_session",
     "fetch_models_for_provider",
@@ -152,9 +134,6 @@ __all__ = [
     "get_key_usage_daily",
     "get_memory_entry",
     "get_messages",
-    "get_prompt",
-    "get_prompts",
-    "get_prompts_as_dicts",
     "get_run",
     "get_run_ancestors",
     "get_run_for_user",
@@ -170,13 +149,11 @@ __all__ = [
     "get_user_by_id",
     "get_user_by_username",
     "get_user_roles",
-    "get_version",
     "increment_failed_logins",
     "increment_knowledge_item_usage",
     "list_knowledge_items_by_user",
     "list_attachments_by_run",
     "list_attachments_by_session",
-    "list_versions",
     "log_key_usage",
     "mark_user_verified",
     "reset_failed_logins",
@@ -188,7 +165,6 @@ __all__ = [
     "update_message_content",
     "update_api_key",
     "update_password",
-    "update_prompt",
     "update_run_result",
     "update_run_status",
     "update_session_kbs",

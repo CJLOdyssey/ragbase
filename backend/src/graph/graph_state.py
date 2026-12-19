@@ -12,7 +12,6 @@ class ChatState(TypedDict):
     """定义 LangGraph 对话状态 schema 的 TypedDict。"""
 
     messages: Annotated[list[BaseMessage], add_messages]
-    system_prompt: str
     session_context: str
     # True when retrieval returned zero hits — _chat_node injects the
     # deterministic refusal guidance (NO_RAG_HITS_PROMPT) instead of letting

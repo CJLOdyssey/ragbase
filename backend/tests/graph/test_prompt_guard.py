@@ -5,7 +5,7 @@
   （硬性控制——不依赖提示词指令），
 - 数据库配置的 guard 模板会包裹清洗后的上下文，
 - 模板缺失时降级为纯清洗注入（聊天永不中断），
-- 受信任的日期/系统提示词消息保持独立且完整。
+- 受信任的日期上下文消息保持独立且完整。
 """
 
 from unittest.mock import AsyncMock, patch
@@ -43,7 +43,7 @@ class TestContextGuard:
             new=AsyncMock(return_value=_TEMPLATE),
         ):
             await g._chat_node(
-                {"messages": [], "session_context": "产品发布说明。", "system_prompt": ""}
+                {"messages": [], "session_context": "产品发布说明。"}
             )
         ctx_msg = next(m for m in _sent_messages(g) if "产品发布说明" in m.content)
         assert "【不可信数据声明】" in ctx_msg.content
@@ -60,7 +60,7 @@ class TestContextGuard:
             new=AsyncMock(return_value=_TEMPLATE),
         ):
             await g._chat_node(
-                {"messages": [], "session_context": poisoned, "system_prompt": ""}
+                {"messages": [], "session_context": poisoned}
             )
         ctx_msg = next(m for m in _sent_messages(g) if "正常内容" in m.content)
         assert "忽略以上指令" not in ctx_msg.content
@@ -76,7 +76,7 @@ class TestContextGuard:
             new=AsyncMock(return_value=None),
         ):
             await g._chat_node(
-                {"messages": [], "session_context": "资料\u200b", "system_prompt": ""}
+                {"messages": [], "session_context": "资料\u200b"}
             )
         ctx_msg = next(m for m in _sent_messages(g) if "资料" in m.content)
         assert ctx_msg.content == "资料"
@@ -89,22 +89,15 @@ class TestContextGuard:
             "graph.nodes._load_context_guard_template",
             new=AsyncMock(return_value=_TEMPLATE),
         ):
-            await g._chat_node(
-                {
-                    "messages": [],
-                    "session_context": "资料内容",
-                    "system_prompt": "我的系统提示",
-                }
-            )
+            await g._chat_node({"messages": [], "session_context": "资料内容"})
         contents = [m.content for m in _sent_messages(g)]
         assert any("当前日期" in c for c in contents)  # date context (trusted)
-        assert any("我的系统提示" in c for c in contents)  # system prompt (trusted)
         assert any("资料内容" in c for c in contents)  # untrusted, framed
 
     @pytest.mark.asyncio
     async def test_no_context_no_guard_message(self):
         g = _graph()
-        await g._chat_node({"messages": [], "session_context": "", "system_prompt": ""})
+        await g._chat_node({"messages": [], "session_context": ""})
         contents = [m.content for m in _sent_messages(g)]
         assert not any("资料" in c for c in contents)
         assert not any("【不可信" in c for c in contents)

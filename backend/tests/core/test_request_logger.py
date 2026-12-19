@@ -76,7 +76,7 @@ class TestBodyExemptPaths:
     @pytest.mark.asyncio
     async def test_body_echoed_for_other_paths(self, monkeypatch, caplog):
         monkeypatch.setattr(logging.getLogger("core.infra.request_logger"), "propagate", True)
-        log = await self._run("/api/prompts", b'{"name":"helpful"}', caplog)
+        log = await self._run("/api/models", b'{"name":"helpful"}', caplog)
         assert '{"name":"helpful"}' in log
 
 

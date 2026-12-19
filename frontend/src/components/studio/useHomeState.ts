@@ -387,8 +387,7 @@ export function useHomeState() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConvId]);
 
-  // 企业级行为：/ 不自动恢复上次会话，由用户主动选择。
-  // 消费级的 localStorage 自动恢复已移除。
+  // / 不自动恢复上次会话，由用户主动选择。
 
   // 分支语义：切版本 = 切分支，视图整体切到目标 run 所在分支的全部消息
   // （父链 + 子孙链，后续消息跟随目标分支；不在该分支的消息仅视图隐藏，DB 留存）。

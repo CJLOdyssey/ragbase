@@ -37,7 +37,6 @@ from routers import (
     knowledge_transfer,
     models,
     monitoring,
-    prompts,
     providers,
     query,
     rag_test,
@@ -45,7 +44,6 @@ from routers import (
     run_continue,
     runs,
     sessions,
-    versions,
 )
 
 from core.app_lifespan import shutdown, startup
@@ -227,7 +225,7 @@ app.add_middleware(RequestSizeLimitMiddleware)
 
 # ── 路由注册 ────────────────────────────────────────────────────────────────
 routers = [auth, events, runs, run_continue, sessions, attachments, audio, models, keys,
-           prompts, providers, versions, knowledge_items, feedback, monitoring, feedback_review,
+           providers, knowledge_items, feedback, monitoring, feedback_review,
            query, retrieval_logs,
            admin_users, knowledge_bases, knowledge_transfer, rag_test]
 for r in routers:

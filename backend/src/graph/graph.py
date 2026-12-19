@@ -1,4 +1,4 @@
-"""基于 LangGraph 的单助手对话引擎，支持 DeepSeek thinking。
+"""基于 LangGraph 的对话引擎，支持 DeepSeek thinking。
 
 架构：
   START -> chat -> END
@@ -92,7 +92,6 @@ class ChatGraph(GraphNodesMixin):
     async def run(
         self,
         requirement: str,
-        system_prompt: str = "",
         session_context: str = "",
         chat_history: list[Any] | None = None,
         thread_id: str = "",
@@ -112,7 +111,6 @@ class ChatGraph(GraphNodesMixin):
         result = await self._graph.ainvoke(
             {
                 "messages": initial_messages,
-                "system_prompt": system_prompt,
                 "session_context": session_context,
                 "no_rag_hits": no_rag_hits,
             },

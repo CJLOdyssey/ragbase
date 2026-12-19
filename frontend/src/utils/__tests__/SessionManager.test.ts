@@ -29,25 +29,6 @@ describe('SessionManager', () => {
     });
   });
 
-  describe('ensureGuestId', () => {
-    it('returns existing valid ID', () => {
-      storage.setItem('ragbase_user_id', 'u_existing');
-      expect(sm.ensureGuestId()).toBe('u_existing');
-    });
-
-    it('generates new ID when missing', () => {
-      const id = sm.ensureGuestId();
-      expect(id.startsWith('u_')).toBe(true);
-      expect(storage.getItem('ragbase_user_id')).toBe(id);
-    });
-
-    it('generates new ID when invalid', () => {
-      storage.setItem('ragbase_user_id', 'admin');
-      const id = sm.ensureGuestId();
-      expect(id.startsWith('u_')).toBe(true);
-    });
-  });
-
   describe('clearSession', () => {
     it('removes user_id', () => {
       sm.setUserId('u_test');

@@ -38,9 +38,6 @@ class ErrorCode(StrEnum):
     ``_004`` = 禁止，``_005`` = 创建失败，``_006`` = 生成失败。
     """
 
-    # ── 提示词 ─────────────────────────────────────────────────────────
-    PROMPT_NOT_FOUND = "PROMPT_001"
-
     # ── 密钥 ───────────────────────────────────────────────────────────
     KEY_NOT_FOUND = "KEY_001"
     KEY_INVALID = "KEY_002"
@@ -58,9 +55,6 @@ class ErrorCode(StrEnum):
     ATTACHMENT_TOO_LARGE = "ATTACHMENT_002"
     ATTACHMENT_TYPE_INVALID = "ATTACHMENT_003"
     ATTACHMENT_FILE_MISSING = "ATTACHMENT_004"
-
-    # ── 版本 ──────────────────────────────────────────────────────────
-    VERSION_NOT_FOUND = "VERSION_001"
 
     # ── 认证 ───────────────────────────────────────────────────────────
     AUTH_UNAUTHORIZED = "AUTH_001"
@@ -129,12 +123,10 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.SESSION_FORBIDDEN: HTTP_403_FORBIDDEN,
     # 404
     ErrorCode.CHUNK_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.PROMPT_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.AUDIO_KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.SESSION_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.ATTACHMENT_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.VERSION_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.RUN_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.REVIEW_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.MEMORY_NOT_FOUND: HTTP_404_NOT_FOUND,
@@ -168,7 +160,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
 
 
 _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
-    ErrorCode.PROMPT_NOT_FOUND: "提示词不存在",
     ErrorCode.KEY_NOT_FOUND: "密钥不存在或无权访问",
     ErrorCode.KEY_INVALID: "密钥无效",
     ErrorCode.KEY_MODEL_DUPLICATE: "该供应商下模型已存在",
@@ -184,7 +175,6 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.ATTACHMENT_TOO_LARGE: "附件超出大小限制",
     ErrorCode.ATTACHMENT_TYPE_INVALID: "不支持该附件类型",
     ErrorCode.ATTACHMENT_FILE_MISSING: "附件文件缺失",
-    ErrorCode.VERSION_NOT_FOUND: "版本不存在",
     ErrorCode.AUTH_UNAUTHORIZED: "未登录或登录已失效",
     ErrorCode.AUTH_INSUFFICIENT_ROLE: "权限不足",
     ErrorCode.AUTH_TOKEN_EXPIRED: "登录已过期，请重新登录",

@@ -201,7 +201,6 @@ from orm import (  # noqa: F401 — 向后兼容再导出：`from core.infra.dat
     UserApiKey,
     UserDB,
     UserRoleDB,
-    VersionDB,
 )
 
 __all__ = [
@@ -214,5 +213,5 @@ __all__ = [
     "PromptDB", "RefreshTokenDB", "RetrievalLogDB",
     "RoleDB", "SessionDB",
     "UserApiKey",
-    "UserDB", "UserRoleDB", "VersionDB",
+    "UserDB", "UserRoleDB",
 ]

@@ -57,8 +57,45 @@ def upgrade() -> None:
     # 6) 旧 checkpoint 持久化表已不再使用，直接移除
     op.drop_table("agent_checkpoints")
 
+    # 7) 通用版本快照表与提示词库多余字段已无调用方，直接移除
+    op.drop_table("versions")
+    with op.batch_alter_table("prompts") as batch_op:
+        batch_op.drop_column("description")
+        batch_op.drop_column("category")
+        batch_op.drop_column("model")
+        batch_op.drop_column("version")
+        batch_op.drop_column("owner_id")
+
 
 def downgrade() -> None:
+    with op.batch_alter_table("prompts") as batch_op:
+        batch_op.add_column(sa.Column("description", sa.Text(), server_default="", nullable=False))
+        batch_op.add_column(sa.Column("category", sa.String(length=32), server_default="system", nullable=False))
+        batch_op.add_column(sa.Column("model", sa.String(length=64), nullable=True))
+        batch_op.add_column(sa.Column("version", sa.String(length=16), server_default="v1.0.0", nullable=False))
+        batch_op.add_column(sa.Column("owner_id", sa.String(length=36), nullable=True))
+
+    op.create_table(
+        "versions",
+        sa.Column("id", sa.String(length=36), nullable=False),
+        sa.Column("resource_type", sa.String(length=32), nullable=False),
+        sa.Column("resource_id", sa.String(length=36), nullable=False),
+        sa.Column("version_num", sa.Integer(), nullable=False),
+        sa.Column("snapshot", sa.JSON(), nullable=False),
+        sa.Column("created_by", sa.String(length=36), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_versions_resource_type", "versions", ["resource_type"])
+    op.create_index("ix_versions_resource_id", "versions", ["resource_id"])
+    op.create_index("ix_versions_resource", "versions", ["resource_type", "resource_id"])
+    op.create_index(
+        "ux_versions_resource_version",
+        "versions",
+        ["resource_type", "resource_id", "version_num"],
+        unique=True,
+    )
+
     op.create_table(
         "agent_checkpoints",
         sa.Column("id", sa.VARCHAR(length=36), nullable=False),

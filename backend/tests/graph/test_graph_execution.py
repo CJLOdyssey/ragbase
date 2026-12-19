@@ -36,7 +36,6 @@ class TestNoRagHitsRefusal:
             await graph._chat_node(
                 {
                     "messages": [HumanMessage(content="知识库问题")],
-                    "system_prompt": "",
                     "session_context": "",
                     "no_rag_hits": True,
                 }
@@ -55,7 +54,6 @@ class TestNoRagHitsRefusal:
             await graph._chat_node(
                 {
                     "messages": [HumanMessage(content="知识库问题")],
-                    "system_prompt": "",
                     "session_context": "",
                     "no_rag_hits": False,
                 }

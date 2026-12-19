@@ -112,7 +112,6 @@ class GraphNodesMixin:
     async def _chat_node(self, state: ChatState) -> dict[str, Any]:
         """LangGraph 对话节点 —— 构建消息、调用 LLM、返回 AIMessage。"""
         messages = state.get("messages", [])
-        system_prompt = state.get("system_prompt", "")
         session_context = state.get("session_context", "")
 
         full_messages: list[BaseMessage] = []
@@ -125,8 +124,6 @@ class GraphNodesMixin:
             f"{now.hour:02d}:{now.minute:02d}（北京时间 CST）"
         )
         full_messages.append(SystemMessage(content=date_context))
-        if system_prompt:
-            full_messages.append(SystemMessage(content=system_prompt))
         # R1：检索零命中 → 确定性拒答指引。仅按
         # state.no_rag_hits 条件注入——有上下文时绝不注入（
         # 无条件注入曾导致 answer_relevancy 回退至 0.253）。

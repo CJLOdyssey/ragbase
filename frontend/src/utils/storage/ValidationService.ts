@@ -12,7 +12,7 @@ import Logger from '../logger';
 // ═══════════════════════════════════════════════════════════════════
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const VALID_ID_PREFIXES = ['u_', 'guest_'];
+const VALID_ID_PREFIXES = ['u_'];
 
 export function isValidUserId(v: unknown): v is string {
   if (typeof v !== 'string' || v.length === 0) return false;

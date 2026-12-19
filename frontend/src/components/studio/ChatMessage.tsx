@@ -234,10 +234,7 @@ const ChatMessage = memo(function ChatMessage({
     );
   }
 
-  const assistantInfo = {
-    name: t('chatMessage.unknownAssistant'),
-    color: 'text-[var(--color-text-muted)]',
-  };
+  const assistantColor = 'text-[var(--color-text-muted)]';
   const time = msg.timestamp
     ? new Date(msg.timestamp).toLocaleTimeString(
         i18n.language === 'en-US' ? 'en-US' : 'zh-CN',
@@ -254,8 +251,8 @@ const ChatMessage = memo(function ChatMessage({
         <div className="flex flex-col gap-1 items-start max-w-full bg-[var(--color-surface)]/30 px-5 py-3 rounded-full">
           {msg.isTyping ? (
             <div className="flex items-center gap-3 px-5 py-2.5 bg-[var(--color-surface-raised)] rounded-full w-fit">
-              <Loader2 size={14} className={`${assistantInfo.color} animate-spin`} />
-              <span>{t('assistant.thinking', { name: assistantInfo.name })}</span>
+              <Loader2 size={14} className={`${assistantColor} animate-spin`} />
+              <span>{t('assistant.thinking')}</span>
             </div>
           ) : (
             <div style={{ animation: 'fadeInUp 0.15s ease-out' }}>
@@ -263,7 +260,7 @@ const ChatMessage = memo(function ChatMessage({
                 <div className="flex-1 min-w-0 bg-transparent text-[var(--color-text-primary)] rounded-none p-0 text-base leading-[1.7]">
                   <ThinkingSection
                     msg={msg}
-                    color={assistantInfo.color}
+                    color={assistantColor}
                     showContinue={showContinue}
                     t={t}
                   />

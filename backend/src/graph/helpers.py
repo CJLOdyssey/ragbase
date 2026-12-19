@@ -3,10 +3,7 @@
 import contextlib
 from typing import Any
 
-from core.infra.logging_config import get_logger
 from core.llm_balance import is_balance_error
-
-logger = get_logger(__name__)
 
 # Identifier of the DB-stored context guard prompt (prompts table, editable +
 # versioned via the prompts API — prompt text is NEVER hardcoded in code).
@@ -36,39 +33,22 @@ def _is_balance_error(error_body: str) -> bool:
 
 
 async def _load_context_guard_template() -> str | None:
-    """从 prompts 存储中获取生效的上下文防护模板。"""
-    from repository.prompts import get_prompts_as_dicts
+    """从 prompts 表读取生效的上下文防护模板。"""
+    from core.infra.database import get_session_factory
+    from orm.prompt_db import PromptDB
+    from sqlalchemy import select
 
     try:
-        prompts = await get_prompts_as_dicts()
+        async with get_session_factory()() as session:
+            result = await session.execute(
+                select(PromptDB.content).where(
+                    PromptDB.name == CONTEXT_GUARD_PROMPT,
+                    PromptDB.status == "active",
+                )
+            )
+            return result.scalar_one_or_none()
     except Exception:
         return None
-    for p in prompts:
-        if p.get("name") == CONTEXT_GUARD_PROMPT and p.get("status") == "active":
-            return p.get("content")
-    return None
-
-
-async def load_active_user_prompt(prompt_id: str) -> str:
-    """Load a user-selected prompt as the conversation persona/system template.
-
-    Lifecycle gate: only ``status == "active"``（启用）prompts participate in
-    conversations — drafts are never injected, even when addressed directly by
-    id. Fail-open to "" on any error so chat is never blocked by prompt lookup.
-    """
-    from repository.prompts import get_prompt
-
-    try:
-        prompt = await get_prompt(prompt_id)
-    except Exception:
-        logger.warning("Failed to load prompt %s", prompt_id, exc_info=True)
-        return ""
-    if prompt is None or prompt.status != "active":
-        logger.info(
-            "prompt_id=%s not active — skipped for system injection", prompt_id
-        )
-        return ""
-    return prompt.content or ""
 
 
 async def _emit_balance_warning(stream_cb: Any) -> None:

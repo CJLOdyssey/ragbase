@@ -20,7 +20,7 @@ def decode_jwt(token: str, secret: str) -> dict[str, Any] | None:
     """解码并校验标准 JWT 令牌，有效时返回 payload，否则返回 None。
 
     仅由 PyJWT 校验（HS256，强制检查头部 alg 与 ``exp``）；
-    非三段式令牌（含已废弃的 legacy 简化令牌）一律拒绝。
+    非三段式令牌一律拒绝。
     """
     if not secret:
         return None

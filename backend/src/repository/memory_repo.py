@@ -1,4 +1,4 @@
-"""记忆条目仓库——会话级助手记忆条目的 CRUD。"""
+"""会话记忆仓库——会话级记忆条目的 CRUD。"""
 
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -33,7 +33,7 @@ async def create_memory_entry(
     summary: str,
     details: str = "",
 ) -> MemoryEntry:
-    """持久化新的助手记忆条目。
+    """持久化新的会话记忆条目。
 
     Args:
         session_id: 父会话的 UUID。

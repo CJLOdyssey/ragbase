@@ -382,17 +382,9 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 
 
 # ── Test data factories ──────────────────────────────────────────────────────
-from tests.factories import (  # noqa: E402
-    prompt_factory,
-    session_factory,
-)
+from tests.factories import session_factory  # noqa: E402
 
 
 @pytest.fixture
 def session_data():
     return session_factory
-
-
-@pytest.fixture
-def prompt_data():
-    return prompt_factory

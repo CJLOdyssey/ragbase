@@ -2,7 +2,7 @@
 
 > **规范驱动开发**：所有开发（新增/修改/裁剪）必须遵循本文档。规范与代码冲突时以本文档为准并先更新本文档。
 
-**项目定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立项目、独立仓库（`projects/ragbase`），技术底座（auth/keys/sessions/runs/streaming/prompts/versions/rag）为自研裁剪体系，业务领域为文档知识库问答。
+**项目定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立项目、独立仓库（`projects/ragbase`），技术底座（auth/keys/sessions/runs/streaming/rag）为自研裁剪体系，业务领域为文档知识库问答。
 
 ---
 
@@ -86,8 +86,7 @@
 
 1. API Key 管理（复用 keys）：LLM key + embedding key 分 provider 展示
 2. 模型选择（复用 models）
-3. 提示词模板（复用 prompts）
-4. 账号（复用 auth）：资料/改密/登出
+3. 账号（复用 auth）：资料/改密/登出
 
 ### 2.5 密钥能力体系（统一分类）
 
@@ -115,15 +114,15 @@ backend/src/
 ├── observability/   # 保留（日志/指标/审计）
 ├── orm/             # 保留 users/refresh_tokens/roles/user_roles/
 │                    #      user_api_keys/key_usage_logs/sessions/project_runs/
-│                    #      chat_messages/memory_entries/prompts/versions/
+│                    #      chat_messages/memory_entries/
 │                    #      knowledge_items/attachments/audit_logs
 ├── rag/             # 保留（RAG 管线核心：切块/嵌入/向量存储/检索）
 ├── repository/      # 保留与 orm 对应的 crud
-├── routers/         # 保留：auth/keys/models/prompts/providers/runs/run_continue/
-│                    #      sessions/attachments/knowledge-items/versions
+├── routers/         # 保留：auth/keys/models/providers/runs/run_continue/
+│                    #      sessions/attachments/knowledge-items
 ├── services/        # 保留：run_service/session_service/email_service/text_utils
 ├── streaming/       # 保留
-├── tasks/           # 保留：chat_pipeline（单助手路径）
+├── tasks/           # 保留：chat_pipeline（对话路径）
 └── uploads/         # 保留（knowledge_items/attachments 存储）
 ```
 
@@ -155,7 +154,7 @@ backend/src/
 | GET/POST | `/api/runs`、`/api/sessions` | 运行/会话（沿用） |
 | POST | `/api/runs/{run_id}/continue` | 继续生成（沿用） |
 
-> 编辑/分支不新增端点：PUT /api/runs/{run_id}/answer-versions（版本数组持久化）随分支树重构废弃删除；parent_run_id 透出（已存在于 sessions detail）。
+> 编辑/分支不新增端点：parent_run_id 透出（已存在于 sessions detail）。
 
 ### 3.4 数据表
 
@@ -163,7 +162,7 @@ backend/src/
 |---|---|
 | `knowledge_items` | id, user_id, name, knowledge_item_type(document), size_bytes, storage_path, usage_count, indexed, created_at, updated_at — 用户级知识库文档 |
 | `project_runs` | 通用 run（requirement/answer/status/parent_run_id），parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径 |
-| 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/prompts/versions/attachments/日志） |
+| 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/attachments/日志） |
 
 ### 3.5 前端目录（目标态）
 
@@ -176,8 +175,8 @@ frontend/src/
 │   ├── shared/        # 保留（EmptyState 等通用）
 │   ├── knowledge_items/        # 保留：知识库（KnowledgeItemsPage）
 │   └── settings/      # 保留：设置（API Key/模型）
-├── api/client/        # 裁剪后：auth/keys/models/prompts/providers/runs/sessions/
-│                      #      versions/knowledge-items/attachments
+├── api/client/        # 裁剪后：auth/keys/models/providers/runs/sessions/
+│                      #      knowledge-items/attachments
 ├── i18n/              # 保留框架（common/api/knowledge-items/settings 命名空间）
 └── stores/            # 保留 chat/streaming 相关
 ```
@@ -215,7 +214,7 @@ frontend/src/
 
 ### 4.5 裁剪边界
 
-1. 允许保留：auth/keys/sessions/runs/streaming/prompts/versions/attachments/rag + 基础设施（core/broker/checkpoint/observability/upload）
+1. 允许保留：auth/keys/sessions/runs/streaming/attachments/rag + 基础设施（core/broker/checkpoint/observability/upload）
 2. 已删除：generation/compose/image/structured 服务与路由、compose_templates 表、content/history 前端层、generation 相关 i18n
 3. 删除必须彻底：路由注册、import、测试引用同步清理，不得留死代码
 4. 命名：`content`/`generation` 语义代码不得重新引入；知识库统一用 `knowledge_items` 语义

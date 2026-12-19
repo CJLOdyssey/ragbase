@@ -10,7 +10,6 @@ A knowledge base Q&A platform powered by Retrieval-Augmented Generation (RAG). U
 - **Knowledge Base** — Document upload, URL import with SSRF protection, semantic chunking, vector indexing, chunk governance (add/edit/delete/toggle), QA batch import
 - **Chat Workbench** — Streaming conversations, session management, thinking chain display, attachment preview, version branching
 - **Monitoring Dashboard** — ECharts charts, health scoring, retrieval latency distribution, feedback review
-- **Prompt Management** — Version history, enable/disable, chat persona binding
 - **Retrieval Logs** — Full-chain retrieval tracking, latency analysis, top query statistics
 - **Security** — RBAC, JWT auth, API Key Vault, SSRF protection, rate limiting
 

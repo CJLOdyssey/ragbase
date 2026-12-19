@@ -55,10 +55,6 @@ export class StorageManager {
     this.session.setUserId(id);
   }
 
-  ensureGuestId(): string {
-    return this.session.ensureGuestId();
-  }
-
   clearSession(): void {
     this.session.clearSession();
     this.storage.removeItem(STORAGE_KEYS.SELECTED_MODEL);

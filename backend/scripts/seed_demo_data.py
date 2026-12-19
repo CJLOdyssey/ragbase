@@ -1,7 +1,7 @@
 """RagBase 演示测试数据播种脚本。
 
 目标：一次性写入覆盖全部功能模块的可演示数据——用户与角色、知识库、知识条目（含真实文件）、
-提示词与版本、会话/运行/消息、检索日志、反馈与差评复核、健康分快照、影子检索、
+会话/运行/消息、检索日志、反馈与差评复核、健康分快照、影子检索、
 API 密钥与用量、审计日志、会话附件，以及可选的演示分块（让问答页能返回引用）。
 
 特性：
@@ -59,7 +59,6 @@ from orm import (  # noqa: E402
     KnowledgeBaseDB,
     MemoryEntry,
     ProjectRun,
-    PromptDB,
     RetrievalLogDB,
     RoleDB,
     SessionDB,
@@ -67,7 +66,6 @@ from orm import (  # noqa: E402
     UserApiKey,
     UserDB,
     UserRoleDB,
-    VersionDB,
 )
 from sqlalchemy import func, select, text  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
@@ -393,20 +391,17 @@ KNOWLEDGE_ITEM_SPECS = [
              ("POST", "/api/knowledge-bases", "创建知识库"),
              ("GET", "/api/knowledge-items", "知识条目列表（支持 sort_by/order/分页）"),
              ("POST", "/api/knowledge-items/upload", "上传知识条目并触发索引"),
-             ("GET", "/api/prompts", "提示词列表"),
-             ("POST", "/api/prompts", "创建提示词并记录版本"),
-             ("POST", "/api/chat", "发起问答（流式）"),
+             ("POST", "/api/runs", "创建问答运行"),
              ("GET", "/api/sessions", "会话列表"),
              ("GET", "/api/monitoring/summary", "监控总览"),
              ("GET", "/api/retrieval-logs", "检索记录（支持空召回筛选）"),
              ("POST", "/api/feedback", "提交回答反馈"),
-             ("GET", "/api/feedback/reviews", "差评复核列表"),
+             ("GET", "/api/monitoring/bad-feedback", "差评复核列表"),
              ("POST", "/api/keys", "新增 API 密钥"),
              ("GET", "/api/keys/usage/daily", "密钥用量趋势"),
              ("GET", "/api/admin/users", "用户列表"),
              ("PATCH", "/api/admin/users/{id}", "修改角色/状态"),
-             ("GET", "/api/health/score", "健康分"),
-             ("GET", "/api/audit-logs", "审计日志"),
+             ("GET", "/api/monitoring/summary", "监控总览"),
          ]),
     dict(key="feedback-json", name="用户反馈分析.json", fmt="json", mime="application/json", typ="data",
          kb="tech", tags=["反馈", "分析"], usage=18, indexed=True, paras=[
@@ -488,63 +483,6 @@ KB_SPECS = [
          chunk=800, overlap=120, contextual=True, created_days=2),
 ]
 
-PROMPT_SPECS = [
-    dict(key="sys-main", name="知识库问答主提示词", category="system", status="enabled", version="v1.3.0",
-         desc="带引用约束的主问答提示词，要求只依据检索到的分块作答。",
-         content="你是 RagBase 的知识库问答助手。\n规则：\n1. 只依据【上下文】回答，不得编造；\n"
-                 "2. 每个结论后用 [n] 标注引用来源；\n3. 上下文不足时直接说明缺少哪些信息；\n"
-                 "4. 回答使用简体中文，先给结论再给依据。\n\n【上下文】\n{{context}}\n\n【问题】\n{{question}}",
-         model=LLM_MODEL),
-    dict(key="sys-strict", name="严格引用模式", category="system", status="enabled", version="v1.2.0",
-         desc="面向合同与制度类问题的零容忍模式。",
-         content="仅可引用编号为 [1]-[5] 的分块；当引用缺失或冲突时，输出“依据不足，无法回答”，"
-                 "并列出缺失的文档类型。\n\n【上下文】\n{{context}}\n\n【问题】\n{{question}}",
-         model=LLM_MODEL),
-    dict(key="summarize", name="长文摘要生成", category="user", status="enabled", version="v1.0.0",
-         desc="将检索到的多段内容压缩为结构化摘要。",
-         content="请把下列内容总结为 5 条要点，每条不超过 40 字，保留数字与专有名词：\n{{context}}",
-         model=LLM_MODEL),
-    dict(key="keywords", name="关键词抽取", category="user", status="draft", version="v1.0.0",
-         desc="从问题中抽取检索关键词，草稿状态，供对比测试。",
-         content="从下面的问题中抽取 3-6 个检索关键词，用顿号分隔，不要解释：\n{{question}}",
-         model=None),
-    dict(key="rewrite", name="多轮问题改写", category="meta", status="enabled", version="v2.0.0",
-         desc="把带指代的多轮问题改写为独立问题。",
-         content="结合对话历史，把用户最后一句话改写为不依赖上下文的完整问题。只输出改写后的句子。\n"
-                 "历史：{{history}}\n问题：{{question}}",
-         model=LLM_MODEL),
-    dict(key="cs-reply", name="客服话术生成", category="user", status="draft", version="v1.0.0",
-         desc="面向退款与发票场景的客服回复草稿。",
-         content="以客服身份回复用户，语气专业克制，先给结论再给步骤，不得承诺未写明的时效：\n{{question}}",
-         model=LLM_MODEL),
-    dict(key="code-explain", name="代码解释", category="user", status="enabled", version="v1.1.0",
-         desc="解释代码片段的意图与风险。",
-         content="解释以下代码的作用、复杂度与潜在风险，并给出改进建议：\n```\n{{question}}\n```",
-         model=LLM_MODEL),
-    dict(key="meeting", name="会议纪要整理", category="user", status="enabled", version="v1.0.0",
-         desc="把会议原文整理为决议、待办与风险。",
-         content="把会议记录整理为三部分：结论、待办（负责人/截止时间）、风险。原文：\n{{question}}",
-         model=LLM_MODEL),
-    dict(key="risk", name="合规风险审查", category="meta", status="draft", version="v1.0.0",
-         desc="审查回答中可能存在的合规风险，草稿状态。",
-         content="检查以下回答是否包含绝对化承诺、未授权的价格信息或个人信息，逐条列出风险与改写建议：\n{{context}}",
-         model=None),
-    dict(key="long-template", name="多场景统一模板（长文本）", category="system", status="enabled", version="v1.0.0",
-         desc="包含多种输出格式分支的长模板，用于验证编辑器滚动与长文本保存。",
-         content=("你是企业知识助手，需要根据问题类型自动选择输出结构：\n"
-                  "① 制度类问题：先给结论，再列条款编号与适用范围；\n"
-                  "② 操作类问题：按步骤编号，标注前置条件与失败回滚；\n"
-                  "③ 数据类问题：先给口径，再给数字，最后给时间范围；\n"
-                  "④ 对比类问题：用表格呈现，列不超过 4 列；\n"
-                  "⑤ 无依据时：明确说明缺失信息，不得猜测。\n\n"
-                  "输出要求：简体中文；每个结论必须带 [n] 引用；数字保留原始单位；"
-                  "涉及金额时标注币种；涉及日期时使用 YYYY-MM-DD 格式；"
-                  "禁止输出内部变量名、堆栈或密钥；回答长度不超过 400 字。\n\n"
-                  "【上下文】\n{{context}}\n\n【历史】\n{{history}}\n\n【问题】\n{{question}}\n\n"
-                  "【补充约束】\n{{constraints}}"),
-         model=LLM_MODEL),
-]
-
 SESSION_SPECS = [
     dict(key="leave", title="如何申请年假？", kb="org", pinned=True, days=0.08,
          turns=[
@@ -597,7 +535,7 @@ SESSION_SPECS = [
               []),
          ]),
     dict(key="empty-session", title="新对话", kb=None, pinned=False, days=0.02, turns=[]),
-    dict(key="long-title", title="关于系统架构、部署方式、运维流程以及后续演进方向的完整说明与讨论", kb="tech",
+    dict(key="long-title", title="关于系统架构、部署方式、运维流程以及后续演进方向的完整说明与使用示例", kb="tech",
          pinned=False, days=12,
          turns=[
              ("把系统架构、部署方式和运维流程串起来讲一遍。",
@@ -838,32 +776,6 @@ class Seeder:
             await s.commit()
             self.stats["知识条目"] = len(KNOWLEDGE_ITEM_SPECS)
 
-    # ---------------- 提示词与版本 ----------------
-    async def seed_prompts(self):
-        async with self.sf() as s:
-            for i, sp in enumerate(PROMPT_SPECS):
-                pid = did("prompt", sp["key"])
-                await s.merge(PromptDB(
-                    id=pid, name=sp["name"], description=sp["desc"], category=sp["category"],
-                    content=sp["content"], model=sp["model"], status=sp["status"],
-                    version=sp["version"], owner_id=self.admin_id,
-                    created_at=ago(days=40 - i), updated_at=ago(days=max(0, 6 - i // 3)),
-                ))
-                if sp["key"] in ("sys-main", "rewrite", "long-template"):
-                    for v in (1, 2, 3):
-                        await s.merge(VersionDB(
-                            id=did("prompt_ver", f"{sp['key']}:{v}"),
-                            resource_type="prompt", resource_id=pid, version_num=v,
-                            snapshot={"name": sp["name"], "category": sp["category"],
-                                      "status": "draft" if v < 3 else sp["status"],
-                                      "content": sp["content"][: 400 * v]},
-                            created_by=self.admin_id, created_at=ago(days=30 - v * 5),
-                            updated_at=ago(days=30 - v * 5),
-                        ))
-            await s.commit()
-            self.stats["提示词"] = len(PROMPT_SPECS)
-            self.stats["提示词版本"] = 9
-
     # ---------------- 会话 / 运行 / 消息 ----------------
     def _sources_json(self, keys: list[str], base: float = 0.82) -> str:
         out = []
@@ -1041,8 +953,6 @@ class Seeder:
             ("knowledge_item.upload", "knowledge_item", "RagBase 系统架构说明.md", "上传知识条目并触发索引"),
             ("knowledge_item.upload", "knowledge_item", "2025 年度预算表.csv", "上传知识条目，大小 1MB+"),
             ("knowledge_item.reindex", "knowledge_item", "竞品分析记录.txt", "重建索引失败：编码无法识别"),
-            ("prompt.create", "prompt", "知识库问答主提示词", "创建系统提示词"),
-            ("prompt.update", "prompt", "知识库问答主提示词", "更新至 v1.3.0，新增引用约束"),
             ("key.create", "api_key", "SiliconFlow 主力密钥", "新增具备 llm/embedding/rerank 的密钥"),
             ("key.update", "api_key", "本地重排序代理（已停用）", "停用密钥"),
             ("user.role_change", "user", "审计员", "角色由 member 调整为 auditor"),
@@ -1052,7 +962,6 @@ class Seeder:
             ("monitoring.config", "settings", "告警规则", "更新空召回率阈值为 15%"),
             ("session.delete", "session", "旧的测试会话", "删除会话及其消息"),
             ("knowledge_item.delete", "knowledge_item", "过期的临时文件.txt", "删除知识条目并清理分块"),
-            ("prompt.delete", "prompt", "临时提示词", "删除草稿提示词"),
             ("knowledge_base.update", "knowledge_base", "客户支持 FAQ", "更新分块参数"),
             ("key.delete", "api_key", "临时测试密钥", "删除已失效密钥"),
         ]
@@ -1215,7 +1124,6 @@ async def main() -> None:
     await seeder.seed_keys()
     await seeder.seed_kbs()
     await seeder.seed_knowledge_items()
-    await seeder.seed_prompts()
     await seeder.seed_sessions()
     await seeder.seed_retrieval_logs()
     await seeder.seed_feedback()
@@ -1226,7 +1134,7 @@ async def main() -> None:
     # 汇总核对
     async with sf() as s:
         for model, label in ((UserDB, "users"), (KnowledgeBaseDB, "kbs"), (KnowledgeItemDB, "knowledge_items"),
-                             (PromptDB, "prompts"), (SessionDB, "sessions"),
+                             (SessionDB, "sessions"),
                              (RetrievalLogDB, "logs"), (FeedbackLog, "feedback"),
                              (UserApiKey, "keys")):
             cnt = (await s.execute(select(func.count()).select_from(model))).scalar()

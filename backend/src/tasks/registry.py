@@ -37,7 +37,6 @@ def run_chat(
     api_base: str | None = None,
     model: str | None = None,
     user_id: str = "system",
-    prompt_id: str | None = None,
     model_settings: dict[str, Any] | None = None,
 ) -> Any:
     """在后台针对某个需求运行对话流水线。"""
@@ -58,7 +57,6 @@ def run_chat(
                 api_base=api_base,
                 model=model,
                 user_id=user_id,
-                prompt_id=prompt_id,
                 model_settings=model_settings,
             )
         )

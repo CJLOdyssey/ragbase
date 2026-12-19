@@ -4,7 +4,6 @@ import { MemoryStorageAdapter } from '../storage/StorageAdapter';
 
 describe('isValidUserId', () => {
   it('accepts u_ prefix', () => expect(isValidUserId('u_abc')).toBe(true));
-  it('accepts guest_ prefix', () => expect(isValidUserId('guest_1')).toBe(true));
   it('accepts UUID', () =>
     expect(isValidUserId('ab2ce94c-19b6-45d5-b865-ec4c34aa257f')).toBe(true));
   it('rejects admin', () => expect(isValidUserId('admin')).toBe(false));

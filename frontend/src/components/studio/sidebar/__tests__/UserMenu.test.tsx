@@ -120,7 +120,7 @@ describe('UserMenu', () => {
     expect(authMock.logout).toHaveBeenCalled();
   });
 
-  it('replaces the bottom row status with the account module', () => {
+  it('renders the account module for authenticated users', () => {
     authMock.isAuthenticated = true;
     authMock.user = { username: 'alice', email: 'alice@example.com' };
     renderMenu({});

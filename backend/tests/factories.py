@@ -1,7 +1,6 @@
 """Test data factories for RagBase backend tests.
 
-仅保留 ragbase 实际存在的资源（session/prompt）；已被裁剪模块
-（旧版已裁剪模块）的工厂不得复活。
+仅保留 ragbase 实际存在的资源（session）。
 """
 
 import uuid
@@ -24,22 +23,7 @@ class SessionFactory:
         return data
 
 
-@dataclass
-class PromptFactory:
-    name: str = ""
-    content: str = "You are a helpful assistant."
-    category: str = "general"
-
-    def build(self, **overrides) -> dict:
-        data = {
-            "name": self.name or f"test-prompt-{_uid()}",
-            "content": self.content,
-            "category": self.category,
-        }
-        data.update(overrides)
-        return data
 
 
 # 为方便起见提供的单例实例
 session_factory = SessionFactory()
-prompt_factory = PromptFactory()

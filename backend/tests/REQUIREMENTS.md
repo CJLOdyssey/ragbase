@@ -66,14 +66,6 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 | REQ-MOD-002 | 模型配置 | `tests/routers/endpoints/test_models.py`、`tests/routers/test_keys_models.py` | ✅ |
 | REQ-MOD-003 | 模型提供商管理 | `tests/routers/endpoints/test_providers.py`、`tests/routers/test_provider_routes.py` | ✅ |
 
-## Prompt 管理 (Prompts)
-
-| 需求 ID | 需求描述 | 自动化测试用例 | 状态 |
-|---------|---------|---------------|------|
-| REQ-PROMPT-001 | 创建 Prompt | `tests/repository/test_prompts.py` *marker ×4*；`tests/routers/test_routers_prompts.py` | ✅ |
-| REQ-PROMPT-002 | Prompt 版本管理 | `tests/repository/test_versions.py`、`tests/routers/test_routers_versions.py` | ✅ |
-| REQ-PROMPT-003 | Prompt 模板变量 | `tests/repository/test_prompts.py`（模板渲染用例） | ✅ |
-
 ## 知识库 (RAG / KnowledgeItems)
 
 | 需求 ID | 需求描述 | 自动化测试用例 | 状态 |
@@ -104,10 +96,9 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 | 会话管理 | 7 | 5 | 71% |
 | 运行管理 | 7 | 6 | 86% |
 | 模型管理 | 3 | 3 | 100% |
-| Prompt 管理 | 3 | 3 | 100% |
 | 知识库（RAG） | 6 | 5 | 83% |
 | 监控 | 3 | 3 | 100% |
-| **总计** | **39** | **34** | **87.2%** |
+| **总计** | **36** | **31** | **86.1%** |
 
 ## 跟踪中的需求
 

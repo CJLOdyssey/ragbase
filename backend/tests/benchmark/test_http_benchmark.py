@@ -28,7 +28,7 @@ class TestHTTPBenchmark:
     @pytest.mark.parametrize("endpoint", [
         "/api/health",
         "/api/models",
-        "/api/prompts",
+        "/api/models",
     ])
     def test_endpoint_latency(self, endpoint: str):
         """测量 GET 端点的 p50/p95/p99 延迟。"""

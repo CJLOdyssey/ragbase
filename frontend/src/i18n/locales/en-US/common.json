@@ -46,11 +46,8 @@
     "error": "Operation failed, please retry"
   },
   "user": {
-    "onlineStatus": "Online",
     "loginToManage": "Log in to manage",
-    "login": "Log in",
-    "guest": "Guest",
-    "notLoggedIn": "Not logged in"
+    "login": "Log in"
   },
   "app": {
     "title": "RagBase",
@@ -119,9 +116,6 @@
     "loginFailed": "Login failed",
     "resetPassword": "Reset password",
     "forgotPassword": "Forgot password?",
-    "or": "or",
-    "wechat": "WeChat",
-    "socialLoginTitle": "{{label}} login (coming soon)",
     "passwordResetDone": "Password reset",
     "reloginPrompt": "Please log in again with your new password",
     "backToLogin": "Back to login",
@@ -229,14 +223,12 @@
     "thinkingPending": "Thinking...",
     "thinkingStopped": "Thinking stopped",
     "sources": "Sources ({{count}})",
-    "sourceKnowledgeItem": "Knowledge item",
-    "unknownAssistant": "Unknown assistant"
+    "sourceKnowledgeItem": "Knowledge item"
   },
   "fileAttach": {
     "attach": "Attach files",
     "dropHere": "Drop files to attach"
   },
-
   "attachment": {
     "truncated": "…(content too long, truncated)",
     "imageLoadFailed": "Failed to load image",
@@ -396,8 +388,6 @@
   },
   "assistant": {
     "label": "Assistant",
-    "welcome": "Hi! I can help answer questions from your knowledge base.",
-    "startChat": "Start a chat with {{name}}",
-    "thinking": "{{name}} is thinking..."
+    "thinking": "Thinking..."
   }
 }
