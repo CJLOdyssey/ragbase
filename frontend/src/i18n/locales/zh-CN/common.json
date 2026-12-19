@@ -479,6 +479,7 @@
     }
   },
   "assistant": {
+    "label": "助手",
     "welcome": "你好！我可以帮你解答知识库问题。",
     "startChat": "与 {{name}} 开始对话",
     "thinking": "{{name}} 正在思考..."

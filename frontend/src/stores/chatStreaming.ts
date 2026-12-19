@@ -13,11 +13,7 @@ import {
   handleThinkingDoneEvent,
   handleThumbsEvent,
 } from './resultHandler';
-import {
-  handleApprovalRequest,
-  handleStreamEvent,
-  handleThinkingStreamEvent,
-} from './streamHandler';
+import { handleStreamEvent, handleThinkingStreamEvent } from './streamHandler';
 import type { WsEvent } from './wsEvents';
 
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
@@ -105,10 +101,6 @@ export function createStreamHandler(set: SetFn, get: GetFn) {
     if (msg.type === 'result') {
       handleResultEvent(set, get, _activeStreamMsgIds, msg);
       return;
-    }
-
-    if (msg.type === 'approval_request') {
-      handleApprovalRequest(set, msg);
     }
   };
 }

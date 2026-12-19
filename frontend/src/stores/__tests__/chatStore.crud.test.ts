@@ -143,8 +143,8 @@ describe('chatStore', { tags: ['unit'] }, () => {
       });
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'dev',
-        agent_name: 'DEV',
+        role: 'assistant',
+        agent_name: '助手',
         content: 'msg2',
       });
       expect(useChatStore.getState().messages).toHaveLength(2);

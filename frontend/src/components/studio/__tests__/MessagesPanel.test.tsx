@@ -38,9 +38,7 @@ const ASSISTANT_MSG: Message = {
 };
 
 const baseProps = {
-  showAgentChat: true,
   hasMessages: true,
-  allAgents: [] as never[],
   displayMessages: [USER_MSG, ASSISTANT_MSG] as Message[],
   messagesEndRef: { current: null },
   onSwitchBranch: vi.fn(),
@@ -64,20 +62,19 @@ describe('MessagesPanel', () => {
     });
   });
 
-  it('renders user and agent messages', () => {
+  it('renders user and assistant messages', () => {
     renderPanel();
     expect(screen.getByText('我的问题')).toBeInTheDocument();
     expect(screen.getByText('我的回答')).toBeInTheDocument();
   });
 
   it('renders messages via hasMessages branch too', () => {
-    renderPanel({ showAgentChat: false });
+    renderPanel();
     expect(screen.getByText('我的问题')).toBeInTheDocument();
   });
 
   it('renders nothing when no messages', () => {
     renderPanel({
-      showAgentChat: false,
       hasMessages: false,
       displayMessages: [],
     });

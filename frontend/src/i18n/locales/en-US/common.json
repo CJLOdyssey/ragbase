@@ -17,6 +17,11 @@
     "unknownError": "Unknown error",
     "appError": "Application error",
     "skipToContent": "Skip to content",
+    "notFound": {
+      "title": "Page not found",
+      "hint": "The link you visited is invalid or has been removed",
+      "backHome": "Back to home"
+    },
     "prev": "Previous",
     "next": "Next"
   },
@@ -474,6 +479,7 @@
     }
   },
   "assistant": {
+    "label": "Assistant",
     "welcome": "Hi! I can help answer questions from your knowledge base.",
     "startChat": "Start a chat with {{name}}",
     "thinking": "{{name}} is thinking..."

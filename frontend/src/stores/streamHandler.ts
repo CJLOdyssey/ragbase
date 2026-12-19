@@ -1,56 +1,10 @@
-import type { ChatMessage } from '../types';
 import Logger from '../utils/logger';
-import { create } from 'zustand';
 import type { ChatState } from './chatTypes';
 import { uid } from './uid';
-import type {
-  WsApprovalRequestEvent,
-  WsStreamEvent,
-  WsThinkingStreamEvent,
-} from './wsEvents';
+import type { WsStreamEvent, WsThinkingStreamEvent } from './wsEvents';
 
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
 type GetFn = () => ChatState;
-
-interface ApprovalRequest {
-  runId: string;
-  node: string;
-}
-
-interface ApprovalStoreState {
-  request: ApprovalRequest | null;
-  setRequest: (request: ApprovalRequest | null) => void;
-}
-
-export const useApprovalStore = create<ApprovalStoreState>((set) => ({
-  request: null,
-  setRequest: (request) => set({ request }),
-}));
-
-type ChatMessageMeta = ChatMessage & {
-  approvalRequest?: ApprovalRequest;
-};
-
-export function handleApprovalRequest(
-  set: SetFn,
-  msg: WsApprovalRequestEvent,
-): void {
-  const runId = msg.run_id;
-  const node = msg.node;
-  if (!runId || !node) return;
-  useApprovalStore.getState().setRequest({ runId, node });
-  set((s) => {
-    const targetId = s.streamingId || s.messages[s.messages.length - 1]?.id;
-    if (!targetId) return {};
-    return {
-      messages: s.messages.map((m) =>
-        m.id === targetId
-          ? ({ ...m, approvalRequest: { runId, node } } as ChatMessageMeta)
-          : m,
-      ),
-    };
-  });
-}
 
 type StreamBranchMsg = { agent_name?: string };
 

@@ -160,7 +160,7 @@ async def startup(app: FastAPI) -> None:
     def _log_event(event: str, **kw: object) -> None:
         logger.debug("[EVENT] %s %s", event, kw)
 
-    for ev in (Events.RUN_CREATED, Events.AGENT_CONFIG_CHANGED, Events.KEY_CREATED, Events.KEY_DELETED):
+    for ev in (Events.RUN_CREATED, Events.KEY_CREATED, Events.KEY_DELETED):
         bus.on(ev, _log_event)
 
     # 周期性垃圾回收

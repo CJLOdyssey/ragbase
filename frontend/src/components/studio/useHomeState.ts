@@ -342,7 +342,7 @@ export function useHomeState() {
       setSessionKBIds(detail.knowledge_base_ids ?? []);
       const { path, active } = buildRunPath(detail.runs ?? []);
       const loaded = buildPathTurns(path, detail.runs ?? []);
-      // 已持久化的消息是完成的轮次 —— 将智能体 thinking 标记为已完成
+      // 已持久化的消息是完成的轮次 —— 将助手 thinking 标记为已完成
       // 使 ThinkingSection 显示“已思考”，而不是一直转圈。
       for (const m of loaded) {
         if (m.role !== 'user' && m.thinkingDone === undefined) {

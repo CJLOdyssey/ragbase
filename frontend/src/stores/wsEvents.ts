@@ -75,12 +75,6 @@ export interface WsResultEvent {
   [key: string]: unknown;
 }
 
-export interface WsApprovalRequestEvent {
-  type: 'approval_request';
-  run_id?: string;
-  node?: string;
-}
-
 export interface WsThumbsEvent {
   type: 'thumbs';
   [key: string]: unknown;
@@ -98,5 +92,4 @@ export type WsEvent =
   | WsOpenUrlEvent
   | WsBrowserFrameEvent
   | WsResultEvent
-  | WsApprovalRequestEvent
   | WsThumbsEvent;

@@ -44,7 +44,7 @@ describe('ChatMessage', () => {
     expect(screen.getByText('我的问题')).toBeInTheDocument();
   });
 
-  it('renders agent markdown content and thinking section', () => {
+  it('renders assistant markdown content and thinking section', () => {
     renderChatMessage(
       makeMsg({
         thinking: '推理过程',
@@ -59,8 +59,8 @@ describe('ChatMessage', () => {
     expect(screen.getByText('内容')).toBeInTheDocument();
   });
 
-  it('shows unknown-agent fallback name in typing indicator', () => {
-    renderChatMessage(makeMsg({ agentId: 'ghost', isTyping: true }));
+  it('shows unknown-assistant fallback name in typing indicator', () => {
+    renderChatMessage(makeMsg({ isTyping: true }));
     expect(screen.getByText('assistant.thinking')).toBeInTheDocument();
   });
 

@@ -185,7 +185,7 @@ export async function regenerateMessage(msgIndex: number) {
  *
  * 语义（编辑 → 模型重新思考，旧回答保留为版本）：
  *  - 用户消息在 `userVersions` 中保留其编辑历史（content 成为新的编辑内容）。
- *  - 编辑后消息之后的首个智能体回答成为合并目标：流式返回的
+ *  - 编辑后消息之后的首个助手回答成为合并目标：流式返回的
  *    新回答会追加到该消息的 `versions`，而非插入新消息，
  *    因此旧回答永不删除，可通过翻页箭头浏览。
  */
@@ -212,10 +212,10 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
       : (old.runId ?? null);
 
   // 编辑后的第一条非用户消息是合并目标。
-  const nextAgentIdx = s.messages.findIndex(
+  const nextAssistantIdx = s.messages.findIndex(
     (m, i) => i > idx && m.role !== 'user',
   );
-  const editTargetId = nextAgentIdx >= 0 ? s.messages[nextAgentIdx].id : null;
+  const editTargetId = nextAssistantIdx >= 0 ? s.messages[nextAssistantIdx].id : null;
 
   const { userVersions, baseRunIds } = buildEditVersions(
     old,
@@ -236,7 +236,7 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
     // 分支语义：编辑 = 切到新分支，分支点之后的轮次（后续 turn）从视图
     // 截断隐藏（DB 留存），只保留本 turn 供流式替换。
     messages: s.messages
-      .slice(0, nextAgentIdx >= 0 ? nextAgentIdx + 1 : s.messages.length)
+      .slice(0, nextAssistantIdx >= 0 ? nextAssistantIdx + 1 : s.messages.length)
       .map((m, i) =>
         i === idx
           ? {

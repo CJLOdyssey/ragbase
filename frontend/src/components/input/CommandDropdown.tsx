@@ -81,9 +81,9 @@ export default function CommandDropdown({
             type="button"
           >
             <span className="font-medium">/{opt.name}</span>
-            {opt.source === 'agent' && (
+            {opt.source === 'assistant' && (
               <span className="inline-block px-1.5 rounded text-[var(--color-accent)] bg-[var(--accent-15)] text-xs font-bold uppercase tracking-[0.5px] flex-shrink-0 ml-auto">
-                Agent
+                {t('assistant.label')}
               </span>
             )}
             {opt.description && (

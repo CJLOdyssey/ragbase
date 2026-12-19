@@ -101,7 +101,7 @@ async def _complete_pipeline(
         with contextlib.suppress(Exception):
             await save_message(
                 run_id=run_id,
-                role="Agent",
+                role="assistant",
                 agent_name="Agent",
                 content=content + full_content,
                 thinking=saved_thinking,

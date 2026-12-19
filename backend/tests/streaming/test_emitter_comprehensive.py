@@ -586,11 +586,12 @@ class TestFlushBuffers:
             mock_pub.assert_awaited_once()
             msg_payload = mock_pub.await_args[0][1]
             assert msg_payload["type"] == "message"
+            assert msg_payload["role"] == "assistant"
             assert msg_payload["content"] == "hello world"
             assert msg_payload["round_number"] == 1
             mock_save.assert_awaited_once_with(
                 run_id="run-39",
-                role="Agent",
+                role="assistant",
                 agent_name="Agent",
                 content="hello world",
                 thinking="",

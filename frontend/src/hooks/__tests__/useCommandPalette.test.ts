@@ -6,7 +6,7 @@ import type { CommandOption } from '../../types/input';
 
 const commands: CommandOption[] = [
   { id: 'c1', name: 'xhs', description: '小红书笔记' },
-  { id: 'c2', name: 'gzh', source: 'agent' },
+  { id: 'c2', name: 'gzh', source: 'assistant' },
 ];
 
 function keyEvent(

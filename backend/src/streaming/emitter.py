@@ -231,7 +231,7 @@ class StreamEmitter:
         try:
             await save_message(
                 run_id=self._run_id,
-                role="Agent",
+                role="assistant",
                 agent_name="Agent",
                 content=full_content,
                 thinking=thinking_text or None,
@@ -280,7 +280,7 @@ class StreamEmitter:
                     self._run_id,
                     {
                         "type": "message",
-                        "role": "Agent",
+                        "role": "assistant",
                         "agent_name": "Agent",
                         "content": full_content,
                         "round_number": self._message_index,
@@ -292,7 +292,7 @@ class StreamEmitter:
             try:
                 await save_message(
                     run_id=self._run_id,
-                    role="Agent",
+                    role="assistant",
                     agent_name="Agent",
                     content=full_content,
                     thinking=thinking_text,

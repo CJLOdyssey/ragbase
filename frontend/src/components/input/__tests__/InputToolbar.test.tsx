@@ -326,9 +326,9 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(onExecuteCommand).toHaveBeenCalledWith('c1');
   });
 
-  it('inserts agent command replacement when palette handled Enter', () => {
+  it('inserts assistant command replacement when palette handled Enter', () => {
     paletteMock.openValue = true;
-    paletteMock.filtered.push({ id: 'c2', label: 'Cmd2', source: 'agent' });
+    paletteMock.filtered.push({ id: 'c2', label: 'Cmd2', source: 'assistant' });
     paletteMock.handleKeyDown.mockReturnValue(true);
     paletteMock.selectCommand.mockReturnValue('/Cmd2 ');
     render(<InputToolbar {...defaultProps} />);

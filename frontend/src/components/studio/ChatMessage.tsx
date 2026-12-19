@@ -1,6 +1,5 @@
 import { memo, useState } from 'react';
 import {
-  Bot,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -302,11 +301,7 @@ const ChatMessage = memo(function ChatMessage({
 
   const assistantInfo = {
     name: t('chatMessage.unknownAssistant'),
-    role: t('chatMessage.system'),
-    icon: Bot,
     color: 'text-[var(--color-text-muted)]',
-    bg: 'bg-[var(--color-surface-raised)]',
-    border: 'border-[var(--color-border)]',
   };
   const time = msg.timestamp
     ? new Date(msg.timestamp).toLocaleTimeString(

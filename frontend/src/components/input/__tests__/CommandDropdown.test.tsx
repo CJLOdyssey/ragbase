@@ -112,9 +112,9 @@ describe('CommandDropdown', { tags: ['unit'] }, () => {
     expect(onHover).toHaveBeenCalledWith(1);
   });
 
-  it('shows agent source badge', () => {
+  it('shows assistant source badge', () => {
     const cmds = [
-      makeCmd('1', { name: 'agent-cmd', source: 'agent' as const }),
+      makeCmd('1', { name: 'assistant-cmd', source: 'assistant' as const }),
     ];
     render(
       <TestProviders>
@@ -127,7 +127,7 @@ describe('CommandDropdown', { tags: ['unit'] }, () => {
         />
       </TestProviders>,
     );
-    expect(screen.getByText('Agent')).toBeInTheDocument();
+    expect(screen.getByText('助手')).toBeInTheDocument();
   });
 
   it('shows description when present', () => {

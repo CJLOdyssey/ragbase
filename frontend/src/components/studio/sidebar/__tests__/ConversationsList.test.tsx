@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 const baseProps = {
   activeConvId: null as string | null,
-  selectedAgentId: null as string | null,
   onSelect: vi.fn(),
   onDelete: vi.fn(),
 };
@@ -57,7 +56,7 @@ describe('ConversationsList 回复状态点', () => {
       title: '会话C',
       messages: [
         { id: 'm1', role: 'user', content: 'q' },
-        { id: 'm2', role: 'pm', content: 'a' },
+        { id: 'm2', role: 'assistant', content: 'a' },
       ],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

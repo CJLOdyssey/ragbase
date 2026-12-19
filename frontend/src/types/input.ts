@@ -20,7 +20,7 @@ export interface CommandOption {
   id: string;
   name: string;
   description?: string;
-  source?: 'local' | 'agent';
+  source?: 'local' | 'assistant';
 }
 
 // ── File / Attachment ──

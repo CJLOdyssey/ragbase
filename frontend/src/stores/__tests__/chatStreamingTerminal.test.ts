@@ -1,5 +1,4 @@
 import { createStreamHandler } from '../chatStreaming';
-import { useApprovalStore } from '../streamHandler';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../utils/logger', () => ({
@@ -201,50 +200,4 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
     });
   });
 
-  describe('approval_request event', () => {
-    it('sets approval store request and tags the streaming message', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => ({
-        ...makeBasicState(),
-        currentRunId: 'run-1',
-        streamingId: 'stream-1',
-        continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
-      }));
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'approval_request', run_id: 'run-1', node: 'reviewer' });
-
-      expect(useApprovalStore.getState().request).toEqual({
-        runId: 'run-1',
-        node: 'reviewer',
-      });
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = { ...makeBasicState(), streamingId: 'stream-1' };
-        const result = updater(s);
-        const msgs = result.messages as Array<{
-          id: string;
-          approvalRequest?: { runId: string; node: string };
-        }>;
-        expect(msgs.find((m) => m.id === 'stream-1')?.approvalRequest).toEqual({
-          runId: 'run-1',
-          node: 'reviewer',
-        });
-      }
-      useApprovalStore.getState().setRequest(null);
-    });
-
-    it('ignores approval_request without run_id', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'approval_request', node: 'reviewer' });
-
-      expect(set).not.toHaveBeenCalled();
-      expect(useApprovalStore.getState().request).toBeNull();
-    });
-  });
 });

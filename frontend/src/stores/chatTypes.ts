@@ -22,7 +22,7 @@ export interface ChatState {
   lastAbandonedRunId: string | null;
   interruptedMessageId: string | null;
   continuingId: string | null;
-  /** 设置后，下一个流式回答将作为新版本合并到此智能体消息中（编辑-重新生成） */
+  /** 设置后，下一个流式回答将作为新版本合并到此助手消息中（编辑-重新生成） */
   editTargetId: string | null;
   skipThinking: boolean;
   pendingVersions: string[] | null;
