@@ -171,14 +171,6 @@ class GraphNodesMixin:
         if thinking:
             kwargs["additional_kwargs"] = {"thinking": thinking}
 
-        if thinking:
-            thinking_nodes: list[dict[str, Any]] = [{"type": "thought", "content": thinking}]
-            if self._stream_cb:
-                with contextlib.suppress(Exception):
-                    await self._stream_cb({
-                        "event": "on_thinking_nodes",
-                        "data": {"nodes": thinking_nodes},
-                    })
         if self._stream_cb:
             with contextlib.suppress(Exception):
                 await self._stream_cb({"event": "on_node_end", "data": {}})

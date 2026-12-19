@@ -16,7 +16,6 @@ class SessionDB(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     title: Mapped[str] = mapped_column(String(256), default="新对话")
     user_id: Mapped[str] = mapped_column(String(128), default="default", index=True)
-    kind: Mapped[str] = mapped_column(String(16), default="normal")
     is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, server_default="f")
     knowledge_base_ids: Mapped[list[str] | None] = mapped_column(
         JSONB().with_variant(JSON, "sqlite"),
@@ -45,6 +44,7 @@ class SessionDB(Base):
         cascade="all, delete-orphan",
         order_by="MemoryEntry.created_at",
     )
+
 
 class ProjectRun(Base):
     __tablename__ = "project_runs"
@@ -91,6 +91,7 @@ class ProjectRun(Base):
         order_by="ChatMessage.created_at",
     )
 
+
 class MemoryEntry(Base):
     __tablename__ = "memory_entries"
 
@@ -106,12 +107,6 @@ class MemoryEntry(Base):
         ForeignKey("project_runs.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
-    )
-    role: Mapped[str] = mapped_column(String(32), nullable=False, default="assistant", server_default="assistant")
-    content_type: Mapped[str] = mapped_column(
-        String(32),
-        nullable=False,
-        comment="content|decision",
     )
     summary: Mapped[str] = mapped_column(String(512), nullable=False)
     details: Mapped[str] = mapped_column(Text, default="")

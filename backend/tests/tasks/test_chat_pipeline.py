@@ -138,7 +138,7 @@ class TestRunChatPipeline:
     async def test_session_context_injected_when_session_id(self, mock_chat_deps):
         _default_mocks(mock_chat_deps)
         mock_chat_deps["get_session_memories"].return_value = [
-            MagicMock(content_type="content", role="assistant", summary="摘要")
+            MagicMock(summary="摘要")
         ]
         await _run_chat_pipeline(
             run_id="run-3",

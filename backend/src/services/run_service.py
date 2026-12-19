@@ -89,7 +89,6 @@ class RunService:
             sess = await create_session(
                 title=requirement[:64],
                 user_id=user_id,
-                kind="normal",
                 knowledge_base_ids=knowledge_base_ids,
             )
             session_id = sess.id
@@ -100,8 +99,7 @@ class RunService:
                 sess = await create_session(
                     title=requirement[:64],
                     user_id=user_id,
-                    kind="normal",
-                    knowledge_base_ids=knowledge_base_ids,
+                        knowledge_base_ids=knowledge_base_ids,
                 )
                 session_id = sess.id
             elif existing_sess.user_id != user_id:

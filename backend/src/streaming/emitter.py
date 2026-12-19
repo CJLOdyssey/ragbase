@@ -27,7 +27,6 @@ class StreamEmitter:
         self._thinking_buffer: list[str] = []
         self._buffer_chars: dict[int, int] = {}
         self._pending_thinking: str | None = None
-        self._pending_thinking_nodes: list[dict[str, Any]] | None = None
         self._max_buffer_size = self._load_max_buffer_size()
         self._backpressure_warned = False
 
@@ -113,11 +112,6 @@ class StreamEmitter:
             if name == "LangGraph":
                 await self._flush_buffers()
 
-        elif kind == "on_thinking_nodes":
-            nodes = data.get("nodes", [])
-            if nodes:
-                self.emit_thinking_nodes(nodes)
-
     async def emit_balance_warning(self, message: str = "") -> None:
         try:
             await publish_run_message(
@@ -130,15 +124,6 @@ class StreamEmitter:
         except Exception:
             # 余额警告仅为提示；Redis 故障不得暴露给用户。
             logger.exception("Balance warning publish failed for run %s", self._run_id)
-
-    def emit_thinking_nodes(self, nodes: list[dict[str, Any]]) -> None:
-        max_pending = 20
-        if self._pending_thinking_nodes:
-            self._pending_thinking_nodes.extend(nodes)
-            if len(self._pending_thinking_nodes) > max_pending:
-                self._pending_thinking_nodes = self._pending_thinking_nodes[-max_pending:]
-        else:
-            self._pending_thinking_nodes = nodes[:max_pending]
 
     async def persist_partial(self) -> None:
         """Persist the un-flushed partial output on cancellation.
@@ -221,12 +206,7 @@ class StreamEmitter:
                     "type": "thinking_done",
                     "thinking": thinking_text,
                 }
-                if self._pending_thinking_nodes:
-                    payload["nodes"] = self._pending_thinking_nodes
                 await publish_run_message(self._run_id, payload)
-                # Only drop the nodes after a successful publish so a transient
-                # Redis failure doesn't lose the thinking-chain for good.
-                self._pending_thinking_nodes = None
             except Exception:
                 logger.exception("Thinking publish failed for run %s", self._run_id)
             # Thinking-only flush: has thinking but no content to save with.

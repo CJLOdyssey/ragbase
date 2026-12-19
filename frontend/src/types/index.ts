@@ -86,7 +86,6 @@ export interface ProjectRun {
 export interface SessionItem {
   id: string;
   title: string;
-  kind: string;
   run_count: number;
   is_pinned?: boolean;
   knowledge_base_ids?: string[];
@@ -98,8 +97,6 @@ export interface SessionItem {
 
 interface MemoryEntry {
   id: string;
-  role: string;
-  content_type: string;
   summary: string;
   details: string;
   created_at: string | null;

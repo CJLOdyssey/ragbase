@@ -1,4 +1,4 @@
-"""清理旧角色遗留字段：统一消息角色与助手回答字段。
+"""清理旧多角色遗留字段：统一消息、运行、会话与记忆结构。
 
 Revision ID: p9g3n047
 Revises: p9g3n046
@@ -24,18 +24,16 @@ def upgrade() -> None:
         batch_op.drop_column("approved")
         batch_op.alter_column("code", new_column_name="answer")
 
-    # 2) memory_entries：agent_role -> role，并归一化历史角色与内容类型
+    # 2) memory_entries：删除旧角色与内容分类字段
     with op.batch_alter_table("memory_entries") as batch_op:
-        batch_op.alter_column("agent_role", new_column_name="role")
-    op.execute(sa.text("UPDATE memory_entries SET role = 'assistant' WHERE role IS NULL OR role <> 'assistant'"))
-    op.execute(
-        sa.text(
-            "UPDATE memory_entries SET content_type = 'content' "
-            "WHERE content_type IN ('pm_document', 'code', 'review')"
-        )
-    )
+        batch_op.drop_column("agent_role")
+        batch_op.drop_column("content_type")
 
-    # 3) chat_messages：删除旧发送者名称与轮次字段，并统一历史角色
+    # 3) sessions：删除旧会话类型字段
+    with op.batch_alter_table("sessions") as batch_op:
+        batch_op.drop_column("kind")
+
+    # 4) chat_messages：删除旧发送者名称与轮次字段，并统一历史角色
     with op.batch_alter_table("chat_messages") as batch_op:
         batch_op.drop_column("agent_name")
         batch_op.drop_column("round_number")
@@ -46,7 +44,7 @@ def upgrade() -> None:
         )
     )
 
-    # 4) project_runs：统一成功状态命名
+    # 5) project_runs：统一成功状态命名
     op.execute(
         sa.text(
             "UPDATE project_runs SET status = 'completed' "
@@ -54,7 +52,7 @@ def upgrade() -> None:
         )
     )
 
-    # 5) 旧 checkpoint 表与状态列改名，保留已有数据
+    # 6) 旧 checkpoint 表与状态列改名，保留已有数据
     op.rename_table("agent_checkpoints", "chat_checkpoints")
     with op.batch_alter_table("chat_checkpoints") as batch_op:
         batch_op.alter_column("agent_state", new_column_name="state_json")
@@ -73,8 +71,18 @@ def downgrade() -> None:
             sa.Column("round_number", sa.Integer(), server_default="1", nullable=False)
         )
 
+    with op.batch_alter_table("sessions") as batch_op:
+        batch_op.add_column(
+            sa.Column("kind", sa.String(length=16), server_default="normal", nullable=False)
+        )
+
     with op.batch_alter_table("memory_entries") as batch_op:
-        batch_op.alter_column("role", new_column_name="agent_role")
+        batch_op.add_column(
+            sa.Column("agent_role", sa.String(length=32), server_default="assistant", nullable=False)
+        )
+        batch_op.add_column(
+            sa.Column("content_type", sa.String(length=32), server_default="content", nullable=False)
+        )
 
     op.execute(sa.text("UPDATE project_runs SET status = 'converged' WHERE status = 'completed'"))
     with op.batch_alter_table("project_runs") as batch_op:

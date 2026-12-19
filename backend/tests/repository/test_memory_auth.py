@@ -40,8 +40,6 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            role="assistant",
-            content_type="decision",
             summary="Use FastAPI",
             details="Chose FastAPI over Flask for performance",
         )
@@ -52,13 +50,10 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            role="assistant",
-            content_type="content",
             summary="Build login feature",
         )
         assert mem.id is not None
         assert mem.summary == "Build login feature"
-        assert mem.role == "assistant"
 
     async def test_get_session_memories(self, db_engine):
         sess_id, _ = await self._create_test_data(db_engine)
@@ -66,8 +61,6 @@ class TestMemoryRepo:
         await create_memory_entry(
             session_id=sess_id,
             run_id=str(uuid.uuid4()),
-            role="assistant",
-            content_type="decision",
             summary="Second memory",
         )
         memories = await get_session_memories(sess_id)
@@ -93,8 +86,6 @@ class TestMemoryRepo:
             await create_memory_entry(
                 session_id=sess.id,
                 run_id=str(uuid.uuid4()),
-                role="assistant",
-                content_type="decision",
                 summary=f"Bug {i}",
             )
         await clear_session_memories(sess.id)

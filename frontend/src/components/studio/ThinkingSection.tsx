@@ -24,7 +24,7 @@ function ThinkingBody({
   animate?: boolean;
   t: (key: string) => string;
 }) {
-  const nodes = thinking
+  const paragraphs = thinking
     .split(/\n{2,}/)
     .map((node) => node.trim())
     .filter(Boolean);
@@ -39,14 +39,14 @@ function ThinkingBody({
       >
         <div className="relative pl-4">
           <div className="absolute left-2 top-0 bottom-0 w-px bg-[var(--color-border)] pointer-events-none" />
-          {nodes.map((node, i) => (
+          {paragraphs.map((paragraph, i) => (
             <div
               key={i}
               className="relative mb-2.5 last:mb-0 leading-[1.65] pl-3"
             >
               <div className="absolute -left-3 top-[6px] w-2 h-2 rounded-full bg-[var(--color-text-subtle)] border-2 border-[var(--color-surface)] z-10" />
               <div className="text-[var(--color-text-subtle)]">
-                <ThinkingMarkdown t={t}>{node}</ThinkingMarkdown>
+                <ThinkingMarkdown t={t}>{paragraph}</ThinkingMarkdown>
               </div>
             </div>
           ))}

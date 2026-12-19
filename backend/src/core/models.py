@@ -5,17 +5,6 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-class MemoryEntryItem(BaseModel):
-    """为会话上下文检索存储的记忆条目。"""
-
-    id: str
-    role: str = "assistant"
-    content_type: str = Field(..., pattern=r"^(content|decision)$")
-    summary: str
-    details: str
-    created_at: datetime
-
-
 class AttachmentResponse(BaseModel):
     """API 返回的附件元数据。"""
 
@@ -34,7 +23,6 @@ class SessionSummary(BaseModel):
 
     id: str
     title: str
-    kind: str = "normal"
     run_count: int = 0
     is_pinned: bool = False
     knowledge_base_ids: list[str] = Field(default_factory=list)
@@ -76,8 +64,6 @@ class MemoryItem(BaseModel):
     """API 返回的一条记忆条目。"""
 
     id: str
-    role: str = "assistant"
-    content_type: str
     summary: str
     details: str = ""
     created_at: str | None = None
@@ -88,7 +74,6 @@ class SessionDetailResponse(BaseModel):
 
     id: str
     title: str
-    kind: str = "normal"
     knowledge_base_ids: list[str] = Field(default_factory=list)
     created_at: str | None = None
     updated_at: str | None = None

@@ -30,8 +30,6 @@ async def get_memory_entry(memory_id: str) -> MemoryEntry | None:
 async def create_memory_entry(
     session_id: str,
     run_id: str,
-    role: str,
-    content_type: str,
     summary: str,
     details: str = "",
 ) -> MemoryEntry:
@@ -40,8 +38,6 @@ async def create_memory_entry(
     Args:
         session_id: 父会话的 UUID。
         run_id: 父运行的 UUID。
-        role: 产生该记忆的角色（默认 assistant）。
-        content_type: 类别标签（content / decision）。
         summary: 记忆的简短摘要。
         details: 可选的详细内容。
 
@@ -55,8 +51,6 @@ async def create_memory_entry(
             id=str(uuid4()),
             session_id=session_id,
             run_id=run_id,
-            role=role,
-            content_type=content_type,
             summary=summary,
             details=details,
             created_at=datetime.now(UTC),

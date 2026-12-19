@@ -350,8 +350,6 @@
   },
   "memory": {
     "title": "Session Memory",
-    "typeContent": "Content",
-    "typeDecision": "Decision",
     "empty": "No memories yet",
     "emptyDesc": "Memories generated during conversations will appear here",
     "exportJson": "Export JSON",

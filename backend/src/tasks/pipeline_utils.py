@@ -134,7 +134,7 @@ def _build_session_context(memories: list[Any]) -> str:
 
     from core.context_budget import MEMORY_TOTAL_CHARS, join_within_budget
 
-    lines = [f"- [{m.content_type}] {m.summary}" for m in memories]
+    lines = [f"- {m.summary}" for m in memories]
     body, dropped = join_within_budget(
         lines, total_limit=MEMORY_TOTAL_CHARS, separator="\n"
     )
@@ -311,8 +311,6 @@ async def _save_output_memories(session_id: str, run_id: str, response: str, met
         await create_memory_entry(
             session_id=session_id,
             run_id=run_id,
-            role="assistant",
-            content_type="content",
             summary=summary,
             details=response[:2000],
         )

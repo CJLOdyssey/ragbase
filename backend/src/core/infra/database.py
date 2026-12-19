@@ -144,29 +144,12 @@ async def init_db() -> None:
 
     迁移历史见 alembic/versions/。
     """
-    # 延迟注册 checkpoint 模型，避免循环导入
     # 延迟注册 checkpoint 模型，避免循环导入；导入本身即完成模型注册。
     from checkpoint import CheckpointDB  # noqa: F401 — side-effect import：注册进 Base.metadata
 
     engine = get_async_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # 为 `sessions.kind` 字段出现之前创建的旧库做临时补列处理
-        # （全新部署由 Alembic 负责该字段）。
-        await conn.execute(
-            text(
-                """
-            DO $$ BEGIN
-                IF NOT EXISTS (
-                    SELECT 1 FROM information_schema.columns
-                    WHERE table_name = 'sessions' AND column_name = 'kind'
-                ) THEN
-                    ALTER TABLE sessions ADD COLUMN kind VARCHAR(16) NOT NULL DEFAULT 'normal';
-                END IF;
-            END $$;
-        """
-            )
-        )
         # 为 `users.last_active_at` 出现之前创建的旧库做临时补列处理
         # （全新部署由 Alembic 迁移 p9g3n037 负责该字段）。
         await conn.execute(

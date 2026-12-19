@@ -168,8 +168,6 @@ class TestBuildSessionContext:
     def test_with_memories(self):
         from tasks.pipeline_utils import _build_session_context
         m = MagicMock()
-        m.content_type = "content"
-        m.role = "assistant"
         m.summary = "wrote code"
         result = _build_session_context([m])
         assert "历史上下文" in result
@@ -454,12 +452,12 @@ class TestGetRagContext:
 class TestSaveOutputMemories:
 
     @patch("tasks.pipeline_utils.create_memory_entry", new_callable=AsyncMock)
-    async def test_save_content_type(self, mock_create):
+    async def test_save_memory_entry(self, mock_create):
         from tasks.pipeline_utils import _save_output_memories
         await _save_output_memories("sess-1", "run-1", "写一篇小红书笔记", {})
         mock_create.assert_awaited_once()
         call_kwargs = mock_create.call_args[1]
-        assert call_kwargs["content_type"] == "content"
+        assert call_kwargs["summary"] == "写一篇小红书笔记"
 
     @patch("tasks.pipeline_utils.create_memory_entry", new_callable=AsyncMock)
     async def test_save_exception_is_swallowed(self, mock_create):

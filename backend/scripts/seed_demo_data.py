@@ -887,7 +887,7 @@ class Seeder:
                 self.session_ids[sp["key"]] = sid
                 created = ago(days=sp["days"])
                 await s.merge(SessionDB(
-                    id=sid, title=sp["title"], user_id=self.admin_id, kind="normal",
+                    id=sid, title=sp["title"], user_id=self.admin_id,
                     is_pinned=sp["pinned"],
                     knowledge_base_ids=([self.kb_ids[sp["kb"]]] if sp.get("kb") else []),
                     created_at=created, updated_at=created + timedelta(minutes=6 * max(1, len(sp["turns"]))),
@@ -919,7 +919,6 @@ class Seeder:
                     ))
                     await s.merge(MemoryEntry(
                         id=did("memory", f"{sp['key']}:{ti}"), session_id=sid, run_id=rid,
-                        role="assistant", content_type="content",
                         summary=answer[:180].replace("\n", " "), details=answer,
                         created_at=ts + timedelta(seconds=45),
                     ))

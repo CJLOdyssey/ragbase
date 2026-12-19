@@ -17,8 +17,6 @@ class TestStreamEmitterInit:
         assert emitter._stream_buffer == []
         assert emitter._thinking_buffer == []
         assert emitter._pending_thinking is None
-        assert emitter._pending_thinking_nodes is None
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomToken:
@@ -66,7 +64,6 @@ class TestOnCustomToken:
             await emitter({"event": "on_custom_token", "data": {"content": "chunk"}})
             assert emitter._stream_buffer == ["chunk"]
 
-
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomThinking:
     """on_custom_thinking 事件处理测试。"""
@@ -103,7 +100,6 @@ class TestOnCustomThinking:
             await emitter({"event": "on_custom_thinking", "data": {"content": "thought"}})
             assert emitter._thinking_buffer == ["thought"]
 
-
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnNodeEnd:
     """on_node_end 事件测试 — 刷新两个缓冲区。"""
@@ -131,7 +127,6 @@ class TestOnNodeEnd:
         with patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub:
             await emitter({"event": "on_node_end", "data": {}})
             mock_pub.assert_not_awaited()
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnChatModelStream:
@@ -181,7 +176,6 @@ class TestOnChatModelStream:
         await emitter({"event": "on_chat_model_stream", "data": {"chunk": None}})
         assert emitter._stream_buffer == []
 
-
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnChatModelEnd:
     """on_chat_model_end 事件测试。"""
@@ -200,7 +194,6 @@ class TestOnChatModelEnd:
             await emitter({"event": "on_chat_model_end", "data": {}})
             assert emitter._stream_buffer == []
             assert emitter._thinking_buffer == []
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnChainEnd:
@@ -236,29 +229,6 @@ class TestOnChainEnd:
         emitter._stream_buffer = ["keep"]
         await emitter({"event": "on_chain_end", "data": {}})
         assert emitter._stream_buffer == ["keep"]
-
-
-@pytest.mark.requirement("REQ-RUN-002")
-class TestOnThinkingNodes:
-    """on_thinking_nodes 事件测试。"""
-
-    @pytest.mark.asyncio
-    async def test_emits_thinking_nodes_via_event(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-19")
-        nodes = [{"title": "Step 1"}]
-        await emitter({"event": "on_thinking_nodes", "data": {"nodes": nodes}})
-        assert emitter._pending_thinking_nodes == [{"title": "Step 1"}]
-
-    @pytest.mark.asyncio
-    async def test_empty_nodes_skips(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-20")
-        await emitter({"event": "on_thinking_nodes", "data": {"nodes": []}})
-        assert emitter._pending_thinking_nodes is None
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomThinkingStart:
@@ -306,7 +276,6 @@ class TestOnCustomThinkingStart:
                 assert "chunk-0-" not in buffered
                 assert "chunk-9-" in buffered
 
-
 @pytest.mark.requirement("REQ-RUN-002")
 class TestCustomThinking:
     """思考链事件处理。"""
@@ -347,7 +316,6 @@ class TestCustomThinking:
             # Thinking is streamed verbatim (no truncation).
             assert payload["content"] == f"步骤 → {long_output}"
 
-
 @pytest.mark.requirement("REQ-RUN-002")
 class TestEmitBalanceWarning:
     """emit_balance_warning 测试。"""
@@ -383,43 +351,6 @@ class TestEmitBalanceWarning:
             "streaming.emitter.publish_run_message", side_effect=Exception("Redis down")
         ):
             await emitter.emit_balance_warning()
-
-
-@pytest.mark.requirement("REQ-RUN-002")
-class TestEmitThinkingNodes:
-    """emit_thinking_nodes 逻辑测试。"""
-
-    def test_first_call_sets_nodes(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-35")
-        emitter.emit_thinking_nodes([{"a": 1}, {"b": 2}])
-        assert emitter._pending_thinking_nodes == [{"a": 1}, {"b": 2}]
-
-    def test_subsequent_calls_append(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-36")
-        emitter._pending_thinking_nodes = [{"a": 1}]
-        emitter.emit_thinking_nodes([{"b": 2}])
-        assert len(emitter._pending_thinking_nodes) == 2
-
-    def test_caps_at_20(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-37")
-        emitter._pending_thinking_nodes = [{"i": i} for i in range(15)]
-        emitter.emit_thinking_nodes([{"i": i} for i in range(15, 30)])
-        assert len(emitter._pending_thinking_nodes) == 20
-        assert emitter._pending_thinking_nodes[-1] == {"i": 29}
-
-    def test_first_call_caps_at_20(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-38")
-        emitter.emit_thinking_nodes([{"i": i} for i in range(25)])
-        assert len(emitter._pending_thinking_nodes) == 20
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestFlushBuffers:
@@ -481,24 +412,7 @@ class TestFlushBuffers:
             assert types == ["message", "thinking_done"]
 
     @pytest.mark.asyncio
-    async def test_thinking_done_with_pending_nodes(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-42")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
-            patch("streaming.emitter.save_message", new_callable=AsyncMock),
-        ):
-            emitter._thinking_buffer = ["thought"]
-            emitter._pending_thinking_nodes = [{"title": "Step 1"}]
-            await emitter._flush_buffers()
-            thinking_done_call = [c for c in mock_pub.await_args_list if c[0][1].get("type") == "thinking_done"]
-            assert len(thinking_done_call) == 1
-            assert thinking_done_call[0][0][1]["nodes"] == [{"title": "Step 1"}]
-            assert emitter._pending_thinking_nodes is None
-
-    @pytest.mark.asyncio
-    async def test_thinking_done_without_nodes_no_nodes_key(self):
+    async def test_thinking_done_payload_has_only_thinking(self):
         from streaming.emitter import StreamEmitter
 
         emitter = StreamEmitter("run-43")
@@ -509,7 +423,10 @@ class TestFlushBuffers:
             emitter._thinking_buffer = ["thought"]
             await emitter._flush_buffers()
             thinking_done_call = [c for c in mock_pub.await_args_list if c[0][1].get("type") == "thinking_done"]
-            assert "nodes" not in thinking_done_call[0][0][1]
+            assert thinking_done_call[0][0][1] == {
+                "type": "thinking_done",
+                "thinking": "thought",
+            }
 
     @pytest.mark.asyncio
     async def test_empty_thinking_buffer_stripped(self):
@@ -576,7 +493,6 @@ class TestFlushBuffers:
             # 不应抛出异常
             await emitter._flush_buffers()
 
-
 @pytest.mark.requirement("REQ-RUN-002")
 class TestPersistPartial:
     """取消路径：半截正文与思考内容落库（persist_partial）。"""
@@ -634,7 +550,6 @@ class TestPersistPartial:
             await emitter.persist_partial()
 
         assert mock_save.await_args.kwargs["thinking"] is None
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestEmitMethod:
@@ -722,7 +637,6 @@ class TestEmitMethod:
                 await emitter.emit_message("output")
                 mock_save.assert_awaited_once()
 
-
 @pytest.mark.requirement("REQ-RUN-002")
 class TestUnknownEvents:
     """未知/无法识别的事件类型测试。"""
@@ -735,7 +649,6 @@ class TestUnknownEvents:
         with patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub:
             await emitter({"event": "on_unknown_event", "data": {"key": "val"}})
             mock_pub.assert_not_awaited()
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestEventWithMissingData:

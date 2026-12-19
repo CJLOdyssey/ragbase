@@ -129,7 +129,7 @@ async def test_monitoring_operations_declare_object_response_schemas(test_client
 
 async def test_session_memory_list_and_export_declare_schemas(test_client):
     document = (await test_client.get("/openapi.json")).json()
-    memory_properties = {"id", "role", "content_type", "summary", "details", "created_at"}
+    memory_properties = {"id", "summary", "details", "created_at"}
 
     list_schema = _response_schema(document, "/api/sessions/{session_id}/memories", "get")
     assert list_schema["type"] == "array"

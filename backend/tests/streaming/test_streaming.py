@@ -154,34 +154,6 @@ class TestStreamingEdgeCases:
             assert call_kwargs["type"] == "balance_warning"
 
     @pytest.mark.asyncio
-    async def test_emit_thinking_nodes(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-thinknodes")
-        nodes = [{"title": "Step 1", "content": "thinking..."}]
-        emitter.emit_thinking_nodes(nodes)
-        assert len(emitter._pending_thinking_nodes) == 1
-
-    @pytest.mark.asyncio
-    async def test_emit_thinking_nodes_caps_at_20(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-thinkcap")
-        emitter._pending_thinking_nodes = [{"i": i} for i in range(15)]
-        nodes = [{"i": i} for i in range(15, 30)]
-        emitter.emit_thinking_nodes(nodes)
-        assert len(emitter._pending_thinking_nodes) == 20
-
-    @pytest.mark.asyncio
-    async def test_emit_thinking_nodes_appends_to_existing(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-thinkappend")
-        emitter._pending_thinking_nodes = [{"title": "first"}]
-        emitter.emit_thinking_nodes([{"title": "second"}])
-        assert len(emitter._pending_thinking_nodes) == 2
-
-    @pytest.mark.asyncio
     async def test_publish_failure_on_stream_chunk(self):
         from streaming.emitter import StreamEmitter
 
@@ -189,5 +161,4 @@ class TestStreamingEdgeCases:
         with patch("streaming.emitter.publish_run_message", side_effect=Exception("Redis down")):
             await emitter({"event": "on_custom_token", "data": {"content": "hello"}})
             assert emitter._stream_buffer == ["hello"]
-
 

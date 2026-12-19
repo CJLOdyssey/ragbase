@@ -113,9 +113,6 @@ export default function MemoryPanel({ sessionId, onClose }: Props) {
                     <span className="text-xs font-medium text-[var(--color-accent)]">
                       {t('assistant.label')}
                     </span>
-                    <span className="text-xs text-[var(--color-text-muted)]">
-                      {t(m.content_type === 'decision' ? 'memory.typeDecision' : 'memory.typeContent')}
-                    </span>
                   </div>
                   <p className="text-sm text-[var(--color-text-primary)] m-0 leading-relaxed">
                     {m.summary}

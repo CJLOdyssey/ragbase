@@ -92,8 +92,6 @@ class SessionDeleteOut(BaseModel):
 
 class SessionMemoryOut(BaseModel):
     id: str
-    role: str
-    content_type: str
     summary: str
     details: str | None
     created_at: str | None
@@ -114,7 +112,6 @@ async def list_sessions(request: Request, limit: int = Query(50, ge=1, le=100)) 
                 {
                     "id": s.id,
                     "title": s.title,
-                    "kind": s.kind,
                     "run_count": len(runs),
                     "is_pinned": s.is_pinned,
                     "knowledge_base_ids": s.knowledge_base_ids or [],
@@ -204,7 +201,6 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
         return {
             "id": sess.id,
             "title": sess.title,
-            "kind": sess.kind,
             "knowledge_base_ids": sess.knowledge_base_ids or [],
             "created_at": sess.created_at.isoformat() if sess.created_at else None,
             "updated_at": sess.updated_at.isoformat() if sess.updated_at else None,
@@ -226,8 +222,6 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
             "memories": [
                 {
                     "id": m.id,
-                    "role": m.role,
-                    "content_type": m.content_type,
                     "summary": m.summary,
                     "details": m.details,
                     "created_at": m.created_at.isoformat() if m.created_at else None,
@@ -347,8 +341,6 @@ async def list_session_memories(request: Request, session_id: str) -> Any:
         return [
             {
                 "id": m.id,
-                "role": m.role,
-                "content_type": m.content_type,
                 "summary": m.summary,
                 "details": m.details,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
@@ -418,8 +410,6 @@ async def export_session_memories(request: Request, session_id: str, format: str
         items = [
             {
                 "id": m.id,
-                "role": m.role,
-                "content_type": m.content_type,
                 "summary": m.summary,
                 "details": m.details,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
@@ -437,9 +427,8 @@ async def export_session_memories(request: Request, session_id: str, format: str
 
         md_lines = [f"# Session Memories ({session_id})\n"]
         for m in memories:
-            md_lines.append(f"## Memory: {m.content_type}")
+            md_lines.append("## Memory")
             md_lines.append(
-                f"**Role**: {m.role} | "
                 f"**Created**: {m.created_at.isoformat() if m.created_at else 'N/A'}"
             )
             md_lines.append("")
