@@ -34,6 +34,7 @@ from routers import (
     keys,
     knowledge_bases,
     knowledge_items,
+    knowledge_transfer,
     models,
     monitoring,
     prompts,
@@ -228,7 +229,7 @@ app.add_middleware(RequestSizeLimitMiddleware)
 routers = [auth, events, runs, run_continue, sessions, attachments, audio, models, keys,
            prompts, providers, versions, knowledge_items, feedback, monitoring, feedback_review,
            query, retrieval_logs,
-           admin_users, knowledge_bases, rag_test]
+           admin_users, knowledge_bases, knowledge_transfer, rag_test]
 for r in routers:
     app.include_router(r.router)
 

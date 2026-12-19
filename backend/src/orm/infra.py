@@ -97,10 +97,31 @@ class KnowledgeItemDB(Base):
     """用户级知识条目库（区别于会话级附件）。"""
 
     __tablename__ = "knowledge_items"
+    __table_args__ = (
+        # 归档包幂等导入键：同一知识库内 external_id 唯一，NULL 不参与冲突。
+        Index(
+            "uq_knowledge_items_kb_external_id",
+            "knowledge_base_id",
+            "external_id",
+            unique=True,
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
+    external_id: Mapped[str | None] = mapped_column(
+        String(200),
+        nullable=True,
+        comment="归档包幂等键 ragbase-export:<exportId>:<sourceItemId>",
+    )
+    chunk_origin: Mapped[str] = mapped_column(
+        String(16),
+        default="parsed",
+        server_default="parsed",
+        nullable=False,
+        comment="parsed = 由原始文件解析；imported = 归档包恢复的人工分块",
+    )
     knowledge_item_type: Mapped[str] = mapped_column(String(32), default="document")
     format: Mapped[str | None] = mapped_column(
         String(16), nullable=True, comment="File extension: pdf, docx, png, etc."
@@ -158,6 +179,112 @@ class KnowledgeItemDB(Base):
         nullable=True,
         comment="Parsed raw text length from the last successful parse (FastGPT rawTextLength)",
     )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+
+class KBExportJobDB(Base):
+    """知识库归档异步导出任务。"""
+
+    __tablename__ = "kb_export_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    knowledge_base_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    preset: Mapped[str] = mapped_column(String(16), default="archive", nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), default="queued", server_default="queued", nullable=False
+    )
+    options: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
+    progress: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
+    counts: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
+    artifact_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    artifact_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    artifact_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+
+class KBImportJobDB(Base):
+    """知识库归档导入任务（上传 → 预检规划 → 执行 → 结果）。"""
+
+    __tablename__ = "kb_import_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    package_filename: Mapped[str] = mapped_column(String(256), default="archive.zip", nullable=False)
+    package_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    package_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    package_size: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(
+        String(24), default="uploaded", server_default="uploaded", nullable=False
+    )
+    target_kb_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    plan: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
+    options: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
+    progress: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
+    summary: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=True
+    )
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    errors_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+
+class KBImportItemMapDB(Base):
+    """导入任务逐条映射与结果，用于幂等、冲突统计与失败重试。"""
+
+    __tablename__ = "kb_import_item_maps"
+    __table_args__ = (
+        UniqueConstraint("job_id", "source_item_id", name="uq_kb_import_item_map"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    job_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    source_item_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    target_item_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    action: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

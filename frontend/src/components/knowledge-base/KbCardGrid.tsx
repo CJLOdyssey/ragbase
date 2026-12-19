@@ -10,6 +10,7 @@ interface KbCardGridProps {
   onOpen: (kb: KnowledgeBase) => void;
   onEdit: (kb: KnowledgeBase) => void;
   onExport: (kb: KnowledgeBase) => void;
+  onExportArchive?: (kb: KnowledgeBase) => void;
   onDelete: (kb: KnowledgeBase) => void;
   onToggleSelect: (id: string) => void;
 }
@@ -22,6 +23,7 @@ export default function KbCardGrid({
   onOpen,
   onEdit,
   onExport,
+  onExportArchive,
   onDelete,
   onToggleSelect,
 }: KbCardGridProps) {
@@ -40,6 +42,7 @@ export default function KbCardGrid({
             onOpen={() => onOpen(kb)}
             onEdit={() => onEdit(kb)}
             onExport={() => onExport(kb)}
+            onExportArchive={onExportArchive ? () => onExportArchive(kb) : undefined}
             onDelete={() => onDelete(kb)}
             onToggleSelect={() => onToggleSelect(kb.id)}
           />

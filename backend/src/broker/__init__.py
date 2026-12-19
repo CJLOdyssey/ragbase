@@ -59,6 +59,11 @@ celery_app.conf.beat_schedule = {
         "task": "tasks.registry.purge_orphan_vectors",
         "schedule": 3600.0,
     },
+    # 每小时清理过期的知识库导出归档、导入上传包与错误报告。
+    "cleanup-knowledge-transfer": {
+        "task": "tasks.registry.cleanup_knowledge_transfer",
+        "schedule": 3600.0,
+    },
 }
 
 def _verify_embedding_dimensions(**_kwargs: Any) -> None:

@@ -96,7 +96,8 @@ async def _bootstrap_schema() -> None:
                     knowledge_item_id TEXT,
                     metadata JSONB,
                     embed_model TEXT,
-                    enabled BOOLEAN NOT NULL DEFAULT TRUE
+                    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+                    embedded_at TIMESTAMPTZ
                 )
             """
             )
@@ -211,9 +212,9 @@ class PgVectorStore(CurationMixin):
             f"""
             INSERT INTO vector_chunks
                 (id, session_id, run_id, text, tags, embedding,
-                 user_id, knowledge_item_id, metadata, embed_model)
+                 user_id, knowledge_item_id, metadata, embed_model, embedded_at)
             VALUES (:id, :sid, :rid, :text, :tags,
-                    CAST(:emb AS {PG_TYPE}), :uid, :aid, CAST(:meta AS jsonb), :em)
+                    CAST(:emb AS {PG_TYPE}), :uid, :aid, CAST(:meta AS jsonb), :em, NOW())
             ON CONFLICT (id) DO UPDATE
             SET session_id = EXCLUDED.session_id,
                 run_id = EXCLUDED.run_id,
@@ -223,6 +224,7 @@ class PgVectorStore(CurationMixin):
                 knowledge_item_id = EXCLUDED.knowledge_item_id,
                 metadata = EXCLUDED.metadata,
                 embed_model = EXCLUDED.embed_model,
+                embedded_at = NOW(),
                 enabled = TRUE
             WHERE vector_chunks.user_id = EXCLUDED.user_id
               AND vector_chunks.session_id = EXCLUDED.session_id
@@ -289,7 +291,8 @@ class PgVectorStore(CurationMixin):
                 tag_filter=tag_filter,
                 knowledge_item_ids=knowledge_item_ids,
             )
-            where_clauses += ["user_id = :uid", "enabled"]
+            # 分块与向量解耦后，恢复导入但尚未完成嵌入的分块不可被检索命中。
+            where_clauses += ["user_id = :uid", "enabled", "embedding IS NOT NULL"]
 
             if embed_model_filter:
                 if embed_model is None:
@@ -400,7 +403,7 @@ class PgVectorStore(CurationMixin):
                 tag_filter=tag_filter,
                 knowledge_item_ids=knowledge_item_ids,
             )
-            where_clauses += ["user_id = :uid", "enabled"]
+            where_clauses += ["user_id = :uid", "enabled", "embedding IS NOT NULL"]
             rows = await session.execute(
                 text(
                     f"""
@@ -412,6 +415,162 @@ class PgVectorStore(CurationMixin):
                 params,
             )
             return [r[0] for r in rows.fetchall()]
+
+    async def replace_knowledge_item_staged_chunks(
+        self,
+        rows: list[dict[str, Any]],
+        user_id: str,
+        knowledge_item_id: str,
+    ) -> int:
+        """写入可检索前状态的分块（embedding=NULL），并替换条目旧分块。
+
+        ``rows`` 需包含 id/session_id/run_id/text/tags/metadata/enabled；
+        与旧分块删除在同一事务内完成，保证恢复导入要么整体替换要么保留旧数据。
+        """
+        await self._ensure_table()
+        from core.infra.database import get_session_factory
+
+        factory = get_session_factory()
+        insert_sql = text(
+            """
+            INSERT INTO vector_chunks
+                (id, session_id, run_id, text, tags, embedding, user_id,
+                 knowledge_item_id, metadata, embed_model, enabled, embedded_at)
+            VALUES (:id, :sid, :rid, :text, :tags, NULL, :uid,
+                    :aid, CAST(:meta AS jsonb), NULL, :enabled, NULL)
+            ON CONFLICT (id) DO UPDATE
+            SET session_id = EXCLUDED.session_id,
+                run_id = EXCLUDED.run_id,
+                text = EXCLUDED.text,
+                tags = EXCLUDED.tags,
+                embedding = NULL,
+                knowledge_item_id = EXCLUDED.knowledge_item_id,
+                metadata = EXCLUDED.metadata,
+                embed_model = NULL,
+                enabled = EXCLUDED.enabled,
+                embedded_at = NULL
+            WHERE vector_chunks.user_id = EXCLUDED.user_id
+              AND vector_chunks.session_id = EXCLUDED.session_id
+            """
+        )
+        payload = [
+            {
+                "id": row["id"],
+                "sid": row["session_id"],
+                "rid": row.get("run_id") or "",
+                "text": row["text"],
+                "tags": row.get("tags") or [],
+                "uid": user_id,
+                "aid": knowledge_item_id,
+                "meta": json.dumps(row.get("metadata") or {}, ensure_ascii=False, default=str),
+                "enabled": bool(row.get("enabled", True)),
+            }
+            for row in rows
+        ]
+        async with factory() as session:
+            await session.execute(
+                text(
+                    "DELETE FROM vector_chunks "
+                    "WHERE knowledge_item_id = :aid AND user_id = :uid"
+                ),
+                {"aid": knowledge_item_id, "uid": user_id},
+            )
+            for start in range(0, len(payload), VECTOR_INSERT_BATCH_SIZE):
+                await session.execute(
+                    insert_sql, payload[start : start + VECTOR_INSERT_BATCH_SIZE]
+                )
+            await session.commit()
+        logger.info(
+            "pgvector: staged %d unembedded chunks | item=%s",
+            len(payload), knowledge_item_id,
+        )
+        return len(payload)
+
+    async def list_unembedded_knowledge_item_chunks(
+        self,
+        knowledge_item_id: str,
+        user_id: str,
+        *,
+        after_id: str | None = None,
+        limit: int = 500,
+    ) -> list[dict[str, Any]]:
+        """按 id 键集分页列出尚无向量的分块，供断点续跑逐批补齐。"""
+        await self._ensure_table()
+        from core.infra.database import get_session_factory
+
+        factory = get_session_factory()
+        async with factory() as session:
+            rows = await session.execute(
+                text(
+                    """
+                    SELECT id, text, tags, metadata, enabled
+                    FROM vector_chunks
+                    WHERE knowledge_item_id = :aid AND user_id = :uid
+                      AND embedding IS NULL
+                      AND (:after IS NULL OR id > :after)
+                    ORDER BY id
+                    LIMIT :lim
+                    """
+                ),
+                {
+                    "aid": knowledge_item_id,
+                    "uid": user_id,
+                    "after": after_id,
+                    "lim": max(1, limit),
+                },
+            )
+            return [
+                {
+                    "id": r[0],
+                    "text": r[1],
+                    "tags": r[2] if r[2] else [],
+                    "metadata": r[3] if r[3] else {},
+                    "enabled": bool(r[4]) if r[4] is not None else True,
+                }
+                for r in rows.fetchall()
+            ]
+
+    async def update_chunk_embeddings(
+        self,
+        updates: list[dict[str, Any]],
+        user_id: str,
+        knowledge_item_id: str,
+    ) -> None:
+        """为一批分块补齐向量并记录嵌入模型与嵌入时间（单批事务）。"""
+        if not updates:
+            return
+        await self._ensure_table()
+        from core.infra.database import get_session_factory
+
+        factory = get_session_factory()
+        update_sql = text(
+            f"""
+            UPDATE vector_chunks
+            SET embedding = CAST(:emb AS {PG_TYPE}),
+                embed_model = :em,
+                metadata = CAST(:meta AS jsonb),
+                embedded_at = NOW()
+            WHERE id = :id AND user_id = :uid AND knowledge_item_id = :aid
+            """
+        )
+        async with factory() as session:
+            await session.execute(
+                update_sql,
+                [
+                    {
+                        "id": row["id"],
+                        "emb": _vector_literal(row["embedding"]),
+                        "em": row.get("embed_model"),
+                        "meta": json.dumps(
+                            row.get("metadata") or {}, ensure_ascii=False, default=str
+                        ),
+                        "uid": user_id,
+                        "aid": knowledge_item_id,
+                    }
+                    for row in updates
+                ],
+            )
+            await session.commit()
 
     async def clear_knowledge_item(self, knowledge_item_id: str) -> None:
         """删除某个资源的所有分块——用于资源删除与重建索引。"""

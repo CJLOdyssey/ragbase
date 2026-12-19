@@ -62,6 +62,12 @@ async def create_knowledge_item(
     source_ref: str | None = None,
     format: str | None = None,
     knowledge_base_id: str | None = None,
+    *,
+    external_id: str | None = None,
+    chunk_origin: str = "parsed",
+    tags: list[str] | None = None,
+    parse_config: dict[str, Any] | None = None,
+    raw_text_length: int | None = None,
 ) -> KnowledgeItemDB:
     """创建并持久化资源行；返回创建的资源。
 
@@ -78,6 +84,11 @@ async def create_knowledge_item(
         source=source,
         source_ref=source_ref,
         knowledge_base_id=knowledge_base_id,
+        external_id=external_id,
+        chunk_origin=chunk_origin,
+        tags=tags or [],
+        parse_config=parse_config,
+        raw_text_length=raw_text_length,
         index_status=INDEX_STATUS_PENDING,
     )
     factory = get_session_factory()
@@ -85,6 +96,47 @@ async def create_knowledge_item(
         session.add(knowledge_item)
         await session.commit()
     return knowledge_item
+
+
+async def update_knowledge_item_for_import(
+    knowledge_item_id: str,
+    user_id: str,
+    *,
+    name: str,
+    format: str | None,
+    size_bytes: int,
+    storage_path: str,
+    source: str,
+    external_id: str | None,
+    chunk_origin: str,
+    tags: list[str],
+    parse_config: dict[str, Any] | None,
+    raw_text_length: int | None = None,
+) -> KnowledgeItemDB | None:
+    """覆盖导入时更新条目元数据并重置索引终态（保留 id / 归属知识库）。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        item = await _get_owned_knowledge_item(session, knowledge_item_id, user_id)
+        if item is None:
+            return None
+        item.name = name
+        item.format = format
+        item.size_bytes = size_bytes
+        item.storage_path = storage_path
+        item.source = source
+        item.external_id = external_id
+        item.chunk_origin = chunk_origin
+        item.tags = tags
+        item.parse_config = parse_config
+        if raw_text_length is not None:
+            item.raw_text_length = raw_text_length
+        item.indexed = False
+        item.index_status = INDEX_STATUS_PENDING
+        item.index_error = None
+        item.index_retry_count = 0
+        item.index_next_retry_at = None
+        await session.commit()
+        return item
 
 
 async def get_knowledge_item(knowledge_item_id: str) -> KnowledgeItemDB | None:

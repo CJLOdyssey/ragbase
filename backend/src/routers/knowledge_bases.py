@@ -180,12 +180,21 @@ async def _apply_indexing_change(
 
     from rag.rag_store import PgVectorStore
     from repository.knowledge_items import (
+        get_knowledge_item,
         prepare_knowledge_item_index_retry,
         set_knowledge_item_index_result,
     )
     from tasks.registry import index_knowledge_item as index_knowledge_item_task
 
-    await PgVectorStore().clear_knowledge_items(affected)
+    # 归档恢复的分块由导入内容定义，不能因模型/分块配置变更被清空：
+    # 它们只需按新模型重新嵌入（索引任务识别 chunk_origin=imported 后走复用分支）。
+    clear_ids: list[str] = []
+    for item_id in affected:
+        item_row = await get_knowledge_item(item_id)
+        if getattr(item_row, "chunk_origin", "parsed") != "imported":
+            clear_ids.append(item_id)
+    if clear_ids:
+        await PgVectorStore().clear_knowledge_items(clear_ids)
     queued = 0
     for knowledge_item_id in affected:
         # 先进入持久化 queued 状态，再入队；入队失败显式落失败原因，

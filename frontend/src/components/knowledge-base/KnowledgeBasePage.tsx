@@ -6,11 +6,13 @@ import PageHeader from '../shared/PageHeader';
 import PageShell from '../shared/PageShell';
 import SidebarToggle from '../studio/SidebarToggle';
 import {
+  ArchiveRestore,
   CheckSquare,
   ChevronDown,
   Database,
   Plus,
   Search,
+  Upload,
 } from '@/components/icons/modules';
 import {
   deleteKnowledgeBase,
@@ -26,6 +28,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import KbCardGrid from './KbCardGrid';
 import KbPageDialogs, { type KbFormState } from './KbPageDialogs';
+import KnowledgeExportCenterModal from './KnowledgeExportCenterModal';
+import KnowledgeExportModal from './KnowledgeExportModal';
+import KnowledgeImportPackageModal from './KnowledgeImportPackageModal';
 import { computePerKb } from './kbStats';
 import { useKbMutations } from './useKbMutations';
 import { useToast } from '../../utils/useToast';
@@ -83,6 +88,9 @@ export default function KnowledgeBasePage() {
   const [batchMode, setBatchMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [exportTarget, setExportTarget] = useState<KnowledgeBase | null>(null);
+  const [exportCenterOpen, setExportCenterOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const closeForm = () => {
     setForm(null);
@@ -294,6 +302,22 @@ export default function KnowledgeBasePage() {
                 <div className="kb-list-header__actions">
                   <UiButton
                     type="button"
+                    onClick={() => setImportOpen(true)}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-2.5 text-sm font-medium text-[var(--kb-text)] hover:border-[var(--color-accent-muted)]"
+                  >
+                    <Upload size={15} />
+                    {t('kb.transfer.importEntry')}
+                  </UiButton>
+                  <UiButton
+                    type="button"
+                    onClick={() => setExportCenterOpen(true)}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-2.5 text-sm font-medium text-[var(--kb-text)] hover:border-[var(--color-accent-muted)]"
+                  >
+                    <ArchiveRestore size={15} />
+                    {t('kb.transfer.exportCenterEntry')}
+                  </UiButton>
+                  <UiButton
+                    type="button"
                     onClick={handleToggleBatch}
                     aria-pressed={batchMode}
                     className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors ${
@@ -396,6 +420,7 @@ export default function KnowledgeBasePage() {
                   }
                   onEdit={(kb) => setInfoTarget(kb)}
                   onExport={(kb) => void handleExport(kb)}
+                  onExportArchive={setExportTarget}
                   onDelete={setDeleteTarget}
                   onToggleSelect={handleToggleSelect}
                 />
@@ -457,6 +482,22 @@ export default function KnowledgeBasePage() {
         onDeleteConfirm={() => {
           if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
         }}
+      />
+
+      {exportTarget && (
+        <KnowledgeExportModal
+          open={true}
+          kb={exportTarget}
+          onClose={() => setExportTarget(null)}
+        />
+      )}
+      <KnowledgeExportCenterModal
+        open={exportCenterOpen}
+        onClose={() => setExportCenterOpen(false)}
+      />
+      <KnowledgeImportPackageModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
       />
 
       {batchDeleteOpen && (

@@ -138,6 +138,7 @@ async def _index_knowledge_item(
     knowledge_item_id: str,
     user_id: str,
     parse_overrides: dict[str, Any] | None = None,
+    reuse_chunks: bool = False,
 ) -> dict[str, Any]:
     """带原子分布式锁的索引入口，防止并发触发重复解析/嵌入。
 
@@ -152,7 +153,7 @@ async def _index_knowledge_item(
     heartbeat = asyncio.create_task(_renew_index_lease(knowledge_item_id, lock_token))
     try:
         return await _index_knowledge_item_locked(
-            knowledge_item_id, user_id, parse_overrides
+            knowledge_item_id, user_id, parse_overrides, reuse_chunks
         )
     finally:
         heartbeat.cancel()
@@ -165,6 +166,7 @@ async def _index_knowledge_item_locked(
     knowledge_item_id: str,
     user_id: str,
     parse_overrides: dict[str, Any] | None = None,
+    reuse_chunks: bool = False,
 ) -> dict[str, Any]:
     from rag.rag_embedding import EmbeddingProvider
     from rag.rag_store import PgVectorStore
@@ -230,6 +232,123 @@ async def _index_knowledge_item_locked(
             return False
         live_parser = getattr(live_kb, "parser_config", None) or None
         return not _parser_config_changed(kb_parser_config, live_parser, parse_overrides)
+
+    # 分块与向量解耦：归档包恢复导入 / 人工分块条目已持久化分块，
+    # 这里只补齐缺失向量（失败可按 embedding IS NULL 断点续跑），绝不重新解析覆盖人工分块。
+    use_existing_chunks = reuse_chunks or getattr(knowledge_item, "chunk_origin", "parsed") == "imported"
+    if use_existing_chunks:
+        async def _still_current_chunks() -> bool:
+            live_item_now = await get_knowledge_item(knowledge_item_id)
+            if live_item_now is None or live_item_now.user_id != user_id:
+                return False
+            if live_item_now.knowledge_base_id != kb_id:
+                return False
+            live_kb = await get_kb(kb_id, user_id)
+            if live_kb is None:
+                return False
+            return getattr(live_kb, "embed_model", None) == kb_embed_model
+
+        try:
+            await set_index_progress(
+                knowledge_item_id, "embedding", 20, "Embedding restored chunks..."
+            )
+            cfg = await get_embedding_config(
+                user_id=user_id, preferred_model=kb_embed_model
+            )
+            if cfg is None or cfg["api_key"] is None:
+                raise RuntimeError(
+                    f"嵌入模型「{kb_embed_model or '默认嵌入模型'}」不可用，请在模型管理中启用后重试"
+                )
+            provider = EmbeddingProvider(
+                api_key=cfg["api_key"],
+                model=cfg["model"],
+                base_url=cfg["base_url"],
+            )
+            store = PgVectorStore()
+            total_count = await store.count_knowledge_item_chunks(
+                knowledge_item_id, user_id
+            )
+            if total_count == 0:
+                raise ValueError("归档条目没有可嵌入的分块")
+
+            live_item_now = await get_knowledge_item(knowledge_item_id)
+            live_name = (
+                getattr(live_item_now, "name", None)
+                if live_item_now is not None
+                else None
+            ) or knowledge_item.name
+            title_prefix = (live_name or "").strip()
+            after_id: str | None = None
+            embedded_total = 0
+            while True:
+                if not await _still_current_chunks():
+                    raise RuntimeError("条目或其知识库配置已变更，本次嵌入已取消")
+                batch = await store.list_unembedded_knowledge_item_chunks(
+                    knowledge_item_id, user_id, after_id=after_id, limit=256
+                )
+                if not batch:
+                    break
+                embed_inputs = [row["text"] for row in batch]
+                if plan.title_index and title_prefix:
+                    embed_inputs = [
+                        f"# {title_prefix}\n{text_value}"
+                        for text_value in embed_inputs
+                    ]
+                vectors = await provider.embed(embed_inputs)
+                if not await _still_current_chunks():
+                    raise RuntimeError("条目或其知识库配置已变更，本次嵌入已取消")
+                updates: list[dict[str, Any]] = []
+                for row, vector in zip(batch, vectors, strict=False):
+                    meta = {
+                        **(row.get("metadata") or {}),
+                        "knowledge_item_id": knowledge_item.id,
+                        "knowledge_item_name": live_name,
+                        "embed_model": provider.model,
+                    }
+                    updates.append(
+                        {
+                            "id": row["id"],
+                            "embedding": vector,
+                            "embed_model": provider.model,
+                            "metadata": meta,
+                        }
+                    )
+                # 每批独立提交：中途失败时已完成批次保留，重试只补 embedding IS NULL 的分块。
+                await store.update_chunk_embeddings(
+                    updates, user_id=user_id, knowledge_item_id=knowledge_item.id
+                )
+                embedded_total += len(updates)
+                after_id = batch[-1]["id"]
+                pct = 20 + min(70, int(70 * embedded_total / max(total_count, 1)))
+                await set_index_progress(
+                    knowledge_item_id,
+                    "embedding",
+                    pct,
+                    f"Embedding chunks {embedded_total}/{total_count}",
+                )
+
+            if not await _still_current_chunks():
+                raise RuntimeError("条目或其知识库配置已变更，本次嵌入已取消")
+            await set_knowledge_item_index_result(
+                knowledge_item.id,
+                True,
+                None,
+                raw_text_length=getattr(knowledge_item, "raw_text_length", None),
+            )
+            await set_index_progress(
+                knowledge_item_id, "done", 100, "Indexing complete"
+            )
+            return {
+                "indexed": True,
+                "chunks": total_count,
+                "reused_chunks": True,
+            }
+        except Exception as exc:
+            # 不清理暂存分块：保留已写入内容与已补齐向量，供用户或巡检只重试缺失向量。
+            message = _short_error(exc)
+            await set_knowledge_item_index_result(knowledge_item_id, False, message)
+            await set_index_progress(knowledge_item_id, "failed", 0, message)
+            raise
 
     from rag.rag_document_parse import parse_document_text
     from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document

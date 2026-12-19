@@ -41,6 +41,7 @@ async def _reindex_sweep() -> dict[str, int]:
                     KnowledgeItemDB.index_retry_count,
                     KnowledgeItemDB.index_next_retry_at,
                     KnowledgeItemDB.parse_config,
+                    KnowledgeItemDB.chunk_origin,
                 )
             )
         ).all()
@@ -51,12 +52,16 @@ async def _reindex_sweep() -> dict[str, int]:
         # 跳过未绑定知识库的知识条目——遵守向量写入不变量。
         if not row.knowledge_base_id:
             continue
-        path = Path(row.storage_path)
-        if not path.exists():
-            continue
-        mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
-        indexed_at = row.updated_at or row.created_at
-        file_changed = bool(row.indexed) and mtime > indexed_at
+        is_imported_chunks = getattr(row, "chunk_origin", "parsed") == "imported"
+        file_changed = False
+        if not is_imported_chunks:
+            path = Path(row.storage_path)
+            if not path.exists():
+                continue
+            mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
+            indexed_at = row.updated_at or row.created_at
+            file_changed = bool(row.indexed) and mtime > indexed_at
+        # 恢复导入条目没有「磁盘原件 mtime」概念，只对失败条目按退避重试嵌入。
         failed_retry = not row.indexed
         if not file_changed and not failed_retry:
             continue

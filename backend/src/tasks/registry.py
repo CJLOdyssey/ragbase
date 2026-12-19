@@ -8,6 +8,9 @@ from typing import Any, cast
 from broker import celery_app
 from core.infra.logging_config import get_logger
 from core.mock_fallback import ENABLE as ENABLE_MOCK_FALLBACK
+from kb_package.exporter import run_export_job
+from kb_package.importer import run_import_job
+from kb_package.paths import run_cleanup_transfer_jobs
 
 from .agent_pipeline import _run_agent_pipeline
 from .complete_pipeline import _complete_pipeline
@@ -109,6 +112,7 @@ def index_knowledge_item(
     knowledge_item_id: str,
     user_id: str,
     parse_overrides: dict[str, Any] | None = None,
+    reuse_chunks: bool = False,
 ) -> Any:
     """将资源的分块索引到 pgvector —— 异步、幂等。
 
@@ -122,9 +126,14 @@ def index_knowledge_item(
         knowledge_item_id, user_id, self.request.retries,
     )
     try:
-        result = _run_async(
-            _index_knowledge_item(knowledge_item_id, user_id, parse_overrides)
+        coro = (
+            _index_knowledge_item(
+                knowledge_item_id, user_id, parse_overrides, reuse_chunks
+            )
+            if reuse_chunks
+            else _index_knowledge_item(knowledge_item_id, user_id, parse_overrides)
         )
+        result = _run_async(coro)
         logger.info(
             "Celery index SUCCESS | knowledge_item=%s | elapsed=%.2fs | chunks=%s",
             knowledge_item_id, time.time() - t0, result.get("chunks"),
@@ -218,3 +227,42 @@ def complete_agent(
             run_id, elapsed,
         )
         raise
+
+
+# ---- 知识库归档导出/导入与清理 -------------------------------------------
+
+KB_TRANSFER_SOFT_TIME_LIMIT = max(
+    300, int(os.environ.get("KB_TRANSFER_SOFT_TIME_LIMIT", "3000"))
+)
+KB_TRANSFER_TIME_LIMIT = max(
+    KB_TRANSFER_SOFT_TIME_LIMIT + 60,
+    int(os.environ.get("KB_TRANSFER_TIME_LIMIT", "3300")),
+)
+
+
+@_task(
+    bind=True,
+    max_retries=0,
+    soft_time_limit=KB_TRANSFER_SOFT_TIME_LIMIT,
+    time_limit=KB_TRANSFER_TIME_LIMIT,
+)
+def export_knowledge_base(self: Any, job_id: str) -> Any:
+    """异步打包知识库归档；状态、进度、失败原因全部落库。"""
+    return _run_async(run_export_job(job_id))
+
+
+@_task(
+    bind=True,
+    max_retries=0,
+    soft_time_limit=KB_TRANSFER_SOFT_TIME_LIMIT,
+    time_limit=KB_TRANSFER_TIME_LIMIT,
+)
+def import_knowledge_base(self: Any, job_id: str, retry_failed: bool = False) -> Any:
+    """异步执行归档导入与向量嵌入；单条失败写入错误报告并继续其他条目。"""
+    return _run_async(run_import_job(job_id, retry_failed=retry_failed))
+
+
+@_task()
+def cleanup_knowledge_transfer() -> Any:
+    """Celery beat 入口：清理过期的导出包、上传归档与错误报告。"""
+    return run_cleanup_transfer_jobs()
