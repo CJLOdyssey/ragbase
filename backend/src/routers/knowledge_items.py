@@ -10,7 +10,7 @@ from typing import Any, Literal
 from auth import get_user_id
 from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
-from core.infra.safe_http import safe_async_request
+from core.infra.safe_http import ResponseTooLargeError, safe_async_request
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from httpx import Timeout
@@ -51,6 +51,17 @@ _MAX_IMAGE_MB = 10
 # 文档上限对齐导入向导的单文件限制（50 MB）。图片保持 10 MB：
 # 图片走视觉/嵌入输入，超大图没有额外收益，只会拖慢索引。
 _MAX_DOC_MB = 50
+_UPLOAD_CHUNK_BYTES = 1024 * 1024
+# URL 导入的下载硬上限：文档最大允许 50MB，超限在流式读取阶段即中止。
+_MAX_DOWNLOAD_BYTES = _MAX_DOC_MB * 1024 * 1024
+_ZIP_MAGIC = b"PK\x03\x04"
+_OOXML_TYPES = {
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+}
+# 文件头采样长度：PDF 规范允许 %PDF- 出现在前 1024 字节内。
+_MAGIC_HEAD_BYTES = 1024
 _IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp"}
 _DOC_TYPES = {
     "application/pdf",
@@ -200,7 +211,7 @@ async def _embed_for_knowledge_item(
         )
     provider = EmbeddingProvider(
         api_key=cfg["api_key"],
-        model=cfg["model"] or "text-embedding-v3",
+        model=cfg["model"],
         base_url=cfg["base_url"],
     )
     embeddings = await provider.embed(texts)
@@ -225,17 +236,47 @@ def _validate_legacy_office_payload(content_type: str, content: bytes) -> None:
         )
 
 
+def _classify_content_type(content_type: str) -> tuple[str, int]:
+    """返回 (知识条目类型, 允许的最大字节数)；不支持的类型直接拒绝。"""
+    if content_type in _IMAGE_TYPES:
+        return "image", _MAX_IMAGE_MB * 1024 * 1024
+    if content_type in _DOC_TYPES:
+        return "document", _MAX_DOC_MB * 1024 * 1024
+    raise error_response(
+        ErrorCode.ATTACHMENT_TYPE_INVALID, detail=f"不支持的文件类型: {content_type}"
+    )
+
+
+def _validate_magic(content_type: str, head: bytes) -> None:
+    """按文件头魔数校验声明类型，拒绝仅靠 Content-Type 伪装的损坏/恶意文件。"""
+    if content_type == "application/pdf":
+        matched = b"%PDF-" in head
+    elif content_type in _OOXML_TYPES:
+        matched = head.startswith(_ZIP_MAGIC)
+    elif content_type == "image/png":
+        matched = head.startswith(b"\x89PNG\r\n\x1a\n")
+    elif content_type == "image/jpeg":
+        matched = head.startswith(b"\xff\xd8\xff")
+    elif content_type == "image/gif":
+        matched = head.startswith((b"GIF87a", b"GIF89a"))
+    elif content_type == "image/webp":
+        matched = head.startswith(b"RIFF") and head[8:12] == b"WEBP"
+    elif content_type == "image/bmp":
+        matched = head.startswith(b"BM")
+    else:
+        # 纯文本类（txt/md/csv/html）没有稳定魔数，跳过头部校验。
+        return
+    if not matched:
+        raise error_response(
+            ErrorCode.INVALID_REQUEST,
+            detail="文件内容与文件类型不符，请确认文件未损坏或改为正确扩展名后重新上传",
+        )
+
+
 def _validate(content_type: str, size: int) -> str:
     if size <= 0:
         raise error_response(ErrorCode.INVALID_REQUEST, detail="文件内容为空，请重新选择文件")
-    if content_type in _IMAGE_TYPES:
-        limit = _MAX_IMAGE_MB * 1024 * 1024
-        knowledge_item_type = "image"
-    elif content_type in _DOC_TYPES:
-        limit = _MAX_DOC_MB * 1024 * 1024
-        knowledge_item_type = "document"
-    else:
-        raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail=f"不支持的文件类型: {content_type}")
+    knowledge_item_type, limit = _classify_content_type(content_type)
     if size > limit:
         raise error_response(ErrorCode.ATTACHMENT_TOO_LARGE, detail="文件超过大小限制")
     return knowledge_item_type
@@ -360,23 +401,43 @@ async def upload_knowledge_item(
                 ".ipynb": "application/x-ipynb+json",
             }
             content_type = ext_fallback.get(ext, content_type)
-    content = await file.read()
-    knowledge_item_type = _validate(content_type, len(content))
-    if knowledge_item_type == "document":
-        _validate_legacy_office_payload(content_type, content)
+    knowledge_item_type, limit = _classify_content_type(content_type)
+    declared_size = getattr(file, "size", None)
+    if isinstance(declared_size, int):
+        if declared_size <= 0:
+            raise error_response(ErrorCode.INVALID_REQUEST, detail="文件内容为空，请重新选择文件")
+        if declared_size > limit:
+            raise error_response(ErrorCode.ATTACHMENT_TOO_LARGE, detail="文件超过大小限制")
 
     safe_name = Path(file.filename or "knowledge_item").name
     filename = f"{user_id}-{uuid.uuid4().hex[:8]}-{safe_name}"
     storage_path = str(KNOWLEDGE_ITEM_DIR / filename)
-    Path(storage_path).write_bytes(content)
 
+    total = 0
+    head = bytearray()
     try:
+        with open(storage_path, "wb") as fh:
+            while True:
+                chunk = await file.read(_UPLOAD_CHUNK_BYTES)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > limit:
+                    raise error_response(ErrorCode.ATTACHMENT_TOO_LARGE, detail="文件超过大小限制")
+                if len(head) < _MAGIC_HEAD_BYTES:
+                    head.extend(chunk[: _MAGIC_HEAD_BYTES - len(head)])
+                await asyncio.to_thread(fh.write, chunk)
+        if total <= 0:
+            raise error_response(ErrorCode.INVALID_REQUEST, detail="文件内容为空，请重新选择文件")
+        _validate_magic(content_type, bytes(head))
+        if knowledge_item_type == "document":
+            _validate_legacy_office_payload(content_type, bytes(head))
         knowledge_item = await create_knowledge_item(
             user_id=user_id,
             name=(name or file.filename or filename)[:256],
             knowledge_item_type=knowledge_item_type,
             format=_extract_format(safe_name),
-            size_bytes=len(content),
+            size_bytes=total,
             storage_path=storage_path,
             knowledge_base_id=knowledge_base_id,
         )
@@ -589,6 +650,7 @@ async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> 
 
     try:
         knowledge_item_type = _validate(content_type, len(content))
+        _validate_magic(content_type, content[:_MAGIC_HEAD_BYTES])
         if knowledge_item_type == "document":
             _validate_legacy_office_payload(content_type, content)
     except HTTPException as e:
@@ -614,9 +676,9 @@ async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> 
             safe_name = (Path(orig_name).stem or "presentation") + ".pptx"
     filename = f"{user_id}-{uuid.uuid4().hex[:8]}-{safe_name}"
     storage_path = str(KNOWLEDGE_ITEM_DIR / filename)
-    Path(storage_path).write_bytes(content)
 
     try:
+        await asyncio.to_thread(Path(storage_path).write_bytes, content)
         knowledge_item = await create_knowledge_item(
             user_id=user_id,
             name=(req.name or safe_name)[:256],
@@ -646,7 +708,10 @@ async def _fetch_public(url: str, timeout: Any) -> tuple[bytes, str]:
                 "Accept": "*/*",
             },
             timeout=timeout,
+            max_bytes=_MAX_DOWNLOAD_BYTES,
         )
+    except ResponseTooLargeError as exc:
+        raise error_response(ErrorCode.ATTACHMENT_TOO_LARGE, detail="文件超过大小限制") from exc
     except ValueError as exc:
         raise error_response(ErrorCode.ATTACHMENT_TYPE_INVALID, detail=str(exc)) from exc
     content_type = response.headers.get("content-type", "").split(";")[0].strip()
@@ -762,6 +827,52 @@ async def remove_knowledge_item(knowledge_item_id: str, request: Request) -> Any
     return {"deleted": True}
 
 
+def _enqueue_index_task(
+    knowledge_item_id: str, user_id: str, overrides: dict[str, Any] | None
+) -> Any:
+    """投递索引任务；broker 不可用时转成明确 HTTP 错误，避免状态与队列脱节。"""
+    from tasks.registry import index_knowledge_item as index_knowledge_item_task
+
+    try:
+        if overrides:
+            return index_knowledge_item_task.delay(knowledge_item_id, user_id, overrides)
+        return index_knowledge_item_task.delay(knowledge_item_id, user_id)
+    except Exception as exc:
+        logger.exception(
+            "KnowledgeItem index enqueue failed | user=%s | knowledge_item=%s",
+            user_id,
+            knowledge_item_id,
+        )
+        raise error_response(
+            ErrorCode.INTERNAL_ERROR,
+            detail="索引任务排队失败，请稍后重试",
+        ) from exc
+
+
+async def _prepare_and_enqueue_index_task(
+    knowledge_item_id: str, user_id: str, overrides: dict[str, Any] | None
+) -> Any:
+    """先清理旧失败状态再入队；入队失败时恢复原状态，避免覆盖并发任务的新结果。"""
+    from repository.knowledge_items import (
+        prepare_knowledge_item_index_retry,
+        restore_knowledge_item_index_retry,
+    )
+
+    snapshot = await prepare_knowledge_item_index_retry(knowledge_item_id)
+    try:
+        return _enqueue_index_task(knowledge_item_id, user_id, overrides)
+    except Exception:
+        if snapshot is not None:
+            try:
+                await restore_knowledge_item_index_retry(knowledge_item_id, snapshot)
+            except Exception:
+                logger.exception(
+                    "KnowledgeItem index state restore failed | knowledge_item=%s",
+                    knowledge_item_id,
+                )
+        raise
+
+
 @router.post("/api/knowledge-items/{knowledge_item_id}/index")
 async def index_knowledge_item(
     knowledge_item_id: str,
@@ -783,15 +894,16 @@ async def index_knowledge_item(
     if not knowledge_item.knowledge_base_id:
         raise error_response(ErrorCode.INVALID_REQUEST, detail="请先将知识条目分配到知识库")
 
-    # 异步且幂等（重建索引会先清空旧分块）；HTTP 请求立即返回——
+    # 异步且幂等（重建索引会在同一事务原子替换旧分块）；HTTP 请求立即返回——
     # 重活由 Celery worker 执行。
-    from tasks.registry import index_knowledge_item as index_knowledge_item_task
-
     overrides = await _resolve_parse_overrides(knowledge_item, user_id, body)
-    if overrides:
-        index_knowledge_item_task.delay(knowledge_item_id, user_id, overrides)
-    else:
-        index_knowledge_item_task.delay(knowledge_item_id, user_id)
+    task = await _prepare_and_enqueue_index_task(knowledge_item_id, user_id, overrides)
+    logger.info(
+        "KnowledgeItem index queued | user=%s | knowledge_item=%s | task=%s",
+        user_id,
+        knowledge_item_id,
+        getattr(task, "id", None),
+    )
     return {"indexing": True}
 
 
@@ -861,6 +973,11 @@ async def preview_knowledge_item_parse(
             except Exception as exc:
                 ocr_error = str(exc).strip() or type(exc).__name__
                 logger.exception("parse-preview: OCR failed for %s", knowledge_item_id)
+        if ocr_error and plan.pdf_enhanced_parsing:
+            raise error_response(
+                ErrorCode.INVALID_REQUEST,
+                detail=f"PDF 增强解析失败：{ocr_error}，请检查 OCR 模型配置后重试",
+            )
         if text_looks_garbled(text):
             hint = (
                 f"OCR 解析失败：{ocr_error}"
@@ -886,9 +1003,13 @@ async def preview_knowledge_item_parse(
             ),
         )
 
+    chunk_stats: dict[str, Any] = {}
     try:
         chunks = build_chunks(
-            text, plan, session_id=f"knowledge_item:{knowledge_item_id}"
+            text,
+            plan,
+            session_id=f"knowledge_item:{knowledge_item_id}",
+            stats=chunk_stats,
         )
     except Exception as exc:
         logger.exception("parse-preview: chunking failed for %s", knowledge_item_id)
@@ -896,6 +1017,14 @@ async def preview_knowledge_item_parse(
             ErrorCode.INVALID_REQUEST,
             detail=f"文档分块失败：{exc or type(exc).__name__}",
         ) from exc
+    if chunk_stats.get("truncated"):
+        raise error_response(
+            ErrorCode.INVALID_REQUEST,
+            detail=(
+                f"文档分块数量超过上限 {chunk_stats.get('max_chunks', '')}，"
+                "请增大分块大小或拆分文件后重新上传"
+            ),
+        )
     limit = opts.limit
     return {
         "total": len(chunks),
@@ -1183,19 +1312,17 @@ async def retry_index_knowledge_item(knowledge_item_id: str, request: Request) -
     if not knowledge_item.knowledge_base_id:
         raise error_response(ErrorCode.INVALID_REQUEST, detail="请先将知识条目分配到知识库")
 
-    from repository.knowledge_items import set_knowledge_item_index_result
-    from tasks.registry import index_knowledge_item as index_knowledge_item_task
-
-    # 预先清除过期的失败原因：重试期间知识条目
-    # 显示处理中/待处理——而不是之前的错误。
-    await set_knowledge_item_index_result(knowledge_item_id, False, None)
     overrides = await _resolve_parse_overrides(knowledge_item, user_id, None)
-    if overrides:
-        index_knowledge_item_task.delay(knowledge_item_id, user_id, overrides)
-    else:
-        index_knowledge_item_task.delay(knowledge_item_id, user_id)
+    # 先清旧错误/退避再入队，失败则回滚到原快照：既避免覆盖 worker 新写入的
+    # 失败原因，也不制造「已清空但没任务」的假状态。
+    task = await _prepare_and_enqueue_index_task(knowledge_item_id, user_id, overrides)
 
-    logger.info("KnowledgeItem re-index retry queued | user=%s | knowledge_item=%s", user_id, knowledge_item_id)
+    logger.info(
+        "KnowledgeItem re-index retry queued | user=%s | knowledge_item=%s | task=%s",
+        user_id,
+        knowledge_item_id,
+        getattr(task, "id", None),
+    )
     return {"retrying": True}
 
 

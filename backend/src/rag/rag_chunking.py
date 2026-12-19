@@ -33,6 +33,7 @@ def semantic_chunk(
     overlap: int = 64,
     max_chunks: int | None = None,
     unit: str = "word",
+    stats: dict[str, Any] | None = None,
 ) -> list[Chunk]:
     """将文本切分为重叠窗口，每个 markdown 章节生成一个 Chunk。
 
@@ -62,6 +63,10 @@ def semantic_chunk(
                 len(sections) - index,
                 len(sections),
             )
+            if stats is not None:
+                stats["truncated"] = True
+                stats["max_chunks"] = limit
+                stats["total_sections"] = len(sections)
             break
         tags = _extract_tags(section)
 
@@ -87,6 +92,10 @@ def semantic_chunk(
                     logger.warning(
                         "chunking: 分块数达到上限 %d，丢弃当前章节剩余分块", limit
                     )
+                    if stats is not None:
+                        stats["truncated"] = True
+                        stats["max_chunks"] = limit
+                        stats["total_sections"] = len(sections)
                     return chunks
                 chunks.append(
                     Chunk(
@@ -109,6 +118,7 @@ def hierarchical_chunk(
     child_overlap: int = 32,
     max_chunks: int | None = None,
     unit: str = "word",
+    stats: dict[str, Any] | None = None,
 ) -> list[Chunk]:
     """层级分块：子块用于检索粒度，父块上下文存放在 metadata 中。
 
@@ -136,6 +146,10 @@ def hierarchical_chunk(
                 len(sections) - index,
                 len(sections),
             )
+            if stats is not None:
+                stats["truncated"] = True
+                stats["max_chunks"] = limit
+                stats["total_sections"] = len(sections)
             break
         tags = _extract_tags(section)
         if unit == "char":
@@ -172,6 +186,10 @@ def hierarchical_chunk(
                     logger.warning(
                         "chunking: 分块数达到上限 %d，丢弃当前章节剩余分块", limit
                     )
+                    if stats is not None:
+                        stats["truncated"] = True
+                        stats["max_chunks"] = limit
+                        stats["total_sections"] = len(sections)
                     return chunks
                 chunks.append(
                     Chunk(
@@ -190,6 +208,10 @@ def hierarchical_chunk(
                 logger.warning(
                     "chunking: 分块数达到上限 %d，丢弃当前章节剩余分块", limit
                 )
+                if stats is not None:
+                    stats["truncated"] = True
+                    stats["max_chunks"] = limit
+                    stats["total_sections"] = len(sections)
                 return chunks
             chunks.append(
                 Chunk(

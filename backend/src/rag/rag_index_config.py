@@ -408,9 +408,18 @@ def build_chunks(
     text: str,
     plan: IndexPlan,
     session_id: str,
+    stats: dict[str, Any] | None = None,
 ) -> list[Any]:
-    """按计划把原文切成 ``Chunk`` 列表；不满足分块条件时整篇一个分块。"""
-    from rag.rag_chunking import Chunk, semantic_chunk
+    """按计划把原文切成 ``Chunk`` 列表；不满足分块条件时整篇一个分块。
+
+    ``stats`` 会记录分块是否触达上限而被截断（``truncated`` / ``max_chunks``），
+    供索引与预览对用户显式报错，绝不让长文档悄悄丢尾部内容。
+    """
+    from rag.rag_chunking import (
+        _CHUNK_MAX_CHUNKS,
+        Chunk,
+        semantic_chunk,
+    )
 
     if not text or not text.strip():
         return []
@@ -428,6 +437,16 @@ def build_chunks(
 
     if plan.param_mode == "custom":
         chunks = _custom_chunks(text, plan, session_id)
+        if len(chunks) > _CHUNK_MAX_CHUNKS:
+            logger.warning(
+                "chunking: 自定义分块数 %d 超过上限 %d，已截断",
+                len(chunks),
+                _CHUNK_MAX_CHUNKS,
+            )
+            if stats is not None:
+                stats["truncated"] = True
+                stats["max_chunks"] = _CHUNK_MAX_CHUNKS
+            chunks = chunks[:_CHUNK_MAX_CHUNKS]
     else:
         chunks = semantic_chunk(
             text,
@@ -436,6 +455,7 @@ def build_chunks(
             chunk_size=plan.chunk_size,
             overlap=plan.overlap,
             unit=chunk_unit_for(text),
+            stats=stats,
         )
     # 分块主键必须全局唯一：session_id 包含知识条目 id，叠加顺序号后
     # 即使不同文件/同一文件的重复段落文本完全一致，也不会在向量表中互相覆盖。

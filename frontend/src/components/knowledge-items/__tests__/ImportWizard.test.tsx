@@ -357,3 +357,56 @@ describe('导入向导 · 四步流程', () => {
     ).toBe(1);
   });
 });
+
+describe('导入向导 · 进度回退持久化状态', () => {
+  async function reachConfirmAndStart() {
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+  }
+
+  it('Redis 进度缺失但条目已索引时进入完成态', async () => {
+    mocks.getIndexProgressBatch.mockResolvedValue({});
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...item('ki-1', 'a.md'),
+      indexed: true,
+      indexError: null,
+    });
+    renderWizard();
+    await reachConfirmAndStart();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成'),
+    );
+    expect(mocks.getKnowledgeItem).toHaveBeenCalledWith('ki-1');
+  });
+
+  it('Redis 进度缺失但条目持久化失败时展示失败原因', async () => {
+    mocks.getIndexProgressBatch.mockResolvedValue({});
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...item('ki-1', 'a.md'),
+      indexed: false,
+      indexError: '上次索引失败：嵌入模型不可用',
+    });
+    renderWizard();
+    await reachConfirmAndStart();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toHaveTextContent(
+        '上次索引失败：嵌入模型不可用',
+      ),
+    );
+    expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成');
+  });
+});

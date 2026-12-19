@@ -6,6 +6,10 @@
 否则文本变更会使旧数据行成为孤儿）。
 """
 
+import asyncio
+import os
+import uuid
+from contextlib import suppress
 from typing import Any
 
 from core.infra.logging_config import get_logger
@@ -17,6 +21,28 @@ logger = get_logger(__name__)
 # "done"/"failed" 属于终态，不得计入处理中（失败的索引
 # 仍须能被巡检任务重试）。
 _ACTIVE_INDEX_STAGES = frozenset({"parsing", "chunking", "contextual", "embedding", "storing"})
+_HEARTBEAT_INTERVAL_SECONDS = max(
+    5, int(os.environ.get("INDEX_HEARTBEAT_INTERVAL_SECONDS", "60"))
+)
+
+
+async def _renew_index_lease(knowledge_item_id: str, token: str) -> None:
+    """任务运行期间周期性续期索引锁与进度 key，防止长耗时索引中途失锁/进度消失。"""
+    from repository.index_progress import (
+        INDEX_LOCK_RENEW_INTERVAL_SECONDS,
+        refresh_index_lock,
+        touch_index_progress,
+    )
+
+    interval = min(_HEARTBEAT_INTERVAL_SECONDS, INDEX_LOCK_RENEW_INTERVAL_SECONDS)
+    while True:
+        await asyncio.sleep(interval)
+        refreshed = await refresh_index_lock(knowledge_item_id, token=token)
+        if not refreshed:
+            # 锁已过期并被其他任务接管：停止替他人续期，避免掩盖租约丢失。
+            logger.warning("index: lease lost for %s", knowledge_item_id)
+            return
+        await touch_index_progress(knowledge_item_id)
 
 
 def _is_pdf(storage_path: str) -> bool:
@@ -120,14 +146,19 @@ async def _index_knowledge_item(
     """
     from repository.index_progress import acquire_index_lock, release_index_lock
 
-    if not await acquire_index_lock(knowledge_item_id):
+    lock_token = uuid.uuid4().hex
+    if not await acquire_index_lock(knowledge_item_id, token=lock_token):
         return {"indexed": False, "skipped": "in-flight"}
+    heartbeat = asyncio.create_task(_renew_index_lease(knowledge_item_id, lock_token))
     try:
         return await _index_knowledge_item_locked(
             knowledge_item_id, user_id, parse_overrides
         )
     finally:
-        await release_index_lock(knowledge_item_id)
+        heartbeat.cancel()
+        with suppress(asyncio.CancelledError):
+            await heartbeat
+        await release_index_lock(knowledge_item_id, token=lock_token)
 
 
 async def _index_knowledge_item_locked(
@@ -219,7 +250,8 @@ async def _index_knowledge_item_locked(
         # 并发触发重复建索引，而是看到当前任务。
         await set_index_progress(knowledge_item_id, "parsing", 10, "Extracting text...")
 
-        text = extract_text(knowledge_item.storage_path)
+        # 解析是阻塞 CPU/IO 调用，放到线程池避免卡住 worker 事件循环。
+        text = await asyncio.to_thread(extract_text, knowledge_item.storage_path)
         # PDF 解析：显式开启「PDF 增强解析」、文本层为空或疑似乱码时走 OCR；
         # 乱码场景优先采用 OCR 结果（即使 OCR 文本更短）。
         if _is_pdf(knowledge_item.storage_path):
@@ -239,8 +271,8 @@ async def _index_knowledge_item_locked(
                         force_ocr=plan.pdf_enhanced_parsing,
                     )
                 except Exception as exc:
-                    # OCR 依赖用户的视觉模型配置；不可用时不得让整条索引失败，
-                    # 回落到已提取文本（为空或乱码时由后续校验给出明确错误）。
+                    # 自动兜底场景（文本层可用/乱码）OCR 失败回落文本层；
+                    # 但用户显式开启「PDF 增强解析」时失败必须显式报错，绝不静默降级。
                     ocr_error = str(exc).strip() or type(exc).__name__
                     logger.exception(
                         "index: OCR failed for %s (pdf_enhanced_parsing=%s)",
@@ -252,6 +284,10 @@ async def _index_knowledge_item_locked(
                     garbled or len(ocr_text.strip()) > len(text.strip())
                 ):
                     text = ocr_text
+            if ocr_error and plan.pdf_enhanced_parsing:
+                raise ValueError(
+                    f"PDF 增强解析失败：{ocr_error}，请检查 OCR 模型配置后重试"
+                )
             if text_looks_garbled(text):
                 raise ValueError(
                     "PDF 文本提取结果疑似乱码，"
@@ -271,7 +307,9 @@ async def _index_knowledge_item_locked(
 
         # 文档级元数据提取（作者、日期、标题）——存入
         # 分块元数据，用于更丰富的引用与过滤。
-        doc_metadata = extract_metadata(knowledge_item.storage_path)
+        doc_metadata = await asyncio.to_thread(
+            extract_metadata, knowledge_item.storage_path
+        )
 
         # OWASP LLM08：在进入向量库前拒绝投毒/隐藏指令文本——
         # 被标记的知识条目不建索引，明确失败。
@@ -297,11 +335,19 @@ async def _index_knowledge_item_locked(
         # 共用同一实现（预览看到的块就是入库的块）。
         from rag.rag_index_config import build_chunks
 
-        chunks = build_chunks(
+        chunk_stats: dict[str, Any] = {}
+        chunks = await asyncio.to_thread(
+            build_chunks,
             text,
             plan,
-            session_id=f"knowledge_item:{knowledge_item.id}",
+            f"knowledge_item:{knowledge_item.id}",
+            chunk_stats,
         )
+        if chunk_stats.get("truncated"):
+            raise ValueError(
+                f"文档分块数量超过上限 {chunk_stats.get('max_chunks', '')}，"
+                "请增大分块大小或拆分文件后重新上传"
+            )
         # 用户维护的知识条目标签随每个分块保存，使检索能够
         # 按标签过滤（存储的 tag_filter 腿）。
         knowledge_item_tags = [t.strip().lower() for t in (getattr(knowledge_item, "tags", None) or []) if t.strip()]
@@ -381,7 +427,7 @@ async def _index_knowledge_item_locked(
 
         provider = EmbeddingProvider(
             api_key=cfg["api_key"],
-            model=cfg["model"] or "text-embedding-v3",
+            model=cfg["model"],
             base_url=cfg["base_url"],
         )
         embeddings = await provider.embed([c.text for c in chunks])
@@ -453,8 +499,11 @@ async def _index_knowledge_item_locked(
             }
 
         store = PgVectorStore()
-        await store.clear_knowledge_item(knowledge_item.id)  # 幂等重建索引：不残留旧块
-        await store.add(chunks, user_id=user_id)
+        # 同一事务内删除旧块并分批写入新块：重建期间检索不会出现空窗，
+        # 进程硬杀也不会留下「已索引但零分块」的半成品状态。
+        await store.add(
+            chunks, user_id=user_id, replace_knowledge_item_id=knowledge_item.id
+        )
 
         # 写入后复核：若删除/改绑恰好发生在写入窗口内，回滚本次写入的分块，
         # 避免留下孤儿向量或把已失效条目误标为已索引。

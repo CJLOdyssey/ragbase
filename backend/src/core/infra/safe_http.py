@@ -16,6 +16,10 @@ _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 MAX_REDIRECTS = 5
 
 
+class ResponseTooLargeError(ValueError):
+    """下载响应体超过允许的最大字节数。"""
+
+
 class PinnedNetworkBackend(httpcore.AsyncNetworkBackend):
     """在每次真实 TCP 连接前解析并校验，再连接已校验 IP 字面量。"""
 
@@ -124,8 +128,13 @@ async def safe_async_request(
     json: Any = None,
     timeout: float | httpx.Timeout = 30.0,
     max_redirects: int = MAX_REDIRECTS,
+    max_bytes: int | None = None,
 ) -> httpx.Response:
-    """发起安全请求，最多跟随 ``max_redirects`` 跳且每跳重新校验。"""
+    """发起安全请求，最多跟随 ``max_redirects`` 跳且每跳重新校验。
+
+    ``max_bytes`` 非空时流式读取响应体并在超限时立即中止，避免把超大响应
+    整包读进内存后再做大小校验。
+    """
     current_method = method.upper()
     current_url = url
     current_headers = dict(headers or {})
@@ -151,16 +160,52 @@ async def safe_async_request(
                     if name.lower() != "authorization"
                 }
 
-            response = await client.request(
-                current_method,
-                current_url,
-                headers=current_headers,
-                content=current_content,
-                json=current_json,
-            )
+            if max_bytes is None:
+                response = await client.request(
+                    current_method,
+                    current_url,
+                    headers=current_headers,
+                    content=current_content,
+                    json=current_json,
+                )
+            else:
+                request = client.build_request(
+                    current_method,
+                    current_url,
+                    headers=current_headers,
+                    content=current_content,
+                    json=current_json,
+                )
+                response = await client.send(request, stream=True)
             if response.status_code not in _REDIRECT_STATUSES:
-                response.raise_for_status()
-                return response
+                if max_bytes is None:
+                    response.raise_for_status()
+                    return response
+                try:
+                    if response.status_code >= 400:
+                        # 错误响应同样不整包读入内存，直接抛出状态码异常。
+                        response.raise_for_status()
+                    declared = response.headers.get("content-length", "").strip()
+                    if declared.isdigit() and int(declared) > max_bytes:
+                        raise ResponseTooLargeError("文件超过大小限制")
+                    chunks: list[bytes] = []
+                    total = 0
+                    async for chunk in response.aiter_bytes():
+                        total += len(chunk)
+                        if total > max_bytes:
+                            raise ResponseTooLargeError("文件超过大小限制")
+                        chunks.append(chunk)
+                    headers = dict(response.headers)
+                    headers.pop("content-encoding", None)
+                    headers.pop("content-length", None)
+                    return httpx.Response(
+                        status_code=response.status_code,
+                        headers=headers,
+                        content=b"".join(chunks),
+                        request=response.request,
+                    )
+                finally:
+                    await response.aclose()
 
             location = response.headers.get("location")
             await response.aclose()

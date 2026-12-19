@@ -123,6 +123,18 @@ class KnowledgeItemDB(Base):
         nullable=True,
         comment="Last indexing failure reason (persisted terminal state); NULL = no failure",
     )
+    index_retry_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+        comment="Consecutive automatic indexing failures (reset on success/manual retry)",
+    )
+    index_next_retry_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Earliest time the sweep may retry a failed index job",
+    )
     tags: Mapped[list[str]] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         default=list,

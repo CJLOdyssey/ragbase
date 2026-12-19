@@ -1,5 +1,6 @@
 """Celery 任务注册表。"""
 
+import os
 import time
 from collections.abc import Callable
 from typing import Any, cast
@@ -84,7 +85,25 @@ def run_agent(
         self.retry(exc=exc)
 
 
-@_task(bind=True, max_retries=2, default_retry_delay=5)
+INDEX_TASK_MAX_RETRIES = max(0, int(os.environ.get("INDEX_TASK_MAX_RETRIES", "2")))
+INDEX_TASK_RETRY_BASE_SECONDS = max(
+    0.0, float(os.environ.get("INDEX_TASK_RETRY_BASE_SECONDS", "5"))
+)
+INDEX_TASK_SOFT_TIME_LIMIT = max(
+    60, int(os.environ.get("INDEX_TASK_SOFT_TIME_LIMIT", "1500"))
+)
+INDEX_TASK_TIME_LIMIT = max(
+    INDEX_TASK_SOFT_TIME_LIMIT + 60,
+    int(os.environ.get("INDEX_TASK_TIME_LIMIT", "1800")),
+)
+
+
+@_task(
+    bind=True,
+    max_retries=INDEX_TASK_MAX_RETRIES,
+    soft_time_limit=INDEX_TASK_SOFT_TIME_LIMIT,
+    time_limit=INDEX_TASK_TIME_LIMIT,
+)
 def index_knowledge_item(
     self: Any,
     knowledge_item_id: str,
@@ -116,10 +135,17 @@ def index_knowledge_item(
             "Celery index FAIL | knowledge_item=%s | elapsed=%.2fs | retry=%d",
             knowledge_item_id, time.time() - t0, self.request.retries,
         )
-        # Transient faults (embedding API 5xx/timeout) recover on retry;
-        # permanent ones exhaust max_retries with the failure state already
-        # persisted by _index_knowledge_item itself.
-        self.retry(exc=exc)
+        # 仅重试瞬时故障（网络/超时/429/5xx）；配置缺失、损坏文件、400 等
+        # 永久错误立即失败，避免整条解析/OCR/LLM/嵌入链路无意义重跑。
+        from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
+
+        retries = int(getattr(self.request, "retries", 0) or 0)
+        if retries >= INDEX_TASK_MAX_RETRIES or not is_retryable_exception(exc):
+            raise
+        countdown = retry_delay_seconds(
+            exc, retries, base_seconds=INDEX_TASK_RETRY_BASE_SECONDS
+        )
+        raise self.retry(exc=exc, countdown=countdown) from exc
 
 
 @_task()

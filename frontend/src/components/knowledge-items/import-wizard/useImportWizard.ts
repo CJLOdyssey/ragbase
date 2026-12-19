@@ -7,6 +7,7 @@ import {
 import {
   deleteKnowledgeItem,
   getIndexProgressBatch,
+  getKnowledgeItem,
   indexKnowledgeItem,
   previewKnowledgeItemParse,
   uploadKnowledgeItem,
@@ -492,12 +493,51 @@ export function useImportWizard({
       try {
         const progress = await getIndexProgressBatch(ids);
         if (cancelled) return;
+        // Redis 进度 key 会过期（例如长任务或期间清理）：缺失时回退查询条目持久化
+        // 状态，避免向导永远停在「处理中」。
+        const missingIds = ids.filter((id) => !progress[id]);
+        const fallbackStatus = new Map<
+          string,
+          { indexed: boolean; indexError?: string | null }
+        >();
+        if (missingIds.length > 0) {
+          await Promise.all(
+            missingIds.map(async (id) => {
+              try {
+                const item = await getKnowledgeItem(id);
+                if (item) {
+                  fallbackStatus.set(id, {
+                    indexed: Boolean(item.indexed),
+                    indexError: item.indexError,
+                  });
+                }
+              } catch {
+                // 单个条目查询失败留待下个 tick。
+              }
+            }),
+          );
+        }
+        if (cancelled) return;
         setEntries((prev) =>
           prev.map((entry) => {
             const id = entry.item?.id;
             if (!id || entry.indexStatus !== 'indexing') return entry;
             const current = progress[id];
-            if (!current) return entry;
+            if (!current) {
+              const fallback = fallbackStatus.get(id);
+              if (!fallback) return entry;
+              if (fallback.indexed) {
+                return { ...entry, indexStatus: 'done', indexPercentage: 100 };
+              }
+              if (fallback.indexError) {
+                return {
+                  ...entry,
+                  indexStatus: 'failed',
+                  indexError: fallback.indexError,
+                };
+              }
+              return entry;
+            }
             if (current.stage === 'done') {
               return { ...entry, indexStatus: 'done', indexPercentage: 100 };
             }

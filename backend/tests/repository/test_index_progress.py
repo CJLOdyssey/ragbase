@@ -125,3 +125,65 @@ class TestIndexProgress:
 
         assert await get_index_progress_batch([]) == {}
         redis.mget.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_index_lock_renew_and_token_guarded_release():
+    """长任务续锁/续进度，且释放只删除自己 token 持有的锁。"""
+    from repository.index_progress import (
+        INDEX_LOCK_TTL_SECONDS,
+        PROGRESS_TTL_SECONDS,
+        acquire_index_lock,
+        refresh_index_lock,
+        release_index_lock,
+        touch_index_progress,
+    )
+
+    store: dict[str, str] = {}
+
+    async def _set(key, value, **kwargs):
+        if kwargs.get("nx") and key in store:
+            return False
+        store[key] = value
+        return True
+
+    async def _get(key):
+        return store.get(key)
+
+    async def _expire(key, ttl):
+        return key in store
+
+    async def _delete(key):
+        store.pop(key, None)
+        return 1
+
+    redis = AsyncMock()
+    redis.set.side_effect = _set
+    redis.get.side_effect = _get
+    redis.expire.side_effect = _expire
+    redis.delete.side_effect = _delete
+
+    with patch("repository.index_progress.get_redis", return_value=redis):
+        assert await acquire_index_lock("a1", token="tok-1") is True
+        # 第二个任务抢不到锁，且不覆盖持有者 token。
+        assert await acquire_index_lock("a1", token="tok-2") is False
+        assert store["index_lock:a1"] == "tok-1"
+
+        await set_index_progress("a1", "embedding", 50, "x")
+        # 非持有者 token 不得替他人续期。
+        assert await refresh_index_lock("a1", token="tok-2") is False
+        assert await refresh_index_lock("a1", token="tok-1") is True
+        assert await touch_index_progress("a1") is True
+        redis.expire.assert_any_await("index_lock:a1", INDEX_LOCK_TTL_SECONDS)
+        redis.expire.assert_any_await("index_progress:a1", PROGRESS_TTL_SECONDS)
+
+        # 过期后锁可能已被新任务接管：旧任务释放不得误删。
+        store["index_lock:a1"] = "tok-new"
+        await release_index_lock("a1", token="tok-1")
+        assert store["index_lock:a1"] == "tok-new"
+
+        await release_index_lock("a1", token="tok-new")
+        assert "index_lock:a1" not in store
+        deletes = redis.delete.await_count
+        await release_index_lock("a1", token="tok-new")
+        assert redis.delete.await_count == deletes

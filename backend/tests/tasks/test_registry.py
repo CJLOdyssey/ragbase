@@ -196,3 +196,36 @@ class TestCompleteAgentTask:
             thinking=None,
         )
         assert result is None
+
+
+class TestIndexTaskRetryPolicyAndTimeout:
+    @patch("tasks.registry._run_async", side_effect=RuntimeError("未配置可用的 LLM 密钥"))
+    def test_permanent_error_is_not_retried(self, mock_run_async):
+        from tasks.registry import index_knowledge_item
+
+        with patch.object(index_knowledge_item, "retry") as mock_retry:
+            with pytest.raises(RuntimeError, match="未配置可用的 LLM"):
+                index_knowledge_item.run(knowledge_item_id="a1", user_id="u1")
+        mock_retry.assert_not_called()
+
+    @patch("tasks.registry._run_async", side_effect=Exception("embed 503"))
+    def test_transient_error_retries_with_countdown(self, mock_run_async):
+        from celery.exceptions import Retry
+        from tasks.registry import INDEX_TASK_RETRY_BASE_SECONDS, index_knowledge_item
+
+        with patch.object(index_knowledge_item, "retry", side_effect=Retry) as mock_retry:
+            with pytest.raises(Retry):
+                index_knowledge_item.run(knowledge_item_id="a1", user_id="u1")
+        assert mock_retry.call_args.kwargs["countdown"] >= INDEX_TASK_RETRY_BASE_SECONDS
+
+    def test_index_task_has_longer_independent_timeout(self):
+        from tasks.registry import (
+            INDEX_TASK_SOFT_TIME_LIMIT,
+            INDEX_TASK_TIME_LIMIT,
+            index_knowledge_item,
+        )
+
+        assert INDEX_TASK_SOFT_TIME_LIMIT >= 1500
+        assert INDEX_TASK_TIME_LIMIT >= 1800
+        assert index_knowledge_item.soft_time_limit == INDEX_TASK_SOFT_TIME_LIMIT
+        assert index_knowledge_item.time_limit == INDEX_TASK_TIME_LIMIT

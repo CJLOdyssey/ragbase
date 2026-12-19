@@ -25,6 +25,9 @@ def _knowledge_item(knowledge_item_id: str, user_id: str, path: str, indexed: bo
     a.knowledge_base_id = "kb1"
     a.updated_at = updated_at
     a.created_at = updated_at
+    a.index_retry_count = 0
+    a.index_next_retry_at = None
+    a.parse_config = None
     return a
 
 
@@ -172,3 +175,73 @@ class _SessionCtx:
 
     async def __aexit__(self, *args):
         pass
+
+
+class TestReindexSweepBackoffAndSnapshot:
+    @pytest.mark.asyncio
+    async def test_skips_item_over_max_attempts(self, tmp_path):
+        f = tmp_path / "doc.md"
+        f.write_text("v1", encoding="utf-8")
+        item = _knowledge_item("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
+        item.index_retry_count = 8
+        session = _session_with_knowledge_items([item])
+        with (
+            patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
+            patch("tasks.registry.index_knowledge_item") as task,
+        ):
+            result = await _reindex_sweep()
+        assert result == {"queued": 0}
+        task.delay.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_skips_item_before_next_retry_time(self, tmp_path):
+        f = tmp_path / "doc.md"
+        f.write_text("v1", encoding="utf-8")
+        item = _knowledge_item("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
+        item.index_retry_count = 1
+        item.index_next_retry_at = datetime.now(UTC) + timedelta(minutes=5)
+        session = _session_with_knowledge_items([item])
+        with (
+            patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
+            patch("tasks.registry.index_knowledge_item") as task,
+        ):
+            result = await _reindex_sweep()
+        assert result == {"queued": 0}
+        task.delay.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_forwards_parse_snapshot_when_retry_due(self, tmp_path):
+        f = tmp_path / "doc.md"
+        f.write_text("v1", encoding="utf-8")
+        item = _knowledge_item("a1", "u1", str(f), indexed=False, updated_at=datetime.now(UTC))
+        item.index_retry_count = 1
+        item.index_next_retry_at = datetime.now(UTC) - timedelta(seconds=1)
+        item.parse_config = {"chunk_size": 256, "overlap": 32}
+        session = _session_with_knowledge_items([item])
+        with (
+            patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
+            patch("tasks.registry.index_knowledge_item") as task,
+        ):
+            result = await _reindex_sweep()
+        assert result == {"queued": 1}
+        task.delay.assert_called_once_with("a1", "u1", {"chunk_size": 256, "overlap": 32})
+
+    @pytest.mark.asyncio
+    async def test_enqueue_failure_is_isolated_per_item(self, tmp_path):
+        f1 = tmp_path / "a.md"
+        f2 = tmp_path / "b.md"
+        f1.write_text("v1", encoding="utf-8")
+        f2.write_text("v1", encoding="utf-8")
+        items = [
+            _knowledge_item("a1", "u1", str(f1), indexed=False, updated_at=datetime.now(UTC)),
+            _knowledge_item("a2", "u1", str(f2), indexed=False, updated_at=datetime.now(UTC)),
+        ]
+        session = _session_with_knowledge_items(items)
+        with (
+            patch("core.infra.database.get_session_factory", return_value=lambda: _SessionCtx(session)),
+            patch("tasks.registry.index_knowledge_item") as task,
+        ):
+            task.delay.side_effect = [RuntimeError("broker down"), MagicMock()]
+            result = await _reindex_sweep()
+        assert result == {"queued": 1}
+        assert task.delay.call_count == 2

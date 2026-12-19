@@ -8,12 +8,31 @@
     knowledge_items = await list_knowledge_items_by_user(user_id, sort_by="updated_at", order="desc")
 """
 
-from datetime import UTC, datetime
+import os
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from core.infra.database import KnowledgeItemDB, get_session_factory
 from sqlalchemy import Select, asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+INDEX_SWEEP_MAX_ATTEMPTS = max(1, int(os.environ.get("INDEX_SWEEP_MAX_ATTEMPTS", "8")))
+INDEX_SWEEP_BACKOFF_BASE_SECONDS = max(
+    1.0, float(os.environ.get("INDEX_SWEEP_BACKOFF_BASE_SECONDS", "300"))
+)
+INDEX_SWEEP_BACKOFF_MAX_SECONDS = max(
+    INDEX_SWEEP_BACKOFF_BASE_SECONDS,
+    float(os.environ.get("INDEX_SWEEP_BACKOFF_MAX_SECONDS", "3600")),
+)
+
+
+def _index_retry_delay_seconds(attempt: int) -> float:
+    """自动重试退避：base * 2^(attempt-1)，封顶 max。"""
+    exponent = max(0, attempt - 1)
+    delay: float = min(
+        INDEX_SWEEP_BACKOFF_BASE_SECONDS * (2**exponent), INDEX_SWEEP_BACKOFF_MAX_SECONDS
+    )
+    return delay
 
 
 async def _get_owned_knowledge_item(
@@ -228,6 +247,62 @@ async def set_knowledge_item_index_result(
         if knowledge_item is not None:
             knowledge_item.indexed = indexed
             knowledge_item.index_error = index_error
+            if indexed:
+                # 成功即清零失败计数，后续文件变更重建按首次失败重新退避。
+                knowledge_item.index_retry_count = 0
+                knowledge_item.index_next_retry_at = None
+            elif index_error is not None:
+                count = int(knowledge_item.index_retry_count or 0) + 1
+                knowledge_item.index_retry_count = count
+                knowledge_item.index_next_retry_at = datetime.now(UTC) + timedelta(
+                    seconds=_index_retry_delay_seconds(count)
+                )
+            await session.commit()
+
+
+async def reset_knowledge_item_index_retry(knowledge_item_id: str) -> None:
+    """手动触发索引/重试时清零失败计数与退避，让自动扫描重新从第一次开始。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+        if knowledge_item is not None:
+            knowledge_item.index_retry_count = 0
+            knowledge_item.index_next_retry_at = None
+            await session.commit()
+
+
+async def prepare_knowledge_item_index_retry(
+    knowledge_item_id: str,
+) -> dict[str, Any] | None:
+    """入队前清空旧错误与退避状态，返回快照供入队失败时原样回滚。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+        if knowledge_item is None:
+            return None
+        snapshot: dict[str, Any] = {
+            "index_error": knowledge_item.index_error,
+            "index_retry_count": int(knowledge_item.index_retry_count or 0),
+            "index_next_retry_at": knowledge_item.index_next_retry_at,
+        }
+        knowledge_item.index_error = None
+        knowledge_item.index_retry_count = 0
+        knowledge_item.index_next_retry_at = None
+        await session.commit()
+        return snapshot
+
+
+async def restore_knowledge_item_index_retry(
+    knowledge_item_id: str, snapshot: dict[str, Any]
+) -> None:
+    """入队失败时恢复入队前的错误与退避状态，不产生额外失败计数。"""
+    factory = get_session_factory()
+    async with factory() as session:
+        knowledge_item = await session.get(KnowledgeItemDB, knowledge_item_id)
+        if knowledge_item is not None:
+            knowledge_item.index_error = snapshot.get("index_error")
+            knowledge_item.index_retry_count = int(snapshot.get("index_retry_count") or 0)
+            knowledge_item.index_next_retry_at = snapshot.get("index_next_retry_at")
             await session.commit()
 
 
