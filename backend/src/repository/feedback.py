@@ -5,7 +5,7 @@
 因此即使消息/运行之后被编辑或删除，评估记录仍可审计
 （NVIDIA：“将响应与其引用一并记录”）。
 
-alembic p9g3n009/p9g3n011 定义了 feedback_logs (id, run_id, user_id, rating,
+数据库基线迁移定义了 feedback_logs (id, run_id, user_id, rating,
 query, answer, sources, created_at)。
 """
 

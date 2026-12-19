@@ -14,7 +14,7 @@ docs.ragas.io, implemented locally with zero new dependencies.
 Embedding/rerank endpoints: EMBEDDING_API_KEY / RERANK_API_KEY (+ *_BASE_URL)
 env wins, else the configured DB key; --embedding-model / --rerank-model override
 the model (the ambient EMBEDDING_MODEL env is deliberately ignored — backend/.env
-sets text-embedding-v3 for the DashScope legacy path, which would silently
+sets text-embedding-v3 for the DashScope endpoint, which would silently
 break the SiliconFlow CI gate). CI passes env keys — no seeded row needed.
 
 Usage (needs embedding key + live pgvector):

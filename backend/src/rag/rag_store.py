@@ -1,8 +1,9 @@
 """用于 RAG 流水线的 pgvector + pg_trgm 混合向量库。
 
-表结构（alembic p9g3n006 建表、p9g3n040 改为 halfvec）：
+表结构（alembic 基线迁移创建，embedding 使用 halfvec）：
 vector_chunks (id, session_id, run_id, text, tags,
-embedding halfvec(EMBEDDING_DIM), user_id, knowledge_item_id, metadata)。
+embedding halfvec(EMBEDDING_DIM), user_id, knowledge_item_id, metadata,
+embed_model, enabled, embedded_at)。
 
 检索为混合式：HNSW 余弦分支（pgvector）‖ pg_trgm 词相似度分支（GIN），
 通过倒数排名融合（Reciprocal Rank Fusion，k=60）合并——来自 pgvector 官方

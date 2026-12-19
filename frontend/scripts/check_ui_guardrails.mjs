@@ -170,7 +170,7 @@ for (const [color, count] of Object.entries(forbiddenColorHits)) {
   if (count > 0) violations.push(`forbidden color ${color}: ${count}`);
 }
 if (/Great Vibes/.test(allSource)) {
-  violations.push('legacy handwritten brand font still referenced');
+  violations.push('obsolete handwritten brand font still referenced');
 }
 if (cssTotal > budgets.cssTotal)
   violations.push(`CSS lines ${cssTotal} > ${budgets.cssTotal}`);

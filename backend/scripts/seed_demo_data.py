@@ -256,8 +256,8 @@ FRONTEND_PARAS = [
     "前端视觉规范以“深色优先、亮色可读”为原则，色彩通过 CSS 变量集中管理，禁止在组件内写死十六进制颜色。",
     "文字层级分四档：一级标题使用 text-primary，正文使用 text-secondary，辅助说明使用 text-muted，"
     "图标与分隔线使用 text-tertiary；亮色主题下正文对比度不得低于 4.5:1。",
-    "列表页统一使用 PageHeader 结构：图标、标题、副标题、搜索与筛选、次操作、主按钮。三页（知识条目、知识库、"
-    "提示词）必须同构，主按钮位置保持一致。",
+    "列表页统一使用 PageHeader 结构：图标、标题、副标题、搜索与筛选、次操作、主按钮。列表页（知识条目、知识库、"
+    "检索记录）必须同构，主按钮位置保持一致。",
     "空态必须包含一句原因说明与至少一个可执行入口，禁止只写“暂无数据”。图表在零数据时显示占位说明，"
     "不得绘制完整坐标轴。",
     "弹窗统一固定头尾、中部滚动，宽度在 480px 与 720px 两档之间选择；表单的分组标题与字段标签必须有字号差异。",
@@ -283,7 +283,7 @@ MARKET_PARAS = [
     "deployment or a dedicated VPC.",
     "Pricing benchmark: seat based plans range from 12 to 35 USD per user per month, while usage based plans are "
     "typically 0.8 to 2.4 USD per thousand queries.",
-    "The main adoption barrier is ingestion quality: scanned PDFs, legacy doc formats and permission mapping account "
+    "The main adoption barrier is ingestion quality: scanned PDFs, older document formats and permission mapping account "
     "for most pilot failures.",
     "Recommendation: position RagBase on verifiable citations, hybrid retrieval and audit ready logging rather than on "
     "model size or answer style.",
@@ -561,7 +561,7 @@ BAD_REVIEWS = [
     ("retrieval_miss", "用户问的是“病假工资”，命中的是“病假申请”，口径不一致。", "resolved"),
     ("bad_format", "引用编号与正文未对齐，回答中的表格被压平成段落。", "resolved"),
     ("other", "用户误触差评，实际回答正确。", "dismissed"),
-    ("wrong_answer", "模型把“3 个工作日”写成“3 天”，已修正提示词中的时效约束。", "resolved"),
+    ("wrong_answer", "模型把“3 个工作日”写成“3 天”，已修正回答中的时效表述。", "resolved"),
     ("retrieval_miss", "知识库切换后未重建索引，导致检索不到新分块。", "pending"),
     (None, "待复核：暂未判定根因。", "pending"),
 ]
