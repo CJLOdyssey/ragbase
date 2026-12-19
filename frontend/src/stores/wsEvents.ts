@@ -32,12 +32,6 @@ export interface WsThinkingDoneEvent {
   sender_name?: string;
 }
 
-export interface WsInfoEvent {
-  type: 'info';
-  content?: string;
-  data?: string;
-}
-
 export interface WsErrorEvent {
   type: 'error';
   content?: string;
@@ -59,16 +53,6 @@ export interface WsBalanceWarningEvent {
   message?: string;
 }
 
-export interface WsOpenUrlEvent {
-  type: 'open_url';
-  url?: string;
-}
-
-export interface WsBrowserFrameEvent {
-  type: 'browser_frame';
-  data: string;
-}
-
 export interface WsResultEvent {
   type: 'result';
   run_id?: string;
@@ -87,11 +71,8 @@ export type WsEvent =
   | WsThinkingStreamEvent
   | WsMessageEvent
   | WsThinkingDoneEvent
-  | WsInfoEvent
   | WsErrorEvent
   | WsWarningEvent
   | WsBalanceWarningEvent
-  | WsOpenUrlEvent
-  | WsBrowserFrameEvent
   | WsResultEvent
   | WsThumbsEvent;

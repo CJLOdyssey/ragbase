@@ -4,11 +4,8 @@ import type { ChatState } from './chatTypes';
 import { uid } from './uid';
 import type {
   WsBalanceWarningEvent,
-  WsBrowserFrameEvent,
   WsErrorEvent,
-  WsInfoEvent,
   WsMessageEvent,
-  WsOpenUrlEvent,
   WsWarningEvent,
 } from './wsEvents';
 
@@ -50,28 +47,6 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
       currentRole: msg.role!,
       wsStatus: 'connected' as ChatState['wsStatus'],
     };
-  });
-}
-
-export function handleInfoEvent(set: SetFn, msg: WsInfoEvent): void {
-  set((s) => {
-    // content 优先；data 仅在 content 缺失时兜底（运算符优先级：先求值
-    // typeof 分支再参与 ||，否则 content 有值而 data 缺失时会追加 undefined）。
-    const infoContent =
-      msg.content || (typeof msg.data === 'string' ? msg.data : '');
-    if (s.streamingId) {
-      return {
-        messages: s.messages.map((m) =>
-          m.id === s.streamingId
-            ? {
-                ...m,
-                content: m.content + (infoContent ? `\n[${infoContent}]` : ''),
-              }
-            : m,
-        ),
-      };
-    }
-    return {};
   });
 }
 
@@ -117,35 +92,4 @@ export function handleWarningEvent(set: SetFn, msg: WsWarningEvent): void {
   if (!text) return;
   Logger.warn('[chat] warning event:', text);
   set((_s) => ({ notice: text }));
-}
-
-let _lastBrowserFrame = '';
-
-export function getLastBrowserFrame(): string {
-  return _lastBrowserFrame;
-}
-
-let _pendingBrowserUrl = '';
-
-export function getPendingBrowserUrl(): string {
-  return _pendingBrowserUrl;
-}
-
-export function clearPendingBrowserUrl(): void {
-  _pendingBrowserUrl = '';
-}
-
-export function handleOpenUrlEvent(msg: WsOpenUrlEvent): void {
-  const targetUrl: string = msg.url || '';
-  if (!targetUrl) return;
-  Logger.info('[chat] open_url: %s', targetUrl);
-  _pendingBrowserUrl = targetUrl;
-  window.dispatchEvent(
-    new CustomEvent('browser-open-url', { detail: targetUrl }),
-  );
-}
-
-export function handleBrowserFrameEvent(msg: WsBrowserFrameEvent): void {
-  _lastBrowserFrame = msg.data;
-  window.dispatchEvent(new CustomEvent('browser-frame', { detail: msg.data }));
 }

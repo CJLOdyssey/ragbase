@@ -2,9 +2,7 @@ import type {
   WsBalanceWarningEvent,
   WsErrorEvent,
   WsEvent,
-  WsInfoEvent,
   WsMessageEvent,
-  WsOpenUrlEvent,
   WsResultEvent,
   WsStreamEvent,
   WsThinkingDoneEvent,
@@ -60,16 +58,6 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
     expect(event.thinking).toBe('done thinking');
   });
 
-  it('creates a WsInfoEvent', () => {
-    const event: WsInfoEvent = {
-      type: 'info',
-      content: 'info msg',
-      data: 'some data',
-    };
-    expect(event.type).toBe('info');
-    expect(event.data).toBe('some data');
-  });
-
   it('creates a WsErrorEvent', () => {
     const event: WsErrorEvent = {
       type: 'error',
@@ -84,14 +72,6 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
       content: 'low balance',
     };
     expect(event.type).toBe('balance_warning');
-  });
-
-  it('creates a WsOpenUrlEvent', () => {
-    const event: WsOpenUrlEvent = {
-      type: 'open_url',
-      url: 'https://example.com',
-    };
-    expect(event.url).toBe('https://example.com');
   });
 
   it('creates a WsResultEvent with dynamic keys', () => {
@@ -117,13 +97,11 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
       { type: 'thinking_stream' },
       { type: 'message' },
       { type: 'thinking_done' },
-      { type: 'info' },
       { type: 'error' },
       { type: 'balance_warning' },
-      { type: 'open_url' },
       { type: 'result' },
       { type: 'thumbs' },
     ];
-    expect(events).toHaveLength(10);
+    expect(events).toHaveLength(8);
   });
 });

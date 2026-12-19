@@ -146,46 +146,6 @@ class TestStreamingEdgeCases:
         assert emitter._stream_buffer == ["no-flush"]
 
     @pytest.mark.asyncio
-    async def test_on_tool_results_with_empty_references(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-toolempty")
-        with patch("streaming.emitter.publish_run_message") as mock_pub:
-            await emitter({
-                "event": "on_tool_results",
-                "data": {"tool_name": "search", "tool_call_id": "call-1", "references": []},
-            })
-            mock_pub.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_on_tool_results_without_tool_name(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-toolnoname")
-        with patch("streaming.emitter.publish_run_message") as mock_pub:
-            await emitter({
-                "event": "on_tool_results",
-                "data": {"tool_name": "", "tool_call_id": "call-1", "references": [{"id": "1"}]},
-            })
-            mock_pub.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_on_tool_results_with_valid_data(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-toolvalid")
-        with patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub:
-            await emitter({
-                "event": "on_tool_results",
-                "data": {
-                    "tool_name": "search",
-                    "tool_call_id": "call-1",
-                    "references": [{"id": "ref-1", "content": "result"}],
-                },
-            })
-            mock_pub.assert_awaited_once()
-
-    @pytest.mark.asyncio
     async def test_emit_balance_warning_default_message(self):
         from streaming.emitter import StreamEmitter
 
@@ -194,16 +154,6 @@ class TestStreamingEdgeCases:
             await emitter.emit_balance_warning()
             call_kwargs = mock_pub.await_args[0][1]
             assert call_kwargs["type"] == "balance_warning"
-
-    @pytest.mark.asyncio
-    async def test_emit_tool_results(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-toolres")
-        with patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub:
-            refs = [{"id": "r1", "content": "data"}]
-            await emitter.emit_tool_results("search", "call-1", refs)
-            mock_pub.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_emit_thinking_nodes(self):

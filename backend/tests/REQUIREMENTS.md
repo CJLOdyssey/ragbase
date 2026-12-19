@@ -32,7 +32,7 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 | REQ-AUTH-007 | 密码强度策略 | `tests/auth/test_password_policy.py` *marker ×5* | ✅ |
 | REQ-AUTH-008 | 账户锁定（5次错误） | `tests/auth/test_account_lockout.py` *marker ×3* | ✅ |
 | REQ-AUTH-009 | RBAC 角色权限控制 | `tests/auth/test_auth_rbac.py` *marker ×6*；`tests/test_auth_roles.py` | ✅ |
-| REQ-AUTH-010 | API Key 认证 | `tests/auth/test_auth_middleware.py` *marker ×2*；`tests/routers/commands/test_keys.py` | ✅ |
+| REQ-AUTH-010 | API Key 认证 | `tests/auth/test_auth_middleware.py` *marker ×2*；`tests/routers/endpoints/test_keys.py` | ✅ |
 
 ## 会话管理 (Sessions)
 
@@ -55,16 +55,16 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 | REQ-RUN-003 | 运行状态查询 | `tests/tasks/test_chat_pipeline.py::test_run_status`；`tests/routers/test_routers_runs.py` | ✅ |
 | REQ-RUN-004 | 运行取消 | `tests/tasks/test_chat_pipeline.py`、`tests/tasks/test_pipeline_utils.py` | ✅ |
 | REQ-RUN-005 | 运行历史 | `tests/routers/test_routers_runs.py` | ✅ |
-| REQ-RUN-006 | 继续生成（中断后恢复） | `tests/test_continue_generation.py` *marker*；`tests/routers/commands/test_run_continue.py` | ✅ |
+| REQ-RUN-006 | 继续生成（中断后恢复） | `tests/test_continue_generation.py` *marker*；`tests/routers/endpoints/test_run_continue.py` | ✅ |
 | REQ-RUN-007 | 并发运行控制 | —（需要多实例基础设施，暂不阻塞） | 📝 |
 
 ## 模型管理 (Models)
 
 | 需求 ID | 需求描述 | 自动化测试用例 | 状态 |
 |---------|---------|---------------|------|
-| REQ-MOD-001 | 模型列表 | `tests/routers/commands/test_models.py::test_list_models`；`tests/routers/test_keys_models.py` | ✅ |
-| REQ-MOD-002 | 模型配置 | `tests/routers/commands/test_models.py`、`tests/routers/test_keys_models.py` | ✅ |
-| REQ-MOD-003 | 模型提供商管理 | `tests/routers/commands/test_providers.py`、`tests/routers/test_provider_routes.py` | ✅ |
+| REQ-MOD-001 | 模型列表 | `tests/routers/endpoints/test_models.py::test_list_models`；`tests/routers/test_keys_models.py` | ✅ |
+| REQ-MOD-002 | 模型配置 | `tests/routers/endpoints/test_models.py`、`tests/routers/test_keys_models.py` | ✅ |
+| REQ-MOD-003 | 模型提供商管理 | `tests/routers/endpoints/test_providers.py`、`tests/routers/test_provider_routes.py` | ✅ |
 
 ## Prompt 管理 (Prompts)
 

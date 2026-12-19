@@ -1,4 +1,4 @@
-"""单助手流水线 —— 工具发现、RAG 上下文和图执行。"""
+"""单助手流水线 —— RAG 上下文和图执行。"""
 
 # ruff: noqa: E402 — imports after tracemalloc setup are intentional
 import asyncio

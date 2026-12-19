@@ -13,21 +13,6 @@ export const setMockComposerHasContent = (v: boolean): void => {
 };
 export const getComposerHasContent = (): boolean => mockComposerHasContent;
 
-export const paletteMock = {
-  filtered: [] as Array<{ id: string; label: string; source: string }>,
-  updateFromValue: vi.fn(),
-  handleKeyDown: vi.fn(() => false),
-  selectCommand: vi.fn(),
-  close: vi.fn(),
-  _open: false,
-  set openValue(v: boolean) {
-    this._open = v;
-  },
-  get openValue() {
-    return this._open;
-  },
-};
-
 export const mockToast = vi.fn();
 
 export const mockUploadAttachment = vi.fn();

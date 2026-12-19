@@ -14,15 +14,6 @@ export interface ModelOption {
   status?: 'deprecated' | 'sunset';
 }
 
-// ── Command ──
-
-export interface CommandOption {
-  id: string;
-  name: string;
-  description?: string;
-  source?: 'local' | 'assistant';
-}
-
 // ── File / Attachment ──
 
 /**

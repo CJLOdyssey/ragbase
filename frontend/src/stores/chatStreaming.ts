@@ -3,9 +3,7 @@ import type { ChatState } from './chatTypes';
 import {
   handleBalanceWarningEvent,
   handleErrorEvent,
-  handleInfoEvent,
   handleMessageEvent,
-  handleOpenUrlEvent,
   handleWarningEvent,
 } from './messageHandler';
 import {
@@ -27,7 +25,7 @@ export function releaseActiveStreamMsgIds(runId: string): void {
 }
 
 /**
- * 次要事件分派（不影响主流程状态机的几类）：warning / open_url / thumbs。
+ * 次要事件分派（不影响主流程状态机的几类）：warning / thumbs。
  *
  * 单独抽出是为了压住 `createStreamHandler` 的分支复杂度（ESLint complexity
  * 上限 15）——每新增一种事件都往主函数里塞 if 会很快超限。
@@ -37,10 +35,6 @@ function dispatchSecondaryEvent(set: SetFn, msg: WsEvent): boolean {
   if (msg.type === 'warning') {
     // 非阻断提示（例如回答被输出上限截断）：不断开 WS，继续接收后续事件。
     handleWarningEvent(set, msg);
-    return true;
-  }
-  if (msg.type === 'open_url') {
-    handleOpenUrlEvent(msg);
     return true;
   }
   if (msg.type === 'thumbs') {
@@ -71,11 +65,6 @@ export function createStreamHandler(set: SetFn, get: GetFn) {
 
     if (msg.type === 'thinking_done') {
       handleThinkingDoneEvent(set, msg);
-      return;
-    }
-
-    if (msg.type === 'info') {
-      handleInfoEvent(set, msg);
       return;
     }
 

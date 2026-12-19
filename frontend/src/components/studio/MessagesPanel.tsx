@@ -7,7 +7,6 @@ import {
   regenerateMessage,
 } from '../../stores/chatActions';
 import { useChatStore } from '../../stores/chatStore';
-import BrowserFrame from './BrowserFrame';
 import ChatMessage from './ChatMessage';
 import { useMessageFeedback } from '../../hooks/useMessageFeedback';
 
@@ -126,7 +125,6 @@ export default function MessagesPanel({
             );
           }}
         />
-        <BrowserFrame />
         <div ref={messagesEndRef} />
       </div>
     );

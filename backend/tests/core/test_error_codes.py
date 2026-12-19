@@ -67,7 +67,6 @@ class TestErrorResponse:
             ("SESSION_NOT_FOUND", 404),
             ("AUTH_UNAUTHORIZED", 401),
             ("AUTH_INSUFFICIENT_ROLE", 403),
-            ("PROMPT_DUPLICATE", 409),
             ("RATE_LIMITED", 429),
             ("ATTACHMENT_TOO_LARGE", 413),
             ("ATTACHMENT_TYPE_INVALID", 415),

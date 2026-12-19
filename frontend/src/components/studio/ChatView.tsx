@@ -105,7 +105,6 @@ export default function ChatView() {
               selectedModel={s.selectedModel}
               onModelChange={s.setSelectedModel}
               placeholder={s.t('home.placeholder')}
-              commands={[]}
               onConfigureModels={handleOpenModelCenter}
               isRunning={s.isRunning}
               onStop={s.handleStop}

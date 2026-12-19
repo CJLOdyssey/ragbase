@@ -726,10 +726,6 @@ class Seeder:
                  caps=["speech2text", "tts"], models=["whisper-1", "tts-1"], base_url=None,
                  default=False, active=True, used_h=None,
                  types={"whisper-1": "speech2text", "tts-1": "tts"}),
-            dict(key="multi", label="审核 / 图像 / 工具能力组", provider="custom",
-                 caps=["moderation", "image", "tool"], models=["omni-moderation-latest", "dall-e-3"],
-                 base_url="https://api.example.com/v1", default=False, active=True, used_h=72,
-                 types={"omni-moderation-latest": "moderation", "dall-e-3": "image"}),
         ]
         key_ids: dict[str, str] = {}
         async with self.sf() as s:

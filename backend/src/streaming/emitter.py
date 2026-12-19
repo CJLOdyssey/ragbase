@@ -123,35 +123,8 @@ class StreamEmitter:
             if nodes:
                 self.emit_thinking_nodes(nodes)
 
-        elif kind == "on_tool_complete":
-            logger.debug("streaming: on_tool_complete received tool=%s", data.get('toolName'))
-            await self.emit_tool_complete(data)
 
-        elif kind == "on_client_action":
-            action = data.get("action", {})
-            logger.debug("streaming: on_client_action received action=%s", action)
-            try:
-                await publish_run_message(
-                    self._run_id,
-                    {
-                        "type": "client_action",
-                        "sender_name": "助手",
-                        "action": action,
-                    },
-                )
-            except Exception:
-                # 副作用事件不得中断流式回调链。
-                logger.exception("Client action publish failed for run %s", self._run_id)
-
-        elif kind == "on_tool_results":
-            tool_name = data.get("tool_name", "")
-            tool_call_id = data.get("tool_call_id", "")
-            refs = data.get("references", [])
-            if tool_name and refs:
-                await self.emit_tool_results(tool_name, tool_call_id, refs)
-
-        # on_tool_start / on_tool_end 在图层面处理，
-        # 通过 on_custom_thinking（见 graph.py 的 _tools_node）
+        # 工具节点的思考内容通过 on_custom_thinking 发送（见 graph.py 的 _tools_node）。
 
     async def emit_balance_warning(self, message: str = "") -> None:
         try:
@@ -175,42 +148,6 @@ class StreamEmitter:
                 self._pending_thinking_nodes = self._pending_thinking_nodes[-max_pending:]
         else:
             self._pending_thinking_nodes = nodes[:max_pending]
-
-    async def emit_tool_results(self, tool_name: str, tool_call_id: str, references: list[dict[str, Any]]) -> None:
-        try:
-            await publish_run_message(
-                self._run_id,
-                {
-                    "type": "tool_results",
-                    "sender_name": "助手",
-                    "toolName": tool_name,
-                    "tool_call_id": tool_call_id,
-                    "references": references,
-                },
-            )
-        except Exception:
-            logger.exception("Tool results publish failed for run %s", self._run_id)
-
-    async def emit_tool_complete(self, data: dict[str, Any]) -> None:
-        try:
-            node = {
-                "type": "tool_result",
-                "content": f"{data.get('toolName', '')} {'✅ 成功' if data.get('status') == 'success' else '❌ 失败'}",
-                "toolName": data.get("toolName", ""),
-                "status": data.get("status", "success"),
-            }
-            logger.debug("emit_tool_complete: publishing node type=%s tool=%s", node['type'], node['toolName'])
-            await publish_run_message(
-                self._run_id,
-                {
-                    "type": "tool_complete",
-                    "sender_name": "助手",
-                    "node": node,
-                },
-            )
-            logger.debug("emit_tool_complete: published successfully")
-        except Exception:
-            logger.exception("emit_tool_complete failed")
 
     async def persist_partial(self) -> None:
         """Persist the un-flushed partial output on cancellation.
@@ -262,7 +199,7 @@ class StreamEmitter:
             logger.debug("_flush_buffers: thinking_text without [result], len=%d, content=%s...",
                          len(thinking_text), thinking_text[:80])
 
-        # 将上次仅工具刷新的待处理 thinking 与当前 thinking 合并
+        # 将上次仅思考刷新的待处理 thinking 与当前 thinking 合并
         if self._pending_thinking:
             thinking_text = (
                 self._pending_thinking + "\n\n" + thinking_text if thinking_text else self._pending_thinking
@@ -320,7 +257,7 @@ class StreamEmitter:
                 self._pending_thinking_nodes = None
             except Exception:
                 logger.exception("Thinking publish failed for run %s", self._run_id)
-            # Tools-only flush: has thinking but no content to save with.
+            # Thinking-only flush: has thinking but no content to save with.
             # Cache it as pending so the next content flush carries it to DB.
             if not saved_with_content:
                 self._pending_thinking = thinking_text

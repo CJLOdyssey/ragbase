@@ -8,8 +8,7 @@ export interface WsMessage {
     | 'thinking_done'
     | 'status'
     | 'result'
-    | 'error'
-    | 'client_action';
+    | 'error';
   role?: string;
   sender_name?: string;
   content?: string;
@@ -19,7 +18,6 @@ export interface WsMessage {
   status?: string;
   error?: string;
   code?: string;
-  action?: { type: string; url?: string; [key: string]: unknown };
 }
 
 export interface RunResult {

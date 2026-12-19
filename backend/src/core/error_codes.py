@@ -1,6 +1,6 @@
 """结构化错误码体系。
 
-格式：``{MODULE}_{3_DIGIT_NUMBER}``（例如 ``SESSION_001``、``PROMPT_002``）。
+格式：``{MODULE}_{3_DIGIT_NUMBER}``（例如 ``SESSION_001``、``KEY_003``）。
 
 用法::
 
@@ -40,7 +40,6 @@ class ErrorCode(StrEnum):
 
     # ── 提示词 ─────────────────────────────────────────────────────────
     PROMPT_NOT_FOUND = "PROMPT_001"
-    PROMPT_DUPLICATE = "PROMPT_002"
 
     # ── 密钥 ───────────────────────────────────────────────────────────
     KEY_NOT_FOUND = "KEY_001"
@@ -49,9 +48,6 @@ class ErrorCode(StrEnum):
 
     # ── 知识条目 ───────────────────────────────────────────────────────────
     KNOWLEDGE_ITEM_NOT_FOUND = "KNOWLEDGE_ITEM_001"
-
-    # ── 生成 ───────────────────────────────────────────────────────────
-    GENERATION_LIMIT = "GEN_001"
 
     # ── 会话 ───────────────────────────────────────────────────────────
     SESSION_NOT_FOUND = "SESSION_001"
@@ -147,7 +143,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND: HTTP_404_NOT_FOUND,
     # 409
-    ErrorCode.PROMPT_DUPLICATE: HTTP_409_CONFLICT,
     ErrorCode.AUTH_EMAIL_EXISTS: HTTP_409_CONFLICT,
     ErrorCode.USER_DELETE_BLOCKED: HTTP_409_CONFLICT,
     ErrorCode.KEY_MODEL_DUPLICATE: HTTP_409_CONFLICT,
@@ -164,7 +159,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     # 423
     ErrorCode.AUTH_ACCOUNT_LOCKED: HTTP_423_LOCKED,
     # 429
-    ErrorCode.GENERATION_LIMIT: HTTP_429_TOO_MANY_REQUESTS,
     ErrorCode.RATE_LIMITED: HTTP_429_TOO_MANY_REQUESTS,
     # 500
     ErrorCode.INTERNAL_ERROR: HTTP_500_INTERNAL_SERVER_ERROR,
@@ -175,7 +169,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
 
 _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.PROMPT_NOT_FOUND: "提示词不存在",
-    ErrorCode.PROMPT_DUPLICATE: "提示词名称已存在",
     ErrorCode.KEY_NOT_FOUND: "密钥不存在或无权访问",
     ErrorCode.KEY_INVALID: "密钥无效",
     ErrorCode.KEY_MODEL_DUPLICATE: "该供应商下模型已存在",
@@ -185,7 +178,6 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.AUDIO_FILE_TOO_LARGE: "音频文件超出大小限制",
     ErrorCode.AUDIO_FILE_TYPE_INVALID: "不支持该音频格式",
     ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND: "资源不存在",
-    ErrorCode.GENERATION_LIMIT: "生成次数已达上限",
     ErrorCode.SESSION_NOT_FOUND: "会话不存在",
     ErrorCode.SESSION_FORBIDDEN: "无权访问该会话",
     ErrorCode.ATTACHMENT_NOT_FOUND: "附件不存在",

@@ -210,62 +210,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
     });
   });
 
-  describe('info event', () => {
-    it('appends info to streaming message content (content 优先)', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({
-        type: 'info',
-        content: 'Fetching data...',
-        data: 'extra info',
-      });
-
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = makeBasicState();
-        const result = updater(s);
-        const msgs = result.messages as Array<{ id: string; content: string }>;
-        const streamMsg = msgs.find((m) => m.id === 'stream-1');
-        expect(streamMsg?.content).toContain('[Fetching data...]');
-      }
-    });
-
-    it('content 缺失时回退到 data，绝不追加 undefined', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'info', data: 'extra info' });
-
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = makeBasicState();
-        const result = updater(s);
-        const msgs = result.messages as Array<{ id: string; content: string }>;
-        const streamMsg = msgs.find((m) => m.id === 'stream-1');
-        expect(streamMsg?.content).toContain('[extra info]');
-        expect(streamMsg?.content).not.toContain('undefined');
-      }
-    });
-
-    it('returns empty state when no streamingId', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => ({ ...makeBasicState(), streamingId: null }));
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'info', content: 'some info', data: undefined });
-
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = { ...makeBasicState(), streamingId: null };
-        const result = updater(s);
-        expect(result).toEqual({});
-      }
-    });
-  });
-
   describe('error event', () => {
     it('sets status=error with error message', () => {
       const set = vi.fn();

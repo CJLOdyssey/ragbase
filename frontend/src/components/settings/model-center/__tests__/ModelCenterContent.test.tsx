@@ -760,7 +760,7 @@ describe('ModelCenterContent', () => {
       ...KEY_OPENAI,
       advanced_config: {
         'gpt-4o': {
-          caps: ['tools', 'vision'],
+          caps: ['vision'],
           context: { input: '64K', output: '32K' },
           params: {
             rpm: '120',
@@ -780,8 +780,6 @@ describe('ModelCenterContent', () => {
     fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
     await screen.findByRole('heading', { name: '编辑模型' });
 
-    expect(screen.getByRole('checkbox', { name: '工具调用' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: '工具调用' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: '图片输入' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: '图片输入' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: '思考模式' })).not.toBeChecked();
@@ -801,7 +799,7 @@ describe('ModelCenterContent', () => {
         expect.objectContaining({
           advanced_config: {
             'gpt-4o': {
-              caps: ['tools', 'vision'],
+              caps: ['vision'],
               context: { input: '1M', output: '128K' },
               params: {
                 rpm: '120',
@@ -814,7 +812,7 @@ describe('ModelCenterContent', () => {
               enabled: false,
             },
             'gpt-4o-mini': {
-              caps: ['tools', 'vision'],
+              caps: ['vision'],
               context: { input: '1M', output: '128K' },
               params: {
                 rpm: '120',

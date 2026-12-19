@@ -6,32 +6,6 @@ import pytest
 from pydantic import ValidationError
 
 
-class TestMessageValidation:
-    def test_content_not_empty_rejects_whitespace(self):
-        from core.models import Message
-
-        with pytest.raises(ValidationError, match="must not be empty"):
-            Message(role="assistant", content="   ")
-
-    def test_content_not_empty_rejects_empty_string(self):
-        from core.models import Message
-
-        with pytest.raises(ValidationError, match="must not be empty"):
-            Message(role="assistant", content="")
-
-    def test_content_not_empty_strips_whitespace(self):
-        from core.models import Message
-
-        msg = Message(role="assistant", content="  hello  ")
-        assert msg.content == "hello"
-
-    def test_content_not_empty_accepts_non_empty(self):
-        from core.models import Message
-
-        msg = Message(role="assistant", content="valid content")
-        assert msg.content == "valid content"
-
-
 class TestMemoryEntryItemValidation:
     def test_content_type_pattern_validation(self):
         from core.models import MemoryEntryItem

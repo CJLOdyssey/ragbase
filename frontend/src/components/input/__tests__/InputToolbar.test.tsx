@@ -11,7 +11,6 @@ import {
   mockDeleteAttachment,
   mockToast,
   mockUploadAttachment,
-  paletteMock,
   setMockComposerHasContent,
 } from './helpers/inputToolbarTestSetup';
 
@@ -34,23 +33,6 @@ vi.mock('@/hooks/useMessageComposer', async () => {
       },
       charCount: 0,
       maxLength: 2000,
-    }),
-  };
-});
-
-vi.mock('@/hooks/useCommandPalette', async () => {
-  const h = await import('./helpers/inputToolbarTestSetup');
-  return {
-    useCommandPalette: () => ({
-      filtered: h.paletteMock.filtered,
-      filteredCommands: [],
-      activeIndex: 0,
-      open: h.paletteMock.openValue,
-      updateFromValue: h.paletteMock.updateFromValue,
-      handleKeyDown: h.paletteMock.handleKeyDown,
-      selectCommand: h.paletteMock.selectCommand,
-      setActiveIndex: vi.fn(),
-      close: h.paletteMock.close,
     }),
   };
 });
@@ -111,10 +93,6 @@ vi.mock('@/components/input/FileAttach', () => ({
   ),
 }));
 
-vi.mock('@/components/input/CommandDropdown', () => ({
-  default: () => <div data-testid="command-dropdown" />,
-}));
-
 const defaultProps = {
   onSend: vi.fn(),
   models: [],
@@ -127,8 +105,6 @@ const defaultProps = {
 describe('InputToolbar', { tags: ['unit'] }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    paletteMock.openValue = false;
-    paletteMock.filtered.length = 0;
     mockUploadAttachment.mockResolvedValue({ id: 'att-default' });
     mockDeleteAttachment.mockResolvedValue({ data: { success: true } });
   });
@@ -237,13 +213,6 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(mockComposerSetValue).toHaveBeenCalled();
   });
 
-  it('calls palette updateFromValue on textarea change', () => {
-    render(<InputToolbar {...defaultProps} />);
-    const textarea = screen.getByPlaceholderText('Type a message...');
-    fireEvent.change(textarea, { target: { value: '/' } });
-    expect(paletteMock.updateFromValue).toHaveBeenCalled();
-  });
-
   it('addFiles via ref does not crash', () => {
     const ref = createRef<InputToolbarHandle>();
     render(<InputToolbar {...defaultProps} ref={ref} />);
@@ -310,49 +279,7 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(mockToast).toHaveBeenCalled();
   });
 
-  it('executes local command via palette on Enter', () => {
-    const onExecuteCommand = vi.fn();
-    paletteMock.openValue = true;
-    paletteMock.filtered.push({ id: 'c1', label: 'Cmd', source: 'local' });
-    paletteMock.handleKeyDown.mockReturnValue(true);
-    render(
-      <InputToolbar {...defaultProps} onExecuteCommand={onExecuteCommand} />,
-    );
-    fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
-      key: 'Enter',
-      shiftKey: false,
-    });
-    expect(paletteMock.close).toHaveBeenCalled();
-    expect(onExecuteCommand).toHaveBeenCalledWith('c1');
-  });
-
-  it('inserts assistant command replacement when palette handled Enter', () => {
-    paletteMock.openValue = true;
-    paletteMock.filtered.push({ id: 'c2', label: 'Cmd2', source: 'assistant' });
-    paletteMock.handleKeyDown.mockReturnValue(true);
-    paletteMock.selectCommand.mockReturnValue('/Cmd2 ');
-    render(<InputToolbar {...defaultProps} />);
-    fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
-      key: 'Enter',
-      shiftKey: false,
-    });
-    expect(paletteMock.selectCommand).toHaveBeenCalledWith(0, '');
-    expect(mockComposerSetValue).toHaveBeenCalledWith('/Cmd2 ');
-  });
-
-  it('does not select command on Shift+Enter when palette open', () => {
-    paletteMock.openValue = true;
-    paletteMock.handleKeyDown.mockReturnValue(true);
-    render(<InputToolbar {...defaultProps} />);
-    fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
-      key: 'Enter',
-      shiftKey: true,
-    });
-    expect(paletteMock.selectCommand).not.toHaveBeenCalled();
-  });
-
-  it('falls through to composer when palette does not handle key', () => {
-    paletteMock.handleKeyDown.mockReturnValue(false);
+  it('forwards Enter keydown to composer', () => {
     render(<InputToolbar {...defaultProps} />);
     fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
       key: 'Enter',

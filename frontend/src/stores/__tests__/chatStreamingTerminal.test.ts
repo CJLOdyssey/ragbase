@@ -38,38 +38,6 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
     };
   }
 
-  describe('open_url event', () => {
-    it('dispatches browser-open-url event with the URL', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-      const dispatched: string[] = [];
-      const listener = (e: Event) =>
-        dispatched.push((e as CustomEvent<string>).detail);
-      window.addEventListener('browser-open-url', listener);
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'open_url', url: 'https://example.com' });
-
-      expect(dispatched).toEqual(['https://example.com']);
-      window.removeEventListener('browser-open-url', listener);
-    });
-
-    it('does nothing if url is missing', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-      const dispatched: string[] = [];
-      const listener = (e: Event) =>
-        dispatched.push((e as CustomEvent<string>).detail);
-      window.addEventListener('browser-open-url', listener);
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'open_url' });
-
-      expect(dispatched).toEqual([]);
-      window.removeEventListener('browser-open-url', listener);
-    });
-  });
-
   describe('result event', () => {
     it('sets status to idle and stores result', () => {
       const set = vi.fn();

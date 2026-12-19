@@ -86,7 +86,6 @@
   },
   "model": {
     "loadingText": "加载中",
-    "noCommands": "暂无可用命令",
     "select": "选择模型",
     "configure": "配置 API Key",
     "manageKeys": "管理 API Key",

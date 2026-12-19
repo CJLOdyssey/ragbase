@@ -1,27 +1,8 @@
 """全应用共享的 Pydantic 数据模型。"""
 
-from datetime import UTC, datetime
-from typing import Any
+from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
-
-
-class Message(BaseModel):
-    """一条聊天消息，包含角色、内容和可选的 thinking。"""
-
-    role: str  # string role identifier, not enum
-    content: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    round_number: int = Field(default=1, ge=1)
-
-    @field_validator("content")
-    @classmethod
-    def content_not_empty(cls, v: str) -> str:
-        """校验内容非空。"""
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("content must not be empty")
-        return stripped
+from pydantic import BaseModel, Field
 
 
 class MemoryEntryItem(BaseModel):
@@ -46,34 +27,6 @@ class AttachmentResponse(BaseModel):
     size_bytes: int = 0
     has_extracted_text: bool = False
     created_at: datetime | None = None
-
-
-class CommandResponse(BaseModel):
-    """返回给前端的已注册命令定义。"""
-
-    id: str
-    name: str
-    description: str
-    shortcut: str | None = None
-    category: str = "general"
-    requires_input: bool = False
-    enabled: bool = True
-
-
-class CommandExecuteRequest(BaseModel):
-    """执行已注册命令的请求。"""
-
-    command_id: str
-    session_id: str
-    payload: dict[str, Any] = Field(default_factory=dict)
-
-
-class CommandExecuteResponse(BaseModel):
-    """执行命令的响应。"""
-
-    success: bool
-    message: str = ""
-    data: dict[str, Any] = Field(default_factory=dict)
 
 
 class SessionSummary(BaseModel):
