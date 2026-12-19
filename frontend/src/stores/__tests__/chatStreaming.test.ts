@@ -22,7 +22,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           role: 'assistant' as const,
           content: 'Hello',
           thinking: 'thinking...',
-          round_number: 0,
           created_at: new Date().toISOString(),
         },
       ],
@@ -86,7 +85,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
             role: 'assistant',
             content: 'Hello',
             thinking: '',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -162,7 +160,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         content: 'New msg',
         thinking: undefined,
         role: 'assistant',
-        round_number: 1,
       });
 
       const updater = set.mock.calls[0]?.[0];

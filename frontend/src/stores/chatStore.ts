@@ -149,7 +149,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
           role: msg.role === 'user' ? 'user' : 'assistant',
           content: msg.content || '',
           thinking: msg.thinking,
-          round_number: msg.round_number ?? 0,
           created_at: new Date().toISOString(),
         },
       ],

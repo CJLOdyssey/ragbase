@@ -72,7 +72,7 @@ class TestRuns:
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_get_run_detail_found(self, mock_service, client):
         mock_service.get_run = AsyncMock(return_value={
-            "id": "r-1", "requirement": "test", "status": "converged",
+            "id": "r-1", "requirement": "test", "status": "completed",
             "session_id": "s-1", "messages": [],
         })
         resp = client.get("/api/runs/r-1")
@@ -101,7 +101,7 @@ class TestRuns:
     def test_get_run_detail_scoped_to_caller(self, mock_service, client):
         """GET /runs/{id} 必须携带调用者身份 → 服务层归属校验 (BOLA 防护)。"""
         mock_service.get_run = AsyncMock(return_value={
-            "id": "r-1", "requirement": "test", "status": "converged",
+            "id": "r-1", "requirement": "test", "status": "completed",
             "session_id": "s-1", "messages": [],
         })
         resp = client.get("/api/runs/r-1")
@@ -130,7 +130,7 @@ class TestRuns:
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_list_runs_success(self, mock_service, client):
         mock_service.list_runs = AsyncMock(return_value=[
-            {"id": "r-1", "requirement": "t1", "status": "converged", "session_id": "s1"},
+            {"id": "r-1", "requirement": "t1", "status": "completed", "session_id": "s1"},
         ])
         resp = client.get("/api/runs")
         assert resp.status_code == 200

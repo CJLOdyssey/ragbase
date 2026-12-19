@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from core.base import Base
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -62,7 +62,7 @@ class ProjectRun(Base):
         String(32),
         default="pending",
         server_default="pending",
-        comment="pending|running|converged|max_rounds_reached|error",
+        comment="pending|running|completed|error",
     )
     parent_run_id: Mapped[str | None] = mapped_column(
         String(36),
@@ -150,7 +150,6 @@ class ChatMessage(Base):
     sources: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="JSON array of RAG citation sources"
     )
-    round_number: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),

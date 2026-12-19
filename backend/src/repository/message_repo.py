@@ -13,7 +13,6 @@ async def save_message(
     run_id: str,
     role: str,
     content: str,
-    round_number: int,
     thinking: str | None = None,
     sources: list[dict[str, Any]] | None = None,
 ) -> None:
@@ -23,7 +22,6 @@ async def save_message(
         run_id: 父运行的 UUID。
         role: 消息角色（"user" / "assistant"）。
         content: 消息正文。
-        round_number: 运行内从 1 开始的消息序号。
         thinking: 可选推理文本，与正文分开显示。
         sources: 可选的 RAG 引用来源，以 JSON 存储。
 
@@ -35,7 +33,6 @@ async def save_message(
         content=content,
         thinking=thinking,
         sources=json.dumps(sources, ensure_ascii=False) if sources else None,
-        round_number=round_number,
         created_at=datetime.now(UTC),
     )
     factory = get_session_factory()
@@ -63,10 +60,6 @@ async def get_messages(run_id: str) -> list[ChatMessage]:
         )
         result = await session.execute(stmt)
         return list(result.scalars().all())
-
-
-get_run_messages = get_messages
-# Backward-compatible alias of get_messages (kept for import stability).
 
 
 async def get_session_messages(

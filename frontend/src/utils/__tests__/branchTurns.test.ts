@@ -23,7 +23,6 @@ function makeRun(
         id: `user-${id}`,
         role: 'user',
         content: requirement,
-        round_number: 1,
         created_at,
       },
       {
@@ -31,7 +30,6 @@ function makeRun(
         role: 'assistant',
         content: `回答:${requirement}`,
         thinking: `思考:${requirement}`,
-        round_number: 1,
         created_at,
       },
     ],

@@ -197,7 +197,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
 
         # 检查 run 是否已完成（竞态：任务在 WebSocket 连接前结束）
         try:
-            if run.status in ("converged", "error"):
+            if run.status in ("completed", "error"):
                 await stop_buffer(run_id)
                 messages = await get_messages(run_id)
                 for m in messages:
@@ -206,7 +206,6 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                             "type": "message",
                             "role": m.role,
                             "content": m.content,
-                            "round_number": m.round_number,
                             "sources": _parse_sources(m.sources),
                         }
                     )

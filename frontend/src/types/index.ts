@@ -12,7 +12,6 @@ export interface WsMessage {
   role?: string;
   content?: string;
   thinking?: string;
-  round_number?: number;
   sources?: RagSource[];
   status?: string;
   error?: string;
@@ -30,7 +29,6 @@ export interface ChatMessage {
   content: string;
   thinking?: string;
   thinkingDone?: boolean;
-  round_number: number;
   created_at: string | null;
   /** 用户消息编辑历史（较早的编辑在前；content 为当前生效的版本） */
   userVersions?: string[];

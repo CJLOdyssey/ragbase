@@ -101,7 +101,7 @@ def _try_mock_fallback(
 ) -> dict[str, Any] | None:
     try:
         output = _run_async(run_mock(requirement, run_id, session_id))
-        _run_async(update_run_result(run_id=run_id, answer=output.response, status="converged"))
+        _run_async(update_run_result(run_id=run_id, answer=output.response, status="completed"))
         _run_async(
             publish_run_message(
                 run_id,

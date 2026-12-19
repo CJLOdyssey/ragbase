@@ -26,7 +26,6 @@ function buildReplacementMessage(
     role: 'assistant',
     content,
     thinking,
-    round_number: 0,
     created_at: new Date().toISOString(),
   };
 }

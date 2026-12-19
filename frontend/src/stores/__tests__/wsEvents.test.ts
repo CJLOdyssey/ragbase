@@ -32,18 +32,6 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
     expect(event.content).toBe('thinking...');
   });
 
-  it('creates a WsMessageEvent with round_number', () => {
-    const event: WsMessageEvent = {
-      type: 'message',
-      content: 'msg',
-      role: 'assistant',
-      round_number: 2,
-    };
-    expect(event.type).toBe('message');
-    expect(event.round_number).toBe(2);
-    expect(event.role).toBe('assistant');
-  });
-
   it('creates a WsThinkingDoneEvent', () => {
     const event: WsThinkingDoneEvent = {
       type: 'thinking_done',

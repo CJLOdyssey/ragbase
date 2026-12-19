@@ -36,7 +36,6 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
       role: msg.role === 'user' ? ('user' as const) : ('assistant' as const),
       content: msg.content!,
       thinking: msg.thinking,
-      round_number: msg.round_number ?? 0,
       sources: msg.sources,
       created_at: new Date().toISOString(),
     };

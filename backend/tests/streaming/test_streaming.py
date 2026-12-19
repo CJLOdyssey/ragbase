@@ -19,7 +19,6 @@ class TestStreamingEdgeCases:
 
         emitter = StreamEmitter("run-test")
         assert emitter._run_id == "run-test"
-        assert emitter._message_index == 0
         assert emitter._stream_buffer == []
         assert emitter._thinking_buffer == []
 
@@ -29,7 +28,6 @@ class TestStreamingEdgeCases:
 
         emitter = StreamEmitter("run-empty")
         await emitter({})
-        assert emitter._message_index == 0
 
     @pytest.mark.asyncio
     async def test_call_with_none_data(self):

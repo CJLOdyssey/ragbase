@@ -282,7 +282,7 @@ class TestRunChatPipeline:
         graph_kwargs = mock_chat_deps["ChatGraph"].call_args.kwargs
         assert graph_kwargs["model"] == "custom-model"
 
-    async def test_converged_save_failure_marks_error(self, mock_chat_deps):
+    async def test_completed_save_failure_marks_error(self, mock_chat_deps):
         """成功路径落库失败（update_run_result 抛）→ 标记 error，不逃逸 task。"""
         cfg = MagicMock()
         cfg.model = "default-model"

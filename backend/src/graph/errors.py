@@ -12,7 +12,7 @@ class EmptyCompletionError(RuntimeError):
 
     典型成因：推理型模型把 ``max_tokens`` 预算全部用在 reasoning/thinking
     上（``finish_reason == "length"``），正文一个字都没吐。此时若照常
-    标记 ``converged``，前端会出现「提问后没有回答」的空结果，因此必须
+    标记 ``completed``，前端会出现「提问后没有回答」的空结果，因此必须
     显式失败并给出可操作的提示。
     """
 

@@ -898,13 +898,13 @@ class Seeder:
                     self.run_ids[sp["key"]].append(rid)
                     ts = created + timedelta(minutes=6 * ti)
                     await s.merge(ProjectRun(
-                        id=rid, session_id=sid, requirement=question, status="converged",
+                        id=rid, session_id=sid, requirement=question, status="completed",
                         answer=answer,
                         created_at=ts, updated_at=ts + timedelta(seconds=42),
                     ))
                     await s.merge(ChatMessage(
                         id=did("msg", f"{sp['key']}:{ti}:u"), run_id=rid, role="user",
-                        content=question, round_number=ti,
+                        content=question,
                         created_at=ts,
                     ))
                     await s.merge(ChatMessage(
@@ -915,7 +915,7 @@ class Seeder:
                         sources=self._sources_json(src_keys),
                         versions=(json.dumps([answer[:120] + "（初稿）"], ensure_ascii=False)
                                   if (sp["key"], ti) in {("leave", 1), ("retrieval", 1)} else None),
-                        round_number=ti, created_at=ts + timedelta(seconds=42),
+                        created_at=ts + timedelta(seconds=42),
                     ))
                     await s.merge(MemoryEntry(
                         id=did("memory", f"{sp['key']}:{ti}"), session_id=sid, run_id=rid,

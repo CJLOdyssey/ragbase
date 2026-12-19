@@ -25,7 +25,6 @@ function makeState(overrides: Record<string, unknown> = {}) {
         role: 'assistant',
         content: 'Hello',
         thinking: 'thinking...',
-        round_number: 0,
         created_at: new Date().toISOString(),
       },
     ],
@@ -68,7 +67,6 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       content: 'New msg',
       thinking: 'think',
       role: 'assistant',
-      round_number: 1,
     });
 
     const result = set.mock.results[0].value as {

@@ -41,7 +41,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
             id: 'm1',
             role: 'user',
             content: 'hello',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -67,7 +66,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
             id: 'm1',
             role: 'user',
             content: 'hi',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -95,7 +93,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
         id: 'm1',
         role: 'assistant',
         content: 'c',
-        round_number: 0,
         created_at: new Date().toISOString(),
         ...overrides,
       };

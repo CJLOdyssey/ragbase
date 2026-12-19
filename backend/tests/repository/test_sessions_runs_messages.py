@@ -6,7 +6,6 @@
 import pytest
 from repository.message_repo import (
     get_messages,
-    get_run_messages,
     get_session_messages,
     save_message,
 )
@@ -176,10 +175,10 @@ class TestRunRepo:
 
     async def test_update_run_result(self, db_engine):
         run_id = await create_run(requirement="Result Test")
-        await update_run_result(run_id, answer="print('hello')", status="converged")
+        await update_run_result(run_id, answer="print('hello')", status="completed")
         fetched = await get_run(run_id)
         assert fetched is not None
-        assert fetched.status == "converged"
+        assert fetched.status == "completed"
         assert fetched.answer == "print('hello')"
 
     async def test_update_run_result_not_found(self, db_engine):
@@ -198,7 +197,6 @@ class TestMessageRepo:
             run_id=run_id,
             role="user",
             content=content,
-            round_number=1,
             thinking=thinking,
         )
         return sess.id, run_id
@@ -221,11 +219,6 @@ class TestMessageRepo:
         msgs = await get_messages("no-such-run")
         assert msgs == []
 
-    async def test_get_run_messages(self, db_engine):
-        _, run_id = await self._create_run_with_message(db_engine, "Run Msg")
-        msgs = await get_run_messages(run_id)
-        assert len(msgs) == 1
-
     async def test_get_session_messages(self, db_engine):
         sess_id, run_id = await self._create_run_with_message(db_engine, "Session Msg")
         msgs = await get_session_messages(sess_id)
@@ -241,7 +234,7 @@ class TestMessageRepo:
         # 在同一会话中创建另一个 run
         run2 = await create_run(requirement="Excluded Run", session_id=sess_id)
         await save_message(
-            run_id=run2, role="user", content="Exclude Me", round_number=1
+            run_id=run2, role="user", content="Exclude Me"
         )
         msgs = await get_session_messages(sess_id, exclude_run_id=run2)
         assert len(msgs) == 1
@@ -250,9 +243,9 @@ class TestMessageRepo:
     async def test_multiple_messages_ordered(self, db_engine):
         sess = await create_session(title="Order Test")
         run_id = await create_run(requirement="Order", session_id=sess.id)
-        await save_message(run_id=run_id, role="user", content="First", round_number=1)
+        await save_message(run_id=run_id, role="user", content="First")
         await save_message(
-            run_id=run_id, role="assistant", content="Second", round_number=2
+            run_id=run_id, role="assistant", content="Second"
         )
         msgs = await get_messages(run_id)
         assert len(msgs) == 2

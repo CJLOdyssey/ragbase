@@ -451,11 +451,11 @@ async def _run_chat_pipeline(
             )
 
     try:
-        await update_run_result(run_id=run_id, answer=last_content, status="converged")
+        await update_run_result(run_id=run_id, answer=last_content, status="completed")
         await _notify_session_changed(user_id, session_id)
     except Exception:
         # 成功路径的落库/通知失败不得逃逸 task（同 LLM 失败处理：标记 error）。
-        logger.error("[TASKS] Failed to persist converged result (run=%s)", run_id, exc_info=True)
+        logger.error("[TASKS] Failed to persist completed result (run=%s)", run_id, exc_info=True)
         with contextlib.suppress(Exception):
             await publish_run_message(run_id, {"type": "error", "message": "结果保存失败，请查看服务日志"})
         with contextlib.suppress(Exception):

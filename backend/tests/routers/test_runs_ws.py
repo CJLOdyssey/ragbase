@@ -38,13 +38,12 @@ def test_ws_owner_gets_stream_for_completed_run(client, monkeypatch):
     """本人已结束的 run → 正常连接，流式回放消息与结果。"""
     monkeypatch.setattr("routers.runs._ws_user_id", lambda websocket: "admin-login")
     run = MagicMock(
-        status="converged",
+        status="completed",
         answer="print(1)",
     )
     msg = MagicMock(
         role="assistant",
         content="回复内容",
-        round_number=1,
         sources='[{"knowledge_item_id": "a1"}]',
     )
     with (

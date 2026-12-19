@@ -19,7 +19,6 @@ export interface WsMessageEvent {
   content?: string;
   thinking?: string;
   role?: string;
-  round_number?: number;
   sources?: RagSource[];
 }
 

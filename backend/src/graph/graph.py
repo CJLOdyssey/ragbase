@@ -21,7 +21,7 @@ from graph.nodes import GraphNodesMixin
 
 
 class ChatGraph(GraphNodesMixin):
-    """构建并运行带 DeepSeek thinking 支持的 ReAct 对话 graph。"""
+    """构建并运行带 DeepSeek thinking 支持的对话 graph。"""
 
     def __init__(
         self,
@@ -33,7 +33,7 @@ class ChatGraph(GraphNodesMixin):
         checkpointer: BaseCheckpointSaver[Any] | None = None,
         model_settings: dict[str, Any] | None = None,
     ):
-        """用 LLM 和 checkpointer 初始化 ReAct 对话 graph。"""
+        """用 LLM 和 checkpointer 初始化对话 graph。"""
         self.model = model
         self.api_key = api_key
         self.base_url = base_url

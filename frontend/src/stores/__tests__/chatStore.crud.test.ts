@@ -52,7 +52,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
           id: 'm1',
           role: 'user',
           content: 'hi',
-          round_number: 1,
           created_at: '',
         },
       ],
@@ -85,7 +84,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
     const { useChatStore } = await import('../chatStore');
     const result = {
       requirement: 'test',
-      status: 'converged',
+      status: 'completed',
     };
     useChatStore.getState().setResult(result);
     expect(useChatStore.getState().result).toEqual(result);
@@ -165,7 +164,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
             role: 'assistant',
             content: 'test',
             thinking: '',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
           {
@@ -173,7 +171,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
             role: 'assistant',
             content: 'other',
             thinking: '',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -195,7 +192,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
             content: 'test',
             thinking: '',
             thumbsFeedback: 'up' as const,
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],

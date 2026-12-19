@@ -70,7 +70,6 @@ from repository.memory_repo import (
 
 from repository.message_repo import (
     get_messages,
-    get_run_messages,
     get_session_messages,
     save_message,
     update_message_content,
@@ -159,7 +158,6 @@ __all__ = [
     "get_run",
     "get_run_ancestors",
     "get_run_for_user",
-    "get_run_messages",
     "get_runs",
     "get_runs_by_session_ids",
     "get_runs_for_user",

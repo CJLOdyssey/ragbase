@@ -96,7 +96,7 @@ class GraphNodesMixin:
             len(full_content), len(thinking), finish_reason,
         )
         # 空正文守卫：思考占满输出预算（finish_reason=length）时正文为 0 字符，
-        # 若继续往下走，run 会以 converged 收尾却没有任何回答，前端表现为
+        # 若继续往下走，run 会以 completed 收尾却没有任何回答，前端表现为
         # 「发送后无响应」。这里显式抛错，让流水线标记失败并给出用户可读提示。
         if not full_content.strip():
             logger.error(

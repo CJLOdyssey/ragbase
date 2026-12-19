@@ -14,7 +14,6 @@ class TestStreamEmitterInit:
 
         emitter = StreamEmitter("run-abc")
         assert emitter._run_id == "run-abc"
-        assert emitter._message_index == 0
         assert emitter._stream_buffer == []
         assert emitter._thinking_buffer == []
         assert emitter._pending_thinking is None
@@ -123,7 +122,6 @@ class TestOnNodeEnd:
             await emitter({"event": "on_node_end", "data": {}})
             assert emitter._stream_buffer == []
             assert emitter._thinking_buffer == []
-            assert emitter._message_index == 1
 
     @pytest.mark.asyncio
     async def test_flush_with_empty_buffers_no_publish(self):
@@ -283,7 +281,6 @@ class TestOnCustomThinkingStart:
             assert payload["type"] == "thinking_stream"
             assert "search" in payload["content"]
             # thinking 不是已保存消息 —— 索引必须保持为 0。
-            assert emitter._message_index == 0
 
     @pytest.mark.asyncio
     async def test_buffer_overflow_drops_oldest(self):
@@ -330,7 +327,6 @@ class TestCustomThinking:
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "thinking_stream"
             assert "search results here" in payload["content"]
-            assert emitter._message_index == 0
 
     @pytest.mark.asyncio
     async def test_long_output_streamed_verbatim(self):
@@ -440,19 +436,16 @@ class TestFlushBuffers:
         ):
             emitter._stream_buffer = ["hello", " ", "world"]
             await emitter._flush_buffers()
-            assert emitter._message_index == 1
             mock_pub.assert_awaited_once()
             msg_payload = mock_pub.await_args[0][1]
             assert msg_payload["type"] == "message"
             assert msg_payload["role"] == "assistant"
             assert msg_payload["content"] == "hello world"
-            assert msg_payload["round_number"] == 1
             mock_save.assert_awaited_once_with(
                 run_id="run-39",
                 role="assistant",
                 content="hello world",
                 thinking="",
-                round_number=1,
                 sources=[],
             )
 
@@ -583,22 +576,6 @@ class TestFlushBuffers:
             # 不应抛出异常
             await emitter._flush_buffers()
 
-    @pytest.mark.asyncio
-    async def test_message_index_increments(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-47")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
-            patch("streaming.emitter.save_message", new_callable=AsyncMock),
-        ):
-            emitter._stream_buffer = ["first"]
-            await emitter._flush_buffers()
-            assert emitter._message_index == 1
-            emitter._stream_buffer = ["second"]
-            await emitter._flush_buffers()
-            assert emitter._message_index == 2
-
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestPersistPartial:
@@ -622,7 +599,6 @@ class TestPersistPartial:
         # 落库后缓冲清空，索引推进。
         assert emitter._stream_buffer == []
         assert emitter._thinking_buffer == []
-        assert emitter._message_index == 1
 
     @pytest.mark.asyncio
     async def test_persist_empty_buffers_returns_early(self):
@@ -674,11 +650,9 @@ class TestEmitMethod:
             patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
         ):
             await emitter.emit_message("message output")
-            assert emitter._message_index == 1
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "message"
             assert payload["content"] == "message output"
-            assert payload["round_number"] == 1
             mock_save.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -761,7 +735,6 @@ class TestUnknownEvents:
         with patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub:
             await emitter({"event": "on_unknown_event", "data": {"key": "val"}})
             mock_pub.assert_not_awaited()
-            assert emitter._message_index == 0
 
 
 @pytest.mark.requirement("REQ-RUN-002")

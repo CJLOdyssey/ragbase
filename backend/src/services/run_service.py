@@ -179,7 +179,6 @@ class RunService:
                 run_id=run_id,
                 role="user",
                 content=requirement,
-                round_number=1,
             )
         except Exception:
             logger.warning("Failed to persist user message for run %s", run_id)
@@ -298,7 +297,6 @@ class RunService:
                 run_id=run_id,
                 role="user",
                 content=(question or content).strip() or content,
-                round_number=1,
             )
         except Exception:
             logger.warning("Failed to persist user message for continuation run %s", run_id)

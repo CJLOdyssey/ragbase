@@ -10,7 +10,6 @@ def serialize_message(m: Any) -> dict[str, Any]:
         "role": m.role,
         "content": m.content,
         "thinking": m.thinking,
-        "round_number": m.round_number,
         "created_at": m.created_at.isoformat() if m.created_at else None,
     }
 

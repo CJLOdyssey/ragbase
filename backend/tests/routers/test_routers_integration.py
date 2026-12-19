@@ -225,7 +225,7 @@ class TestRunBasic:
 
         with patch.object(runs_router.run_service, 'list_runs', new_callable=AsyncMock) as mock_list:
             mock_list.return_value = [
-                {"id": "run-1", "requirement": "test 1", "status": "converged"},
+                {"id": "run-1", "requirement": "test 1", "status": "completed"},
                 {"id": "run-2", "requirement": "test 2", "status": "running"},
             ]
             resp = client.get("/api/runs")

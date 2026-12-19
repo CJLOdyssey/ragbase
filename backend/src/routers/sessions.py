@@ -194,7 +194,6 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
                 "role": m.role,
                 "content": m.content,
                 "thinking": m.thinking,
-                "round_number": m.round_number,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
             })
 

@@ -23,7 +23,6 @@ class StreamEmitter:
     def __init__(self, run_id: str, sources: list[dict[str, Any]] | None = None):
         self._run_id = run_id
         self._sources = sources or []
-        self._message_index = 0
         self._stream_buffer: list[str] = []
         self._thinking_buffer: list[str] = []
         self._buffer_chars: dict[int, int] = {}
@@ -119,8 +118,6 @@ class StreamEmitter:
             if nodes:
                 self.emit_thinking_nodes(nodes)
 
-
-
     async def emit_balance_warning(self, message: str = "") -> None:
         try:
             await publish_run_message(
@@ -158,14 +155,12 @@ class StreamEmitter:
         self._stream_buffer.clear()
         self._thinking_buffer.clear()
         self._buffer_chars.clear()
-        self._message_index += 1
         try:
             await save_message(
                 run_id=self._run_id,
                 role="assistant",
                 content=full_content,
                 thinking=thinking_text or None,
-                round_number=self._message_index,
                 sources=self._sources or None,
             )
             logger.info(
@@ -194,7 +189,6 @@ class StreamEmitter:
             full_content = "".join(self._stream_buffer)
             self._stream_buffer.clear()
             self._buffer_chars.pop(id(self._stream_buffer), None)
-            self._message_index += 1
             try:
                 await publish_run_message(
                     self._run_id,
@@ -202,7 +196,6 @@ class StreamEmitter:
                         "type": "message",
                         "role": "assistant",
                         "content": full_content,
-                        "round_number": self._message_index,
                         "sources": self._sources,
                     },
                 )
@@ -214,7 +207,6 @@ class StreamEmitter:
                     role="assistant",
                     content=full_content,
                     thinking=thinking_text,
-                    round_number=self._message_index,
                     sources=self._sources,
                 )
                 saved_with_content = True
@@ -246,12 +238,10 @@ class StreamEmitter:
         self, content: str, msg_type: str = "message", thinking: str | None = None
     ) -> None:
         """为 run 发布并持久化一条聊天消息（公开入口）。"""
-        self._message_index += 1
         payload = {
             "type": msg_type,
             "role": "assistant",
             "content": content,
-            "round_number": self._message_index,
         }
         if msg_type == "message" and self._sources:
             payload["sources"] = self._sources
@@ -274,7 +264,6 @@ class StreamEmitter:
                     role="assistant",
                     content=content,
                     thinking=thinking,
-                    round_number=self._message_index,
                     sources=self._sources or None,
                 )
             except Exception:

@@ -101,7 +101,6 @@ describe('ChatView', () => {
           id: 'm1',
           role: 'user',
           content: '存储里的消息',
-          round_number: 1,
           created_at: '2026-01-01T00:00:00Z',
           userVersions: ['存储里的消息'],
           currentUserVersion: 0,

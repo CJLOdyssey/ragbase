@@ -35,9 +35,10 @@ def upgrade() -> None:
         )
     )
 
-    # 3) chat_messages：删除旧发送者名称字段，并统一历史角色
+    # 3) chat_messages：删除旧发送者名称与轮次字段，并统一历史角色
     with op.batch_alter_table("chat_messages") as batch_op:
         batch_op.drop_column("agent_name")
+        batch_op.drop_column("round_number")
     op.execute(
         sa.text(
             "UPDATE chat_messages SET role = 'assistant' "
@@ -45,7 +46,15 @@ def upgrade() -> None:
         )
     )
 
-    # 4) 旧 checkpoint 表与状态列改名，保留已有数据
+    # 4) project_runs：统一成功状态命名
+    op.execute(
+        sa.text(
+            "UPDATE project_runs SET status = 'completed' "
+            "WHERE status IN ('converged', 'max_rounds_reached')"
+        )
+    )
+
+    # 5) 旧 checkpoint 表与状态列改名，保留已有数据
     op.rename_table("agent_checkpoints", "chat_checkpoints")
     with op.batch_alter_table("chat_checkpoints") as batch_op:
         batch_op.alter_column("agent_state", new_column_name="state_json")
@@ -60,10 +69,14 @@ def downgrade() -> None:
         batch_op.add_column(
             sa.Column("agent_name", sa.String(length=64), server_default="Agent", nullable=False)
         )
+        batch_op.add_column(
+            sa.Column("round_number", sa.Integer(), server_default="1", nullable=False)
+        )
 
     with op.batch_alter_table("memory_entries") as batch_op:
         batch_op.alter_column("role", new_column_name="agent_role")
 
+    op.execute(sa.text("UPDATE project_runs SET status = 'converged' WHERE status = 'completed'"))
     with op.batch_alter_table("project_runs") as batch_op:
         batch_op.alter_column("answer", new_column_name="code")
         batch_op.add_column(sa.Column("pm_document", sa.Text(), server_default="", nullable=False))

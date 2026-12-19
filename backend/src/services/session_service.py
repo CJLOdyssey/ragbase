@@ -24,7 +24,6 @@ def with_requirement_message(run: Any, messages: list[dict[str, Any]]) -> list[d
             "role": "user",
             "content": req,
             "thinking": None,
-            "round_number": 0,
             "created_at": run_ts.isoformat() if run_ts else None,
             "user_versions": parse_json_list(getattr(run, "requirement_versions", None)),
         },

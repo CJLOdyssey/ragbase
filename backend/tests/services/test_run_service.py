@@ -368,7 +368,6 @@ class TestRunService:
             mock_msg.role = "user"
             mock_msg.content = "hello"
             mock_msg.thinking = None
-            mock_msg.round_number = 1
             mock_msg.created_at = datetime(2025, 1, 1, tzinfo=UTC)
             mock_get_msgs.return_value = [mock_msg]
 

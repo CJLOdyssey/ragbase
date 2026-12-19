@@ -147,7 +147,7 @@ async def _seed_run_with_feedback(
     user_id: str,
     ratings: list[str],
     *,
-    status: str = "converged",
+    status: str = "completed",
 ) -> None:
     factory = get_session_factory()
     async with factory() as session:

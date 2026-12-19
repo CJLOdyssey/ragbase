@@ -59,7 +59,6 @@ export async function submitRequirement(
     id: uid(),
     role: 'user',
     content: requirement,
-    round_number: 0,
     created_at: new Date().toISOString(),
     // 携带本 run 的 parent（流式生成时也记录，编辑时用于产生兄弟分支；
     // 若缺失会回退到 activeRunId，导致编辑根 turn 误成续写）

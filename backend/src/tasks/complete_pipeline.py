@@ -96,7 +96,6 @@ async def _complete_pipeline(
                 role="assistant",
                 content=content + full_content,
                 thinking=saved_thinking,
-                round_number=1,
             )
         await publish_run_message(run_id, {
             "type": "result",

@@ -86,35 +86,9 @@ rerank_duration_seconds = Histogram(
     buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
 )
 
-graph_runs_total = Counter(
-    "graph_runs_total",
-    "Total LangGraph runs",
-    labelnames=["graph_type", "status"],
-)
-
-graph_run_duration_seconds = Histogram(
-    "graph_run_duration_seconds",
-    "Graph run duration in seconds",
-    labelnames=["graph_type"],
-    buckets=(1, 5, 10, 30, 60, 120, 300, 600),
-)
-
-graph_rounds_per_run = Histogram(
-    "graph_rounds_per_run",
-    "对话循环轮数（每次 graph 运行）",
-    labelnames=["graph_type"],
-    buckets=(1, 2, 3, 5, 8, 12, 20, 35, 50),
-)
-
 stream_messages_dropped_total = Counter(
     "stream_messages_dropped_total",
     "Total stream messages dropped due to buffer overflow",
-)
-
-active_runs = Gauge(
-    "active_runs",
-    "Number of currently executing runs",
-    labelnames=["graph_type"],
 )
 
 db_pool_active = Gauge(

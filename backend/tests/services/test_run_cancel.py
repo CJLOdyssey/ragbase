@@ -51,10 +51,10 @@ class TestCancelRun:
         service = RunService()
 
         with patch("services.run_service.get_run", new_callable=AsyncMock) as mock_get:
-            mock_get.return_value = MagicMock(status="converged")
+            mock_get.return_value = MagicMock(status="completed")
             result = await service.cancel_run("done-1")
 
-        assert result == {"run_id": "done-1", "status": "converged", "cancelled": False}
+        assert result == {"run_id": "done-1", "status": "completed", "cancelled": False}
 
     @pytest.mark.asyncio
     async def test_cancel_run_requires_ownership(self):
@@ -106,7 +106,7 @@ class TestCancelRun:
         service._tasks["run-3"] = task
 
         with patch("services.run_service.get_run", new_callable=AsyncMock) as mock_get:
-            mock_get.return_value = MagicMock(status="converged")
+            mock_get.return_value = MagicMock(status="completed")
             result = await service.cancel_run("run-3")
 
         task.cancel.assert_not_called()

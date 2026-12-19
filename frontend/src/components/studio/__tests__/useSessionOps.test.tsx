@@ -95,7 +95,6 @@ describe('useSessionOps', () => {
           id: 'm1',
           role: 'user',
           content: '旧会话内容',
-          round_number: 0,
           created_at: '2026-08-01T00:00:00Z',
         },
       ],
