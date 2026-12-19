@@ -366,7 +366,6 @@ class TestRunService:
             mock_msg = MagicMock()
             mock_msg.id = "msg-1"
             mock_msg.role = "user"
-            mock_msg.sender_name = None
             mock_msg.content = "hello"
             mock_msg.thinking = None
             mock_msg.round_number = 1

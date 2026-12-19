@@ -1,8 +1,7 @@
 """基于 LangGraph 的单助手对话引擎，支持 DeepSeek thinking。
 
 架构：
-  START -> chat -> [has tool_calls?] --yes--> tools -> chat
-                    `-- no ---> END
+  START -> chat -> END
 """
 
 from __future__ import annotations
@@ -77,7 +76,6 @@ class ChatGraph(GraphNodesMixin):
             llm_kwargs["base_url"] = base_url
         self.llm = ChatOpenAI(**llm_kwargs)
 
-        self._tool_definitions: list[dict[str, Any]] = []
         if checkpointer is not None:
             self.checkpointer = checkpointer
         else:
@@ -91,10 +89,8 @@ class ChatGraph(GraphNodesMixin):
         """构建 LangGraph StateGraph。"""
         builder = StateGraph(ChatState)
         builder.add_node("chat", self._chat_node)
-        builder.add_node("tools", self._tools_node)
         builder.set_entry_point("chat")
-        builder.add_conditional_edges("chat", self._should_continue, {"tools": "tools", END: END})
-        builder.add_edge("tools", "chat")
+        builder.add_edge("chat", END)
         return builder.compile(checkpointer=self.checkpointer)
 
     # ── Public API ─────────────────────────────────────────────

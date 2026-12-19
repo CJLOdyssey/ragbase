@@ -6,14 +6,12 @@ export interface WsStreamEvent {
   type: 'stream';
   content?: string;
   thinking?: string;
-  sender_name?: string;
 }
 
 export interface WsThinkingStreamEvent {
   type: 'thinking_stream';
   content?: string;
   thinking?: string;
-  sender_name?: string;
 }
 
 export interface WsMessageEvent {
@@ -21,7 +19,6 @@ export interface WsMessageEvent {
   content?: string;
   thinking?: string;
   role?: string;
-  sender_name?: string;
   round_number?: number;
   sources?: RagSource[];
 }
@@ -29,7 +26,6 @@ export interface WsMessageEvent {
 export interface WsThinkingDoneEvent {
   type: 'thinking_done';
   thinking?: string;
-  sender_name?: string;
 }
 
 export interface WsErrorEvent {

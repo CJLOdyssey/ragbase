@@ -23,8 +23,7 @@ class StreamResponseHandler(Protocol):
         headers: dict[str, str],
         body: dict[str, Any],
         stream_cb: Callable[..., Any] | None,
-        tool_definitions: list[dict[str, Any]],
-    ) -> tuple[list[str], list[str], dict[int, dict[str, Any]], str | None, dict[str, Any]]: ...
+    ) -> tuple[list[str], list[str], str | None, dict[str, Any]]: ...
 
 
 __all__ = ["StreamResponseHandler"]

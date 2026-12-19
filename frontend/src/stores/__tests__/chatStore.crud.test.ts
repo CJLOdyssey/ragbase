@@ -38,7 +38,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
     expect(state.messages).toEqual([]);
     expect(state.status).toBe('idle');
     expect(state.result).toBeNull();
-    expect(state.currentRole).toBeNull();
     expect(state.error).toBeNull();
     expect(state.wsStatus).toBe('disconnected');
   });
@@ -52,7 +51,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
         {
           id: 'm1',
           role: 'user',
-          sender_name: '我',
           content: 'hi',
           round_number: 1,
           created_at: '',
@@ -119,14 +117,12 @@ describe('chatStore', { tags: ['unit'] }, () => {
       useChatStore.getState().addMessage({
         type: 'message',
         role: 'assistant',
-        sender_name: '助手',
         content: '测试',
       });
       const state = useChatStore.getState();
       expect(state.messages).toHaveLength(1);
       expect(state.messages[0].role).toBe('assistant');
       expect(state.messages[0].content).toBe('测试');
-      expect(state.currentRole).toBe('assistant');
     });
 
     it('添加多条消息递增列表', async () => {
@@ -134,13 +130,11 @@ describe('chatStore', { tags: ['unit'] }, () => {
       useChatStore.getState().addMessage({
         type: 'message',
         role: 'assistant',
-        sender_name: '助手',
         content: 'msg1',
       });
       useChatStore.getState().addMessage({
         type: 'message',
         role: 'assistant',
-        sender_name: '助手',
         content: 'msg2',
       });
       expect(useChatStore.getState().messages).toHaveLength(2);
@@ -169,7 +163,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'assistant',
-            sender_name: '助手',
             content: 'test',
             thinking: '',
             round_number: 0,
@@ -178,7 +171,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm2',
             role: 'assistant',
-            sender_name: '助手',
             content: 'other',
             thinking: '',
             round_number: 0,
@@ -200,7 +192,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'assistant',
-            sender_name: '助手',
             content: 'test',
             thinking: '',
             thumbsFeedback: 'up' as const,

@@ -45,7 +45,6 @@ class ChatCheckpoint:
     system_prompt: str = ""
     user_input: str = ""
     messages: list[dict[str, object]] = field(default_factory=list)
-    react_steps: list[dict[str, object]] = field(default_factory=list)
 
     def to_json(self) -> str:
         """将 checkpoint 序列化为 JSON 字符串。"""
@@ -57,7 +56,6 @@ class ChatCheckpoint:
                 "system_prompt": self.system_prompt,
                 "user_input": self.user_input,
                 "messages": self.messages,
-                "react_steps": self.react_steps,
             },
             ensure_ascii=False,
         )
@@ -66,4 +64,11 @@ class ChatCheckpoint:
     def from_json(cls, data: str) -> "ChatCheckpoint":
         """将 JSON 字符串反序列化回 ChatCheckpoint。"""
         obj = json.loads(data)
-        return cls(**obj)
+        return cls(
+            session_id=obj["session_id"],
+            run_id=obj.get("run_id"),
+            step_index=obj.get("step_index", 0),
+            system_prompt=obj.get("system_prompt", ""),
+            user_input=obj.get("user_input", ""),
+            messages=obj.get("messages", []),
+        )

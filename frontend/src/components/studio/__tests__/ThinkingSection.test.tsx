@@ -56,13 +56,14 @@ describe('ThinkingSection', () => {
     expect(screen.queryByText('可见推理')).not.toBeInTheDocument();
   });
 
-  it('renders grouped tool-call thinking nodes', () => {
+  it('renders multiline thinking nodes', () => {
     renderSection(
       makeMsg({
-        thinking: '[tool] python\n\n[result] ok',
+        thinking: '第一段推理\n\n第二段推理',
         thinkingDone: true,
       }),
     );
-    expect(screen.getByText(/\[tool\]/)).toBeInTheDocument();
+    expect(screen.getByText('第一段推理')).toBeInTheDocument();
+    expect(screen.getByText('第二段推理')).toBeInTheDocument();
   });
 });

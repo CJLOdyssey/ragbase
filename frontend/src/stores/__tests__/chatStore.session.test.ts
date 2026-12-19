@@ -40,7 +40,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'user',
-            sender_name: '我',
             content: 'hello',
             round_number: 0,
             created_at: new Date().toISOString(),
@@ -54,7 +53,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
       expect(state.currentRunId).toBe('run-1');
       expect(state.messages).toHaveLength(1);
       expect(state.status).toBe('completed');
-      expect(state.currentRole).toBe('user');
       expect(state.error).toBeNull();
     });
   });
@@ -68,7 +66,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'user',
-            sender_name: '我',
             content: 'hi',
             round_number: 0,
             created_at: new Date().toISOString(),
@@ -97,7 +94,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
       return {
         id: 'm1',
         role: 'assistant',
-        sender_name: '助手',
         content: 'c',
         round_number: 0,
         created_at: new Date().toISOString(),

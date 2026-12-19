@@ -127,7 +127,7 @@ async def test_set_model_enabled_persists_without_touching_siblings(db_engine):
         models=["gpt-4o", "gpt-4o-mini"],
         advanced_config={
             "gpt-4o": {
-                "caps": ["tools"],
+                "caps": ["vision"],
                 "context": {"input": "128K", "output": "16K"},
                 "params": {"rpm": "600"},
             },
@@ -144,7 +144,7 @@ async def test_set_model_enabled_persists_without_touching_siblings(db_engine):
     stored = await get_api_key_for_use(key.id, "user1")
     assert stored is not None
     assert stored["advanced_config"]["gpt-4o"]["enabled"] is False
-    assert stored["advanced_config"]["gpt-4o"]["caps"] == ["tools"]
+    assert stored["advanced_config"]["gpt-4o"]["caps"] == ["vision"]
 
 
 @pytest.mark.asyncio

@@ -27,7 +27,6 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
             sources: msg.sources ?? m.sources,
           };
         }),
-        currentRole: msg.role!,
         wsStatus: 'connected' as ChatState['wsStatus'],
       };
     }
@@ -35,7 +34,6 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
     const m = {
       id: crypto.randomUUID?.() || uid(),
       role: msg.role === 'user' ? ('user' as const) : ('assistant' as const),
-      sender_name: msg.sender_name || '助手',
       content: msg.content!,
       thinking: msg.thinking,
       round_number: msg.round_number ?? 0,
@@ -44,7 +42,6 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
     };
     return {
       messages: [...s.messages, m],
-      currentRole: msg.role!,
       wsStatus: 'connected' as ChatState['wsStatus'],
     };
   });

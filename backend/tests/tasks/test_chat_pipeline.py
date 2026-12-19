@@ -1,7 +1,7 @@
 """Tests for backend.tasks.chat_pipeline — single-assistant content generation pipeline.
 
 Mock all external dependencies: Redis, LLM APIs, LangGraph, repositories.
-ragbase 场景无额外角色配置、无工具绑定，管线直接以默认提示词运行。
+ragbase 场景无额外角色配置，管线直接以默认提示词运行。
 """
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -51,7 +51,7 @@ def mock_chat_deps(monkeypatch):
 
 
 def _default_mocks(mocks):
-    """配置默认的正常路径 mock（无额外角色配置、无工具）。"""
+    """配置默认的正常路径 mock（无额外角色配置）。"""
     cfg = MagicMock()
     cfg.model = "test-model"
     mocks["load_config"].return_value = cfg
@@ -59,7 +59,7 @@ def _default_mocks(mocks):
     graph = MagicMock()
     graph.run = AsyncMock()
     graph.run.return_value = {
-        "messages": [MagicMock(content="Hello world!", tool_calls=None)],
+        "messages": [MagicMock(content="Hello world!")],
         "input_tokens": 100,
         "output_tokens": 50,
         "model": "test-model",
@@ -120,8 +120,8 @@ class TestRunChatPipeline:
             )
         assert graph.run.call_args[1]["system_prompt"] == ""
 
-    async def test_runs_without_tools_binding(self, mock_chat_deps):
-        """ragbase 无工具生态：管线不绑定任何工具，直接以默认图运行。"""
+    async def test_runs_with_default_graph(self, mock_chat_deps):
+        """管线直接以默认对话图运行。"""
         graph = _default_mocks(mock_chat_deps)
         result = await _run_chat_pipeline(
             run_id="run-2",

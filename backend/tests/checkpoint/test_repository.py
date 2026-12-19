@@ -46,7 +46,6 @@ def make_checkpoint():
         system_prompt: str = "",
         user_input: str = "",
         messages: list[dict[str, object]] | None = None,
-        react_steps: list[dict[str, object]] | None = None,
     ) -> ChatCheckpoint:
         return ChatCheckpoint(
             session_id=session_id,
@@ -55,7 +54,6 @@ def make_checkpoint():
             system_prompt=system_prompt,
             user_input=user_input,
             messages=messages or [],
-            react_steps=react_steps or [],
         )
 
     return _make
@@ -192,7 +190,6 @@ class TestListCheckpoints:
             system_prompt="test prompt",
             user_input="test input",
             messages=[{"role": "assistant", "content": "reply"}],
-            react_steps=[{"tool": "search", "result": "found"}],
         )
         await save_checkpoint(cp)
 
@@ -205,7 +202,6 @@ class TestListCheckpoints:
         assert restored.system_prompt == "test prompt"
         assert restored.user_input == "test input"
         assert restored.messages == [{"role": "assistant", "content": "reply"}]
-        assert restored.react_steps == [{"tool": "search", "result": "found"}]
 
 
 class TestUnicodeHandling:

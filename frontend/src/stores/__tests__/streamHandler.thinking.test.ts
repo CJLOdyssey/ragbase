@@ -18,15 +18,10 @@ vi.mock('./uid', () => ({ uid: vi.fn(() => 'uid-fixed') }));
 describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
   it('creates new message with thinking chunk', () => {
     const s = makeState();
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream', sender_name: '助手' },
-      'think content',
-    );
+    const result = handleThinkingStreamNew(s as never, 'think content');
 
     expect(result.messages![0].thinking).toBe('think content');
     expect(result.messages![0].content).toBe('');
-    expect(result.currentRole).toBe('助手');
   });
 
   it('replaces continuing message with accumulated thinking', () => {
@@ -35,11 +30,7 @@ describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
       messages: [makeMsg('msg-1', { thinking: 'old-think' })],
     });
 
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream' },
-      ' more',
-    );
+    const result = handleThinkingStreamNew(s as never, ' more');
 
     expect(result.continuingId).toBeNull();
     expect(result.messages![0].thinking).toBe('old-think more');
@@ -51,11 +42,7 @@ describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
       pendingThinkingVersions: ['t0'],
     });
 
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream' },
-      'new-think',
-    );
+    const result = handleThinkingStreamNew(s as never, 'new-think');
 
     expect(result.pendingVersions).toBeNull();
     expect(result.messages![0].versions).toBeUndefined();
@@ -73,11 +60,7 @@ describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
       ],
     });
 
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream' },
-      ' new think',
-    );
+    const result = handleThinkingStreamNew(s as never, ' new think');
 
     expect(result.editTargetId).toBeNull();
     // 新 thinking 从头开始；旧消息不会归档（分支模型）。

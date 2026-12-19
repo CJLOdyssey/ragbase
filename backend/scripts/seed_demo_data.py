@@ -904,12 +904,12 @@ class Seeder:
                     ))
                     await s.merge(ChatMessage(
                         id=did("msg", f"{sp['key']}:{ti}:u"), run_id=rid, role="user",
-                        sender_name="我", content=question, round_number=ti,
+                        content=question, round_number=ti,
                         created_at=ts,
                     ))
                     await s.merge(ChatMessage(
                         id=did("msg", f"{sp['key']}:{ti}:a"), run_id=rid, role="assistant",
-                        sender_name="助手", content=answer,
+                        content=answer,
                         thinking=("先检索会话绑定的知识库，命中分块后按引用约束组织答案；"
                                   "若命中为空则说明缺失信息，不做推测。"),
                         sources=self._sources_json(src_keys),

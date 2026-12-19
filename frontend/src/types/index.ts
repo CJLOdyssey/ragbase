@@ -10,7 +10,6 @@ export interface WsMessage {
     | 'result'
     | 'error';
   role?: string;
-  sender_name?: string;
   content?: string;
   thinking?: string;
   round_number?: number;
@@ -28,7 +27,6 @@ export interface RunResult {
 export interface ChatMessage {
   id: string;
   role: MessageRole;
-  sender_name: string;
   content: string;
   thinking?: string;
   thinkingDone?: boolean;

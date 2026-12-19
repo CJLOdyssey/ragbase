@@ -8,7 +8,6 @@ def serialize_message(m: Any) -> dict[str, Any]:
     return {
         "id": m.id,
         "role": m.role,
-        "sender_name": m.sender_name,
         "content": m.content,
         "thinking": m.thinking,
         "round_number": m.round_number,

@@ -26,7 +26,7 @@ class UserApiKey(Base):
         JSONB().with_variant(JSON, "sqlite"),
         default=list,
         nullable=False,
-        comment="llm|embedding|rerank|speech2text|tts|tool — what this key can do",
+        comment="llm|embedding|rerank|speech2text|tts — what this key can do",
     )
     model_types: Mapped[dict[str, str] | None] = mapped_column(
         "model_types",

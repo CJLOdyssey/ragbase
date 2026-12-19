@@ -261,23 +261,20 @@ def test_postgres_backend_optional():
 async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_sqlite_fresh):
     """验证出错前写入的 checkpoint 仍可读取。
 
-    场景：助手在第 3 步写入状态，在第 4 步的 ReAct 循环中遇到工具错误，
-    系统必须从最后一个已知的良好状态（第 3 步）恢复。
+    场景：助手在第 3 步写入状态，第 4 步执行失败，系统必须从最后一个
+    已知的良好状态（第 3 步）恢复。
     """
     thread_id = "rollback-t1"
     config = _make_config(thread_id)
 
     # 写入第 3 步状态——即「出错前」的快照
     before_error = _make_checkpoint(
-        messages=["assistant: calling tool"],
+        messages=["assistant: partial answer"],
         step=3,
-        tool_calls_pending=True,
     )
     await checkpointer_sqlite.aput(config, before_error, _make_metadata(step=3), {})
 
-    # 模拟：第 4 步发生工具错误，但系统不会持久化
-    # 中间错误状态。真实对话中，框架只会
-    # 在工具执行成功后才调用 put()。
+    # 模拟：第 4 步发生错误，但系统不会持久化中间错误状态。
     error_occurred = True
     if error_occurred:
         # 错误 checkpointer 有意不持久化——
@@ -286,15 +283,14 @@ async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_
         # 验证错误前状态仍是最新持久化状态
         recovered = await checkpointer_sqlite_fresh.aget(config)
         assert recovered is not None, (
-            "Should still recover the step-3 checkpoint after tool error"
+            "Should still recover the step-3 checkpoint after error"
         )
         assert recovered["channel_values"]["step"] == 3
 
     # 模拟成功恢复：在第 5 步写入新 checkpointer
     after_recovery = _make_checkpoint(
-        messages=["assistant: tool completed"],
+        messages=["assistant: recovered answer"],
         step=5,
-        tool_calls_pending=False,
     )
     saved = await checkpointer_sqlite.aput(config, after_recovery, _make_metadata(step=5), {})
     assert saved is not None, "Checkpoint put should return a saved config"

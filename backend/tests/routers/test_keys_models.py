@@ -241,14 +241,14 @@ class TestKeysModels:
             models=["gpt-4o"],
             advanced_config={
                 "gpt-4o": {
-                    "caps": ["tools", "vision"],
+                    "caps": ["vision", "vision"],
                     "context": {"input": "256K", "output": "32K"},
                     "params": {"rpm": "120", "retry": "3"},
                 }
             },
         )
         assert req.advanced_config is not None
-        assert req.advanced_config["gpt-4o"].caps == ["tools", "vision"]
+        assert req.advanced_config["gpt-4o"].caps == ["vision", "vision"]
         assert req.advanced_config["gpt-4o"].context["input"] == "256K"
 
     def test_advanced_config_rejects_unknown_cap(self):
@@ -315,7 +315,7 @@ def test_add_key_rejects_unknown_model_type_value(client):
 def test_advanced_config_roundtrip_create_and_update(client):
     config = {
         "gpt-4o": {
-            "caps": ["tools", "vision"],
+            "caps": ["vision", "vision"],
             "context": {"input": "256K", "output": "32K"},
             "params": {"rpm": "120", "timeout": "45", "retry": "3"},
             "enabled": True,

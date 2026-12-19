@@ -178,7 +178,6 @@ class RunService:
             await save_message(
                 run_id=run_id,
                 role="user",
-                sender_name="我",
                 content=requirement,
                 round_number=1,
             )
@@ -298,7 +297,6 @@ class RunService:
             await save_message(
                 run_id=run_id,
                 role="user",
-                sender_name="我",
                 content=(question or content).strip() or content,
                 round_number=1,
             )

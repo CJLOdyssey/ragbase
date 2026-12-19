@@ -13,7 +13,6 @@ def test_model_type_inference():
     assert infer_model_type("bge-large-zh", "ollama") == "embedding"
     assert infer_model_type("rerank-multilingual-v3", "cohere") == "rerank"
     assert infer_model_type("gpt-4o", "openai") == "llm"
-    assert infer_model_type("", "tavily") == "tool"
 
 
 def test_model_type_inference_with_org_prefix():

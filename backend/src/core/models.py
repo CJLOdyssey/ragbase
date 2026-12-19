@@ -63,7 +63,6 @@ class MessageItem(BaseModel):
 
     id: str
     role: str
-    sender_name: str
     content: str
     thinking: str | None = None
     round_number: int = 1

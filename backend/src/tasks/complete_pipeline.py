@@ -83,7 +83,6 @@ async def _complete_pipeline(
         merged_thinking = f"{thinking or ''}{''.join(thinking_chunks)}"
         await publish_run_message(run_id, {
             "type": "thinking_done",
-            "sender_name": "助手",
             "thinking": merged_thinking,
         })
 
@@ -95,7 +94,6 @@ async def _complete_pipeline(
             await save_message(
                 run_id=run_id,
                 role="assistant",
-                sender_name="助手",
                 content=content + full_content,
                 thinking=saved_thinking,
                 round_number=1,

@@ -1,13 +1,11 @@
 import { memo, useState } from 'react';
 import {
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Eye,
   Loader2,
   Play,
   RotateCcw,
-  Terminal,
   ThumbsDown,
   ThumbsUp,
 } from '@/components/icons/modules';
@@ -77,69 +75,6 @@ function SourcesBlock({
             </li>
           ))}
         </ul>
-      )}
-    </div>
-  );
-}
-
-function PlanCard({
-  msg,
-  color,
-  t,
-}: {
-  msg: Message;
-  color: string;
-  t: (key: string, options?: Record<string, unknown>) => string;
-}) {
-  const [isExpanded, setIsExpanded] = useState(true);
-  const toggle = () => setIsExpanded(!isExpanded);
-  if (!msg.plan) return null;
-  // 每个消息的步骤区独立 id：多 plan 消息并存时 aria-controls 不能指向
-  // 重复的 id（可访问性：重复 id 导致引用错乱）。
-  const planId = `process-steps-${msg.id}`;
-
-  return (
-    <div className="bg-[var(--color-surface-raised)] rounded-lg overflow-hidden mt-1">
-      <div
-        className="flex items-center justify-between px-3 py-2 cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)]"
-        onClick={toggle}
-        role="button"
-        tabIndex={0}
-        aria-expanded={isExpanded}
-        aria-controls={planId}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            toggle();
-          }
-        }}
-      >
-        <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
-          <Terminal size={12} className={color} />
-          {t('chatMessage.executeTask', { count: String(msg.plan.length) })}
-        </div>
-        {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-      </div>
-
-      {isExpanded && (
-        <div className="p-3 flex flex-col gap-2" id={planId}>
-          {msg.plan.map((step) => (
-            <div
-              key={step.step}
-              className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]"
-            >
-              {step.status === 'completed' ? (
-                <CheckCircle2
-                  size={14}
-                  className="text-[var(--color-success)]"
-                />
-              ) : (
-                <Loader2 size={14} className={`${color} animate-spin`} />
-              )}
-              <span>{step.step}</span>
-            </div>
-          ))}
-        </div>
       )}
     </div>
   );
@@ -324,15 +259,6 @@ const ChatMessage = memo(function ChatMessage({
             </div>
           ) : (
             <div style={{ animation: 'fadeInUp 0.15s ease-out' }}>
-              {msg.plan ? (
-                <PlanCard msg={msg} color={assistantInfo.color} t={t} />
-              ) : msg.action ? (
-                <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                  <CheckCircle2 size={12} className={assistantInfo.color} />
-                  {msg.action.label}
-                </div>
-              ) : null}
-
               <div className="flex flex-row items-start gap-2 w-full">
                 <div className="flex-1 min-w-0 bg-transparent text-[var(--color-text-primary)] rounded-none p-0 text-base leading-[1.7]">
                   <ThinkingSection

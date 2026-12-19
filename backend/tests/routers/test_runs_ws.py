@@ -43,7 +43,6 @@ def test_ws_owner_gets_stream_for_completed_run(client, monkeypatch):
     )
     msg = MagicMock(
         role="assistant",
-        sender_name="助手",
         content="回复内容",
         round_number=1,
         sources='[{"knowledge_item_id": "a1"}]',

@@ -37,8 +37,8 @@ async def test_stream_emitter_buffers_chunks():
 
 
 @pytest.mark.asyncio
-async def test_stream_emitter_tool_events():
-    """工具启动由 graph 以 on_custom_thinking 事件发出并流式传输。"""
+async def test_stream_emitter_custom_thinking_events():
+    """思考链内容通过 on_custom_thinking 事件流式传输。"""
     from streaming.emitter import StreamEmitter
 
     with (

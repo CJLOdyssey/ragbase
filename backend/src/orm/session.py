@@ -139,7 +139,6 @@ class ChatMessage(Base):
         server_default="assistant",
         comment="user|assistant",
     )
-    sender_name: Mapped[str] = mapped_column(String(64), nullable=False, default="助手", server_default="助手")
     content: Mapped[str] = mapped_column(Text, nullable=False)
     thinking: Mapped[str | None] = mapped_column(Text, nullable=True)
     versions: Mapped[str | None] = mapped_column(

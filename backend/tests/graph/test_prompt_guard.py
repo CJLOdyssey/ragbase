@@ -25,7 +25,7 @@ def _graph() -> ChatGraph:
     g = ChatGraph(
         model="test-model", api_key="sk-test", checkpointer=InMemorySaver()
     )
-    g._raw_llm_stream = AsyncMock(return_value=("answer", "", []))
+    g._raw_llm_stream = AsyncMock(return_value=("answer", ""))
     return g
 
 

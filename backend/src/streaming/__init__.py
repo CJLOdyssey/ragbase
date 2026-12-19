@@ -10,7 +10,6 @@ from streaming.llm_stream import (
     ReasoningSplitter,
     ThinkTagSplitter,
     build_llm_request_body,
-    build_tool_calls_list,
     convert_messages_to_api,
     stream_llm_response,
 )
@@ -20,7 +19,6 @@ __all__ = [
     "StreamEmitter",
     "ThinkTagSplitter",
     "build_llm_request_body",
-    "build_tool_calls_list",
     "convert_messages_to_api",
     "stream_llm_response",
 ]

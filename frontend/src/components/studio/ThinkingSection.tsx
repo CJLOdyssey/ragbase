@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 import { ChevronDown, ChevronUp, Loader2, Sparkles } from '@/components/icons/modules';
 import type { Message } from '../../types/studio';
-import { groupThinkingNodes, ThinkingNodeItem } from './thinking';
+import { ThinkingMarkdown } from './thinking';
 import UiButton from '@/ui/button';
 
 const THINKING_STATE_META = {
@@ -24,7 +24,10 @@ function ThinkingBody({
   animate?: boolean;
   t: (key: string) => string;
 }) {
-  const items = groupThinkingNodes(thinking);
+  const nodes = thinking
+    .split(/\n{2,}/)
+    .map((node) => node.trim())
+    .filter(Boolean);
   return (
     <div
       className={`mt-2 grid ${animate ? 'animate-slide-down' : ''}`}
@@ -36,8 +39,16 @@ function ThinkingBody({
       >
         <div className="relative pl-4">
           <div className="absolute left-2 top-0 bottom-0 w-px bg-[var(--color-border)] pointer-events-none" />
-          {items.map((item, i) => (
-            <ThinkingNodeItem key={i} item={item} t={t} />
+          {nodes.map((node, i) => (
+            <div
+              key={i}
+              className="relative mb-2.5 last:mb-0 leading-[1.65] pl-3"
+            >
+              <div className="absolute -left-3 top-[6px] w-2 h-2 rounded-full bg-[var(--color-text-subtle)] border-2 border-[var(--color-surface)] z-10" />
+              <div className="text-[var(--color-text-subtle)]">
+                <ThinkingMarkdown t={t}>{node}</ThinkingMarkdown>
+              </div>
+            </div>
           ))}
         </div>
       </div>

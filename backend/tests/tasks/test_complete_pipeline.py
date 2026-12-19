@@ -103,7 +103,6 @@ class TestCompletePipeline:
             "run-c2",
             {
                 "type": "thinking_done",
-                "sender_name": "助手",
                 "thinking": "previous reasoningthinking...",
             },
         )

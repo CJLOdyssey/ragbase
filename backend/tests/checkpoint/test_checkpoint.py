@@ -84,7 +84,6 @@ class TestChatCheckpoint:
         assert cp.system_prompt == ""
         assert cp.user_input == ""
         assert cp.messages == []
-        assert cp.react_steps == []
 
     def test_to_json_roundtrip(self):
         from checkpoint.models import ChatCheckpoint
@@ -96,7 +95,6 @@ class TestChatCheckpoint:
             system_prompt="You are a helpful assistant.",
             user_input="Hello",
             messages=[{"role": "user", "content": "Hi"}],
-            react_steps=[{"tool": "search", "result": "ok"}],
         )
         json_str = cp.to_json()
         restored = ChatCheckpoint.from_json(json_str)
@@ -106,7 +104,6 @@ class TestChatCheckpoint:
         assert restored.system_prompt == "You are a helpful assistant."
         assert restored.user_input == "Hello"
         assert restored.messages == [{"role": "user", "content": "Hi"}]
-        assert restored.react_steps == [{"tool": "search", "result": "ok"}]
 
     def test_from_json_preserves_unicode(self):
         from checkpoint.models import ChatCheckpoint

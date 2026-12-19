@@ -197,7 +197,6 @@ class TestMessageRepo:
         await save_message(
             run_id=run_id,
             role="user",
-            sender_name="User",
             content=content,
             round_number=1,
             thinking=thinking,
@@ -242,7 +241,7 @@ class TestMessageRepo:
         # 在同一会话中创建另一个 run
         run2 = await create_run(requirement="Excluded Run", session_id=sess_id)
         await save_message(
-            run_id=run2, role="user", sender_name="User", content="Exclude Me", round_number=1
+            run_id=run2, role="user", content="Exclude Me", round_number=1
         )
         msgs = await get_session_messages(sess_id, exclude_run_id=run2)
         assert len(msgs) == 1
@@ -251,9 +250,9 @@ class TestMessageRepo:
     async def test_multiple_messages_ordered(self, db_engine):
         sess = await create_session(title="Order Test")
         run_id = await create_run(requirement="Order", session_id=sess.id)
-        await save_message(run_id=run_id, role="user", sender_name="User", content="First", round_number=1)
+        await save_message(run_id=run_id, role="user", content="First", round_number=1)
         await save_message(
-            run_id=run_id, role="assistant", sender_name="助手", content="Second", round_number=2
+            run_id=run_id, role="assistant", content="Second", round_number=2
         )
         msgs = await get_messages(run_id)
         assert len(msgs) == 2

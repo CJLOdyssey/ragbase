@@ -35,7 +35,7 @@ class TestNoRagHitsRefusal:
         from graph.helpers import NO_RAG_HITS_PROMPT
 
         with patch.object(graph, "_raw_llm_stream", new_callable=AsyncMock) as mock_llm:
-            mock_llm.return_value = ("回答", "", [])
+            mock_llm.return_value = ("回答", "")
             await graph._chat_node(
                 {
                     "messages": [HumanMessage(content="知识库问题")],
@@ -54,7 +54,7 @@ class TestNoRagHitsRefusal:
         from graph.helpers import NO_RAG_HITS_PROMPT
 
         with patch.object(graph, "_raw_llm_stream", new_callable=AsyncMock) as mock_llm:
-            mock_llm.return_value = ("回答", "", [])
+            mock_llm.return_value = ("回答", "")
             await graph._chat_node(
                 {
                     "messages": [HumanMessage(content="知识库问题")],

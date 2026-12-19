@@ -1,4 +1,4 @@
-"""清理旧角色遗留字段：统一消息角色、发送者与助手回答字段。
+"""清理旧角色遗留字段：统一消息角色与助手回答字段。
 
 Revision ID: p9g3n047
 Revises: p9g3n046
@@ -35,16 +35,15 @@ def upgrade() -> None:
         )
     )
 
-    # 3) chat_messages：agent_name -> sender_name，并统一历史角色与发送者名称
+    # 3) chat_messages：删除旧发送者名称字段，并统一历史角色
     with op.batch_alter_table("chat_messages") as batch_op:
-        batch_op.alter_column("agent_name", new_column_name="sender_name")
+        batch_op.drop_column("agent_name")
     op.execute(
         sa.text(
             "UPDATE chat_messages SET role = 'assistant' "
             "WHERE role IS NULL OR role NOT IN ('user', 'assistant')"
         )
     )
-    op.execute(sa.text("UPDATE chat_messages SET sender_name = '助手' WHERE sender_name = 'Agent'"))
 
     # 4) 旧 checkpoint 表与状态列改名，保留已有数据
     op.rename_table("agent_checkpoints", "chat_checkpoints")
@@ -57,9 +56,10 @@ def downgrade() -> None:
         batch_op.alter_column("state_json", new_column_name="agent_state")
     op.rename_table("chat_checkpoints", "agent_checkpoints")
 
-    op.execute(sa.text("UPDATE chat_messages SET sender_name = 'Agent' WHERE sender_name = '助手'"))
     with op.batch_alter_table("chat_messages") as batch_op:
-        batch_op.alter_column("sender_name", new_column_name="agent_name")
+        batch_op.add_column(
+            sa.Column("agent_name", sa.String(length=64), server_default="Agent", nullable=False)
+        )
 
     with op.batch_alter_table("memory_entries") as batch_op:
         batch_op.alter_column("role", new_column_name="agent_role")

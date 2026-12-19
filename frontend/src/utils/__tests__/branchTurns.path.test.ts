@@ -26,7 +26,6 @@ function makeRun(
       {
         id: `user-${id}`,
         role: 'user',
-        sender_name: '我',
         content: requirement,
         round_number: 1,
         created_at,
@@ -34,7 +33,6 @@ function makeRun(
       {
         id: `assistant-${id}`,
         role: 'assistant',
-        sender_name: '助手',
         content: `回答:${requirement}`,
         round_number: 1,
         created_at,

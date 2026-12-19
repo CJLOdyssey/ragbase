@@ -39,11 +39,11 @@ class TestLogAudit:
         mock_factory.return_value.__aenter__.return_value = mock_session
         mock_get_factory.return_value = mock_factory
 
-        await log_audit("delete", "tool")
+        await log_audit("delete", "note")
 
         added = mock_session.add.call_args[0][0]
         assert added.action == "delete"
-        assert added.entity_type == "tool"
+        assert added.entity_type == "note"
         assert added.entity_name == ""
         assert added.detail == ""
 

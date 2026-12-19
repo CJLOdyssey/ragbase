@@ -253,7 +253,6 @@
   },
   "chat": {
     "configureKeyFirst": "请先在设置中配置 API Key",
-    "me": "我",
     "noUserMessage": "没有找到用户消息，无法重试",
     "noContentContinue": "没有可续写的内容，请重新生成",
     "insufficientBalance": "模型余额不足"

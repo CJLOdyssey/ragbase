@@ -21,12 +21,8 @@ export interface Message {
   role: 'user' | 'assistant';
   content: string;
   thinking?: string;
-  answer?: string;
   timestamp?: number;
-  type?: 'process';
   thinkingDone?: boolean;
-  plan?: PlanStep[];
-  action?: MessageAction;
   isTyping?: boolean;
   userVersions?: string[];
   currentUserVersion?: number;
@@ -42,16 +38,4 @@ export interface Message {
   attachments?: { id: string; filename: string; size_bytes?: number }[];
   /** RAG 引用来源（模型消息展示引用区） */
   sources?: RagSource[];
-}
-
-// 计划步骤
-interface PlanStep {
-  step: string;
-  status: 'completed' | 'running' | 'pending';
-}
-
-// 消息动作
-interface MessageAction {
-  type: string;
-  label: string;
 }

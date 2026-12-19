@@ -36,7 +36,7 @@ async def run_mock(requirement: str, run_id: str, session_id: str | None) -> Moc
     emitter = StreamEmitter(run_id)
     messages = [f"收到需求：{requirement[:100]}", *_MESSAGES]
     for msg in messages:
-        await emitter.emit_message("助手", msg)
+        await emitter.emit_message(msg)
         await asyncio.sleep(0.5)
 
     return MockOutput(response="\n".join(messages))

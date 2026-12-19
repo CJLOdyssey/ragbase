@@ -25,13 +25,11 @@ function makeState(overrides: Record<string, unknown> = {}) {
         role: 'assistant',
         content: 'Hello',
         thinking: 'thinking...',
-        sender_name: '助手',
         round_number: 0,
         created_at: new Date().toISOString(),
       },
     ],
     status: 'running',
-    currentRole: '助手',
     wsStatus: 'connected',
     skipThinking: false,
     continuingId: null,
@@ -70,7 +68,6 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       content: 'New msg',
       thinking: 'think',
       role: 'assistant',
-      sender_name: '助手',
       round_number: 1,
     });
 
@@ -91,7 +88,6 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       content: 'Replayed',
       thinking: '',
       role: 'assistant',
-      sender_name: '助手',
     });
 
     const result = set.mock.results[0].value;

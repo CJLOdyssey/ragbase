@@ -104,7 +104,7 @@ describe('ModelCenterContent', () => {
         enabled,
         advanced_config: {
           [model]: {
-            caps: ['tools'],
+            caps: ['vision'],
             context: { input: '128K', output: '16K' },
             params: {},
             enabled,
@@ -152,7 +152,7 @@ describe('ModelCenterContent', () => {
       ...KEY_DEEPSEEK,
       advanced_config: {
         'deepseek-chat': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '128K', output: '16K' },
           params: {},
           enabled: false,
@@ -191,7 +191,7 @@ describe('ModelCenterContent', () => {
       ...KEY_DEEPSEEK,
       advanced_config: {
         'deepseek-chat': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '128K', output: '16K' },
           params: {},
           enabled: false,
@@ -891,7 +891,7 @@ describe('ModelCenterContent', () => {
       model_types: { 'BAAI/bge-m3': 'embedding' },
       advanced_config: {
         'BAAI/bge-m3': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '64K', output: '8K' },
           params: {
             rpm: '600',

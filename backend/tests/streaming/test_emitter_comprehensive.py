@@ -35,7 +35,7 @@ class TestOnCustomToken:
             assert emitter._stream_buffer == ["hello"]
             mock_pub.assert_awaited_once_with(
                 "run-1",
-                {"type": "stream", "sender_name": "助手", "content": "hello"},
+                {"type": "stream", "content": "hello"},
             )
 
     @pytest.mark.asyncio
@@ -82,7 +82,7 @@ class TestOnCustomThinking:
             assert emitter._thinking_buffer == ["reasoning"]
             mock_pub.assert_awaited_once_with(
                 "run-5",
-                {"type": "thinking_stream", "sender_name": "助手", "content": "reasoning"},
+                {"type": "thinking_stream", "content": "reasoning"},
             )
 
     @pytest.mark.asyncio
@@ -263,11 +263,11 @@ class TestOnThinkingNodes:
 
 
 @pytest.mark.requirement("REQ-RUN-002")
-class TestOnToolStart:
-    """工具启动事件由 graph 以 on_custom_thinking 形式发出。"""
+class TestOnCustomThinkingStart:
+    """思考链内容以 on_custom_thinking 形式发出。"""
 
     @pytest.mark.asyncio
-    async def test_emits_tool_thought(self):
+    async def test_emits_thinking_thought(self):
         from streaming.emitter import StreamEmitter
 
         emitter = StreamEmitter("run-29")
@@ -311,11 +311,11 @@ class TestOnToolStart:
 
 
 @pytest.mark.requirement("REQ-RUN-002")
-class TestOnToolEnd:
-    """工具结果事件由 graph 以 on_custom_thinking 形式发出。"""
+class TestCustomThinking:
+    """思考链事件处理。"""
 
     @pytest.mark.asyncio
-    async def test_emits_tool_result_thought(self):
+    async def test_emits_custom_thinking(self):
         from streaming.emitter import StreamEmitter
 
         emitter = StreamEmitter("run-31")
@@ -325,11 +325,11 @@ class TestOnToolEnd:
         ):
             await emitter({
                 "event": "on_custom_thinking",
-                "data": {"content": "[result] search → search results here"},
+                "data": {"content": "搜索 → search results here"},
             })
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "thinking_stream"
-            assert "[result]" in payload["content"]
+            assert "search results here" in payload["content"]
             assert emitter._message_index == 0
 
     @pytest.mark.asyncio
@@ -344,13 +344,12 @@ class TestOnToolEnd:
         ):
             await emitter({
                 "event": "on_custom_thinking",
-                "data": {"content": f"[result] mytool → {long_output}"},
+                "data": {"content": f"步骤 → {long_output}"},
             })
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "thinking_stream"
-            # Thinking is streamed verbatim (no truncation) — the full content
-            # is published so the frontend receives the complete tool result.
-            assert payload["content"] == f"[result] mytool → {long_output}"
+            # Thinking is streamed verbatim (no truncation).
+            assert payload["content"] == f"步骤 → {long_output}"
 
 
 @pytest.mark.requirement("REQ-RUN-002")
@@ -366,7 +365,6 @@ class TestEmitBalanceWarning:
             await emitter.emit_balance_warning()
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "balance_warning"
-            assert payload["sender_name"] == "系统"
             assert "余额" in payload["content"]
 
     @pytest.mark.asyncio
@@ -452,7 +450,6 @@ class TestFlushBuffers:
             mock_save.assert_awaited_once_with(
                 run_id="run-39",
                 role="assistant",
-                sender_name="助手",
                 content="hello world",
                 thinking="",
                 round_number=1,
@@ -676,11 +673,11 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
         ):
-            await emitter.emit_message("助手", "tool output")
+            await emitter.emit_message("message output")
             assert emitter._message_index == 1
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "message"
-            assert payload["content"] == "tool output"
+            assert payload["content"] == "message output"
             assert payload["round_number"] == 1
             mock_save.assert_awaited_once()
 
@@ -693,7 +690,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock),
         ):
-            await emitter.emit_message("助手", "output", thinking="my thinking")
+            await emitter.emit_message("output", thinking="my thinking")
             payload = mock_pub.await_args[0][1]
             assert payload["thinking"] == "my thinking"
 
@@ -707,7 +704,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock),
         ):
-            await emitter.emit_message("助手", "output")
+            await emitter.emit_message("output")
             payload = mock_pub.await_args[0][1]
             assert payload["thinking"] == "stored thinking"
             assert emitter._pending_thinking is None
@@ -722,7 +719,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock),
         ):
-            await emitter.emit_message("助手", "output", thinking="explicit")
+            await emitter.emit_message("output", thinking="explicit")
             payload = mock_pub.await_args[0][1]
             assert payload["thinking"] == "explicit"
             assert emitter._pending_thinking == "pending"
@@ -736,7 +733,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
             patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
         ):
-            await emitter.emit_message("助手", "output", msg_type="stream")
+            await emitter.emit_message("output", msg_type="stream")
             mock_save.assert_not_awaited()
 
     @pytest.mark.asyncio
@@ -748,7 +745,7 @@ class TestEmitMethod:
         emitter = StreamEmitter("run-53")
         with patch("streaming.emitter.publish_run_message", side_effect=Exception("fail")):
             with patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save:
-                await emitter.emit_message("助手", "output")
+                await emitter.emit_message("output")
                 mock_save.assert_awaited_once()
 
 
@@ -779,35 +776,3 @@ class TestEventWithMissingData:
         with patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub:
             await emitter({"data": {"content": "hello"}})
             mock_pub.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_on_tool_start_is_noop(self):
-        """on_tool_start 在 graph 层处理（作为 on_custom_thinking）；
-        emitter 必须完全忽略该原始事件。"""
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-56")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
-            patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
-        ):
-            await emitter({"event": "on_tool_start", "data": {"input": "test"}})
-            mock_pub.assert_not_awaited()
-            mock_save.assert_not_awaited()
-            assert emitter._message_index == 0
-
-    @pytest.mark.asyncio
-    async def test_on_tool_end_is_noop(self):
-        """on_tool_end 在 graph 层处理（作为 on_custom_thinking）；
-        emitter 必须完全忽略该原始事件。"""
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-57")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
-            patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
-        ):
-            await emitter({"event": "on_tool_end", "data": {"output": "result"}})
-            mock_pub.assert_not_awaited()
-            mock_save.assert_not_awaited()
-            assert emitter._message_index == 0

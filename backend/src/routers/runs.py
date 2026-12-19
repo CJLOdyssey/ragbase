@@ -205,7 +205,6 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                         {
                             "type": "message",
                             "role": m.role,
-                            "sender_name": m.sender_name,
                             "content": m.content,
                             "round_number": m.round_number,
                             "sources": _parse_sources(m.sources),

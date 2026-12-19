@@ -75,7 +75,6 @@ class StreamEmitter:
                         self._run_id,
                         {
                             "type": "stream",
-                            "sender_name": "助手",
                             "content": content,
                         },
                     )
@@ -87,15 +86,12 @@ class StreamEmitter:
         elif kind == "on_custom_thinking":
             rc = data.get("content", "")
             if rc:
-                if rc.startswith("[result]"):
-                    logger.debug("on_custom_thinking: [result] node received, tool=%s", rc.split("\n")[0][:100])
                 self._checked_append(self._thinking_buffer, rc, "thinking")
                 try:
                     await publish_run_message(
                         self._run_id,
                         {
                             "type": "thinking_stream",
-                            "sender_name": "助手",
                             "content": rc,
                         },
                     )
@@ -124,7 +120,6 @@ class StreamEmitter:
                 self.emit_thinking_nodes(nodes)
 
 
-        # 工具节点的思考内容通过 on_custom_thinking 发送（见 graph.py 的 _tools_node）。
 
     async def emit_balance_warning(self, message: str = "") -> None:
         try:
@@ -132,7 +127,6 @@ class StreamEmitter:
                 self._run_id,
                 {
                     "type": "balance_warning",
-                    "sender_name": "系统",
                     "content": message or "模型余额不足，请检查 API Key 配置",
                 },
             )
@@ -169,7 +163,6 @@ class StreamEmitter:
             await save_message(
                 run_id=self._run_id,
                 role="assistant",
-                sender_name="助手",
                 content=full_content,
                 thinking=thinking_text or None,
                 round_number=self._message_index,
@@ -188,16 +181,6 @@ class StreamEmitter:
             thinking_text = "".join(self._thinking_buffer).strip()
             self._thinking_buffer.clear()
             self._buffer_chars.pop(id(self._thinking_buffer), None)
-
-        has_pending = self._pending_thinking is not None
-        if has_pending:
-            logger.debug("_flush_buffers: pending_thinking exists, len=%d, has_tool_result=%s",
-                         len(self._pending_thinking or ""), "[result]" in (self._pending_thinking or ""))
-        if thinking_text and "[result]" in thinking_text:
-            logger.debug("_flush_buffers: thinking_text has [result], len=%d", len(thinking_text))
-        elif thinking_text:
-            logger.debug("_flush_buffers: thinking_text without [result], len=%d, content=%s...",
-                         len(thinking_text), thinking_text[:80])
 
         # 将上次仅思考刷新的待处理 thinking 与当前 thinking 合并
         if self._pending_thinking:
@@ -218,7 +201,6 @@ class StreamEmitter:
                     {
                         "type": "message",
                         "role": "assistant",
-                        "sender_name": "助手",
                         "content": full_content,
                         "round_number": self._message_index,
                         "sources": self._sources,
@@ -230,7 +212,6 @@ class StreamEmitter:
                 await save_message(
                     run_id=self._run_id,
                     role="assistant",
-                    sender_name="助手",
                     content=full_content,
                     thinking=thinking_text,
                     round_number=self._message_index,
@@ -246,7 +227,6 @@ class StreamEmitter:
             try:
                 payload: dict[str, Any] = {
                     "type": "thinking_done",
-                    "sender_name": "助手",
                     "thinking": thinking_text,
                 }
                 if self._pending_thinking_nodes:
@@ -263,14 +243,13 @@ class StreamEmitter:
                 self._pending_thinking = thinking_text
 
     async def emit_message(
-        self, sender_name: str, content: str, msg_type: str = "message", thinking: str | None = None
+        self, content: str, msg_type: str = "message", thinking: str | None = None
     ) -> None:
         """为 run 发布并持久化一条聊天消息（公开入口）。"""
         self._message_index += 1
         payload = {
             "type": msg_type,
             "role": "assistant",
-            "sender_name": sender_name,
             "content": content,
             "round_number": self._message_index,
         }
@@ -293,7 +272,6 @@ class StreamEmitter:
                 await save_message(
                     run_id=self._run_id,
                     role="assistant",
-                    sender_name=sender_name,
                     content=content,
                     thinking=thinking,
                     round_number=self._message_index,

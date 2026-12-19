@@ -69,28 +69,6 @@ describe('ChatMessage', () => {
     expect(screen.getByText('assistant.thinking')).toBeInTheDocument();
   });
 
-  it('renders plan card and toggles its expansion', () => {
-    renderChatMessage(
-      makeMsg({
-        plan: [
-          { step: '收集需求', status: 'completed' as const },
-          { step: '设计架构', status: 'running' as const },
-        ],
-      }),
-    );
-    expect(screen.getByText('收集需求')).toBeInTheDocument();
-    expect(screen.getByText('设计架构')).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: /chatMessage.executeTask/ }),
-    );
-    expect(screen.queryByText('收集需求')).not.toBeInTheDocument();
-  });
-
-  it('renders action label without plan', () => {
-    renderChatMessage(makeMsg({ action: { type: 'tool', label: '调用搜索' } }));
-    expect(screen.getByText('调用搜索')).toBeInTheDocument();
-  });
-
   it('renders and collapses sources block', () => {
     renderChatMessage(
       makeMsg({

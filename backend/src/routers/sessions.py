@@ -192,7 +192,6 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
             messages_by_run[m.run_id].append({
                 "id": m.id,
                 "role": m.role,
-                "sender_name": m.sender_name,
                 "content": m.content,
                 "thinking": m.thinking,
                 "round_number": m.round_number,

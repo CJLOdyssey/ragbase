@@ -235,7 +235,6 @@ export function useHomeState() {
         role: m.role === 'user' ? 'user' : 'assistant',
         content: m.content,
         thinking: m.thinking,
-        answer: m.content,
         thinkingDone: m.thinkingDone,
         userVersions: m.userVersions,
         currentUserVersion: m.currentUserVersion,

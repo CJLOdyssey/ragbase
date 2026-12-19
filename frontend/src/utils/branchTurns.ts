@@ -137,7 +137,6 @@ export function buildPathTurns(
     for (const m of run.messages ?? []) {
       loaded.push({
         ...m,
-        // 历史消息可能保存了旧角色标识，统一归一化为 user | assistant。
         role: m.role === 'user' ? 'user' : 'assistant',
         runId: run.id,
         parentRunId: run.parent_run_id ?? null,

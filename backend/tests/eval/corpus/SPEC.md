@@ -91,11 +91,11 @@
 
 ### 2.5 密钥能力体系（统一分类）
 
-- `user_api_keys.capabilities`：JSON 数组，取值 ∈ {llm, embedding, rerank, speech2text, tts, tool}（5 类模型能力 + Tool 插件类别）。真源为 backend `domain/capabilities.py`（6 类）。
+- `user_api_keys.capabilities`：JSON 数组，取值 ∈ {llm, embedding, rerank, speech2text, tts}（5 类模型能力）。真源为 backend `domain/capabilities.py`（5 类）。
 - 图像生成（image）与内容审核（moderation）类别已移除，不再作为可配置模型用途；图片生成运行时与 Stability 供应商同步删除。
 - 自定义供应商统一以 `provider="custom"` 表示，不再按能力拆分为 `custom_*` 分组。
-- 分组标签 zh-CN：LLM / 嵌入(Embedding) / 重排序(Rerank) / 语音转文字 / 文字转语音 / Tool。
-- 分类规则唯一真源：backend `domain/capabilities.py`（6 类）；`routers/providers.py` 的供应商能力值在导入时校验，前端不再维护独立的 capability 词表。
+- 分组标签 zh-CN：LLM / 嵌入(Embedding) / 重排序(Rerank) / 语音转文字 / 文字转语音。
+- 分类规则唯一真源：backend `domain/capabilities.py`（5 类）；`routers/providers.py` 的供应商能力值在导入时校验，前端不再维护独立的 capability 词表。
 - `/api/models` 返回 `ModelInfo.type`（5 类模型能力，未知默认 llm），前端模型 tab 按 type 分组。
 - 模型类型真源化：拉取模型时按供应商 `sub_type` 分类（SiliconFlow chat/embedding/reranker/speech-to-text，映射 5 类模型能力），存入 `user_api_keys.model_types`（JSONB map，可空）；`/api/models` 优先读存储类型，名称启发式仅兜底；添加/编辑 key 表单支持手动改每模型类型。
 

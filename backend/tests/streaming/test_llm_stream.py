@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 
 class TestConvertMessagesToApi:
@@ -27,32 +27,6 @@ class TestConvertMessagesToApi:
         result = convert_messages_to_api(msgs)
         assert result == [{"role": "assistant", "content": "Hi there!"}]
 
-    def test_ai_message_with_tool_calls(self):
-        from streaming.llm_stream import convert_messages_to_api
-
-        msgs = [
-            AIMessage(
-                content="I will search.",
-                tool_calls=[
-                    {"id": "call_1", "name": "search", "args": {"query": "test"}},
-                ],
-            )
-        ]
-        result = convert_messages_to_api(msgs)
-        assert len(result) == 1
-        assert result[0]["role"] == "assistant"
-        assert result[0]["tool_calls"][0]["id"] == "call_1"
-        assert result[0]["tool_calls"][0]["function"]["name"] == "search"
-
-    def test_tool_message(self):
-        from streaming.llm_stream import convert_messages_to_api
-
-        msgs = [ToolMessage(content='{"result": "ok"}', tool_call_id="call_1")]
-        result = convert_messages_to_api(msgs)
-        assert result == [
-            {"role": "tool", "tool_call_id": "call_1", "content": '{"result": "ok"}'}
-        ]
-
     def test_mixed_messages(self):
         from streaming.llm_stream import convert_messages_to_api
 
@@ -60,11 +34,10 @@ class TestConvertMessagesToApi:
             SystemMessage(content="Be helpful."),
             HumanMessage(content="Hi"),
             AIMessage(content="Hello!"),
-            ToolMessage(content="done", tool_call_id="c1"),
         ]
         result = convert_messages_to_api(msgs)
-        assert len(result) == 4
-        assert [m["role"] for m in result] == ["system", "user", "assistant", "tool"]
+        assert len(result) == 3
+        assert [m["role"] for m in result] == ["system", "user", "assistant"]
 
     def test_empty_list(self):
         from streaming.llm_stream import convert_messages_to_api
@@ -100,23 +73,6 @@ class TestBuildLlmRequestBody:
         assert url == "https://api.openai.com/v1/chat/completions"
         assert "thinking" not in body
 
-    def test_with_tool_definitions(self):
-        from streaming.llm_stream import build_llm_request_body
-
-        tools = [{
-            "type": "function",
-            "function": {"name": "get_weather", "description": "Get weather"},
-        }]
-        url, headers, body = build_llm_request_body(
-            [{"role": "user", "content": "weather?"}],
-            model="deepseek-chat",
-            api_key="sk-test",
-            tool_definitions=tools,
-        )
-        assert body["tools"] == tools
-        assert body["tool_choice"] == "auto"
-        assert "thinking" not in body
-
     def test_custom_temperature_max_tokens(self):
         from streaming.llm_stream import build_llm_request_body
 
@@ -141,55 +97,6 @@ class TestBuildLlmRequestBody:
             api_key="sk-test",
         )
         assert body["max_tokens"] <= 16384
-
-
-class TestBuildToolCallsList:
-    def test_consolidates_fragments(self):
-        from streaming.llm_stream import build_tool_calls_list
-
-        tool_calls_map = {
-            0: {"id": "call_1", "name": "get_wea", "arguments": '{"loc": "NYC"}'},
-            1: {"id": "call_2", "name": "search_", "arguments": '{"q": "test"}'},
-        }
-        result = build_tool_calls_list(tool_calls_map)
-        assert len(result) == 2
-        assert result[0]["id"] == "call_1"
-        assert result[0]["name"] == "get_wea"
-        assert result[0]["args"] == {"loc": "NYC"}
-
-    def test_empty_map(self):
-        from streaming.llm_stream import build_tool_calls_list
-
-        assert build_tool_calls_list({}) == []
-
-    def test_invalid_json_arguments(self):
-        from streaming.llm_stream import build_tool_calls_list
-
-        tool_calls_map = {
-            0: {"id": "c1", "name": "test", "arguments": "not valid json {"},
-        }
-        result = build_tool_calls_list(tool_calls_map)
-        assert result[0]["args"] == {}
-
-    def test_empty_name_skipped(self):
-        from streaming.llm_stream import build_tool_calls_list
-
-        tool_calls_map = {
-            0: {"id": "c1", "name": "", "arguments": "{}"},
-        }
-        result = build_tool_calls_list(tool_calls_map)
-        assert result == []
-
-    def test_sorted_by_index(self):
-        from streaming.llm_stream import build_tool_calls_list
-
-        tool_calls_map = {
-            2: {"id": "c3", "name": "third", "arguments": '{"z": 1}'},
-            0: {"id": "c1", "name": "first", "arguments": '{"a": 1}'},
-            1: {"id": "c2", "name": "second", "arguments": '{"b": 1}'},
-        }
-        result = build_tool_calls_list(tool_calls_map)
-        assert [r["id"] for r in result] == ["c1", "c2", "c3"]
 
 
 class _MockStreamCtx:
@@ -243,14 +150,13 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.deepseek.com/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "deepseek-chat", "messages": []},
             )
         assert "".join(content) == "Hello world"
         assert thinking == []
-        assert tool_calls == {}
         assert finish_reason == "stop"
 
     @pytest.mark.asyncio
@@ -264,7 +170,7 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.deepseek.com/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "deepseek-chat", "messages": []},
@@ -287,7 +193,7 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.siliconflow.cn/v1/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "THUDM/GLM-Z1-9B-0414", "messages": []},
@@ -307,7 +213,7 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.siliconflow.cn/v1/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "THUDM/GLM-Z1-9B-0414", "messages": []},
@@ -328,7 +234,7 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.siliconflow.cn/v1/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "THUDM/GLM-Z1-9B-0414", "messages": []},
@@ -348,35 +254,13 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.siliconflow.cn/v1/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "THUDM/GLM-Z1-9B-0414", "messages": []},
             )
         assert "".join(thinking) == "推理过程"
         assert "".join(content) == "正式回答"
-
-    @pytest.mark.asyncio
-    async def test_parses_tool_call_deltas(self):
-        from streaming.llm_stream import stream_llm_response
-
-        sse_lines = [
-            'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"get_weather","arguments":""}}]},"finish_reason":null}]}',
-            'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"loc"}}]},"finish_reason":null}]}',
-            'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"ation\\": \\"NYC\\"}"}}]},"finish_reason":"tool_calls"}]}',
-            "data: [DONE]",
-        ]
-
-        with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
-                "https://api.deepseek.com/chat/completions",
-                {"Authorization": "Bearer sk-test"},
-                {"model": "deepseek-chat", "messages": []},
-            )
-        assert 0 in tool_calls
-        assert tool_calls[0]["id"] == "call_1"
-        assert tool_calls[0]["name"] == "get_weather"
-        assert finish_reason == "tool_calls"
 
     @pytest.mark.asyncio
     async def test_skips_non_data_lines(self):
@@ -390,7 +274,7 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.deepseek.com/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "deepseek-chat", "messages": []},
@@ -408,7 +292,7 @@ class TestStreamLlmResponse:
         ]
 
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.deepseek.com/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "deepseek-chat", "messages": []},
@@ -461,7 +345,7 @@ class TestStreamLlmResponse:
             "data: [DONE]",
         ]
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.deepseek.com/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "deepseek-chat", "messages": []},
@@ -482,7 +366,7 @@ class TestStreamLlmResponse:
             "data: [DONE]",
         ]
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.deepseek.com/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "deepseek-chat", "messages": []},
@@ -514,46 +398,6 @@ class TestStreamLlmResponse:
         callback.assert_any_call({"event": "on_custom_thinking", "data": {"content": "Let me think..."}})
 
     @pytest.mark.asyncio
-    async def test_pending_content_flushed_after_stream(self):
-        from streaming.llm_stream import stream_llm_response
-
-        sse_lines = [
-            'data: {"choices":[{"delta":{"content":"Hello"},"finish_reason":null}]}',
-            'data: {"choices":[{"delta":{"content":" world"},"finish_reason":"stop"}]}',
-            "data: [DONE]",
-        ]
-        with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
-                "https://api.deepseek.com/chat/completions",
-                {"Authorization": "Bearer sk-test"},
-                {"model": "deepseek-chat", "messages": []},
-                tool_definitions=[{"type": "function", "function": {"name": "test"}}],
-            )
-        assert "".join(content) == "Hello world"
-
-    @pytest.mark.asyncio
-    async def test_pending_content_with_callback(self):
-        from streaming.llm_stream import stream_llm_response
-
-        callback = AsyncMock()
-        sse_lines = [
-            'data: {"choices":[{"delta":{"content":"pending"},"finish_reason":null}]}',
-            'data: {"choices":[{"delta":{"content":" content"},"finish_reason":"stop"}]}',
-            "data: [DONE]",
-        ]
-        with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
-                "https://api.deepseek.com/chat/completions",
-                {"Authorization": "Bearer sk-test"},
-                {"model": "deepseek-chat", "messages": []},
-                stream_cb=callback,
-                tool_definitions=[{"type": "function", "function": {"name": "test"}}],
-            )
-        assert "".join(content) == "pending content"
-        callback.assert_any_call({"event": "on_custom_token", "data": {"content": "pending"}})
-        callback.assert_any_call({"event": "on_custom_token", "data": {"content": " content"}})
-
-    @pytest.mark.asyncio
     async def test_stream_line_guard_truncates(self):
         """行数守卫：超限截断视为完成，防止失控输出无限挂起 worker。"""
         from streaming.llm_stream import stream_llm_response
@@ -566,7 +410,7 @@ class TestStreamLlmResponse:
             patch("streaming.llm_stream._MAX_STREAM_LINES", 5),
             patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)),
         ):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.siliconflow.cn/v1/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "THUDM/GLM-Z1-9B-0414", "messages": []},
@@ -588,7 +432,7 @@ class TestStreamLlmResponse:
             "data: [DONE]",
         ]
         with patch("httpx.AsyncClient", return_value=_MockClientCtx(sse_lines)):
-            content, thinking, tool_calls, finish_reason, usage = await stream_llm_response(
+            content, thinking, finish_reason, usage = await stream_llm_response(
                 "https://api.siliconflow.cn/v1/chat/completions",
                 {"Authorization": "Bearer sk-test"},
                 {"model": "THUDM/GLM-Z1-9B-0414", "messages": []},

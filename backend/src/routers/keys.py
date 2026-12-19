@@ -82,7 +82,7 @@ class ModelAdvancedConfig(BaseModel):
     @field_validator("caps")
     @classmethod
     def _check_advanced_caps(cls, v: list[str]) -> list[str]:
-        allowed = {"tools", "vision", "reasoning"}
+        allowed = {"vision", "reasoning"}
         unknown = [cap for cap in v if cap not in allowed]
         if unknown:
             raise ValueError(f"未知高级能力: {', '.join(unknown)}")

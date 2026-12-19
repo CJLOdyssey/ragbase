@@ -22,7 +22,6 @@ function makeRun(
       {
         id: `user-${id}`,
         role: 'user',
-        sender_name: '我',
         content: requirement,
         round_number: 1,
         created_at,
@@ -30,7 +29,6 @@ function makeRun(
       {
         id: `assistant-${id}`,
         role: 'assistant',
-        sender_name: '助手',
         content: `回答:${requirement}`,
         thinking: `思考:${requirement}`,
         round_number: 1,
@@ -88,7 +86,7 @@ describe('buildPathTurns', { tags: ['unit'] }, () => {
     ];
     const loaded = buildPathTurns([runs[0], runs[3]], runs);
 
-    // user 消息版本器 = unique 文本分支（assistant / 技能）：同文本的重新生成
+    // user 消息版本器 = unique 文本分支（assistant 回答）：同文本的重新生成
     // 分支（r4）折叠进模型答案分页，不在用户版本器重复出现
     const userMsg = loaded.find((m) => m.content === '你知道什么是知识库吗');
     expect(userMsg?.userVersions).toEqual([

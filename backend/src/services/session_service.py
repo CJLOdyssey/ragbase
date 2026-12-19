@@ -22,7 +22,6 @@ def with_requirement_message(run: Any, messages: list[dict[str, Any]]) -> list[d
         {
             "id": f"run-{run.id}-requirement",
             "role": "user",
-            "sender_name": "我",
             "content": req,
             "thinking": None,
             "round_number": 0,

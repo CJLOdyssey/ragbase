@@ -18,14 +18,12 @@ type GetFn = () => ChatState;
 
 function buildReplacementMessage(
   newId: string,
-  senderName: string,
   content: string,
   thinking: string,
 ): ChatMessage {
   return {
     id: newId,
     role: 'assistant',
-    sender_name: senderName,
     content,
     thinking,
     round_number: 0,
@@ -69,14 +67,8 @@ export function handleThinkingDone(
     pendingThinkingVersions: null,
     messages: [
       ...base,
-      buildReplacementMessage(
-        newId,
-        oldMsg?.sender_name || msg.sender_name || '助手',
-        oldContent,
-        thinking,
-      ),
+      buildReplacementMessage(newId, oldContent, thinking),
     ],
-    currentRole: msg.sender_name || '助手',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }

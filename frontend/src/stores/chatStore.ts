@@ -16,7 +16,6 @@ const INITIAL_STATE = {
   messages: [],
   status: 'idle' as AppStatus,
   result: null,
-  currentRole: null,
   error: null,
   streamingId: null,
   lastAbandonedRunId: null,
@@ -56,8 +55,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
       result,
       status,
       error: null,
-      currentRole:
-        messages.length > 0 ? messages[messages.length - 1].role : null,
     });
   },
 
@@ -150,14 +147,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
         {
           id: msg.id || uid(),
           role: msg.role === 'user' ? 'user' : 'assistant',
-          sender_name: msg.sender_name || '助手',
           content: msg.content || '',
           thinking: msg.thinking,
           round_number: msg.round_number ?? 0,
           created_at: new Date().toISOString(),
         },
       ],
-      currentRole: msg.role! || '助手',
     }));
   },
 

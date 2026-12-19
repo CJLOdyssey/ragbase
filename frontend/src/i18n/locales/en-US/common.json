@@ -253,7 +253,6 @@
   },
   "chat": {
     "configureKeyFirst": "Please configure an API key in settings first",
-    "me": "Me",
     "noUserMessage": "No user message found to retry",
     "noContentContinue": "No content to continue, please regenerate",
     "insufficientBalance": "Insufficient model balance"

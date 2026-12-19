@@ -22,7 +22,6 @@ function makeMsg(id: string, overrides: Record<string, unknown> = {}) {
     role: 'assistant',
     content: 'content' + id,
     thinking: 'think' + id,
-    sender_name: '助手',
     round_number: 0,
     created_at: new Date().toISOString(),
     ...overrides,
@@ -35,7 +34,6 @@ function makeState(overrides: Record<string, unknown> = {}) {
     streamingId: null,
     messages: [makeMsg('msg-1')],
     status: 'streaming',
-    currentRole: '助手',
     wsStatus: 'connected',
     skipThinking: false,
     continuingId: null,
@@ -64,7 +62,6 @@ describe('handleThinkingDone', { tags: ['unit'] }, () => {
     const result = handleThinkingDone(s as never, {
       type: 'thinking_done',
       thinking: 'final thoughts',
-      sender_name: '助手',
     });
 
     expect(result.streamingId).toBeDefined();
@@ -85,7 +82,6 @@ describe('handleThinkingDone', { tags: ['unit'] }, () => {
     });
 
     expect(result.messages).toBeDefined();
-    expect(result.messages![0].sender_name).toBe('助手');
   });
 
   it('clears pendingVersions without archival (dead field in branch model)', () => {

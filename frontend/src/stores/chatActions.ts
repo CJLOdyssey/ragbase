@@ -58,7 +58,6 @@ export async function submitRequirement(
   const userMsg: ChatMessage = {
     id: uid(),
     role: 'user',
-    sender_name: i18n.t('chat.me'),
     content: requirement,
     round_number: 0,
     created_at: new Date().toISOString(),
@@ -76,7 +75,6 @@ export async function submitRequirement(
     messages: skipAddUserMessage
       ? useChatStore.getState().messages
       : [...useChatStore.getState().messages, userMsg],
-    currentRole: null,
   });
 
   // 查询改写：使用最近 4 条消息构建历史

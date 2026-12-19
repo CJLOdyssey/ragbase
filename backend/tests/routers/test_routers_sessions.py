@@ -77,7 +77,7 @@ class TestSessions:
         resp = client.post("/api/sessions", json={"title": "detail-thinking"})
         session_id = resp.json()["id"]
         run_id = asyncio.run(create_run("打开抖音", session_id=session_id))
-        asyncio.run(save_message(run_id, "assistant", "助手", "已打开抖音", 1, thinking="先想一下再回答"))
+        asyncio.run(save_message(run_id, "assistant", "已打开抖音", 1, thinking="先想一下再回答"))
 
         resp = client.get(f"/api/sessions/{session_id}")
         assert resp.status_code == 200

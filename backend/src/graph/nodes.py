@@ -5,7 +5,6 @@
 """
 
 import contextlib
-import json
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
@@ -14,16 +13,9 @@ from zoneinfo import ZoneInfo
 import httpx
 from core._interfaces import StreamResponseHandler
 from core.infra.logging_config import get_logger
-from langchain_core.messages import (
-    AIMessage,
-    BaseMessage,
-    SystemMessage,
-    ToolMessage,
-)
-from langgraph.graph import END
+from langchain_core.messages import AIMessage, BaseMessage, SystemMessage
 from streaming.llm_stream import (
     build_llm_request_body,
-    build_tool_calls_list,
     convert_messages_to_api,
     stream_llm_response,
 )
@@ -49,7 +41,6 @@ class GraphNodesMixin:
     """
 
     _stream_cb: Callable[..., Any] | None
-    _tool_definitions: list[dict[str, Any]]
     _last_usage: dict[str, Any]
     model: str
     api_key: str
@@ -64,8 +55,8 @@ class GraphNodesMixin:
         _stream_handler: StreamResponseHandler = stream_llm_response,
         *,
         enable_thinking: bool = True,
-    ) -> tuple[str, str, list[dict[str, Any]]]:
-        """异步原始 HTTP 流式传输 —— 捕获 content + reasoning_content + tool_calls。"""
+    ) -> tuple[str, str]:
+        """异步原始 HTTP 流式传输 —— 捕获 content + reasoning_content。"""
         api_messages = convert_messages_to_api(messages)
         url, headers, body = build_llm_request_body(
             api_messages,
@@ -74,13 +65,12 @@ class GraphNodesMixin:
             base_url=self.base_url,
             temperature=self.temperature,
             max_tokens=self.max_tokens,
-            tool_definitions=self._tool_definitions,
             enable_thinking=enable_thinking,
         )
 
         try:
-            content_chunks, thinking_chunks, tool_calls_map, finish_reason, usage_info = (
-                await _stream_handler(url, headers, body, self._stream_cb, self._tool_definitions)
+            content_chunks, thinking_chunks, finish_reason, usage_info = (
+                await _stream_handler(url, headers, body, self._stream_cb)
             )
         except httpx.HTTPStatusError as exc:
             error_detail = ""
@@ -101,31 +91,22 @@ class GraphNodesMixin:
         full_content = "".join(content_chunks)
         thinking = "".join(thinking_chunks).strip()
 
-        final_tool_calls = build_tool_calls_list(tool_calls_map)
-
         logger.info(
-            "Raw LLM | content=%d chars | thinking=%d chars | tool_calls=%d | finish=%s",
-            len(full_content), len(thinking), len(final_tool_calls), finish_reason,
+            "Raw LLM | content=%d chars | thinking=%d chars | finish=%s",
+            len(full_content), len(thinking), finish_reason,
         )
         # 空正文守卫：思考占满输出预算（finish_reason=length）时正文为 0 字符，
         # 若继续往下走，run 会以 converged 收尾却没有任何回答，前端表现为
         # 「发送后无响应」。这里显式抛错，让流水线标记失败并给出用户可读提示。
-        if not full_content.strip() and not final_tool_calls:
+        if not full_content.strip():
             logger.error(
                 "LLM returned empty content | finish=%s | thinking=%d chars | model=%s",
                 finish_reason, len(thinking), self.model,
             )
             raise EmptyCompletionError(finish_reason, len(thinking))
-        if final_tool_calls:
-            for tc in final_tool_calls:
-                logger.info(
-                    "  tool=%s args=%s",
-                    tc["name"],
-                    json.dumps(tc.get("args", {}), ensure_ascii=False)[:200],
-                )
         self._last_usage = usage_info
         self._last_finish_reason = finish_reason
-        return full_content, thinking, final_tool_calls
+        return full_content, thinking
 
     # ── Graph nodes ────────────────────────────────────────────
 
@@ -173,7 +154,7 @@ class GraphNodesMixin:
             full_messages.append(SystemMessage(content=content))
         full_messages.extend(messages)
         try:
-            content, thinking, raw_tool_calls = await self._raw_llm_stream(full_messages)
+            content, thinking = await self._raw_llm_stream(full_messages)
         except EmptyCompletionError:
             # 推理模型的思考把输出预算吃满时正文为 0 字符。这里先做一次
             # 降级重试（关闭 thinking，直接产出正文），避免用户看到空回答；
@@ -182,30 +163,16 @@ class GraphNodesMixin:
                 "Empty content with thinking enabled — retrying with thinking disabled (run=%s)",
                 state.get("run_id", "?"),
             )
-            content, thinking, raw_tool_calls = await self._raw_llm_stream(
+            content, thinking = await self._raw_llm_stream(
                 full_messages, enable_thinking=False
             )
 
         kwargs: dict[str, Any] = {"content": content}
-        if raw_tool_calls:
-            kwargs["tool_calls"] = [
-                {"name": tc["name"], "args": tc["args"], "id": tc["id"]}
-                for tc in raw_tool_calls
-            ]
         if thinking:
             kwargs["additional_kwargs"] = {"thinking": thinking}
 
         if thinking:
             thinking_nodes: list[dict[str, Any]] = [{"type": "thought", "content": thinking}]
-            for tc in (raw_tool_calls or []):
-                tc_name = tc.get("name", "")
-                tc_args = tc.get("args", {})
-                thinking_nodes.append({
-                    "type": "tool_call",
-                    "content": f"Calling {tc_name}",
-                    "toolName": tc_name,
-                    "toolParams": {k: str(v) for k, v in tc_args.items()} if tc_args else {},
-                })
             if self._stream_cb:
                 with contextlib.suppress(Exception):
                     await self._stream_cb({
@@ -217,55 +184,3 @@ class GraphNodesMixin:
                 await self._stream_cb({"event": "on_node_end", "data": {}})
 
         return {"messages": [AIMessage(**kwargs)]}
-
-    async def _tools_node(self, state: ChatState) -> dict[str, Any]:
-        """LangGraph tools 节点 —— 对任何工具调用返回错误（未注册工具）。"""
-        messages = state.get("messages", [])
-        last_msg = messages[-1] if messages else None
-        if not isinstance(last_msg, AIMessage) or not last_msg.tool_calls:
-            return {}
-
-        tool_messages = []
-        for tc in last_msg.tool_calls:
-            tool_name = tc.get("name", "")
-            tool_args = tc.get("args", {})
-            tool_id = tc.get("id", "")
-
-            # ── 将工具调用开始事件发入 thinking 链 ──
-            if self._stream_cb:
-                args_preview = json.dumps(tool_args, ensure_ascii=False)[:200]
-                with contextlib.suppress(Exception):
-                    await self._stream_cb({
-                        "event": "on_custom_thinking",
-                        "data": {"content": f"[tool] {tool_name}({args_preview})"},
-                    })
-
-            result = f"Unknown tool: {tool_name}"
-            logger.info(
-                "Tool result | tool=%s | result_len=%d | has_cb=%s",
-                tool_name, len(str(result or "")), self._stream_cb is not None,
-            )
-
-            tool_messages.append(
-                ToolMessage(content=str(result or ""), tool_call_id=tool_id, name=tool_name)
-            )
-
-            # ── 将工具结果发入 thinking 链 ──
-            if self._stream_cb:
-                result_str = str(result or "")[:200]
-                with contextlib.suppress(Exception):
-                    await self._stream_cb({
-                        "event": "on_custom_thinking",
-                        "data": {"content": f"[result] {tool_name} | {result_str}"},
-                    })
-        if self._stream_cb:
-            with contextlib.suppress(Exception):
-                await self._stream_cb({"event": "on_node_end", "data": {}})
-        return {"messages": tool_messages}
-
-    def _should_continue(self, state: ChatState) -> str:
-        """边：若最后一条消息含 tool_calls 则继续，否则 END。"""
-        messages = state.get("messages", [])
-        if messages and isinstance(messages[-1], AIMessage) and messages[-1].tool_calls:
-            return "tools"
-        return END

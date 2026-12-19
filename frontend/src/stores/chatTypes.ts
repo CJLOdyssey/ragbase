@@ -16,7 +16,6 @@ export interface ChatState {
   messages: ChatMessage[];
   status: AppStatus;
   result: RunResult | null;
-  currentRole: string | null;
   error: string | null;
   streamingId: string | null;
   lastAbandonedRunId: string | null;
