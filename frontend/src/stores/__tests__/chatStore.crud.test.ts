@@ -52,7 +52,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
         {
           id: 'm1',
           role: 'user',
-          agent_name: '我',
+          sender_name: '我',
           content: 'hi',
           round_number: 1,
           created_at: '',
@@ -87,10 +87,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
     const { useChatStore } = await import('../chatStore');
     const result = {
       requirement: 'test',
-      pm_document: 'doc',
-      code: 'code',
-      review: 'review',
-      approved: true,
       status: 'converged',
     };
     useChatStore.getState().setResult(result);
@@ -123,7 +119,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
       useChatStore.getState().addMessage({
         type: 'message',
         role: 'assistant',
-        agent_name: '助手',
+        sender_name: '助手',
         content: '测试',
       });
       const state = useChatStore.getState();
@@ -138,13 +134,13 @@ describe('chatStore', { tags: ['unit'] }, () => {
       useChatStore.getState().addMessage({
         type: 'message',
         role: 'assistant',
-        agent_name: '助手',
+        sender_name: '助手',
         content: 'msg1',
       });
       useChatStore.getState().addMessage({
         type: 'message',
         role: 'assistant',
-        agent_name: '助手',
+        sender_name: '助手',
         content: 'msg2',
       });
       expect(useChatStore.getState().messages).toHaveLength(2);
@@ -173,7 +169,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'assistant',
-            agent_name: 'Agent',
+            sender_name: '助手',
             content: 'test',
             thinking: '',
             round_number: 0,
@@ -182,7 +178,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm2',
             role: 'assistant',
-            agent_name: 'Agent',
+            sender_name: '助手',
             content: 'other',
             thinking: '',
             round_number: 0,
@@ -204,7 +200,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'assistant',
-            agent_name: 'Agent',
+            sender_name: '助手',
             content: 'test',
             thinking: '',
             thumbsFeedback: 'up' as const,

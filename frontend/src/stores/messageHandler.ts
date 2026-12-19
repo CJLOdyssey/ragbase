@@ -38,7 +38,7 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
     const m = {
       id: crypto.randomUUID?.() || uid(),
       role: msg.role === 'user' ? ('user' as const) : ('assistant' as const),
-      agent_name: msg.agent_name!,
+      sender_name: msg.sender_name || '助手',
       content: msg.content!,
       thinking: msg.thinking,
       round_number: msg.round_number ?? 0,

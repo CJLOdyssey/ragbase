@@ -4,7 +4,7 @@ export function makeMsg(id: string, overrides: Record<string, unknown> = {}) {
     role: 'assistant' as const,
     content: 'content' + id,
     thinking: 'think' + id,
-    agent_name: 'Agent',
+    sender_name: '助手',
     round_number: 0,
     created_at: new Date().toISOString(),
     ...overrides,

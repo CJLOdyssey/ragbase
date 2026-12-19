@@ -2,7 +2,7 @@
 
 Usage:
     from core.audit import log_audit
-    await log_audit("create", "agent", "my-agent", "创建成功")
+    await log_audit("create", "session", "my-session", "创建成功")
 
 User / IP are captured automatically: the auth middleware calls
 ``set_audit_context`` on every request, so call sites don't need to pass

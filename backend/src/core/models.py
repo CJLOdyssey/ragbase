@@ -28,8 +28,8 @@ class MemoryEntryItem(BaseModel):
     """为会话上下文检索存储的记忆条目。"""
 
     id: str
-    agent_role: str
-    content_type: str = Field(..., pattern=r"^(pm_document|code|review|decision)$")
+    role: str = "assistant"
+    content_type: str = Field(..., pattern=r"^(content|decision)$")
     summary: str
     details: str
     created_at: datetime
@@ -95,10 +95,7 @@ class RunSummary(BaseModel):
     id: str
     session_id: str | None = None
     requirement: str
-    pm_document: str = ""
-    code: str = ""
-    review: str = ""
-    approved: bool = False
+    answer: str = ""
     status: str = "pending"
     parent_run_id: str | None = None
     requirement_versions: list[str] | None = None
@@ -113,7 +110,7 @@ class MessageItem(BaseModel):
 
     id: str
     role: str
-    agent_name: str
+    sender_name: str
     content: str
     thinking: str | None = None
     round_number: int = 1
@@ -128,7 +125,7 @@ class MemoryItem(BaseModel):
     """API 返回的一条记忆条目。"""
 
     id: str
-    agent_role: str
+    role: str = "assistant"
     content_type: str
     summary: str
     details: str = ""

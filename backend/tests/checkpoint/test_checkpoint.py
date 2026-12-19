@@ -53,43 +53,43 @@ class TestCheckpointDB:
     def test_orm_model_attributes(self):
         from checkpoint.models import CheckpointDB
 
-        assert CheckpointDB.__tablename__ == "agent_checkpoints"
+        assert CheckpointDB.__tablename__ == "chat_checkpoints"
         cols = {c.name: c for c in CheckpointDB.__table__.columns}
         assert "id" in cols
         assert "session_id" in cols
         assert "run_id" in cols
         assert "step_index" in cols
-        assert "agent_state" in cols
+        assert "state_json" in cols
         assert "created_at" in cols
 
     def test_id_auto_generated(self):
         from checkpoint.models import CheckpointDB
 
-        obj = CheckpointDB(session_id="sess-1", agent_state="{}", id="auto-id")
+        obj = CheckpointDB(session_id="sess-1", state_json="{}", id="auto-id")
         assert obj.id is not None
         assert len(obj.id) > 0
 
     def test_default_step_index(self):
         from checkpoint.models import CheckpointDB
 
-        obj = CheckpointDB(session_id="sess-1", agent_state="{}", step_index=0)
+        obj = CheckpointDB(session_id="sess-1", state_json="{}", step_index=0)
         assert obj.step_index == 0
 
 
-class TestAgentCheckpoint:
+class TestChatCheckpoint:
     def test_dataclass_defaults(self):
-        from checkpoint.models import AgentCheckpoint
+        from checkpoint.models import ChatCheckpoint
 
-        cp = AgentCheckpoint(session_id="sess-1", run_id=None, step_index=0)
+        cp = ChatCheckpoint(session_id="sess-1", run_id=None, step_index=0)
         assert cp.system_prompt == ""
         assert cp.user_input == ""
         assert cp.messages == []
         assert cp.react_steps == []
 
     def test_to_json_roundtrip(self):
-        from checkpoint.models import AgentCheckpoint
+        from checkpoint.models import ChatCheckpoint
 
-        cp = AgentCheckpoint(
+        cp = ChatCheckpoint(
             session_id="sess-1",
             run_id="run-1",
             step_index=3,
@@ -99,7 +99,7 @@ class TestAgentCheckpoint:
             react_steps=[{"tool": "search", "result": "ok"}],
         )
         json_str = cp.to_json()
-        restored = AgentCheckpoint.from_json(json_str)
+        restored = ChatCheckpoint.from_json(json_str)
         assert restored.session_id == "sess-1"
         assert restored.run_id == "run-1"
         assert restored.step_index == 3
@@ -109,17 +109,17 @@ class TestAgentCheckpoint:
         assert restored.react_steps == [{"tool": "search", "result": "ok"}]
 
     def test_from_json_preserves_unicode(self):
-        from checkpoint.models import AgentCheckpoint
+        from checkpoint.models import ChatCheckpoint
 
-        cp = AgentCheckpoint(session_id="sess-1", run_id=None, step_index=0, system_prompt="你好世界")
+        cp = ChatCheckpoint(session_id="sess-1", run_id=None, step_index=0, system_prompt="你好世界")
         json_str = cp.to_json()
-        restored = AgentCheckpoint.from_json(json_str)
+        restored = ChatCheckpoint.from_json(json_str)
         assert restored.system_prompt == "你好世界"
 
     def test_to_json_ensure_ascii_false(self):
-        from checkpoint.models import AgentCheckpoint
+        from checkpoint.models import ChatCheckpoint
 
-        cp = AgentCheckpoint(session_id="s-1", run_id=None, step_index=0, system_prompt="こんにちは")
+        cp = ChatCheckpoint(session_id="s-1", run_id=None, step_index=0, system_prompt="こんにちは")
         json_str = cp.to_json()
         assert "こんにちは" in json_str
         assert "\\u" not in json_str
@@ -144,14 +144,14 @@ class TestCheckpointRepository:
     @patch("checkpoint.repository.get_session_factory")
     @pytest.mark.asyncio
     async def test_save_checkpoint(self, mock_get_factory, mock_async_session):
-        from checkpoint.models import AgentCheckpoint
+        from checkpoint.models import ChatCheckpoint
         from checkpoint.repository import save_checkpoint
 
         mock_factory = MagicMock()
         mock_factory.return_value.__aenter__.return_value = mock_async_session
         mock_get_factory.return_value = mock_factory
 
-        cp = AgentCheckpoint(session_id="sess-1", run_id="run-1", step_index=2)
+        cp = ChatCheckpoint(session_id="sess-1", run_id="run-1", step_index=2)
         result_id = await save_checkpoint(cp)
 
         mock_async_session.add.assert_called_once()
@@ -166,13 +166,13 @@ class TestCheckpointRepository:
     @patch("checkpoint.repository.get_session_factory")
     @pytest.mark.asyncio
     async def test_load_latest_checkpoint_found(self, mock_get_factory, mock_async_session):
-        from checkpoint.models import AgentCheckpoint
+        from checkpoint.models import ChatCheckpoint
         from checkpoint.repository import load_latest_checkpoint
 
         mock_factory = MagicMock()
         mock_result = MagicMock()
         mock_result.scalar_one_or_none.return_value = MagicMock(
-            agent_state=AgentCheckpoint(
+            state_json=ChatCheckpoint(
                 session_id="sess-1", run_id="run-1", step_index=5
             ).to_json()
         )
@@ -203,7 +203,7 @@ class TestCheckpointRepository:
     @patch("checkpoint.repository.get_session_factory")
     @pytest.mark.asyncio
     async def test_list_checkpoints(self, mock_get_factory, mock_async_session):
-        from checkpoint.models import AgentCheckpoint
+        from checkpoint.models import ChatCheckpoint
         from checkpoint.repository import list_checkpoints
 
         mock_factory = MagicMock()
@@ -216,8 +216,8 @@ class TestCheckpointRepository:
             def __iter__(self):
                 return iter(self._items)
 
-        cp1 = MagicMock(agent_state=AgentCheckpoint(session_id="sess-1", run_id=None, step_index=0).to_json())
-        cp2 = MagicMock(agent_state=AgentCheckpoint(session_id="sess-1", run_id=None, step_index=1).to_json())
+        cp1 = MagicMock(state_json=ChatCheckpoint(session_id="sess-1", run_id=None, step_index=0).to_json())
+        cp2 = MagicMock(state_json=ChatCheckpoint(session_id="sess-1", run_id=None, step_index=1).to_json())
         mock_result.scalars.return_value = _ScalarResult([cp1, cp2])
         mock_async_session.execute.return_value = mock_result
         mock_factory.return_value.__aenter__.return_value = mock_async_session

@@ -17,7 +17,7 @@ class TestVersions:
     def test_list_versions_unknown_resource_type_rejected(self, client):
         # 未注册的资源类型会被提前拒绝
         # 而不是盲目查询。
-        resp = client.get("/api/versions/agent/test-resource")
+        resp = client.get("/api/versions/unknown/test-resource")
         assert resp.status_code == 400
         assert resp.json()["detail"]["error"]["code"] == "GENERAL_002"
 
@@ -32,8 +32,8 @@ class TestVersions:
 
     def test_create_version_unknown_resource_type_rejected(self, client):
         resp = client.post("/api/versions", json={
-            "resource_type": "agent",
-            "resource_id": "agent-1",
+            "resource_type": "unknown",
+            "resource_id": "unknown-1",
             "snapshot": {"name": "test"},
         })
         assert resp.status_code == 400

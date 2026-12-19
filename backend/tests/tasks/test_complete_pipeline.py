@@ -59,10 +59,7 @@ class TestCompletePipeline:
 
         mock_deps["update_run_result"].assert_awaited_with(
             "run-c1",
-            pm_document="",
-            code=content + " world!",
-            review="",
-            approved=False,
+            answer=content + " world!",
             status="completed",
         )
         mock_deps["publish_run_message"].assert_awaited_with(
@@ -70,10 +67,7 @@ class TestCompletePipeline:
             {
                 "type": "result",
                 "status": "completed",
-                "code": content + " world!",
-                "pm_document": "",
-                "review": "",
-                "approved": False,
+                "content": content + " world!",
             },
         )
         assert result is None
@@ -109,7 +103,7 @@ class TestCompletePipeline:
             "run-c2",
             {
                 "type": "thinking_done",
-                "agent_name": "Agent",
+                "sender_name": "助手",
                 "thinking": "previous reasoningthinking...",
             },
         )
@@ -117,10 +111,7 @@ class TestCompletePipeline:
 
         mock_deps["update_run_result"].assert_awaited_with(
             "run-c2",
-            pm_document="",
-            code=content + " continued text.",
-            review="",
-            approved=False,
+            answer=content + " continued text.",
             status="completed",
         )
         assert result is None

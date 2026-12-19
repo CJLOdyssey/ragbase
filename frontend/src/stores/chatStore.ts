@@ -150,14 +150,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
         {
           id: msg.id || uid(),
           role: msg.role === 'user' ? 'user' : 'assistant',
-          agent_name: msg.agent_name || 'Agent',
+          sender_name: msg.sender_name || '助手',
           content: msg.content || '',
           thinking: msg.thinking,
           round_number: msg.round_number ?? 0,
           created_at: new Date().toISOString(),
         },
       ],
-      currentRole: msg.role! || 'Agent',
+      currentRole: msg.role! || '助手',
     }));
   },
 

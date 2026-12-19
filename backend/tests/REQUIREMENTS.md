@@ -52,8 +52,8 @@ CI 用 `pytest --requirement-coverage`（`tests/requirement_coverage.py` 插件�
 |---------|---------|---------------|------|
 | REQ-RUN-001 | 创建运行任务 | `tests/test_requirement_markers.py` *marker*；`tests/services/test_run_service.py` | ✅ |
 | REQ-RUN-002 | 流式输出 | `tests/streaming/`（test_streaming / test_emitter_comprehensive / test_llm_stream / test_conversation）*marker ×21* | ✅ |
-| REQ-RUN-003 | 运行状态查询 | `tests/tasks/test_agent_pipeline.py::test_run_status`；`tests/routers/test_routers_runs.py` | ✅ |
-| REQ-RUN-004 | 运行取消 | `tests/tasks/test_agent_pipeline.py`、`tests/tasks/test_pipeline_utils.py` | ✅ |
+| REQ-RUN-003 | 运行状态查询 | `tests/tasks/test_chat_pipeline.py::test_run_status`；`tests/routers/test_routers_runs.py` | ✅ |
+| REQ-RUN-004 | 运行取消 | `tests/tasks/test_chat_pipeline.py`、`tests/tasks/test_pipeline_utils.py` | ✅ |
 | REQ-RUN-005 | 运行历史 | `tests/routers/test_routers_runs.py` | ✅ |
 | REQ-RUN-006 | 继续生成（中断后恢复） | `tests/test_continue_generation.py` *marker*；`tests/routers/commands/test_run_continue.py` | ✅ |
 | REQ-RUN-007 | 并发运行控制 | —（需要多实例基础设施，暂不阻塞） | 📝 |

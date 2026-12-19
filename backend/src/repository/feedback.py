@@ -38,7 +38,7 @@ def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
 
 
 async def _snapshot_for_run(run_id: str) -> tuple[str | None, str | None, list[dict[str, Any]]]:
-    """为某次运行的反馈抓取（需求、最新智能体回答、来源）。"""
+    """为某次运行的反馈抓取（需求、最新助手回答、来源）。"""
     factory = get_session_factory()
     async with factory() as session:
         run = await session.get(ProjectRun, run_id)

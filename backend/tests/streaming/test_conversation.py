@@ -1,4 +1,4 @@
-"""agent pipeline 与 stream emitter 测试。"""
+"""chat pipeline 与 stream emitter 测试。"""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -6,12 +6,12 @@ import pytest
 
 
 @pytest.mark.asyncio
-async def test_run_agent_pipeline_importable():
-    """验证 agent pipeline 与 run_agent 可导入。"""
-    from tasks import _run_agent_pipeline, run_agent
+async def test_run_chat_pipeline_importable():
+    """验证 chat pipeline 与 run_chat 可导入。"""
+    from tasks import _run_chat_pipeline, run_chat
 
-    assert _run_agent_pipeline is not None
-    assert run_agent is not None
+    assert _run_chat_pipeline is not None
+    assert run_chat is not None
 
 
 @pytest.mark.asyncio

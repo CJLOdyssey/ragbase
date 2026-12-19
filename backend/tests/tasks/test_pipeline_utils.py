@@ -26,7 +26,7 @@ class TestLogMemoryDiff:
 
         每个测试后都要恢复它，以免 mock 基线泄漏到
         同一 worker 中调用 log_memory_diff 的其他测试
-        （例如 --dist=worksteal 下的 test_agent_pipeline）。
+        （例如 --dist=worksteal 下的 test_chat_pipeline）。
         """
         import tasks.pipeline_utils as pu
 
@@ -169,7 +169,7 @@ class TestBuildSessionContext:
         from tasks.pipeline_utils import _build_session_context
         m = MagicMock()
         m.content_type = "code"
-        m.agent_role = "agent"
+        m.role = "assistant"
         m.summary = "wrote code"
         result = _build_session_context([m])
         assert "历史上下文" in result

@@ -19,19 +19,19 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
       type: 'stream',
       content: 'hello',
       thinking: 'thinking',
-      agent_name: 'agent1',
+      sender_name: 'assistant1',
     };
     expect(event.type).toBe('stream');
     expect(event.content).toBe('hello');
     expect(event.thinking).toBe('thinking');
-    expect(event.agent_name).toBe('agent1');
+    expect(event.sender_name).toBe('assistant1');
   });
 
   it('creates a WsThinkingStreamEvent', () => {
     const event: WsThinkingStreamEvent = {
       type: 'thinking_stream',
       content: 'thinking...',
-      agent_name: 'agent2',
+      sender_name: 'assistant2',
     };
     expect(event.type).toBe('thinking_stream');
     expect(event.content).toBe('thinking...');
@@ -43,7 +43,7 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
       content: 'msg',
       role: 'assistant',
       round_number: 2,
-      agent_name: 'a1',
+      sender_name: 'a1',
     };
     expect(event.type).toBe('message');
     expect(event.round_number).toBe(2);
@@ -54,7 +54,7 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
     const event: WsThinkingDoneEvent = {
       type: 'thinking_done',
       thinking: 'done thinking',
-      agent_name: 'a1',
+      sender_name: 'a1',
     };
     expect(event.type).toBe('thinking_done');
     expect(event.thinking).toBe('done thinking');

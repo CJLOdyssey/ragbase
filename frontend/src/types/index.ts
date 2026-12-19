@@ -11,33 +11,26 @@ export interface WsMessage {
     | 'error'
     | 'client_action';
   role?: string;
-  agent_name?: string;
+  sender_name?: string;
   content?: string;
   thinking?: string;
   round_number?: number;
   sources?: RagSource[];
   status?: string;
   error?: string;
-  approved?: boolean;
-  pm_document?: string;
   code?: string;
-  review?: string;
   action?: { type: string; url?: string; [key: string]: unknown };
 }
 
 export interface RunResult {
-  requirement: string;
-  pm_document: string;
-  code: string;
-  review: string;
-  approved: boolean;
+  content: string;
   status: string;
 }
 
 export interface ChatMessage {
   id: string;
   role: MessageRole;
-  agent_name: string;
+  sender_name: string;
   content: string;
   thinking?: string;
   thinkingDone?: boolean;
@@ -86,10 +79,7 @@ export interface ProjectRun {
   id: string;
   session_id?: string | null;
   requirement: string;
-  pm_document: string;
-  code: string;
-  review: string;
-  approved: boolean;
+  answer?: string;
   status: string;
   created_at: string | null;
   updated_at: string | null;
@@ -114,7 +104,7 @@ export interface SessionItem {
 
 interface MemoryEntry {
   id: string;
-  agent_role: string;
+  role: string;
   content_type: string;
   summary: string;
   details: string;

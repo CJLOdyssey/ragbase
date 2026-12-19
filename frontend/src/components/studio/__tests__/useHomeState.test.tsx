@@ -30,10 +30,6 @@ const RUN = {
   id: 'r1',
   session_id: 'c1',
   requirement: '什么是 RAG',
-  pm_document: '',
-  code: '',
-  review: '',
-  approved: false,
   status: 'completed',
   created_at: '2026-08-08T00:00:00Z',
   updated_at: '2026-08-08T00:00:00Z',
@@ -44,7 +40,7 @@ const RUN = {
       id: 'm1',
       role: 'user',
       content: '什么是 RAG',
-      agent_name: '我',
+      sender_name: '我',
       round_number: 1,
       created_at: '2026-08-08T00:00:00Z',
     },
@@ -52,7 +48,7 @@ const RUN = {
       id: 'm2',
       role: 'assistant',
       content: 'RAG 是检索增强生成',
-      agent_name: 'Agent',
+      sender_name: '助手',
       round_number: 1,
       created_at: '2026-08-08T00:00:00Z',
     },
@@ -186,7 +182,7 @@ describe('useHomeState', { tags: ['integration'] }, () => {
     expect(result.current.conversations).toEqual([]);
   });
 
-  it('loadConversation path marks persisted agent messages as thinking done', async () => {
+  it('loadConversation path marks persisted assistant messages as thinking done', async () => {
     const { result } = renderHome();
     act(() => {
       useChatStore.setState({ currentSessionId: 'c1' });
@@ -195,10 +191,10 @@ describe('useHomeState', { tags: ['integration'] }, () => {
       await result.current.handleSwitchBranch('r1');
     });
     await waitFor(() => {
-      const agent = useChatStore
+      const assistant = useChatStore
         .getState()
         .messages.find((m) => m.role !== 'user');
-      expect(agent?.thinkingDone).toBe(true);
+      expect(assistant?.thinkingDone).toBe(true);
     });
     void result;
   });

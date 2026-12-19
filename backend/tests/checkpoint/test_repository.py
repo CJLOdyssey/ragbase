@@ -7,7 +7,7 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
-from checkpoint.models import AgentCheckpoint, CheckpointDB
+from checkpoint.models import ChatCheckpoint, CheckpointDB
 from checkpoint.repository import (
     list_checkpoints,
     load_latest_checkpoint,
@@ -37,7 +37,7 @@ async def db_session_factory():
 
 @pytest.fixture
 def make_checkpoint():
-    """用于创建带默认值的 AgentCheckpoint 实例的工厂 fixture。"""
+    """用于创建带默认值的 ChatCheckpoint 实例的工厂 fixture。"""
 
     def _make(
         session_id: str = "sess-1",
@@ -47,8 +47,8 @@ def make_checkpoint():
         user_input: str = "",
         messages: list[dict[str, object]] | None = None,
         react_steps: list[dict[str, object]] | None = None,
-    ) -> AgentCheckpoint:
-        return AgentCheckpoint(
+    ) -> ChatCheckpoint:
+        return ChatCheckpoint(
             session_id=session_id,
             run_id=run_id,
             step_index=step_index,
@@ -101,7 +101,7 @@ class TestSaveCheckpoint:
             result = await session.execute(stmt)
             assert result.scalar() == 3
 
-    async def test_agent_state_is_valid_json(self, db_session_factory, make_checkpoint):
+    async def test_state_json_is_valid_json(self, db_session_factory, make_checkpoint):
         cp = make_checkpoint(
             session_id="sess-json",
             step_index=1,
@@ -119,7 +119,7 @@ class TestSaveCheckpoint:
             result = await session.execute(stmt)
             row = result.scalar_one()
 
-            restored = AgentCheckpoint.from_json(row.agent_state)
+            restored = ChatCheckpoint.from_json(row.state_json)
             assert restored.system_prompt == "You are helpful"
             assert restored.user_input == "Hello"
             assert restored.messages == [{"role": "user", "content": "Hi"}]
@@ -248,6 +248,6 @@ class TestUnicodeHandling:
 
         loaded = await load_latest_checkpoint("sess-roundtrip")
         json_str = loaded.to_json()
-        restored = AgentCheckpoint.from_json(json_str)
+        restored = ChatCheckpoint.from_json(json_str)
         assert restored.system_prompt == "中文系统提示"
         assert restored.user_input == "中文用户输入"

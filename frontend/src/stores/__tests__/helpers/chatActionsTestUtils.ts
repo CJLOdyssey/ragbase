@@ -31,7 +31,7 @@ export function makeMsg(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
     id: 'msg-1',
     role: 'user' as const,
-    agent_name: '\u6211',
+    sender_name: '\u6211',
     content: 'test content',
     round_number: 0,
     created_at: new Date().toISOString(),

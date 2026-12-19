@@ -211,7 +211,7 @@ class TestPublishRunMessage:
         mock_redis = AsyncMock()
         mock_get_redis.return_value = mock_redis
 
-        msg = {"type": "thinking_stream", "agent_name": "Agent", "content": "思考中"}
+        msg = {"type": "thinking_stream", "sender_name": "助手", "content": "思考中"}
         await publish_run_message("run-cn", msg)
 
         published = json.loads(mock_redis.publish.call_args[0][1])
@@ -227,9 +227,9 @@ class TestPublishRunMessage:
         mock_get_redis.return_value = mock_redis
 
         cases = [
-            {"type": "balance_warning", "agent_name": "System", "content": "余额不足"},
-            {"type": "tool_complete", "agent_name": "Agent", "node": {}},
-            {"type": "client_action", "agent_name": "Agent", "action": {"type": "click"}},
+            {"type": "balance_warning", "sender_name": "系统", "content": "余额不足"},
+            {"type": "tool_complete", "sender_name": "助手", "node": {}},
+            {"type": "client_action", "sender_name": "助手", "action": {"type": "click"}},
         ]
         for msg in cases:
             await publish_run_message("run-x", msg)

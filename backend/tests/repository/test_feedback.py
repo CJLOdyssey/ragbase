@@ -68,8 +68,8 @@ class TestSnapshotForRun:
             new_callable=AsyncMock,
             return_value=[
                 MagicMock(role="user", content="问题?"),
-                MagicMock(role="agent", content="回答。", sources=None),
-                MagicMock(role="agent", content="最终回答", sources='[{"knowledge_item_id": "a1"}]'),
+                MagicMock(role="assistant", content="回答。", sources=None),
+                MagicMock(role="assistant", content="最终回答", sources='[{"knowledge_item_id": "a1"}]'),
             ],
         ):
             query, answer, sources = await _snapshot_for_run("run-1")
@@ -86,7 +86,7 @@ class TestSnapshotForRun:
         with _patch_db(session), patch(
             "repository.feedback.get_messages",
             new_callable=AsyncMock,
-            return_value=[MagicMock(role="agent", content="x", sources="{bad")],
+            return_value=[MagicMock(role="assistant", content="x", sources="{bad")],
         ):
             query, answer, sources = await _snapshot_for_run("run-1")
         assert query is None

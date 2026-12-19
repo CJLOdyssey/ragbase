@@ -1,6 +1,6 @@
 """提示词注入边界测试——OWASP LLM01 场景 #4/#6。
 
-在注入点（graph._agent_node）验证：
+在注入点（graph._chat_node）验证：
 - 清洗会在模型看到内容之前确定性地中和指令标记
   （硬性控制——不依赖提示词指令），
 - 数据库配置的 guard 模板会包裹清洗后的上下文，
@@ -11,7 +11,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from graph.graph import SingleAgentGraph
+from graph.graph import ChatGraph
 from langchain_core.messages import SystemMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -21,15 +21,15 @@ _TEMPLATE = (
 )
 
 
-def _graph() -> SingleAgentGraph:
-    g = SingleAgentGraph(
+def _graph() -> ChatGraph:
+    g = ChatGraph(
         model="test-model", api_key="sk-test", checkpointer=InMemorySaver()
     )
     g._raw_llm_stream = AsyncMock(return_value=("answer", "", []))
     return g
 
 
-def _sent_messages(g: SingleAgentGraph) -> list[SystemMessage]:
+def _sent_messages(g: ChatGraph) -> list[SystemMessage]:
     sent = g._raw_llm_stream.call_args[0][0]
     return [m for m in sent if isinstance(m, SystemMessage)]
 
@@ -42,7 +42,7 @@ class TestContextGuard:
             "graph.nodes._load_context_guard_template",
             new=AsyncMock(return_value=_TEMPLATE),
         ):
-            await g._agent_node(
+            await g._chat_node(
                 {"messages": [], "session_context": "产品发布说明。", "system_prompt": ""}
             )
         ctx_msg = next(m for m in _sent_messages(g) if "产品发布说明" in m.content)
@@ -59,7 +59,7 @@ class TestContextGuard:
             "graph.nodes._load_context_guard_template",
             new=AsyncMock(return_value=_TEMPLATE),
         ):
-            await g._agent_node(
+            await g._chat_node(
                 {"messages": [], "session_context": poisoned, "system_prompt": ""}
             )
         ctx_msg = next(m for m in _sent_messages(g) if "正常内容" in m.content)
@@ -75,7 +75,7 @@ class TestContextGuard:
             "graph.nodes._load_context_guard_template",
             new=AsyncMock(return_value=None),
         ):
-            await g._agent_node(
+            await g._chat_node(
                 {"messages": [], "session_context": "资料\u200b", "system_prompt": ""}
             )
         ctx_msg = next(m for m in _sent_messages(g) if "资料" in m.content)
@@ -89,7 +89,7 @@ class TestContextGuard:
             "graph.nodes._load_context_guard_template",
             new=AsyncMock(return_value=_TEMPLATE),
         ):
-            await g._agent_node(
+            await g._chat_node(
                 {
                     "messages": [],
                     "session_context": "资料内容",
@@ -104,7 +104,7 @@ class TestContextGuard:
     @pytest.mark.asyncio
     async def test_no_context_no_guard_message(self):
         g = _graph()
-        await g._agent_node({"messages": [], "session_context": "", "system_prompt": ""})
+        await g._chat_node({"messages": [], "session_context": "", "system_prompt": ""})
         contents = [m.content for m in _sent_messages(g)]
         assert not any("资料" in c for c in contents)
         assert not any("【不可信" in c for c in contents)

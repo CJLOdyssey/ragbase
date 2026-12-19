@@ -355,10 +355,9 @@ class TestRunService:
             mock_run.id = "run-1"
             mock_run.session_id = "sess-1"
             mock_run.requirement = "test"
-            mock_run.pm_document = None
-            mock_run.code = None
-            mock_run.review = None
-            mock_run.approved = False
+            mock_run.answer = ""
+            mock_run.parent_run_id = None
+            mock_run.requirement_versions = None
             mock_run.status = "completed"
             mock_run.created_at = datetime(2025, 1, 1, tzinfo=UTC)
             mock_run.updated_at = datetime(2025, 1, 2, tzinfo=UTC)
@@ -367,7 +366,7 @@ class TestRunService:
             mock_msg = MagicMock()
             mock_msg.id = "msg-1"
             mock_msg.role = "user"
-            mock_msg.agent_name = None
+            mock_msg.sender_name = None
             mock_msg.content = "hello"
             mock_msg.thinking = None
             mock_msg.round_number = 1
@@ -389,10 +388,9 @@ class TestRunService:
             mock_run.id = "run-list"
             mock_run.session_id = "sess-1"
             mock_run.requirement = "list test"
-            mock_run.pm_document = None
-            mock_run.code = None
-            mock_run.review = None
-            mock_run.approved = False
+            mock_run.answer = ""
+            mock_run.parent_run_id = None
+            mock_run.requirement_versions = None
             mock_run.status = "completed"
             mock_run.created_at = datetime(2025, 1, 1, tzinfo=UTC)
             mock_run.updated_at = datetime(2025, 1, 2, tzinfo=UTC)
@@ -414,7 +412,7 @@ class TestRunService:
 
     @pytest.mark.asyncio
     async def test_create_run_dispatches_agent_to_celery_when_enabled(self, monkeypatch):
-        """RUN_DISPATCH=celery — 使用 run_agent.delay，不在进程内 create_task。"""
+        """RUN_DISPATCH=celery — 使用 run_chat.delay，不在进程内 create_task。"""
         from services import run_service as rs
         from tasks import registry as _reg
 
@@ -423,7 +421,7 @@ class TestRunService:
 
         captured: dict = {}
         monkeypatch.setattr(
-            _reg, "run_agent",
+            _reg, "run_chat",
             type("FakeTask", (), {"delay": lambda *a, **kw: captured.update(kw) or None})(),
         )
 

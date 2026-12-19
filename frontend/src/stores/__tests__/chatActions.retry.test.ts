@@ -23,7 +23,6 @@ vi.mock('../../api/client', async () => {
     submitRequirement: h.mockSubmitReq,
     resumeRun: h.mockResumeRun,
     listKeys: h.mockListKeys,
-    listAgents: vi.fn().mockResolvedValue([]),
   };
 });
 

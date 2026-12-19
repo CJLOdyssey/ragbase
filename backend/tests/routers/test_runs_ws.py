@@ -39,14 +39,11 @@ def test_ws_owner_gets_stream_for_completed_run(client, monkeypatch):
     monkeypatch.setattr("routers.runs._ws_user_id", lambda websocket: "admin-login")
     run = MagicMock(
         status="converged",
-        approved=True,
-        pm_document="PM 文档",
-        code="print(1)",
-        review="OK",
+        answer="print(1)",
     )
     msg = MagicMock(
         role="assistant",
-        agent_name="pm",
+        sender_name="助手",
         content="回复内容",
         round_number=1,
         sources='[{"knowledge_item_id": "a1"}]',
@@ -66,4 +63,4 @@ def test_ws_owner_gets_stream_for_completed_run(client, monkeypatch):
             assert message["sources"] == [{"knowledge_item_id": "a1"}]
             result = websocket.receive_json()
             assert result["type"] == "result"
-            assert result["pm_document"] == "PM 文档"
+            assert result["content"] == "print(1)"

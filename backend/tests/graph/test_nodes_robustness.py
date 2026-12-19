@@ -11,17 +11,17 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-from graph.graph import SingleAgentGraph
+from graph.graph import ChatGraph
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
 
 
 @pytest.fixture
-def graph() -> SingleAgentGraph:
-    """创建一个使用 MemorySaver 和 mock ChatOpenAI 的 SingleAgentGraph。"""
+def graph() -> ChatGraph:
+    """创建一个使用 MemorySaver 和 mock ChatOpenAI 的 ChatGraph。"""
     with patch("graph.graph.ChatOpenAI") as MockLLM:
         MockLLM.return_value = MagicMock()
-        g = SingleAgentGraph(
+        g = ChatGraph(
             model="test-model",
             api_key="test-key",
             base_url="http://localhost:9999",
@@ -41,7 +41,7 @@ class TestToolsNodeRobustness:
     """_tools_node 必须能承受流式回调失败和未知工具。"""
 
     @pytest.mark.asyncio
-    async def test_cb_failure_does_not_break_tools_node(self, graph: SingleAgentGraph):
+    async def test_cb_failure_does_not_break_tools_node(self, graph: ChatGraph):
         """UI 回调抛异常时，_tools_node 仍返回 Unknown tool 结果（A7 suppress 修复）。"""
         async def exploding_cb(event: dict) -> None:
             raise RuntimeError("cb boom")
@@ -56,7 +56,7 @@ class TestToolsNodeRobustness:
         assert tm.tool_call_id == "call-1"
 
     @pytest.mark.asyncio
-    async def test_cb_failure_with_unknown_tool(self, graph: SingleAgentGraph):
+    async def test_cb_failure_with_unknown_tool(self, graph: ChatGraph):
         """回调抛异常 + 工具未注册，仍返回 Unknown tool 文本的 ToolMessage。"""
         async def exploding_cb(event: dict) -> None:
             raise RuntimeError("cb boom")
@@ -69,7 +69,7 @@ class TestToolsNodeRobustness:
         assert tm.content == "Unknown tool: search"
 
     @pytest.mark.asyncio
-    async def test_unknown_tool_returns_unknown_message(self, graph: SingleAgentGraph):
+    async def test_unknown_tool_returns_unknown_message(self, graph: ChatGraph):
         """未注册工具 → 不崩溃，返回 Unknown tool 提示。"""
         result = await graph._tools_node(
             {"messages": [_tool_call_message(tool_name="nonexistent")]}
@@ -80,7 +80,7 @@ class TestToolsNodeRobustness:
         assert tm.content == "Unknown tool: nonexistent"
 
     @pytest.mark.asyncio
-    async def test_no_tool_calls_returns_empty(self, graph: SingleAgentGraph):
+    async def test_no_tool_calls_returns_empty(self, graph: ChatGraph):
         """最后一条消息无 tool_calls → 空结果，不执行任何工具。"""
         result = await graph._tools_node(
             {"messages": [AIMessage(content="直接回答")]}

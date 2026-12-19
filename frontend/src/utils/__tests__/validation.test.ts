@@ -79,7 +79,7 @@ describe('sanitizeMessageContent', { tags: ['unit'] }, () => {
 
 describe('validateName', { tags: ['unit'] }, () => {
   it('returns valid for a standard name', () => {
-    expect(validateName(t, 'TestAgent').valid).toBe(true);
+    expect(validateName(t, '测试名称').valid).toBe(true);
   });
 
   it('rejects empty name', () => {

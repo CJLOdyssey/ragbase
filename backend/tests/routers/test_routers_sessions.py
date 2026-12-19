@@ -71,13 +71,13 @@ class TestSessions:
     def test_get_session_detail_returns_messages_with_thinking(self, client):
         """会话详情必须在 run.messages 中包含 thinking — 前端
         根据该字段渲染思考面板；若响应中被剔除，则只能回退到
-        不含 thinking 的 run.requirement/code。"""
+        不含 thinking 的 run.requirement/answer。"""
         from repository import create_run, save_message
 
         resp = client.post("/api/sessions", json={"title": "detail-thinking"})
         session_id = resp.json()["id"]
         run_id = asyncio.run(create_run("打开抖音", session_id=session_id))
-        asyncio.run(save_message(run_id, "Agent", "Agent", "已打开抖音", 1, thinking="先想一下再回答"))
+        asyncio.run(save_message(run_id, "assistant", "助手", "已打开抖音", 1, thinking="先想一下再回答"))
 
         resp = client.get(f"/api/sessions/{session_id}")
         assert resp.status_code == 200
@@ -289,8 +289,8 @@ class TestSessions:
         with patch("routers.sessions.get_session_memories", new_callable=AsyncMock) as mock_mems:
             m = MagicMock()
             m.id = "m1"
-            m.agent_role = "pm"
-            m.content_type = "pm_document"
+            m.role = "assistant"
+            m.content_type = "content"
             m.summary = "Test summary"
             m.details = "Test details"
             m.created_at = datetime.now(UTC)

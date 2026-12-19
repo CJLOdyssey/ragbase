@@ -1,7 +1,6 @@
 /* 弹窗样式入口。
    已删除 overlay / confirm / buttons / newproject 四个文件：
-   它们的 .ragbase-modal*、.ragbase-confirm*、.new-project-*、.agent-config-list
-   在 TSX / HTML / 后端模板中零引用（弹窗已全部改用 antd v6 Modal，
+   旧版弹窗选择器在 TSX / HTML / 后端模板中零引用（弹窗已全部改用 antd v6 Modal，
    遮罩与容器由 .ant-modal-container 承担）。 */
 @import './settings.css';
 @import './api.css';

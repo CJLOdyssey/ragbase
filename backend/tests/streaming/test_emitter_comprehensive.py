@@ -35,7 +35,7 @@ class TestOnCustomToken:
             assert emitter._stream_buffer == ["hello"]
             mock_pub.assert_awaited_once_with(
                 "run-1",
-                {"type": "stream", "agent_name": "Agent", "content": "hello"},
+                {"type": "stream", "sender_name": "助手", "content": "hello"},
             )
 
     @pytest.mark.asyncio
@@ -82,7 +82,7 @@ class TestOnCustomThinking:
             assert emitter._thinking_buffer == ["reasoning"]
             mock_pub.assert_awaited_once_with(
                 "run-5",
-                {"type": "thinking_stream", "agent_name": "Agent", "content": "reasoning"},
+                {"type": "thinking_stream", "sender_name": "助手", "content": "reasoning"},
             )
 
     @pytest.mark.asyncio
@@ -322,7 +322,7 @@ class TestOnClientAction:
             await emitter({"event": "on_client_action", "data": {"action": {"type": "scroll"}}})
             mock_pub.assert_awaited_once_with(
                 "run-25",
-                {"type": "client_action", "agent_name": "Agent", "action": {"type": "scroll"}},
+                {"type": "client_action", "sender_name": "助手", "action": {"type": "scroll"}},
             )
 
     @pytest.mark.asyncio
@@ -506,7 +506,7 @@ class TestEmitBalanceWarning:
             await emitter.emit_balance_warning()
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "balance_warning"
-            assert payload["agent_name"] == "System"
+            assert payload["sender_name"] == "系统"
             assert "余额" in payload["content"]
 
     @pytest.mark.asyncio
@@ -592,7 +592,7 @@ class TestFlushBuffers:
             mock_save.assert_awaited_once_with(
                 run_id="run-39",
                 role="assistant",
-                agent_name="Agent",
+                sender_name="助手",
                 content="hello world",
                 thinking="",
                 round_number=1,
@@ -816,7 +816,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
         ):
-            await emitter.emit_message("Agent", "tool output")
+            await emitter.emit_message("助手", "tool output")
             assert emitter._message_index == 1
             payload = mock_pub.await_args[0][1]
             assert payload["type"] == "message"
@@ -833,7 +833,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock),
         ):
-            await emitter.emit_message("Agent", "output", thinking="my thinking")
+            await emitter.emit_message("助手", "output", thinking="my thinking")
             payload = mock_pub.await_args[0][1]
             assert payload["thinking"] == "my thinking"
 
@@ -847,7 +847,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock),
         ):
-            await emitter.emit_message("Agent", "output")
+            await emitter.emit_message("助手", "output")
             payload = mock_pub.await_args[0][1]
             assert payload["thinking"] == "stored thinking"
             assert emitter._pending_thinking is None
@@ -862,7 +862,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock) as mock_pub,
             patch("streaming.emitter.save_message", new_callable=AsyncMock),
         ):
-            await emitter.emit_message("Agent", "output", thinking="explicit")
+            await emitter.emit_message("助手", "output", thinking="explicit")
             payload = mock_pub.await_args[0][1]
             assert payload["thinking"] == "explicit"
             assert emitter._pending_thinking == "pending"
@@ -876,7 +876,7 @@ class TestEmitMethod:
             patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
             patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
         ):
-            await emitter.emit_message("Agent", "output", msg_type="stream")
+            await emitter.emit_message("助手", "output", msg_type="stream")
             mock_save.assert_not_awaited()
 
     @pytest.mark.asyncio
@@ -888,7 +888,7 @@ class TestEmitMethod:
         emitter = StreamEmitter("run-53")
         with patch("streaming.emitter.publish_run_message", side_effect=Exception("fail")):
             with patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save:
-                await emitter.emit_message("Agent", "output")
+                await emitter.emit_message("助手", "output")
                 mock_save.assert_awaited_once()
 
 

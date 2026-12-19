@@ -108,8 +108,8 @@ describe('MessagesPanel', () => {
       screen.getByRole('button', { name: 'chatMessage.thumbsUp' }),
     );
     const { messages } = useChatStore.getState();
-    const agent = messages.find((m) => m.id === 'a1');
-    expect(agent?.thumbsFeedback).toBe('up');
+    const assistant = messages.find((m) => m.id === 'a1');
+    expect(assistant?.thumbsFeedback).toBe('up');
   });
 
   it('switches answer version branch via version pager', () => {

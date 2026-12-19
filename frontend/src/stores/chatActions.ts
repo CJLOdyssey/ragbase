@@ -58,7 +58,7 @@ export async function submitRequirement(
   const userMsg: ChatMessage = {
     id: uid(),
     role: 'user',
-    agent_name: i18n.t('chat.me'),
+    sender_name: i18n.t('chat.me'),
     content: requirement,
     round_number: 0,
     created_at: new Date().toISOString(),

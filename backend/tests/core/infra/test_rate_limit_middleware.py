@@ -45,7 +45,7 @@ class TestMiddlewareExempt:
         app = AsyncMock()
         mw = RateLimitMiddleware(app, rate=1000)
         with patch.object(mw.limiter, "is_allowed", return_value=True):
-            scope = {"type": "http", "path": "/api/agents", "headers": [(b"x-real-ip", b"1.2.3.4")], "client": ("1.2.3.4", 1)}
+            scope = {"type": "http", "path": "/api/sessions", "headers": [(b"x-real-ip", b"1.2.3.4")], "client": ("1.2.3.4", 1)}
             await mw(scope, AsyncMock(), AsyncMock())
         app.assert_called_once()
 
@@ -56,7 +56,7 @@ class TestMiddlewareExempt:
         mw = RateLimitMiddleware(app)
         send = AsyncMock()
         with patch.object(mw.limiter, "is_allowed", return_value=False):
-            scope = {"type": "http", "path": "/api/agents", "headers": [(b"x-real-ip", b"1.2.3.4")], "client": ("1.2.3.4", 1)}
+            scope = {"type": "http", "path": "/api/sessions", "headers": [(b"x-real-ip", b"1.2.3.4")], "client": ("1.2.3.4", 1)}
             await mw(scope, AsyncMock(), send)
         msg = send.call_args_list[0][0][0]
         assert msg["status"] == 429

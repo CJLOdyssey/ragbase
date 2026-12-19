@@ -1,4 +1,4 @@
-"""Graph 节点方法 —— 混入 SingleAgentGraph。
+"""Graph 节点方法 —— 混入 ChatGraph。
 
 方法中的 ``self`` 引用保持不变；将它们移出 graph.py 纯粹是为了
 拆分文件大小（规范：单文件 <= 400 行），逻辑未做任何改动。
@@ -29,7 +29,7 @@ from streaming.llm_stream import (
 )
 
 from graph.errors import EmptyCompletionError
-from graph.graph_state import AgentState
+from graph.graph_state import ChatState
 from graph.helpers import (
     CONTEXT_GUARD_PROMPT,
     NO_RAG_HITS_PROMPT,
@@ -42,9 +42,9 @@ logger = get_logger(__name__)
 
 
 class GraphNodesMixin:
-    """SingleAgentGraph 的 LangGraph 节点实现。
+    """ChatGraph 的 LangGraph 节点实现。
 
-    属性声明用于满足 mypy strict 对 ``SingleAgentGraph.__init__``
+    属性声明用于满足 mypy strict 对 ``ChatGraph.__init__``
     所拥有字段的检查。
     """
 
@@ -129,8 +129,8 @@ class GraphNodesMixin:
 
     # ── Graph nodes ────────────────────────────────────────────
 
-    async def _agent_node(self, state: AgentState) -> dict[str, Any]:
-        """LangGraph agent 节点 —— 构建消息、调用 LLM、返回 AIMessage。"""
+    async def _chat_node(self, state: ChatState) -> dict[str, Any]:
+        """LangGraph 对话节点 —— 构建消息、调用 LLM、返回 AIMessage。"""
         messages = state.get("messages", [])
         system_prompt = state.get("system_prompt", "")
         session_context = state.get("session_context", "")
@@ -218,7 +218,7 @@ class GraphNodesMixin:
 
         return {"messages": [AIMessage(**kwargs)]}
 
-    async def _tools_node(self, state: AgentState) -> dict[str, Any]:
+    async def _tools_node(self, state: ChatState) -> dict[str, Any]:
         """LangGraph tools 节点 —— 对任何工具调用返回错误（未注册工具）。"""
         messages = state.get("messages", [])
         last_msg = messages[-1] if messages else None
@@ -263,7 +263,7 @@ class GraphNodesMixin:
                 await self._stream_cb({"event": "on_node_end", "data": {}})
         return {"messages": tool_messages}
 
-    def _should_continue(self, state: AgentState) -> str:
+    def _should_continue(self, state: ChatState) -> str:
         """边：若最后一条消息含 tool_calls 则继续，否则 END。"""
         messages = state.get("messages", [])
         if messages and isinstance(messages[-1], AIMessage) and messages[-1].tool_calls:

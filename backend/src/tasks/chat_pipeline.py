@@ -1,4 +1,4 @@
-"""单智能体流水线 —— 工具发现、RAG 上下文和图执行。"""
+"""单助手流水线 —— 工具发现、RAG 上下文和图执行。"""
 
 # ruff: noqa: E402 — imports after tracemalloc setup are intentional
 import asyncio
@@ -16,7 +16,7 @@ from checkpoint import close_checkpointer, create_checkpointer_async
 from core.config import load_config
 from core.infra.logging_config import get_logger
 from graph.errors import EmptyCompletionError
-from graph.graph import SingleAgentGraph
+from graph.graph import ChatGraph
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from repository import (
     get_messages,
@@ -41,7 +41,7 @@ from .pipeline_utils import (
 logger = get_logger(__name__)
 
 _run_counter = 0
-_AGENT_TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "600"))  # 默认 10 分钟
+_RUN_TIMEOUT = int(os.environ.get("RUN_TIMEOUT", "600"))  # 默认 10 分钟
 
 
 def _context_char_budget(raw: Any) -> int | None:
@@ -168,7 +168,7 @@ def _kill_stuck_child_processes() -> None:
         logger.exception("[TASKS] Failed to clean up child processes")
 
 
-async def _run_agent_pipeline(
+async def _run_chat_pipeline(
     requirement: str,
     run_id: str,
     session_id: str | None,
@@ -188,7 +188,7 @@ async def _run_agent_pipeline(
     # 层栈）——必须放到线程中，否则会阻塞 uvicorn 事件循环
     # 10 秒以上，导致前端 10 秒 axios 超时。
     await asyncio.to_thread(log_memory_diff)
-    logger.info("=== ENTER _run_agent_pipeline run=#%s | run=%s ===", _run_counter, run_id)
+    logger.info("=== ENTER _run_chat_pipeline run=#%s | run=%s ===", _run_counter, run_id)
     await update_run_status(run_id, "running")
     cfg = load_config()
 
@@ -287,7 +287,7 @@ async def _run_agent_pipeline(
                 for m in hist:
                     if m.role == "user":
                         chat_history.append(HumanMessage(content=m.content))
-                    elif m.role == "agent":
+                    elif m.role == "assistant":
                         chat_history.append(AIMessage(content=m.content))
         except Exception:
             logger.warning("Failed to load branch history for run %s", run_id)
@@ -303,7 +303,7 @@ async def _run_agent_pipeline(
             session_context = (
                 session_context[:max_chars] + "\n[上下文已按模型窗口截断]"
             )
-        graph = SingleAgentGraph(
+        graph = ChatGraph(
             model=effective_model,
             api_key=effective_api_key or "",
             base_url=effective_api_base,
@@ -315,14 +315,14 @@ async def _run_agent_pipeline(
         # checkpointer / graph 构建失败同样不能让 run 卡在 running：
         # 此前该异常未被捕获（Task exception was never retrieved），run 会永久
         # 停在 running 且没有任何消息。这里统一标记 error 并发出错误事件。
-        logger.error("[TASKS] Agent pipeline setup failed (run=%s): %s", run_id, exc)
+        logger.error("[TASKS] Assistant pipeline setup failed (run=%s): %s", run_id, exc)
         await publish_run_message(run_id, {"type": "error", "message": "执行失败，请查看服务日志"})
         await update_run_status(run_id, "error")
         await _notify_session_changed(user_id, session_id)
         return {"run_id": run_id, "status": "error"}
 
     try:
-        async with asyncio.timeout(_AGENT_TIMEOUT):
+        async with asyncio.timeout(_RUN_TIMEOUT):
             result = await graph.run(
                 requirement=requirement,
                 system_prompt=system_prompt,
@@ -333,7 +333,7 @@ async def _run_agent_pipeline(
                 no_rag_hits=not rag_sources,
             )
     except TimeoutError:
-        logger.error("[TASKS] Agent pipeline timed out after %ds (run=%s)", _AGENT_TIMEOUT, run_id)
+        logger.error("[TASKS] Assistant pipeline timed out after %ds (run=%s)", _RUN_TIMEOUT, run_id)
         await publish_run_message(run_id, {"type": "error", "message": "任务执行超时"})
         await update_run_status(run_id, "timeout")
         # 终止超时任务派生的所有操作系统子进程
@@ -342,7 +342,7 @@ async def _run_agent_pipeline(
         return {"run_id": run_id, "status": "timeout"}
     except asyncio.CancelledError:
         # "停止生成"：task.cancel() 沿 await 链传播，上游 LLM 请求随之中断。
-        logger.warning("[TASKS] Agent pipeline cancelled (run=%s)", run_id)
+        logger.warning("[TASKS] Assistant pipeline cancelled (run=%s)", run_id)
         # 半截内容也落库（只要有消息就入库）：取消时 emitter 中未 flush 的
         # 流式正文/思考保存为 chat_message，刷新后仍可见。
         with contextlib.suppress(Exception):
@@ -357,7 +357,7 @@ async def _run_agent_pipeline(
         # 思考占满输出预算、且关闭思考重试后仍无正文：这是「模型没给出回答」，
         # 不能当成功。给出明确可操作的提示，而不是笼统的「执行失败」。
         logger.error(
-            "[TASKS] Agent pipeline got empty answer (run=%s, finish=%s, thinking=%d chars)",
+            "[TASKS] Assistant pipeline got empty answer (run=%s, finish=%s, thinking=%d chars)",
             run_id, exc.finish_reason, exc.thinking_chars,
         )
         await publish_run_message(
@@ -375,7 +375,7 @@ async def _run_agent_pipeline(
         # LLM API 失败（HTTPStatusError 402/401/429 等）不得泄漏到
         # 任务外（“Task exception was never retrieved”），也不得让 run
         # 卡在 running。应发出错误事件并将 run 标记为失败。
-        logger.error("[TASKS] Agent pipeline failed (run=%s): %s", run_id, exc)
+        logger.error("[TASKS] Assistant pipeline failed (run=%s): %s", run_id, exc)
         # 不向客户端透出原始异常（可能含 httpx URL/内部细节），详情在服务日志。
         await publish_run_message(run_id, {"type": "error", "message": "执行失败，请查看服务日志"})
         await update_run_status(run_id, "error")
@@ -450,25 +450,8 @@ async def _run_agent_pipeline(
                 },
             )
 
-    pm_document = ""
-    code = last_content
-    review = ""
-    for m in messages:
-        if hasattr(m, "content") and isinstance(m.content, str):
-            if "<pm_document>" in m.content:
-                pm_document = m.content
-            if "<review>" in m.content:
-                review = m.content
-
     try:
-        await update_run_result(
-            run_id=run_id,
-            pm_document=pm_document,
-            code=code,
-            review=review,
-            approved=True,
-            status="converged",
-        )
+        await update_run_result(run_id=run_id, answer=last_content, status="converged")
         await _notify_session_changed(user_id, session_id)
     except Exception:
         # 成功路径的落库/通知失败不得逃逸 task（同 LLM 失败处理：标记 error）。
@@ -499,7 +482,7 @@ async def _run_agent_pipeline(
     except Exception:
         logger.warning("Failed to attach download links for run %s", run_id, exc_info=True)
 
-    # ── 保存消息 ──（现由 agent_graph.py 的 save_response_action 处理）
+    # ── 保存消息 ──（现由图节点保存回复处理）
 
     # ── 长期记忆 ──
     if session_id:
@@ -537,15 +520,12 @@ async def _run_agent_pipeline(
         {
             "type": "result",
             "status": "completed",
-            "approved": True,
-            "pm_document": pm_document,
-            "code": code,
-            "review": review,
+            "content": last_content,
         },
     )
 
     with contextlib.suppress(Exception):
         gc.collect()
     await asyncio.to_thread(log_memory_diff)
-    logger.info("=== EXIT _run_agent_pipeline run=#%s | run=%s ===", _run_counter, run_id)
+    logger.info("=== EXIT _run_chat_pipeline run=#%s | run=%s ===", _run_counter, run_id)
     return {"run_id": run_id, "status": "completed"}

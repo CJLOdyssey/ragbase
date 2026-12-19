@@ -11,9 +11,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 
 class CheckpointDB(Base):
-    """用于持久化 agent checkpoint 状态的 ORM 模型。"""
+    """用于持久化对话 checkpoint 状态的 ORM 模型。"""
 
-    __tablename__ = "agent_checkpoints"
+    __tablename__ = "chat_checkpoints"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     session_id: Mapped[str] = mapped_column(
@@ -28,7 +28,7 @@ class CheckpointDB(Base):
         nullable=True,
     )
     step_index: Mapped[int] = mapped_column(Integer, default=0)
-    agent_state: Mapped[str] = mapped_column(Text, nullable=False)  # JSON-serialized state
+    state_json: Mapped[str] = mapped_column(Text, nullable=False)  # JSON-serialized state
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
@@ -36,8 +36,8 @@ class CheckpointDB(Base):
 
 
 @dataclass
-class AgentCheckpoint:
-    """已保存 agent 状态的内存表示。"""
+class ChatCheckpoint:
+    """已保存对话状态的内存表示。"""
 
     session_id: str
     run_id: str | None
@@ -63,7 +63,7 @@ class AgentCheckpoint:
         )
 
     @classmethod
-    def from_json(cls, data: str) -> "AgentCheckpoint":
-        """将 JSON 字符串反序列化回 AgentCheckpoint。"""
+    def from_json(cls, data: str) -> "ChatCheckpoint":
+        """将 JSON 字符串反序列化回 ChatCheckpoint。"""
         obj = json.loads(data)
         return cls(**obj)

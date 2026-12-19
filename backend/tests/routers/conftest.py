@@ -37,7 +37,7 @@ async def _reset_db():
 
     所有路由测试共享一个模块级内存 SQLite 引擎（每个 xdist worker 一个），
     因此一个测试文件创建的记录会残留到同一 worker 的下一个文件。
-    这会导致用户/agent/角色跨文件泄漏，引发 UNIQUE username /
+    这会导致用户/助手/角色跨文件泄漏，引发 UNIQUE username /
     role_identifier 冲突和种子密码被篡改。
     参照 repository 测试的模式（tests/repository/conftest.py）：
     每个测试前重置 schema，使每个测试都从干净状态开始。

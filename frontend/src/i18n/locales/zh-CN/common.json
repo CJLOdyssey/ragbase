@@ -352,6 +352,8 @@
   },
   "memory": {
     "title": "会话记忆",
+    "typeContent": "内容",
+    "typeDecision": "决策",
     "empty": "暂无记忆",
     "emptyDesc": "对话过程中产生的记忆会在完成后显示",
     "exportJson": "导出 JSON",

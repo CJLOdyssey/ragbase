@@ -29,8 +29,8 @@ KNOWLEDGE_BASES = [
         "description": "运营策略、市场分析、用户增长、数据分析报告等业务类文档",
     },
     {
-        "name": "团队知识库",
-        "description": "团队规范、开发流程、新人入职指南、会议纪要等团队协作文档",
+        "name": "企业知识库",
+        "description": "企业规范、开发流程、新人入职指南、会议纪要等内部协作文档",
     },
 ]
 
@@ -326,7 +326,7 @@ docker compose exec backend python -m alembic upgrade head
 
 ### 3. 产品迭代（9月）
 
-- 上线团队协作功能
+- 上线多人协作功能
 - 优化移动端体验
 - 发布 v2.0 版本
 
@@ -364,7 +364,7 @@ docker compose exec backend python -m alembic upgrade head
 | 文档上传 | ✓ | ✓ | ✓ | ✓ |
 | RAG 检索 | △ | ✓ | ✓ | ✓ |
 | 多知识库 | ✓ | ✓ | △ | ✓ |
-| 团队协作 | ✓ | ✓ | ✗ | △ |
+| 多人协作 | ✓ | ✓ | ✗ | △ |
 | API 集成 | ✓ | ✓ | ✓ | ✓ |
 | 本地部署 | △ | ✗ | ✓ | ✓ |
 | 中文优化 | △ | ✓ | ✗ | ✓ |
@@ -395,7 +395,7 @@ docker compose exec backend python -m alembic upgrade head
 | 排名 | 需求 | 提及次数 | 优先级 |
 |------|------|----------|--------|
 | 1 | 支持更多文件格式（Excel、PPT） | 42 | P0 |
-| 2 | 团队协作空间 | 38 | P1 |
+| 2 | 多人协作空间 | 38 | P1 |
 | 3 | 移动端适配 | 29 | P1 |
 | 4 | API 限流配置 | 21 | P2 |
 | 5 | 自定义品牌 Logo | 18 | P2 |
@@ -408,18 +408,18 @@ docker compose exec backend python -m alembic upgrade head
 
 ### 改进建议
 > "希望支持 Excel 和 PPT 上传" — 某金融公司分析师
-> "需要团队空间功能，方便多人协作" — 某互联网公司开发
+> "需要多人协作空间功能，方便跨部门配合" — 某互联网公司开发
 
 ## 处理计划
 
 1. **本周**：上线 Excel/CSV 支持
-2. **下周**：启动团队空间设计
+2. **下周**：启动多人协作空间设计
 3. **月底**：移动端适配 v1
 """,
     },
-    # ── 团队知识库 ──
+    # ── 企业知识库 ──
     {
-        "kb_name": "团队知识库",
+        "kb_name": "企业知识库",
         "name": "新人入职指南.md",
         "knowledge_item_type": "document",
         "format": "md",
@@ -427,7 +427,7 @@ docker compose exec backend python -m alembic upgrade head
 
 ## 欢迎加入！
 
-恭喜你成为团队的一员！这份指南将帮助你快速融入。
+恭喜你成为公司的一员！这份指南将帮助你快速融入。
 
 ## 第一天
 
@@ -441,7 +441,7 @@ docker compose exec backend python -m alembic upgrade head
 - [ ] 阅读产品文档（见知识库）
 - [ ] 搭建本地开发环境
 - [ ] 完成第一个 Hello World PR
-- [ ] 参加团队周会
+- [ ] 参加部门周会
 
 ## 常用资源
 
@@ -467,7 +467,7 @@ docker compose exec backend python -m alembic upgrade head
 """,
     },
     {
-        "kb_name": "团队知识库",
+        "kb_name": "企业知识库",
         "name": "代码审查规范.md",
         "knowledge_item_type": "document",
         "format": "md",

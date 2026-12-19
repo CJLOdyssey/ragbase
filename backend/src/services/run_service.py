@@ -178,7 +178,7 @@ class RunService:
             await save_message(
                 run_id=run_id,
                 role="user",
-                agent_name="我",
+                sender_name="我",
                 content=requirement,
                 round_number=1,
             )
@@ -205,7 +205,7 @@ class RunService:
             if RUN_DISPATCH == "celery":
                 from tasks import registry as _reg
 
-                _reg.run_agent.delay(
+                _reg.run_chat.delay(
                     requirement=requirement, run_id=run_id, session_id=session_id,
                     api_key=api_key, api_base=api_base,
                     model=effective_model, user_id=user_id,
@@ -216,10 +216,10 @@ class RunService:
                 return {"run_id": run_id, "status": "pending", "session_id": session_id}
 
             # thread 模式：进程内后台任务
-            from tasks import _run_agent_pipeline
+            from tasks import _run_chat_pipeline
 
             task = asyncio.create_task(
-                _run_agent_pipeline(
+                _run_chat_pipeline(
                     requirement=requirement,
                     run_id=run_id,
                     session_id=session_id,
@@ -237,7 +237,7 @@ class RunService:
                 run_id, session_id, effective_model,
             )
         except Exception:
-            logger.exception("Failed to start agent task for run=%s", run_id)
+            logger.exception("Failed to start chat task for run=%s", run_id)
             await update_run_status(run_id, "error")
             raise
 
@@ -298,7 +298,7 @@ class RunService:
             await save_message(
                 run_id=run_id,
                 role="user",
-                agent_name="我",
+                sender_name="我",
                 content=(question or content).strip() or content,
                 round_number=1,
             )
@@ -315,7 +315,7 @@ class RunService:
         if RUN_DISPATCH == "celery":
             from tasks import registry as _reg
 
-            _reg.complete_agent.delay(
+            _reg.complete_chat.delay(
                 content=content, run_id=run_id, api_key=api_key,
                 api_base=api_base, model=effective_model, thinking=thinking,
                 question=question,

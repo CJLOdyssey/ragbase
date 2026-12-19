@@ -1,6 +1,6 @@
 """Graph 层异常定义。
 
-集中放在独立模块里，避免 ``graph.nodes`` / ``tasks.agent_pipeline``
+集中放在独立模块里，避免 ``graph.nodes`` / ``tasks.chat_pipeline``
 互相导入造成的循环依赖。
 """
 

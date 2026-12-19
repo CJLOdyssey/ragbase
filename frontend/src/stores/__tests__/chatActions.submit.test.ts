@@ -22,7 +22,6 @@ vi.mock('../../api/client', async () => {
     submitRequirement: h.mockSubmitReq,
     resumeRun: h.mockResumeRun,
     listKeys: h.mockListKeys,
-    listAgents: vi.fn().mockResolvedValue([]),
   };
 });
 
@@ -80,9 +79,9 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
   it('disconnects current run, truncates messages, and re-submits', async () => {
     const { disconnectRun } = await import('../../api/websocket');
     const userMsg = makeMsg({ id: 'u1', role: 'user', content: 'original' });
-    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -132,9 +131,9 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
     localStorage.setItem('ragbase-selected-model', 'Qwen/Qwen3-8B');
 
     const userMsg = makeMsg({ id: 'u1', role: 'user', content: 'original' });
-    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -158,9 +157,9 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
       content: 'original',
       parentRunId: 'run-2',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -184,9 +183,9 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
       content: 'original',
       parentRunId: 'run-1',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -205,15 +204,15 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
 });
 
 describe('editAndRegenerate', { tags: ['unit'] }, () => {
-  it('merges into the following agent answer and activates the new run', async () => {
+  it('merges into the following assistant answer and activates the new run', async () => {
     const userMsg = makeMsg({
       id: 'u1',
       role: 'user',
       content: 'old question',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'old answer' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'old answer' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -246,7 +245,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     );
   });
 
-  it('regenerates even when the edited user message has no following agent answer', async () => {
+  it('regenerates even when the edited user message has no following assistant answer', async () => {
     useChatStore.setState({
       messages: [makeMsg({ id: 'u1', role: 'user', content: 'solo' })],
       currentSessionId: 'sess-1',

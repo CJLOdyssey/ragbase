@@ -6,14 +6,14 @@ import pytest
 from celery.exceptions import Retry
 
 
-class TestRunAgentTask:
+class TestRunChatTask:
 
     @patch("tasks.registry._run_async")
     def test_success(self, mock_run_async):
         mock_run_async.return_value = {"run_id": "run-1", "status": "completed"}
-        from tasks.registry import run_agent
+        from tasks.registry import run_chat
 
-        result = run_agent.run(
+        result = run_chat.run(
             requirement="test req",
             run_id="run-1",
             session_id="sess-1",
@@ -24,20 +24,20 @@ class TestRunAgentTask:
         assert result == {"run_id": "run-1", "status": "completed"}
 
     def test_assertion_error_without_run_id(self):
-        from tasks.registry import run_agent
+        from tasks.registry import run_chat
         with pytest.raises(AssertionError, match="run_id must be provided"):
-            run_agent.run(requirement="test", run_id=None)
+            run_chat.run(requirement="test", run_id=None)
 
     @patch("tasks.registry._report_run_error")
     @patch("tasks.registry._run_async", side_effect=Exception("pipeline crash"))
     def test_failure_without_mock_fallback(self, mock_run_async, mock_report):
-        from tasks.registry import run_agent
+        from tasks.registry import run_chat
         with patch("tasks.registry.ENABLE_MOCK_FALLBACK", False):
             # 直接调用模式：patch self.retry，以明确断言重试分支
             # 被执行，而不是依赖 Celery 内部实现。
-            with patch.object(run_agent, "retry", side_effect=Retry) as mock_retry:
+            with patch.object(run_chat, "retry", side_effect=Retry) as mock_retry:
                 with pytest.raises(Retry):
-                    run_agent.run(requirement="test", run_id="run-1")
+                    run_chat.run(requirement="test", run_id="run-1")
         mock_retry.assert_called_once()
         # 重试前先把错误上报到 run。
         mock_report.assert_called_once()
@@ -47,11 +47,11 @@ class TestRunAgentTask:
     @patch("tasks.registry._try_mock_fallback")
     @patch("tasks.registry._run_async", side_effect=Exception("pipeline crash"))
     def test_failure_with_mock_fallback_success(self, mock_run_async, mock_fallback, mock_report):
-        from tasks.registry import run_agent
+        from tasks.registry import run_chat
         mock_fallback.return_value = {"run_id": "run-1", "status": "completed", "fallback": True}
 
         with patch("tasks.registry.ENABLE_MOCK_FALLBACK", True):
-            result = run_agent.run(requirement="test", run_id="run-1")
+            result = run_chat.run(requirement="test", run_id="run-1")
 
         assert result["fallback"] is True
         # 回退成功会短路：不上报错误，也不重试。
@@ -61,12 +61,12 @@ class TestRunAgentTask:
     @patch("tasks.registry._try_mock_fallback", return_value=None)
     @patch("tasks.registry._run_async", side_effect=Exception("pipeline crash"))
     def test_failure_with_mock_fallback_returns_none(self, mock_run_async, mock_fallback, mock_report):
-        from tasks.registry import run_agent
+        from tasks.registry import run_chat
 
         with patch("tasks.registry.ENABLE_MOCK_FALLBACK", True):
-            with patch.object(run_agent, "retry", side_effect=Retry) as mock_retry:
+            with patch.object(run_chat, "retry", side_effect=Retry) as mock_retry:
                 with pytest.raises(Retry):
-                    run_agent.run(requirement="test", run_id="run-1")
+                    run_chat.run(requirement="test", run_id="run-1")
         # 回退返回 None → 上报错误并重试任务。
         mock_retry.assert_called_once()
         mock_report.assert_called_once()
@@ -74,9 +74,9 @@ class TestRunAgentTask:
     @patch("tasks.registry._run_async")
     def test_no_session_no_agent(self, mock_run_async):
         mock_run_async.return_value = {"run_id": "run-1", "status": "completed"}
-        from tasks.registry import run_agent
+        from tasks.registry import run_chat
 
-        result = run_agent.run(
+        result = run_chat.run(
             requirement="test req",
             run_id="run-1",
             session_id=None,
@@ -90,13 +90,13 @@ class TestRunAgentTask:
     def test_elapse_logging(self, mock_run_async, caplog):
         """SUCCESS 日志记录 elapsed 与 retry 信息。"""
         mock_run_async.return_value = {"run_id": "run-1", "status": "completed"}
-        from tasks.registry import run_agent
+        from tasks.registry import run_chat
 
         reg_logger = logging.getLogger("tasks.registry")
         reg_logger.propagate = True
         try:
             with caplog.at_level(logging.INFO, logger="tasks.registry"):
-                result = run_agent.run(
+                result = run_chat.run(
                     requirement="test req",
                     run_id="run-1",
                 )
@@ -130,23 +130,23 @@ class TestIndexKnowledgeItemTask:
 
 def test_task_names_unique():
     """Celery 任务名全局唯一（重复注册会互相覆盖）。"""
-    from tasks.registry import complete_agent, health_snapshot, index_knowledge_item, reindex_sweep, run_agent
+    from tasks.registry import complete_chat, health_snapshot, index_knowledge_item, reindex_sweep, run_chat
 
     names = [
         t.name
-        for t in (run_agent, index_knowledge_item, reindex_sweep, health_snapshot, complete_agent)
+        for t in (run_chat, index_knowledge_item, reindex_sweep, health_snapshot, complete_chat)
     ]
     assert len(names) == len(set(names))
 
 
-class TestCompleteAgentTask:
+class TestCompleteChatTask:
 
     @patch("tasks.registry._run_async")
     def test_success(self, mock_run_async):
         mock_run_async.return_value = None
-        from tasks.registry import complete_agent
+        from tasks.registry import complete_chat
 
-        result = complete_agent.run(
+        result = complete_chat.run(
             content="hello",
             run_id="run-1",
             api_key="sk-test",
@@ -159,9 +159,9 @@ class TestCompleteAgentTask:
     @patch("tasks.registry._run_async")
     def test_success_with_thinking(self, mock_run_async):
         mock_run_async.return_value = None
-        from tasks.registry import complete_agent
+        from tasks.registry import complete_chat
 
-        result = complete_agent.run(
+        result = complete_chat.run(
             content="hello",
             run_id="run-1",
             api_key="sk-test",
@@ -173,10 +173,10 @@ class TestCompleteAgentTask:
 
     @patch("tasks.registry._run_async", side_effect=Exception("stream failed"))
     def test_failure_raises(self, mock_run_async):
-        from tasks.registry import complete_agent
+        from tasks.registry import complete_chat
 
         with pytest.raises(Exception, match="stream failed"):
-            complete_agent.run(
+            complete_chat.run(
                 content="test",
                 run_id="run-1",
                 api_key="sk-test",
@@ -185,9 +185,9 @@ class TestCompleteAgentTask:
     @patch("tasks.registry._run_async")
     def test_success_with_custom_model_and_base(self, mock_run_async):
         mock_run_async.return_value = None
-        from tasks.registry import complete_agent
+        from tasks.registry import complete_chat
 
-        result = complete_agent.run(
+        result = complete_chat.run(
             content="test content",
             run_id="run-cust",
             api_key="sk-key",

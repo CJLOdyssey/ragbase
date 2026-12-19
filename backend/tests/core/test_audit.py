@@ -16,7 +16,7 @@ class TestLogAudit:
         mock_factory.return_value.__aenter__.return_value = mock_session
         mock_get_factory.return_value = mock_factory
 
-        await log_audit("create", "agent", "my-agent", "创建成功")
+        await log_audit("create", "session", "my-session", "创建成功")
 
         from orm import AuditLogDB
 
@@ -24,8 +24,8 @@ class TestLogAudit:
         added = mock_session.add.call_args[0][0]
         assert isinstance(added, AuditLogDB)
         assert added.action == "create"
-        assert added.entity_type == "agent"
-        assert added.entity_name == "my-agent"
+        assert added.entity_type == "session"
+        assert added.entity_name == "my-session"
         assert added.detail == "创建成功"
         mock_session.commit.assert_awaited_once()
 

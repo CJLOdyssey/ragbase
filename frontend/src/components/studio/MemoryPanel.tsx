@@ -111,10 +111,10 @@ export default function MemoryPanel({ sessionId, onClose }: Props) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs font-medium text-[var(--color-accent)]">
-                      {m.agent_role}
+                      {t('assistant.label')}
                     </span>
                     <span className="text-xs text-[var(--color-text-muted)]">
-                      {m.content_type}
+                      {t(m.content_type === 'decision' ? 'memory.typeDecision' : 'memory.typeContent')}
                     </span>
                   </div>
                   <p className="text-sm text-[var(--color-text-primary)] m-0 leading-relaxed">

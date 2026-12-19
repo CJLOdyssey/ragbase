@@ -39,7 +39,7 @@ class TestMemoryEntryItemValidation:
         with pytest.raises(ValidationError):
             MemoryEntryItem(
                 id="m1",
-                agent_role="pm",
+                role="assistant",
                 content_type="invalid_type",
                 summary="test",
                 details="test",
@@ -49,10 +49,10 @@ class TestMemoryEntryItemValidation:
     def test_content_type_accepts_valid(self):
         from core.models import MemoryEntryItem
 
-        for valid_type in ("pm_document", "code", "review", "decision"):
+        for valid_type in ("content", "decision"):
             item = MemoryEntryItem(
                 id="m1",
-                agent_role="pm",
+                role="assistant",
                 content_type=valid_type,
                 summary="test",
                 details="test",

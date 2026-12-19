@@ -122,8 +122,8 @@ describe('MemoryPanel', () => {
     const mockMemories = [
       {
         id: 'memory-1',
-        agent_role: 'assistant',
-        content_type: 'text',
+        role: 'assistant',
+        content_type: 'content',
         summary: 'Test memory summary',
         created_at: '2024-01-01T00:00:00Z',
       },
@@ -135,8 +135,8 @@ describe('MemoryPanel', () => {
     
     await waitFor(() => {
       expect(screen.getByText('Test memory summary')).toBeInTheDocument();
-      expect(screen.getByText('assistant')).toBeInTheDocument();
-      expect(screen.getByText('text')).toBeInTheDocument();
+      expect(screen.getByText('assistant.label')).toBeInTheDocument();
+      expect(screen.getByText('memory.typeContent')).toBeInTheDocument();
     });
   });
 
@@ -144,8 +144,8 @@ describe('MemoryPanel', () => {
     const mockMemories = [
       {
         id: 'memory-1',
-        agent_role: 'assistant',
-        content_type: 'text',
+        role: 'assistant',
+        content_type: 'content',
         summary: 'Test memory summary',
         created_at: '2024-01-01T00:00:00Z',
       },
@@ -165,8 +165,8 @@ describe('MemoryPanel', () => {
     const mockMemories = [
       {
         id: 'memory-1',
-        agent_role: 'assistant',
-        content_type: 'text',
+        role: 'assistant',
+        content_type: 'content',
         summary: 'Test memory summary',
         created_at: '2024-01-01T00:00:00Z',
       },
@@ -191,8 +191,8 @@ describe('MemoryPanel', () => {
     const mockMemories = [
       {
         id: 'memory-1',
-        agent_role: 'assistant',
-        content_type: 'text',
+        role: 'assistant',
+        content_type: 'content',
         summary: 'Test memory summary',
         created_at: '2024-01-01T00:00:00Z',
       },
@@ -238,8 +238,8 @@ describe('MemoryPanel', () => {
     const mockMemories = [
       {
         id: 'memory-1',
-        agent_role: 'assistant',
-        content_type: 'text',
+        role: 'assistant',
+        content_type: 'content',
         summary: 'Test memory summary',
         created_at: '2024-01-01T00:00:00Z',
       },

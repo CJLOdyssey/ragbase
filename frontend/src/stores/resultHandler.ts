@@ -9,15 +9,8 @@ import type {
   WsThumbsEvent,
 } from './wsEvents';
 
-function makeRunResult(code: string): RunResult {
-  return {
-    code,
-    requirement: '',
-    pm_document: '',
-    review: '',
-    approved: false,
-    status: 'completed',
-  };
+function makeRunResult(content: string): RunResult {
+  return { content, status: 'completed' };
 }
 
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
@@ -25,14 +18,14 @@ type GetFn = () => ChatState;
 
 function buildReplacementMessage(
   newId: string,
-  agentName: string,
+  senderName: string,
   content: string,
   thinking: string,
 ): ChatMessage {
   return {
     id: newId,
     role: 'assistant',
-    agent_name: agentName,
+    sender_name: senderName,
     content,
     thinking,
     round_number: 0,
@@ -78,12 +71,12 @@ export function handleThinkingDone(
       ...base,
       buildReplacementMessage(
         newId,
-        oldMsg?.agent_name || msg.agent_name || 'Agent',
+        oldMsg?.sender_name || msg.sender_name || '助手',
         oldContent,
         thinking,
       ),
     ],
-    currentRole: msg.agent_name || 'Agent',
+    currentRole: msg.sender_name || '助手',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
@@ -117,14 +110,14 @@ export function handleResultEvent(
   msg: WsResultEvent,
 ): void {
   const runId = get().currentRunId;
-  const codeContent: string = msg.code ? String(msg.code) : '';
+  const content: string = msg.content ? String(msg.content) : '';
   set((_s) => {
     let msgs = _s.messages;
     if (_s.streamingId) {
       msgs = _s.messages.map((m) => {
         if (m.id !== _s.streamingId) return m;
         const updated: Record<string, unknown> = {};
-        if (codeContent) updated.content = codeContent;
+        if (content) updated.content = content;
         if (m.thinking === '') updated.thinking = undefined;
         return { ...m, ...updated, thinkingDone: true } as ChatMessage;
       });
@@ -162,7 +155,7 @@ export function handleResultEvent(
       // 续写/生成完成：清除中断标记，避免「已中断/继续」按钮永久残留
       // （否则用户可无限次继续 → 每次续写 run 的思考都追加，思考内容爆炸）。
       interruptedMessageId: null,
-      result: makeRunResult(codeContent),
+      result: makeRunResult(content),
       skipThinking: false,
     };
   });

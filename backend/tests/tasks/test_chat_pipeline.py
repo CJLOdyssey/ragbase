@@ -1,12 +1,12 @@
-"""Tests for backend.tasks.agent_pipeline — single-agent content generation pipeline.
+"""Tests for backend.tasks.chat_pipeline — single-assistant content generation pipeline.
 
 Mock all external dependencies: Redis, LLM APIs, LangGraph, repositories.
-ragbase 场景无 Agent 配置/工具/MCP 绑定，管线直接以默认提示词运行。
+ragbase 场景无多角色配置/工具/MCP 绑定，管线直接以默认提示词运行。
 """
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from tasks.agent_pipeline import _run_agent_pipeline
+from tasks.chat_pipeline import _run_chat_pipeline
 
 # =============================================================================
 # 测试夹具
@@ -14,32 +14,32 @@ from tasks.agent_pipeline import _run_agent_pipeline
 
 @pytest.fixture
 def mock_agent_deps(monkeypatch):
-    """为 _run_agent_pipeline mock 所有外部依赖。"""
+    """为 _run_chat_pipeline mock 所有外部依赖。"""
     # 测试环境不应触发真实 token 预算检查（会走 SQLite 无表查询）。
     monkeypatch.delenv("USER_DAILY_TOKEN_BUDGET", raising=False)
     patchers = [
-        patch("tasks.agent_pipeline.load_config"),
-        patch("tasks.agent_pipeline.get_session_memories", new_callable=AsyncMock),
-        patch("tasks.agent_pipeline.get_session_messages", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.load_config"),
+        patch("tasks.chat_pipeline.get_session_memories", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.get_session_messages", new_callable=AsyncMock),
         patch(
-            "tasks.agent_pipeline.get_run_ancestors",
+            "tasks.chat_pipeline.get_run_ancestors",
             new_callable=AsyncMock,
             # 分支记忆：父链必须有成员，否则 memories/rag 分支被空链短路跳过。
             # MagicMock.__eq__ 恒真 → 过滤必然通过。
             return_value=[MagicMock(id="ancestor-1")],
         ),
-        patch("tasks.agent_pipeline.update_run_status", new_callable=AsyncMock),
-        patch("tasks.agent_pipeline.update_run_result", new_callable=AsyncMock),
-        patch("tasks.agent_pipeline.log_key_usage", new_callable=AsyncMock),
-        patch("tasks.agent_pipeline.publish_run_message", new_callable=AsyncMock),
-        patch("tasks.agent_pipeline.create_checkpointer_async", new_callable=AsyncMock),
-        patch("tasks.agent_pipeline.StreamEmitter", new=MagicMock(return_value=AsyncMock())),
-        patch("tasks.agent_pipeline.SingleAgentGraph"),
-        patch("tasks.agent_pipeline._build_session_context", return_value="session_ctx"),
-        patch("tasks.agent_pipeline._get_rag_context", new_callable=AsyncMock, return_value=("rag_ctx", [])),
-        patch("tasks.agent_pipeline._save_output_memories", new_callable=AsyncMock),
-        patch("tasks.agent_pipeline.list_attachments_by_run", new_callable=AsyncMock, return_value=[]),
-        patch("tasks.agent_pipeline.tracemalloc"),
+        patch("tasks.chat_pipeline.update_run_status", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.update_run_result", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.log_key_usage", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.publish_run_message", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.create_checkpointer_async", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.StreamEmitter", new=MagicMock(return_value=AsyncMock())),
+        patch("tasks.chat_pipeline.ChatGraph"),
+        patch("tasks.chat_pipeline._build_session_context", return_value="session_ctx"),
+        patch("tasks.chat_pipeline._get_rag_context", new_callable=AsyncMock, return_value=("rag_ctx", [])),
+        patch("tasks.chat_pipeline._save_output_memories", new_callable=AsyncMock),
+        patch("tasks.chat_pipeline.list_attachments_by_run", new_callable=AsyncMock, return_value=[]),
+        patch("tasks.chat_pipeline.tracemalloc"),
     ]
     mocks = {}
     for p in patchers:
@@ -51,7 +51,7 @@ def mock_agent_deps(monkeypatch):
 
 
 def _default_mocks(mocks):
-    """配置默认的正常路径 mock（无 agent 配置、无工具）。"""
+    """配置默认的正常路径 mock（无多角色配置、无工具）。"""
     cfg = MagicMock()
     cfg.model = "test-model"
     mocks["load_config"].return_value = cfg
@@ -64,19 +64,19 @@ def _default_mocks(mocks):
         "output_tokens": 50,
         "model": "test-model",
     }
-    mocks["SingleAgentGraph"].return_value = graph
+    mocks["ChatGraph"].return_value = graph
 
     return graph
 
 
 # =============================================================================
-# _run_agent_pipeline 测试
+# _run_chat_pipeline 测试
 # =============================================================================
 
-class TestRunAgentPipeline:
+class TestRunChatPipeline:
     async def test_basic_success(self, mock_agent_deps):
         _default_mocks(mock_agent_deps)
-        result = await _run_agent_pipeline(
+        result = await _run_chat_pipeline(
             run_id="run-1",
             requirement="写一篇小红书笔记",
             session_id=None,
@@ -86,7 +86,7 @@ class TestRunAgentPipeline:
             model=None,
         )
         assert result is not None
-        mock_agent_deps["SingleAgentGraph"].assert_called_once()
+        mock_agent_deps["ChatGraph"].assert_called_once()
 
     async def test_prompt_id_injects_system_prompt(self, mock_agent_deps):
         """启用提示词经 prompt_id 加载并注入为 system_prompt。"""
@@ -95,7 +95,7 @@ class TestRunAgentPipeline:
             "graph.helpers.load_active_user_prompt",
             new=AsyncMock(return_value="你是产品问答助手。"),
         ):
-            await _run_agent_pipeline(
+            await _run_chat_pipeline(
                 run_id="run-prompt",
                 requirement="问题",
                 session_id=None,
@@ -111,7 +111,7 @@ class TestRunAgentPipeline:
             "graph.helpers.load_active_user_prompt",
             new=AsyncMock(return_value=""),
         ):
-            await _run_agent_pipeline(
+            await _run_chat_pipeline(
                 run_id="run-draft",
                 requirement="问题",
                 session_id=None,
@@ -123,7 +123,7 @@ class TestRunAgentPipeline:
     async def test_runs_without_tools_binding(self, mock_agent_deps):
         """ragbase 无工具生态：管线不绑定任何工具，直接以默认图运行。"""
         graph = _default_mocks(mock_agent_deps)
-        result = await _run_agent_pipeline(
+        result = await _run_chat_pipeline(
             run_id="run-2",
             requirement="写一篇公众号文章",
             session_id=None,
@@ -138,9 +138,9 @@ class TestRunAgentPipeline:
     async def test_session_context_injected_when_session_id(self, mock_agent_deps):
         _default_mocks(mock_agent_deps)
         mock_agent_deps["get_session_memories"].return_value = [
-            MagicMock(content_type="content", agent_role="assistant", summary="摘要")
+            MagicMock(content_type="content", role="assistant", summary="摘要")
         ]
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-3",
             requirement="继续写",
             session_id="sess-1",
@@ -149,14 +149,14 @@ class TestRunAgentPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_agent_deps["SingleAgentGraph"].return_value
+        graph = mock_agent_deps["ChatGraph"].return_value
         call_kwargs = graph.run.call_args[1]
         assert call_kwargs["session_context"]
 
     async def test_rag_context_loaded_when_session(self, mock_agent_deps):
         _default_mocks(mock_agent_deps)
         mock_agent_deps["get_session_memories"].return_value = []
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-4",
             requirement="基于知识条目写文案",
             session_id="sess-2",
@@ -171,7 +171,7 @@ class TestRunAgentPipeline:
         """R1: 检索 0 命中 → graph 收到 no_rag_hits=True（注入拒答指引）。"""
         _default_mocks(mock_agent_deps)
         mock_agent_deps["_get_rag_context"].return_value = ("rag_ctx", [])
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-rag-empty",
             requirement="知识库问题",
             session_id="sess-r1",
@@ -180,14 +180,14 @@ class TestRunAgentPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_agent_deps["SingleAgentGraph"].return_value
+        graph = mock_agent_deps["ChatGraph"].return_value
         assert graph.run.call_args[1]["no_rag_hits"] is True
 
     async def test_no_rag_hits_signal_false_when_sources_exist(self, mock_agent_deps):
         """R1 反例：有检索命中 → 不注入拒答指引（防 0.253 式保守化）。"""
         _default_mocks(mock_agent_deps)
         mock_agent_deps["_get_rag_context"].return_value = ("rag_ctx", [{"id": "c1", "text": "spec"}])
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-rag-hit",
             requirement="知识库问题",
             session_id="sess-r1b",
@@ -196,12 +196,12 @@ class TestRunAgentPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_agent_deps["SingleAgentGraph"].return_value
+        graph = mock_agent_deps["ChatGraph"].return_value
         assert graph.run.call_args[1]["no_rag_hits"] is False
 
     async def test_key_usage_logged(self, mock_agent_deps):
         _default_mocks(mock_agent_deps)
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-5",
             requirement="生成标题",
             session_id=None,
@@ -214,7 +214,7 @@ class TestRunAgentPipeline:
 
     async def test_memory_saved_on_success(self, mock_agent_deps):
         _default_mocks(mock_agent_deps)
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-6",
             requirement="写文案",
             session_id="sess-3",
@@ -227,7 +227,7 @@ class TestRunAgentPipeline:
 
     async def test_run_status_running_then_result(self, mock_agent_deps):
         _default_mocks(mock_agent_deps)
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-7",
             requirement="写文案",
             session_id=None,
@@ -245,8 +245,8 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(side_effect=RuntimeError("LLM down"))
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
-        result = await _run_agent_pipeline(
+        mock_agent_deps["ChatGraph"].return_value = graph
+        result = await _run_chat_pipeline(
             run_id="run-8",
             requirement="写文案",
             session_id=None,
@@ -268,8 +268,8 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
-        await _run_agent_pipeline(
+        mock_agent_deps["ChatGraph"].return_value = graph
+        await _run_chat_pipeline(
             run_id="run-9",
             requirement="写文案",
             session_id=None,
@@ -278,8 +278,8 @@ class TestRunAgentPipeline:
             api_base=None,
             model="custom-model",
         )
-        # model 参数走 SingleAgentGraph 构造器（graph.run 不接收 model）。
-        graph_kwargs = mock_agent_deps["SingleAgentGraph"].call_args.kwargs
+        # model 参数走 ChatGraph 构造器（graph.run 不接收 model）。
+        graph_kwargs = mock_agent_deps["ChatGraph"].call_args.kwargs
         assert graph_kwargs["model"] == "custom-model"
 
     async def test_converged_save_failure_marks_error(self, mock_agent_deps):
@@ -289,10 +289,10 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
+        mock_agent_deps["ChatGraph"].return_value = graph
         mock_agent_deps["update_run_result"].side_effect = RuntimeError("db down")
 
-        result = await _run_agent_pipeline(
+        result = await _run_chat_pipeline(
             run_id="run-savefail",
             requirement="写文案",
             session_id=None,
@@ -314,7 +314,7 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
+        mock_agent_deps["ChatGraph"].return_value = graph
         # 空历史触发首轮 RAG ingest 分支（dict 重新赋值不生效，必须改 return_value）。
         mock_agent_deps["get_session_messages"].return_value = []
         with patch(
@@ -322,7 +322,7 @@ class TestRunAgentPipeline:
             new_callable=AsyncMock,
             side_effect=RuntimeError("ingest down"),
         ) as mock_ingest:
-            result = await _run_agent_pipeline(
+            result = await _run_chat_pipeline(
                 run_id="run-ingest",
                 requirement="写文案",
                 session_id="s-1",
@@ -341,9 +341,9 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(side_effect=TimeoutError("slow"))
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
+        mock_agent_deps["ChatGraph"].return_value = graph
 
-        result = await _run_agent_pipeline(
+        result = await _run_chat_pipeline(
             run_id="run-timeout",
             requirement="写文案",
             session_id=None,
@@ -364,10 +364,10 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(side_effect=_asyncio.CancelledError())
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
+        mock_agent_deps["ChatGraph"].return_value = graph
 
         with pytest.raises(_asyncio.CancelledError):
-            await _run_agent_pipeline(
+            await _run_chat_pipeline(
                 run_id="run-cancel",
                 requirement="写文案",
                 session_id=None,
@@ -390,9 +390,9 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
-        with patch("tasks.agent_pipeline._flag_output", return_value=["injection"]):
-            await _run_agent_pipeline(
+        mock_agent_deps["ChatGraph"].return_value = graph
+        with patch("tasks.chat_pipeline._flag_output", return_value=["injection"]):
+            await _run_chat_pipeline(
                 run_id="run-flag",
                 requirement="写文案",
                 session_id=None,
@@ -412,16 +412,16 @@ class TestRunAgentPipeline:
         mock_agent_deps["load_config"].return_value = cfg
         graph = MagicMock()
         graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_agent_deps["SingleAgentGraph"].return_value = graph
+        mock_agent_deps["ChatGraph"].return_value = graph
         hits = [
             {"type": "email", "match": "alice@example.com"},
             {"type": "cn_phone", "match": "13800138000"},
         ]
         with (
             patch("rag.rag_pii.scan_pii", return_value=hits),
-            patch("tasks.agent_pipeline.logger.warning") as warning,
+            patch("tasks.chat_pipeline.logger.warning") as warning,
         ):
-            await _run_agent_pipeline(
+            await _run_chat_pipeline(
                 run_id="run-pii",
                 requirement="写文案",
                 session_id=None,
@@ -450,7 +450,7 @@ class TestRunAgentPipeline:
         att.filename = "att_test.txt"
         att.extracted_text = "Codex 配置 DeepSeek 完全指南"
         mock_agent_deps["list_attachments_by_run"].return_value = [att]
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-att",
             requirement="这个文档写了什么",
             session_id="sess-1",
@@ -459,7 +459,7 @@ class TestRunAgentPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_agent_deps["SingleAgentGraph"].return_value
+        graph = mock_agent_deps["ChatGraph"].return_value
         session_context = graph.run.await_args.kwargs["session_context"]
         assert "[附件: att_test.txt]" in session_context
         assert "Codex 配置 DeepSeek 完全指南" in session_context
@@ -471,7 +471,7 @@ class TestRunAgentPipeline:
         att.filename = "empty.bin"
         att.extracted_text = None
         mock_agent_deps["list_attachments_by_run"].return_value = [att]
-        await _run_agent_pipeline(
+        await _run_chat_pipeline(
             run_id="run-att-empty",
             requirement="test",
             session_id="sess-1",
@@ -480,6 +480,6 @@ class TestRunAgentPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_agent_deps["SingleAgentGraph"].return_value
+        graph = mock_agent_deps["ChatGraph"].return_value
         session_context = graph.run.await_args.kwargs["session_context"]
         assert "empty.bin" not in session_context

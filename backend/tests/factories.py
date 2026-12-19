@@ -1,7 +1,7 @@
 """Test data factories for RagBase backend tests.
 
 仅保留 ragbase 实际存在的资源（session/prompt）；已被裁剪模块
-（agents/tools/skills/mcps/teams/workflows）的工厂不得复活。
+（旧版已裁剪模块）的工厂不得复活。
 """
 
 import uuid

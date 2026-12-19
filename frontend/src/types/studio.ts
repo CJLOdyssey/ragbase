@@ -27,9 +27,6 @@ export interface Message {
   thinkingDone?: boolean;
   plan?: PlanStep[];
   action?: MessageAction;
-  hasArtifact?: boolean;
-  artifactType?: string;
-  artifactTitle?: string;
   isTyping?: boolean;
   userVersions?: string[];
   currentUserVersion?: number;

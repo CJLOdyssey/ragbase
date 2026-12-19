@@ -100,9 +100,9 @@
       "category": "lexical"
     },
     {
-      "query": "能不能用 langchain agent",
+      "query": "能不能用 langchain 高层链式封装",
       "expected_snippets": [
-        "禁止 langchain 高层 Agent 抽象"
+        "禁止 langchain 高层链式抽象"
       ],
       "category": "semantic",
       "negative_snippets": [

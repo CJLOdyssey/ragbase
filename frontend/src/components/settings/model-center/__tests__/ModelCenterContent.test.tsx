@@ -45,7 +45,7 @@ const KEY_DEEPSEEK: KeyItem = {
   id: 'k-deepseek',
   provider: 'deepseek',
   capabilities: ['llm'],
-  label: 'DeepSeek 团队',
+  label: 'DeepSeek 系列',
   key_masked: 'sk-...uv4',
   base_url: 'https://api.deepseek.com/v1',
   models: ['deepseek-chat'],
@@ -141,7 +141,7 @@ describe('ModelCenterContent', () => {
     expect(screen.getAllByText('DeepSeek').length).toBeGreaterThan(0);
     // 密钥归属：列表直接显示密钥名称，避免同供应商多把钥匙时无法分辨。
     expect(screen.getAllByText('OpenAI 主').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('DeepSeek 团队').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('DeepSeek 系列').length).toBeGreaterThan(0);
     // 三 Tab：模型 / API 密钥 / 用量；密钥页不在默认模型页渲染。
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.queryByText('密钥名称')).not.toBeInTheDocument();
@@ -221,14 +221,14 @@ describe('ModelCenterContent', () => {
     fireEvent.click(trigger);
 
     const pop = document.querySelector('.ui-filter-pop') as HTMLElement;
-    fireEvent.click(within(pop).getByRole('option', { name: /DeepSeek 团队/ }));
+    fireEvent.click(within(pop).getByRole('option', { name: /DeepSeek 系列/ }));
 
     await waitFor(() => {
       expect(screen.queryByText('gpt-4o')).not.toBeInTheDocument();
     });
     expect(screen.queryByText('gpt-4o-mini')).not.toBeInTheDocument();
     expect(screen.getByText('deepseek-chat')).toBeInTheDocument();
-    expect(trigger).toHaveTextContent('DeepSeek 团队');
+    expect(trigger).toHaveTextContent('DeepSeek 系列');
   });
 
   it('filters models by provider alone, without choosing a model', async () => {    renderModal();

@@ -6,7 +6,7 @@ from checkpoint import create_checkpointer
 from checkpoint.factory import close_checkpointer
 
 
-class TestOwnedAgentRuns:
+class TestOwnedChatRuns:
     """验证 checkpoint 与 RBAC 所有权能正确协同工作。"""
 
     def test_sqlite_checkpointer_create(self, tmp_path):

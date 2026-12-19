@@ -1,6 +1,6 @@
-"""用于解耦 agent graph 引擎的抽象 Protocol 接口。
+"""用于解耦对话 graph 引擎的抽象 Protocol 接口。
 
-这些协议定义了 ``graph.py``（SingleAgentGraph）依赖的契约，
+这些协议定义了 ``graph.py``（ChatGraph）依赖的契约，
 使测试和替代实现可以用 ``llm_stream.py`` 中的具体类
 来替换。
 """

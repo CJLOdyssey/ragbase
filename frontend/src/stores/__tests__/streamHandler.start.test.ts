@@ -15,20 +15,20 @@ vi.mock('./uid', () => ({ uid: vi.fn(() => 'uid-fixed') }));
 describe('handleStreamStart', { tags: ['unit'] }, () => {
   it('creates new message with chunk when no continuingId', () => {
     const s = makeState();
-    const msg = { type: 'stream' as const, content: '', agent_name: 'Bot' };
+    const msg = { type: 'stream' as const, content: '', sender_name: '助手' };
     const result = handleStreamStart(s as never, msg, 'hello');
 
     expect(result.streamingId).toBeDefined();
     expect(result.messages![0].content).toBe('hello');
-    expect(result.messages![0].agent_name).toBe('Bot');
-    expect(result.currentRole).toBe('Bot');
+    expect(result.messages![0].sender_name).toBe('助手');
+    expect(result.currentRole).toBe('助手');
   });
 
-  it('defaults agent name to Agent', () => {
+  it('defaults sender name to 助手', () => {
     const s = makeState();
     const result = handleStreamStart(s as never, { type: 'stream' }, 'hi');
 
-    expect(result.messages![0].agent_name).toBe('Agent');
+    expect(result.messages![0].sender_name).toBe('助手');
   });
 
   it('replaces continuing message when continuingId present', () => {
@@ -41,13 +41,13 @@ describe('handleStreamStart', { tags: ['unit'] }, () => {
 
     const result = handleStreamStart(
       s as never,
-      { type: 'stream', agent_name: 'Bot' },
+      { type: 'stream', sender_name: '助手' },
       ' continues',
     );
 
     expect(result.continuingId).toBeNull();
     expect(result.messages![0].content).toBe('interrupted continues');
-    expect(result.messages![0].agent_name).toBe('Agent');
+    expect(result.messages![0].sender_name).toBe('助手');
   });
 
   it('clears pendingVersions during continuation (no archival in branch model)', () => {
@@ -93,7 +93,7 @@ describe('handleStreamStart', { tags: ['unit'] }, () => {
 
     const result = handleStreamStart(
       s as never,
-      { type: 'stream', agent_name: 'Bot' },
+      { type: 'stream', sender_name: '助手' },
       ' fresh',
     );
 

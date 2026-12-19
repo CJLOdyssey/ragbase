@@ -1,4 +1,4 @@
-"""agent 运行的 mock 回退 —— LLM 不可用时使用预置响应。
+"""助手运行的 mock 回退 —— LLM 不可用时使用预置响应。
 
 通过 ``ENABLE_MOCK_FALLBACK=1`` 启用（见 tasks/registry.py）。
 """
@@ -25,11 +25,10 @@ class MockOutput:
 
     response: str = ""
     status: str = "converged"
-    approved: bool = False
 
 
 async def run_mock(requirement: str, run_id: str, session_id: str | None) -> MockOutput:
-    """使用预置响应消息运行 mock agent pipeline。
+    """使用预置响应消息运行 mock 助手流水线。
 
     ``session_id`` 是共享 runner 契约的一部分（为与
     tasks/pipeline_utils.py 直接兼容而保留），但 mock 不需要它。
@@ -37,7 +36,7 @@ async def run_mock(requirement: str, run_id: str, session_id: str | None) -> Moc
     emitter = StreamEmitter(run_id)
     messages = [f"收到需求：{requirement[:100]}", *_MESSAGES]
     for msg in messages:
-        await emitter.emit_message("Agent", msg)
+        await emitter.emit_message("助手", msg)
         await asyncio.sleep(0.5)
 
-    return MockOutput(response="\n".join(messages), approved=True)
+    return MockOutput(response="\n".join(messages))

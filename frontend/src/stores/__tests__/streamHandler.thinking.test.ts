@@ -20,13 +20,13 @@ describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
     const s = makeState();
     const result = handleThinkingStreamNew(
       s as never,
-      { type: 'thinking_stream', agent_name: 'Bot' },
+      { type: 'thinking_stream', sender_name: '助手' },
       'think content',
     );
 
     expect(result.messages![0].thinking).toBe('think content');
     expect(result.messages![0].content).toBe('');
-    expect(result.currentRole).toBe('Bot');
+    expect(result.currentRole).toBe('助手');
   });
 
   it('replaces continuing message with accumulated thinking', () => {

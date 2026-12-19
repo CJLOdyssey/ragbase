@@ -92,7 +92,7 @@ class SessionDeleteOut(BaseModel):
 
 class SessionMemoryOut(BaseModel):
     id: str
-    agent_role: str
+    role: str
     content_type: str
     summary: str
     details: str | None
@@ -192,7 +192,7 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
             messages_by_run[m.run_id].append({
                 "id": m.id,
                 "role": m.role,
-                "agent_name": m.agent_name,
+                "sender_name": m.sender_name,
                 "content": m.content,
                 "thinking": m.thinking,
                 "round_number": m.round_number,
@@ -214,10 +214,7 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
                 {
                     "id": r.id,
                     "requirement": r.requirement,
-                    "pm_document": r.pm_document,
-                    "code": r.code,
-                    "review": r.review,
-                    "approved": r.approved,
+                    "answer": r.answer,
                     "status": r.status,
                     "parent_run_id": r.parent_run_id,
                     "requirement_versions": parse_json_list(r.requirement_versions),
@@ -231,7 +228,7 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
             "memories": [
                 {
                     "id": m.id,
-                    "agent_role": m.agent_role,
+                    "role": m.role,
                     "content_type": m.content_type,
                     "summary": m.summary,
                     "details": m.details,
@@ -352,7 +349,7 @@ async def list_session_memories(request: Request, session_id: str) -> Any:
         return [
             {
                 "id": m.id,
-                "agent_role": m.agent_role,
+                "role": m.role,
                 "content_type": m.content_type,
                 "summary": m.summary,
                 "details": m.details,
@@ -423,7 +420,7 @@ async def export_session_memories(request: Request, session_id: str, format: str
         items = [
             {
                 "id": m.id,
-                "agent_role": m.agent_role,
+                "role": m.role,
                 "content_type": m.content_type,
                 "summary": m.summary,
                 "details": m.details,
@@ -444,10 +441,8 @@ async def export_session_memories(request: Request, session_id: str, format: str
         for m in memories:
             md_lines.append(f"## Memory: {m.content_type}")
             md_lines.append(
-
-                    f"**Agent**: {m.agent_role} | "
-                    f"**Created**: {m.created_at.isoformat() if m.created_at else 'N/A'}"
-
+                f"**Role**: {m.role} | "
+                f"**Created**: {m.created_at.isoformat() if m.created_at else 'N/A'}"
             )
             md_lines.append("")
             md_lines.append(f"**Summary**: {m.summary}")

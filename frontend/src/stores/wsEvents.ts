@@ -6,14 +6,14 @@ export interface WsStreamEvent {
   type: 'stream';
   content?: string;
   thinking?: string;
-  agent_name?: string;
+  sender_name?: string;
 }
 
 export interface WsThinkingStreamEvent {
   type: 'thinking_stream';
   content?: string;
   thinking?: string;
-  agent_name?: string;
+  sender_name?: string;
 }
 
 export interface WsMessageEvent {
@@ -21,7 +21,7 @@ export interface WsMessageEvent {
   content?: string;
   thinking?: string;
   role?: string;
-  agent_name?: string;
+  sender_name?: string;
   round_number?: number;
   sources?: RagSource[];
 }
@@ -29,7 +29,7 @@ export interface WsMessageEvent {
 export interface WsThinkingDoneEvent {
   type: 'thinking_done';
   thinking?: string;
-  agent_name?: string;
+  sender_name?: string;
 }
 
 export interface WsInfoEvent {
@@ -72,6 +72,8 @@ export interface WsBrowserFrameEvent {
 export interface WsResultEvent {
   type: 'result';
   run_id?: string;
+  content?: string;
+  status?: string;
   [key: string]: unknown;
 }
 

@@ -89,23 +89,13 @@ async def update_run_status(run_id: str, status: str) -> None:
             await session.commit()
 
 
-async def update_run_result(
-    run_id: str,
-    pm_document: str,
-    code: str,
-    review: str,
-    approved: bool,
-    status: str,
-) -> None:
-    """持久化已完成运行的完整结果载荷。不存在时不执行任何操作。"""
+async def update_run_result(run_id: str, answer: str, status: str) -> None:
+    """持久化已完成运行的回答快照与状态。不存在时不执行任何操作。"""
     factory = get_session_factory()
     async with factory() as session:
         run = await session.get(ProjectRun, run_id)
         if run:
-            run.pm_document = pm_document
-            run.code = code
-            run.review = review
-            run.approved = approved
+            run.answer = answer
             run.status = status
             run.updated_at = datetime.now(UTC)
             await session.commit()

@@ -1,4 +1,4 @@
-"""Checkpoint repository —— agent checkpoint 的 CRUD 操作。
+"""Checkpoint repository —— 对话 checkpoint 的 CRUD 操作。
 
 与工厂层分离，以便独立演进。
 """
@@ -8,13 +8,13 @@ from uuid import uuid4
 from core.infra.database import get_session_factory
 from core.infra.logging_config import get_logger
 
-from checkpoint.models import AgentCheckpoint, CheckpointDB
+from checkpoint.models import ChatCheckpoint, CheckpointDB
 
 logger = get_logger(__name__)
 
 
-async def save_checkpoint(checkpoint: AgentCheckpoint) -> str:
-    """将 agent checkpoint 持久化到数据库。返回 checkpoint ID。"""
+async def save_checkpoint(checkpoint: ChatCheckpoint) -> str:
+    """将对话 checkpoint 持久化到数据库。返回 checkpoint ID。"""
     factory = get_session_factory()
     async with factory() as session:
         obj = CheckpointDB(
@@ -22,7 +22,7 @@ async def save_checkpoint(checkpoint: AgentCheckpoint) -> str:
             session_id=checkpoint.session_id,
             run_id=checkpoint.run_id,
             step_index=checkpoint.step_index,
-            agent_state=checkpoint.to_json(),
+            state_json=checkpoint.to_json(),
         )
         session.add(obj)
         await session.commit()
@@ -30,7 +30,7 @@ async def save_checkpoint(checkpoint: AgentCheckpoint) -> str:
         return obj.id
 
 
-async def load_latest_checkpoint(session_id: str) -> AgentCheckpoint | None:
+async def load_latest_checkpoint(session_id: str) -> ChatCheckpoint | None:
     """加载某个会话最新的 checkpoint。"""
     factory = get_session_factory()
     async with factory() as session:
@@ -46,10 +46,10 @@ async def load_latest_checkpoint(session_id: str) -> AgentCheckpoint | None:
         row = result.scalar_one_or_none()
         if row is None:
             return None
-        return AgentCheckpoint.from_json(row.agent_state)
+        return ChatCheckpoint.from_json(row.state_json)
 
 
-async def list_checkpoints(session_id: str) -> list[AgentCheckpoint]:
+async def list_checkpoints(session_id: str) -> list[ChatCheckpoint]:
     """列出某个会话的所有 checkpoint，最早优先。"""
     factory = get_session_factory()
     async with factory() as session:
@@ -61,4 +61,4 @@ async def list_checkpoints(session_id: str) -> list[AgentCheckpoint]:
             .order_by(CheckpointDB.created_at)
         )
         result = await session.execute(stmt)
-        return [AgentCheckpoint.from_json(row.agent_state) for row in result.scalars()]
+        return [ChatCheckpoint.from_json(row.state_json) for row in result.scalars()]

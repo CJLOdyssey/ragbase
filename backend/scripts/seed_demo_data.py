@@ -269,11 +269,11 @@ FRONTEND_PARAS = [
 OPERATION_PARAS = [
     "2025 年第四季度运营目标：月活跃用户由 1.2 万提升到 2 万；知识库周活率由 38% 提升到 55%；"
     "平均首答采纳率由 61% 提升到 75%。",
-    "增长侧重点：面向高校与中小团队推出教育版套餐；在技术社区发布三篇 RAG 实践长文；与两家文档工具完成"
+    "增长侧重点：面向高校与中小企业推出教育版套餐；在技术社区发布三篇 RAG 实践长文；与两家文档工具完成"
     "导入连接器的联合推广。",
     "留存侧重点：优化新用户引导，首次进入 5 分钟内完成“建库—上传—提问”闭环；针对 7 日未活跃用户推送"
     "知识库体检报告。",
-    "商业化侧重点：按席位与调用量组合计费，企业版提供私有化部署；Q4 目标签约 12 家付费团队，ARR 达到 90 万。",
+    "商业化侧重点：按席位与调用量组合计费，企业版提供私有化部署；Q4 目标签约 12 家付费企业，ARR 达到 90 万。",
     "风险与依赖：嵌入模型调用成本占总成本 42%，需要在 11 月前完成本地重排序模型替换；内容合规审核需在上线前"
     "通过第三方检测。",
 ]
@@ -281,7 +281,7 @@ OPERATION_PARAS = [
 MARKET_PARAS = [
     "Market research shows that enterprise knowledge assistants are moving from single-turn QA to workflow embedded "
     "copilots, with procurement decisions driven by data residency and citation traceability.",
-    "Among 46 interviewed teams, 71 percent rank citation accuracy above answer fluency; 58 percent require private "
+    "Among 46 interviewed organizations, 71 percent rank citation accuracy above answer fluency; 58 percent require private "
     "deployment or a dedicated VPC.",
     "Pricing benchmark: seat based plans range from 12 to 35 USD per user per month, while usage based plans are "
     "typically 0.8 to 2.4 USD per thousand queries.",
@@ -454,11 +454,11 @@ KNOWLEDGE_ITEM_SPECS = [
     dict(key="interview", name="客户访谈纪要.md", fmt="md", mime="text/markdown", typ="document",
          kb="ops", tags=["客户", "访谈"], usage=29, indexed=True, paras=INTERVIEW_PARAS),
     dict(key="onboard", name="新人入职指南.md", fmt="md", mime="text/markdown", typ="document",
-         kb="team", tags=["团队", "流程"], usage=74, indexed=True, paras=ONBOARD_PARAS),
+         kb="org", tags=["企业", "流程"], usage=74, indexed=True, paras=ONBOARD_PARAS),
     dict(key="leave", name="请假与考勤制度.txt", fmt="txt", mime="text/plain", typ="document",
-         kb="team", tags=["人事", "制度"], usage=112, indexed=True, paras=LEAVE_PARAS),
+         kb="org", tags=["人事", "制度"], usage=112, indexed=True, paras=LEAVE_PARAS),
     dict(key="review", name="代码评审规范.md", fmt="md", mime="text/markdown", typ="document",
-         kb="team", tags=["研发", "规范"], usage=76, indexed=True, paras=REVIEW_PARAS),
+         kb="org", tags=["研发", "规范"], usage=76, indexed=True, paras=REVIEW_PARAS),
     dict(key="faq", name="常见问题汇总.md", fmt="md", mime="text/markdown", typ="document",
          kb="support", tags=["客服", "FAQ"], usage=95, indexed=True, paras=FAQ_PARAS),
     dict(key="refund", name="退款与发票说明.txt", fmt="txt", mime="text/plain", typ="document",
@@ -476,11 +476,11 @@ KNOWLEDGE_ITEM_SPECS = [
 ]
 
 KB_SPECS = [
-    dict(key="tech", name="产品技术文档", desc="系统架构、检索设计、前端规范与接口说明，面向研发与交付团队。",
+    dict(key="tech", name="产品技术文档", desc="系统架构、检索设计、前端规范与接口说明，面向研发与交付部门。",
          chunk=800, overlap=120, contextual=True, created_days=120),
     dict(key="ops", name="业务运营资料", desc="季度目标、预算、市场调研与客户访谈，支撑运营与商业决策。",
          chunk=1000, overlap=200, contextual=False, created_days=90),
-    dict(key="team", name="团队协作文档", desc="入职、考勤、评审等团队制度与流程文件。",
+    dict(key="org", name="内部协作文档", desc="入职、考勤、评审等企业制度与流程文件。",
          chunk=600, overlap=100, contextual=True, created_days=60),
     dict(key="support", name="客户支持 FAQ", desc="常见问题、退款与发票、服务等级协议。",
          chunk=800, overlap=120, contextual=False, created_days=45),
@@ -546,7 +546,7 @@ PROMPT_SPECS = [
 ]
 
 SESSION_SPECS = [
-    dict(key="leave", title="如何申请年假？", kb="team", pinned=True, days=0.08,
+    dict(key="leave", title="如何申请年假？", kb="org", pinned=True, days=0.08,
          turns=[
              ("公司年假怎么申请？需要提前几天？",
               "根据《请假与考勤制度》，年假申请分三步：① 在 OA 系统提交，提前 3 个工作日；"
@@ -572,7 +572,7 @@ SESSION_SPECS = [
          turns=[
              ("Q4 的运营目标是什么？",
               "Q4 三个核心目标：\n① 月活跃用户 1.2 万 → 2 万；\n② 知识库周活率 38% → 55%；\n"
-              "③ 首答采纳率 61% → 75%；同时签约 12 家付费团队，ARR 达到 90 万 [1]。",
+              "③ 首答采纳率 61% → 75%；同时签约 12 家付费企业，ARR 达到 90 万 [1]。",
               ["ops-plan"]),
          ]),
     dict(key="refund", title="退款需要几个工作日？", kb="support", pinned=False, days=5,
@@ -903,17 +903,17 @@ class Seeder:
                     ts = created + timedelta(minutes=6 * ti)
                     await s.merge(ProjectRun(
                         id=rid, session_id=sid, requirement=question, status="converged",
-                        approved=True, pm_document="", code="", review="",
+                        answer=answer,
                         created_at=ts, updated_at=ts + timedelta(seconds=42),
                     ))
                     await s.merge(ChatMessage(
                         id=did("msg", f"{sp['key']}:{ti}:u"), run_id=rid, role="user",
-                        agent_name="我", content=question, round_number=ti,
+                        sender_name="我", content=question, round_number=ti,
                         created_at=ts,
                     ))
                     await s.merge(ChatMessage(
                         id=did("msg", f"{sp['key']}:{ti}:a"), run_id=rid, role="assistant",
-                        agent_name="Agent", content=answer,
+                        sender_name="助手", content=answer,
                         thinking=("先检索会话绑定的知识库，命中分块后按引用约束组织答案；"
                                   "若命中为空则说明缺失信息，不做推测。"),
                         sources=self._sources_json(src_keys),
@@ -923,7 +923,7 @@ class Seeder:
                     ))
                     await s.merge(MemoryEntry(
                         id=did("memory", f"{sp['key']}:{ti}"), session_id=sid, run_id=rid,
-                        agent_role="assistant", content_type="content",
+                        role="assistant", content_type="content",
                         summary=answer[:180].replace("\n", " "), details=answer,
                         created_at=ts + timedelta(seconds=45),
                     ))

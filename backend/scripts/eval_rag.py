@@ -123,7 +123,7 @@ async def _retrieve_multi(
 ) -> list[dict]:
     """多查询检索：原始查询 + LLM 改写，两者都会进行嵌入和
     搜索，并通过 RRF 融合。保留原始查询的词法精度，同时增加
-    改写带来的语义广度——Azure 智能体检索模式。"""
+    改写带来的语义广度——Azure 检索模式。"""
     llm_cfg = await _resolve_llm_config()
     queries = [query]
     if llm_cfg:

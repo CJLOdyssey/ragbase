@@ -83,26 +83,19 @@ async def _complete_pipeline(
         merged_thinking = f"{thinking or ''}{''.join(thinking_chunks)}"
         await publish_run_message(run_id, {
             "type": "thinking_done",
-            "agent_name": "Agent",
+            "sender_name": "助手",
             "thinking": merged_thinking,
         })
 
     try:
-        await update_run_result(
-            run_id,
-            pm_document="",
-            code=content + full_content,
-            review="",
-            approved=False,
-            status="completed",
-        )
+        await update_run_result(run_id, answer=content + full_content, status="completed")
         # 续写结果保存为 chat_message，确保刷新后仍可见。
         saved_thinking = f"{thinking or ''}{''.join(thinking_chunks)}" or None
         with contextlib.suppress(Exception):
             await save_message(
                 run_id=run_id,
                 role="assistant",
-                agent_name="Agent",
+                sender_name="助手",
                 content=content + full_content,
                 thinking=saved_thinking,
                 round_number=1,
@@ -110,10 +103,7 @@ async def _complete_pipeline(
         await publish_run_message(run_id, {
             "type": "result",
             "status": "completed",
-            "code": content + full_content,
-            "pm_document": "",
-            "review": "",
-            "approved": False,
+            "content": content + full_content,
         })
         logger.info("[complete] Done for run %s (%d chars)", run_id, len(full_content))
     except Exception as e:

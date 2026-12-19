@@ -125,7 +125,7 @@ async def test_sqlite_persistence_cross_process(checkpointer_sqlite, checkpointe
     必须恢复先前的状态。
     """
     config = _make_config("test-t1")
-    checkpoint = _make_checkpoint(msg="hello", agent_state="initial")
+    checkpoint = _make_checkpoint(msg="hello", state_json="initial")
     metadata = _make_metadata(source="input", step=0)
 
     # 进程 A：写入
@@ -135,7 +135,7 @@ async def test_sqlite_persistence_cross_process(checkpointer_sqlite, checkpointe
     result = await checkpointer_sqlite_fresh.aget(config)
     assert result is not None, "Checkpoint should survive across checkpointer instances"
     assert result["channel_values"]["msg"] == "hello"
-    assert result["channel_values"]["agent_state"] == "initial"
+    assert result["channel_values"]["state_json"] == "initial"
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -261,7 +261,7 @@ def test_postgres_backend_optional():
 async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_sqlite_fresh):
     """验证出错前写入的 checkpoint 仍可读取。
 
-    场景：agent 在第 3 步写入状态，在第 4 步的 ReAct 循环中遇到工具错误，
+    场景：助手在第 3 步写入状态，在第 4 步的 ReAct 循环中遇到工具错误，
     系统必须从最后一个已知的良好状态（第 3 步）恢复。
     """
     thread_id = "rollback-t1"
@@ -276,7 +276,7 @@ async def test_checkpointer_rollback_on_error(checkpointer_sqlite, checkpointer_
     await checkpointer_sqlite.aput(config, before_error, _make_metadata(step=3), {})
 
     # 模拟：第 4 步发生工具错误，但系统不会持久化
-    # 中间错误状态。真实 agent 中，框架只会
+    # 中间错误状态。真实对话中，框架只会
     # 在工具执行成功后才调用 put()。
     error_occurred = True
     if error_occurred:

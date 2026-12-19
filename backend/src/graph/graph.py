@@ -1,7 +1,7 @@
-"""基于 LangGraph 的单 Agent 引擎，支持 DeepSeek thinking。
+"""基于 LangGraph 的单助手对话引擎，支持 DeepSeek thinking。
 
 架构：
-  START -> agent -> [has tool_calls?] --yes--> tools -> agent
+  START -> chat -> [has tool_calls?] --yes--> tools -> chat
                     `-- no ---> END
 """
 
@@ -17,12 +17,12 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from graph.graph_state import AgentState
+from graph.graph_state import ChatState
 from graph.nodes import GraphNodesMixin
 
 
-class SingleAgentGraph(GraphNodesMixin):
-    """构建并运行带 DeepSeek thinking 支持的 ReAct agent graph。"""
+class ChatGraph(GraphNodesMixin):
+    """构建并运行带 DeepSeek thinking 支持的 ReAct 对话 graph。"""
 
     def __init__(
         self,
@@ -34,7 +34,7 @@ class SingleAgentGraph(GraphNodesMixin):
         checkpointer: BaseCheckpointSaver[Any] | None = None,
         model_settings: dict[str, Any] | None = None,
     ):
-        """用 LLM 和 checkpointer 初始化 ReAct agent graph。"""
+        """用 LLM 和 checkpointer 初始化 ReAct 对话 graph。"""
         self.model = model
         self.api_key = api_key
         self.base_url = base_url
@@ -89,12 +89,12 @@ class SingleAgentGraph(GraphNodesMixin):
 
     def _build_graph(self) -> CompiledStateGraph[Any]:
         """构建 LangGraph StateGraph。"""
-        builder = StateGraph(AgentState)
-        builder.add_node("agent", self._agent_node)
+        builder = StateGraph(ChatState)
+        builder.add_node("chat", self._chat_node)
         builder.add_node("tools", self._tools_node)
-        builder.set_entry_point("agent")
-        builder.add_conditional_edges("agent", self._should_continue, {"tools": "tools", END: END})
-        builder.add_edge("tools", "agent")
+        builder.set_entry_point("chat")
+        builder.add_conditional_edges("chat", self._should_continue, {"tools": "tools", END: END})
+        builder.add_edge("tools", "chat")
         return builder.compile(checkpointer=self.checkpointer)
 
     # ── Public API ─────────────────────────────────────────────
@@ -118,7 +118,7 @@ class SingleAgentGraph(GraphNodesMixin):
         run_id: str = "",
         no_rag_hits: bool = False,
     ) -> dict[str, Any]:
-        """用给定需求运行 agent graph 并返回结果。"""
+        """用给定需求运行对话 graph 并返回结果。"""
         config = cast(
             RunnableConfig,
             {

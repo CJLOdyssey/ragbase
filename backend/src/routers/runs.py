@@ -65,7 +65,7 @@ class RunResponse(BaseModel):
 
 @router.post("/api/runs", response_model=RunResponse, status_code=201)
 async def create_run(req: RunRequest, request: Request) -> Any:
-    """创建并启动新的 agent run。"""
+    """创建并启动新的对话运行。"""
     requirement = req.requirement.strip()
     config = load_config()
     if len(requirement) > config.max_requirement_length:
@@ -205,7 +205,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                         {
                             "type": "message",
                             "role": m.role,
-                            "agent_name": m.agent_name,
+                            "sender_name": m.sender_name,
                             "content": m.content,
                             "round_number": m.round_number,
                             "sources": _parse_sources(m.sources),
@@ -215,10 +215,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                     {
                         "type": "result",
                         "status": run.status,
-                        "approved": run.approved,
-                        "pm_document": run.pm_document or "",
-                        "code": run.code or "",
-                        "review": run.review or "",
+                        "content": run.answer or "",
                     }
                 )
                 await websocket.close()

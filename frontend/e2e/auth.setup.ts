@@ -22,7 +22,7 @@ setup('登录并保存认证状态', async ({ page }) => {
     .getByRole('button', { name: /在线状态/ })
     .waitFor({ timeout: 10000 });
 
-  // Agent 表单必选提示词，CI 空库需预置一个，幂等
+  // 提示词表单必选，CI 空库需预置一个，幂等
   const existing = await page.request.get(`${API_BASE}/api/prompts`);
   const prompts: { name: string }[] = await existing.json();
   if (!prompts.some((p) => p.name === PROMPT_NAME)) {

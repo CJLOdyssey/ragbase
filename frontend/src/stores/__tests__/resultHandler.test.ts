@@ -22,7 +22,7 @@ function makeMsg(id: string, overrides: Record<string, unknown> = {}) {
     role: 'assistant',
     content: 'content' + id,
     thinking: 'think' + id,
-    agent_name: 'Agent',
+    sender_name: '助手',
     round_number: 0,
     created_at: new Date().toISOString(),
     ...overrides,
@@ -35,7 +35,7 @@ function makeState(overrides: Record<string, unknown> = {}) {
     streamingId: null,
     messages: [makeMsg('msg-1')],
     status: 'streaming',
-    currentRole: 'Agent',
+    currentRole: '助手',
     wsStatus: 'connected',
     skipThinking: false,
     continuingId: null,
@@ -64,7 +64,7 @@ describe('handleThinkingDone', { tags: ['unit'] }, () => {
     const result = handleThinkingDone(s as never, {
       type: 'thinking_done',
       thinking: 'final thoughts',
-      agent_name: 'Bot',
+      sender_name: '助手',
     });
 
     expect(result.streamingId).toBeDefined();
@@ -85,7 +85,7 @@ describe('handleThinkingDone', { tags: ['unit'] }, () => {
     });
 
     expect(result.messages).toBeDefined();
-    expect(result.messages![0].agent_name).toBe('Agent');
+    expect(result.messages![0].sender_name).toBe('助手');
   });
 
   it('clears pendingVersions without archival (dead field in branch model)', () => {
@@ -155,19 +155,19 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: 'result code',
+      content: 'result code',
     });
 
     const result = set.mock.results[0].value as {
       status: string;
       streamingId: null;
-      result: { code: string };
+      result: { content: string };
     };
     expect(result.status).toBe('idle');
     expect(result.streamingId).toBeNull();
   });
 
-  it('updates content with code when streamingId matches', () => {
+  it('updates content with result content when streamingId matches', () => {
     const s = makeState({
       streamingId: 'msg-1',
       messages: [makeMsg('msg-1', { thinking: 't', content: 'old' })],
@@ -178,7 +178,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: 'final code',
+      content: 'final code',
       run_id: 'run-1',
     });
 
@@ -189,7 +189,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
     expect(result.messages![0].thinkingDone).toBe(true);
   });
 
-  it('handles result without code', () => {
+  it('handles result without content', () => {
     const s = makeState({
       streamingId: 'msg-1',
       messages: [makeMsg('msg-1', { thinking: 't', content: 'old' })],
@@ -200,7 +200,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: '',
+      content: '',
     });
 
     const result = set.mock.results[0].value as {
@@ -220,7 +220,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: '',
+      content: '',
     });
 
     const result = set.mock.results[0].value as {
@@ -242,7 +242,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: '',
+      content: '',
     });
 
     const result = set.mock.results[0].value as {

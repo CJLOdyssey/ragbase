@@ -76,7 +76,7 @@ function renderPage() {
 function renderScopedPage() {
   return render(
     <TestProviders>
-      <KnowledgeItemsWorkspace scopeKbId="kb-1" scopeKbName="团队知识库" />
+      <KnowledgeItemsWorkspace scopeKbId="kb-1" scopeKbName="产品知识库" />
     </TestProviders>,
   );
 }
@@ -90,7 +90,7 @@ function renderScopedDatasetPage() {
           element={
             <KnowledgeItemsWorkspace
               scopeKbId="kb-1"
-              scopeKbName="团队知识库"
+              scopeKbName="产品知识库"
               datasetView
             />
           }

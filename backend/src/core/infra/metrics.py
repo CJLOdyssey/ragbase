@@ -114,7 +114,7 @@ graph_run_duration_seconds = Histogram(
 
 graph_rounds_per_run = Histogram(
     "graph_rounds_per_run",
-    "Agent loop rounds per graph run",
+    "对话循环轮数（每次 graph 运行）",
     labelnames=["graph_type"],
     buckets=(1, 2, 3, 5, 8, 12, 20, 35, 50),
 )

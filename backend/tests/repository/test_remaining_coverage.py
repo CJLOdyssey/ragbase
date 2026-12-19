@@ -114,14 +114,14 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            agent_role="developer",
+            role="assistant",
             content_type="decision",
             summary="Use FastAPI",
             details="Chose FastAPI over Flask",
         )
         assert mem.id is not None
         assert mem.summary == "Use FastAPI"
-        assert mem.agent_role == "developer"
+        assert mem.role == "assistant"
         assert mem.details == "Chose FastAPI over Flask"
 
     async def test_create_memory_entry_default_details(self, db_engine):
@@ -132,8 +132,8 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            agent_role="pm",
-            content_type="context",
+            role="assistant",
+            content_type="content",
             summary="Sprint planning done",
         )
         assert mem.details == ""
@@ -145,11 +145,11 @@ class TestMemoryRepo:
         sess = await create_session(title="Mem Get")
         await create_memory_entry(
             session_id=sess.id, run_id=str(uuid.uuid4()),
-            agent_role="dev", content_type="decision", summary="First",
+            role="assistant", content_type="decision", summary="First",
         )
         await create_memory_entry(
             session_id=sess.id, run_id=str(uuid.uuid4()),
-            agent_role="dev", content_type="decision", summary="Second",
+            role="assistant", content_type="decision", summary="Second",
         )
         memories = await get_session_memories(sess.id)
         assert len(memories) == 2
@@ -171,7 +171,7 @@ class TestMemoryRepo:
         for i in range(3):
             await create_memory_entry(
                 session_id=sess.id, run_id=str(uuid.uuid4()),
-                agent_role="dev", content_type="bug", summary=f"Bug {i}",
+                role="assistant", content_type="decision", summary=f"Bug {i}",
             )
         await clear_session_memories(sess.id)
         memories = await get_session_memories(sess.id)
@@ -188,7 +188,7 @@ class TestMemoryRepo:
         sess = await create_session(title="Mem Del")
         mem = await create_memory_entry(
             session_id=sess.id, run_id=str(uuid.uuid4()),
-            agent_role="dev", content_type="decision", summary="To Delete",
+            role="assistant", content_type="decision", summary="To Delete",
         )
         result = await delete_memory_entry(mem.id)
         assert result is True

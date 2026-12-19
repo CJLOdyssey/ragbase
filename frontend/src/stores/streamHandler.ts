@@ -6,7 +6,7 @@ import type { WsStreamEvent, WsThinkingStreamEvent } from './wsEvents';
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
 type GetFn = () => ChatState;
 
-type StreamBranchMsg = { agent_name?: string };
+type StreamBranchMsg = { sender_name?: string };
 
 // 编辑后重新生成：新回答替换目标消息。旧消息
 // 的 id 会映射到新 run 的消息 id；流从零开始。
@@ -34,7 +34,7 @@ function startEditBranch(
         runId: s.currentRunId ?? m.runId,
       };
     }),
-    currentRole: msg.agent_name || 'Agent',
+    currentRole: msg.sender_name || '助手',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
@@ -51,7 +51,7 @@ function startContinueBranch(
   const oldContent = oldMsg?.content || '';
   const oldThinking = oldMsg?.thinking || '';
   const base = contIdx >= 0 ? s.messages.slice(0, contIdx) : s.messages;
-  const agentName = oldMsg?.agent_name || msg.agent_name || 'Agent';
+  const senderName = oldMsg?.sender_name || msg.sender_name || '助手';
   return {
     streamingId: newId,
     continuingId: null,
@@ -63,14 +63,14 @@ function startContinueBranch(
       {
         id: newId,
         role: 'assistant',
-        agent_name: agentName,
+        sender_name: senderName,
         content: chunkInContent ? oldContent + chunk : oldContent,
         thinking: chunkInContent ? oldThinking : oldThinking + chunk,
         round_number: 0,
         created_at: new Date().toISOString(),
       },
     ],
-    currentRole: msg.agent_name || 'Agent',
+    currentRole: msg.sender_name || '助手',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
@@ -91,7 +91,7 @@ function startFreshStream(
       {
         id: newId,
         role: 'assistant',
-        agent_name: msg.agent_name || 'Agent',
+        sender_name: msg.sender_name || '助手',
         content: chunk,
         thinking: '',
         round_number: 0,
@@ -99,7 +99,7 @@ function startFreshStream(
         runId: s.currentRunId ?? undefined,
       },
     ],
-    currentRole: msg.agent_name || 'Agent',
+    currentRole: msg.sender_name || '助手',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
@@ -120,7 +120,7 @@ function startFreshThinking(
       {
         id: newId,
         role: 'assistant',
-        agent_name: msg.agent_name || 'Agent',
+        sender_name: msg.sender_name || '助手',
         content: '',
         thinking: chunk,
         round_number: 0,
@@ -128,7 +128,7 @@ function startFreshThinking(
         runId: s.currentRunId ?? undefined,
       },
     ],
-    currentRole: msg.agent_name || 'Agent',
+    currentRole: msg.sender_name || '助手',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
@@ -201,7 +201,7 @@ export function handleStreamEvent(
             thinkingDone: m.thinking ? true : m.thinkingDone,
           };
         }),
-        currentRole: msg.agent_name || 'Agent',
+        currentRole: msg.sender_name || '助手',
         wsStatus: 'connected' as ChatState['wsStatus'],
       };
     });
@@ -223,7 +223,7 @@ export function handleStreamEvent(
             thinkingDone: m.thinking ? true : m.thinkingDone,
           };
         }),
-        currentRole: msg.agent_name || 'Agent',
+        currentRole: msg.sender_name || '助手',
         wsStatus: 'connected' as ChatState['wsStatus'],
       };
     });

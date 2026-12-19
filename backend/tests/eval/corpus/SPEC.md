@@ -42,7 +42,7 @@
 
 - 只允许引入既有已验证依赖（声明在 `pyproject.toml` `[project].dependencies`，锁定于 `uv.lock`，单一来源）
 - 新增依赖必须评审（LLM 直连 SDK 用 openai/anthropic/dashscope）
-- **禁止 langchain 高层 Agent 抽象**（`langchain.agents` / AgentExecutor / 预置 Chain）；graph 引擎为自研编排，但允许基于 langgraph StateGraph 底层 + `langchain_core` Message 类型 + `langchain_openai.ChatOpenAI` 构建（见 `graph/`）
+- **禁止 langchain 高层链式抽象**；graph 引擎为自研编排，但允许基于 langgraph StateGraph 底层 + `langchain_core` Message 类型 + `langchain_openai.ChatOpenAI` 构建（见 `graph/`）
 - RAG 用 DashScope text-embedding-v3，不新增向量库替代方案（pgvector 已锁定）
 
 ### 1.5 安全
@@ -111,7 +111,7 @@ backend/src/
 ├── broker/          # 保留（Redis 缓冲/订阅）
 ├── checkpoint/      # 保留
 ├── core/            # 保留（config/app/error_codes/infra）
-├── graph/           # 保留（SingleAgentGraph 为主）
+├── graph/           # 保留（ChatGraph 为主）
 ├── observability/   # 保留（日志/指标/审计）
 ├── orm/             # 保留 users/refresh_tokens/roles/user_roles/
 │                    #      user_api_keys/key_usage_logs/sessions/project_runs/
@@ -123,7 +123,7 @@ backend/src/
 │                    #      sessions/attachments/knowledge-items/versions
 ├── services/        # 保留：run_service/session_service/email_service/text_utils
 ├── streaming/       # 保留
-├── tasks/           # 保留：agent_pipeline（单 agent 路径）
+├── tasks/           # 保留：chat_pipeline（单助手路径）
 └── uploads/         # 保留（knowledge_items/attachments 存储）
 ```
 
@@ -162,7 +162,7 @@ backend/src/
 | 表 | 说明 |
 |---|---|
 | `knowledge_items` | id, user_id, name, knowledge_item_type(document), size_bytes, storage_path, usage_count, indexed, created_at, updated_at — 用户级知识库文档 |
-| `project_runs` | 通用 run（requirement/pm_document/code/review/status/parent_run_id），generation 列已删除——parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径；chat_messages.versions/thinking_versions 列废弃不再写入 |
+| `project_runs` | 通用 run（requirement/answer/status/parent_run_id），generation 列已删除——parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径；chat_messages.versions/thinking_versions 列废弃不再写入 |
 | 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/prompts/versions/attachments/日志） |
 
 ### 3.5 前端目录（目标态）

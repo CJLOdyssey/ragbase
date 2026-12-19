@@ -66,7 +66,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
       expect(state.currentRunId).toBe('run-1');
       expect(state.messages).toHaveLength(1);
       expect(state.messages[0].role).toBe('user');
-      expect(state.messages[0].agent_name).toBe('我');
+      expect(state.messages[0].sender_name).toBe('我');
       expect(state.messages[0].content).toBe('测试需求');
       expect(state.error).toBeNull();
     });

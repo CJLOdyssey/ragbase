@@ -57,10 +57,7 @@ class ProjectRun(Base):
         index=True,
     )
     requirement: Mapped[str] = mapped_column(Text, nullable=False)
-    pm_document: Mapped[str] = mapped_column(Text, default="", server_default="")
-    code: Mapped[str] = mapped_column(Text, default="", server_default="")
-    review: Mapped[str] = mapped_column(Text, default="", server_default="")
-    approved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="f")
+    answer: Mapped[str] = mapped_column(Text, default="", server_default="")
     status: Mapped[str] = mapped_column(
         String(32),
         default="pending",
@@ -110,11 +107,11 @@ class MemoryEntry(Base):
         nullable=True,
         index=True,
     )
-    agent_role: Mapped[str] = mapped_column(String(32), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False, default="assistant", server_default="assistant")
     content_type: Mapped[str] = mapped_column(
         String(32),
         nullable=False,
-        comment="pm_document|code|review|decision",
+        comment="content|decision",
     )
     summary: Mapped[str] = mapped_column(String(512), nullable=False)
     details: Mapped[str] = mapped_column(Text, default="")
@@ -138,9 +135,11 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(
         String(32),
         nullable=False,
-        comment="pm|programmer|tester",
+        default="assistant",
+        server_default="assistant",
+        comment="user|assistant",
     )
-    agent_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    sender_name: Mapped[str] = mapped_column(String(64), nullable=False, default="助手", server_default="助手")
     content: Mapped[str] = mapped_column(Text, nullable=False)
     thinking: Mapped[str | None] = mapped_column(Text, nullable=True)
     versions: Mapped[str | None] = mapped_column(

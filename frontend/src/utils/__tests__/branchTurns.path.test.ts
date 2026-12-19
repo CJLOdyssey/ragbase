@@ -17,10 +17,6 @@ function makeRun(
     id,
     session_id: 'sess-1',
     requirement,
-    pm_document: '',
-    code: '',
-    review: '',
-    approved: false,
     status: 'completed',
     created_at,
     updated_at: created_at,
@@ -30,15 +26,15 @@ function makeRun(
       {
         id: `user-${id}`,
         role: 'user',
-        agent_name: '我',
+        sender_name: '我',
         content: requirement,
         round_number: 1,
         created_at,
       },
       {
-        id: `agent-${id}`,
+        id: `assistant-${id}`,
         role: 'assistant',
-        agent_name: 'Agent',
+        sender_name: '助手',
         content: `回答:${requirement}`,
         round_number: 1,
         created_at,
@@ -124,8 +120,8 @@ describe('buildPathTurns edge cases', () => {
     const loaded = buildPathTurns([run], [run]);
     const userMsg = loaded.find((m) => m.role === 'user');
     expect(userMsg?.attachments).toEqual([{ id: 'att1', filename: 'a.pdf' }]);
-    const agentMsg = loaded.find((m) => m.role !== 'user');
-    expect(agentMsg?.attachments).toBeUndefined();
+    const assistantMsg = loaded.find((m) => m.role !== 'user');
+    expect(assistantMsg?.attachments).toBeUndefined();
   });
 
   it('stamps runId and parentRunId on every message', () => {

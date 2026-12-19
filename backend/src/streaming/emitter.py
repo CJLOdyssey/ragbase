@@ -16,7 +16,7 @@ STREAM_DEFAULT_MAX_BUFFER_SIZE = 20000
 class StreamEmitter:
     """将 graph/LLM 流事件转换为 run 消息的异步可调用对象。
 
-    作为 ``SingleAgentGraph`` 的 ``stream_cb`` 使用，发布到
+    作为图引擎的 ``stream_cb`` 使用，发布到
     Redis（供前端实时展示）并持久化为聊天消息（历史记录）。
     """
 
@@ -75,7 +75,7 @@ class StreamEmitter:
                         self._run_id,
                         {
                             "type": "stream",
-                            "agent_name": "Agent",
+                            "sender_name": "助手",
                             "content": content,
                         },
                     )
@@ -95,7 +95,7 @@ class StreamEmitter:
                         self._run_id,
                         {
                             "type": "thinking_stream",
-                            "agent_name": "Agent",
+                            "sender_name": "助手",
                             "content": rc,
                         },
                     )
@@ -135,7 +135,7 @@ class StreamEmitter:
                     self._run_id,
                     {
                         "type": "client_action",
-                        "agent_name": "Agent",
+                        "sender_name": "助手",
                         "action": action,
                     },
                 )
@@ -159,7 +159,7 @@ class StreamEmitter:
                 self._run_id,
                 {
                     "type": "balance_warning",
-                    "agent_name": "System",
+                    "sender_name": "系统",
                     "content": message or "模型余额不足，请检查 API Key 配置",
                 },
             )
@@ -182,7 +182,7 @@ class StreamEmitter:
                 self._run_id,
                 {
                     "type": "tool_results",
-                    "agent_name": "Agent",
+                    "sender_name": "助手",
                     "toolName": tool_name,
                     "tool_call_id": tool_call_id,
                     "references": references,
@@ -204,7 +204,7 @@ class StreamEmitter:
                 self._run_id,
                 {
                     "type": "tool_complete",
-                    "agent_name": "Agent",
+                    "sender_name": "助手",
                     "node": node,
                 },
             )
@@ -232,7 +232,7 @@ class StreamEmitter:
             await save_message(
                 run_id=self._run_id,
                 role="assistant",
-                agent_name="Agent",
+                sender_name="助手",
                 content=full_content,
                 thinking=thinking_text or None,
                 round_number=self._message_index,
@@ -281,7 +281,7 @@ class StreamEmitter:
                     {
                         "type": "message",
                         "role": "assistant",
-                        "agent_name": "Agent",
+                        "sender_name": "助手",
                         "content": full_content,
                         "round_number": self._message_index,
                         "sources": self._sources,
@@ -293,7 +293,7 @@ class StreamEmitter:
                 await save_message(
                     run_id=self._run_id,
                     role="assistant",
-                    agent_name="Agent",
+                    sender_name="助手",
                     content=full_content,
                     thinking=thinking_text,
                     round_number=self._message_index,
@@ -309,7 +309,7 @@ class StreamEmitter:
             try:
                 payload: dict[str, Any] = {
                     "type": "thinking_done",
-                    "agent_name": "Agent",
+                    "sender_name": "助手",
                     "thinking": thinking_text,
                 }
                 if self._pending_thinking_nodes:
@@ -326,14 +326,14 @@ class StreamEmitter:
                 self._pending_thinking = thinking_text
 
     async def emit_message(
-        self, agent_name: str, content: str, msg_type: str = "message", thinking: str | None = None
+        self, sender_name: str, content: str, msg_type: str = "message", thinking: str | None = None
     ) -> None:
         """为 run 发布并持久化一条聊天消息（公开入口）。"""
         self._message_index += 1
         payload = {
             "type": msg_type,
-            "role": agent_name,
-            "agent_name": agent_name,
+            "role": "assistant",
+            "sender_name": sender_name,
             "content": content,
             "round_number": self._message_index,
         }
@@ -355,8 +355,8 @@ class StreamEmitter:
             try:
                 await save_message(
                     run_id=self._run_id,
-                    role=agent_name,
-                    agent_name=agent_name,
+                    role="assistant",
+                    sender_name=sender_name,
                     content=content,
                     thinking=thinking,
                     round_number=self._message_index,

@@ -22,13 +22,13 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           role: 'assistant' as const,
           content: 'Hello',
           thinking: 'thinking...',
-          agent_name: 'Agent',
+          sender_name: '助手',
           round_number: 0,
           created_at: new Date().toISOString(),
         },
       ],
       status: 'running',
-      currentRole: 'Agent',
+      currentRole: '助手',
       wsStatus: 'connected',
       skipThinking: false,
       continuingId: null,
@@ -64,7 +64,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       }
 
       const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'stream', content: 'new chunk', agent_name: 'Bot' });
+      handler({ type: 'stream', content: 'new chunk', sender_name: '助手' });
 
       const updater = set.mock.calls[0]?.[0];
       if (typeof updater === 'function') {
@@ -89,7 +89,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
             role: 'assistant',
             content: 'Hello',
             thinking: '',
-            agent_name: 'Agent',
+            sender_name: '助手',
             round_number: 0,
             created_at: new Date().toISOString(),
           },
@@ -104,7 +104,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       handler({
         type: 'thinking_stream',
         content: 'thinking chunk',
-        agent_name: 'Bot',
+        sender_name: '助手',
       });
 
       const updater = set.mock.calls[0]?.[0];
@@ -117,7 +117,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
               role: 'assistant',
               content: 'Hello',
               thinking: '',
-              agent_name: 'Agent',
+              sender_name: '助手',
             },
           ],
           currentRunId: 'run-1',
@@ -169,7 +169,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         content: 'New msg',
         thinking: undefined,
         role: 'assistant',
-        agent_name: 'Bot',
+        sender_name: '助手',
         round_number: 1,
       });
 
@@ -180,7 +180,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         const msgs = result.messages as Array<{
           role: string;
           content: string;
-          agent_name: string;
+          sender_name: string;
         }>;
         expect(msgs).toHaveLength(2);
         expect(msgs[1].role).toBe('assistant');
@@ -195,7 +195,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       const get = vi.fn(() => makeBasicState());
 
       const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'thinking_done', agent_name: 'Agent' });
+      handler({ type: 'thinking_done', sender_name: '助手' });
 
       const updater = set.mock.calls[0]?.[0];
       if (typeof updater === 'function') {

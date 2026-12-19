@@ -12,7 +12,7 @@ from sqlalchemy import select
 async def save_message(
     run_id: str,
     role: str,
-    agent_name: str,
+    sender_name: str,
     content: str,
     round_number: int,
     thinking: str | None = None,
@@ -22,8 +22,8 @@ async def save_message(
 
     Args:
         run_id: 父运行的 UUID。
-        role: 消息角色（如 "user" / "Agent"）。
-        agent_name: 发送方的显示名称。
+        role: 消息角色（"user" / "assistant"）。
+        sender_name: 发送方的显示名称。
         content: 消息正文。
         round_number: 运行内从 1 开始的消息序号。
         thinking: 可选推理文本，与正文分开显示。
@@ -34,7 +34,7 @@ async def save_message(
         id=str(uuid4()),
         run_id=run_id,
         role=role,
-        agent_name=agent_name,
+        sender_name=sender_name,
         content=content,
         thinking=thinking,
         sources=json.dumps(sources, ensure_ascii=False) if sources else None,

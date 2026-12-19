@@ -33,7 +33,6 @@ class TestRunMock:
         assert calls[1][1] == "正在分析需求..."
 
         # 结果应包含拼接后的消息
-        assert result.approved is True
         assert result.status == "converged"
         assert "Build a REST API" in result.response
 
@@ -53,7 +52,6 @@ class TestRunMock:
         first_call = mock_emitter.emit_message.call_args_list[0]
         assert len(first_call.args[1]) <= 100 + 5  # "收到需求：" + 100 chars
         assert result.status == "converged"
-        assert result.approved is True
 
     @pytest.mark.asyncio
     async def test_run_mock_null_session(self):
