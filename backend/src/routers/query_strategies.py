@@ -116,7 +116,7 @@ class ContextExpansionStrategy(RewriteStrategy):
 
 
 class QueryRewriteEngine:
-    """编排多个改写策略。
+    """组合多个改写策略。
 
     遵循依赖倒置原则：依赖于抽象的 RewriteStrategy，
     而非具体实现。

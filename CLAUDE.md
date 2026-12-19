@@ -18,7 +18,7 @@
 
 ```
 backend/src/  auth(认证/RBAC) · rag(切块/嵌入/检索/重排) · routers(API) · repository(数据访问)
-              tasks(Celery) · graph(LangGraph) · streaming(SSE) · core(core.app:app 为 uvicorn 入口)
+              tasks(Celery) · streaming(SSE) · core(core.app:app 为 uvicorn 入口)
 frontend/src/  components(页面) · ui(原子组件) · data(API 门面) · api/client · stores · i18n · styles
 scripts/dev/   启动脚本 · docker/ · docs/ · Makefile · pyproject.toml(uv 管理)
 ```

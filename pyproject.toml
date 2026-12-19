@@ -15,19 +15,12 @@ dependencies = [
     "email-validator>=2.3.0,<3",
     "fastapi>=0.136.3,<1",
     "httpx>=0.28.1,<1",
-    "langchain-core>=1.4.8,<2",
-    "langgraph-checkpoint-postgres>=3.1.1,<4",
-    "langgraph-checkpoint-sqlite>=3.1.1,<4",
-    "langgraph>=1.2.6,<2",
     # 教材知识库 OCR：扫描版 PDF 逐页渲染为图片后送 VL 模型识别
     "pymupdf>=2.2,<3",
     # 旧版 .doc（OLE 复合文档）正文解析
     "olefile>=0.47,<1",
     "pgvector>=0.4.2,<1",
     "prometheus-client>=0.25.0,<1",
-    # langgraph-checkpoint-postgres 探测的是 psycopg 3（而非 psycopg2）；
-    # 缺少它时 postgres checkpointer extra 虽被安装却无法导入。
-    "psycopg[binary]>=3.2,<4",
     "psycopg2-binary>=2.9.12,<3",
     "pydantic>=2.13.4,<3",
     "pyjwt>=2.13.0,<3",
@@ -121,10 +114,6 @@ markers = [
     "regression: marks regression tests (edge cases and validation)",
     "flaky: marks tests as flaky (retried automatically via pytest-rerunfailures)",
     "xdist_group: marks tests that must run in the same xdist worker (e.g. shared state, ordering)",
-]
-filterwarnings = [
-    "ignore::DeprecationWarning:langgraph.*",
-    "ignore::ImportWarning:langgraph.*",
 ]
 
 [tool.coverage.run]

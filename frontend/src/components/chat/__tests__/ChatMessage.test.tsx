@@ -1,4 +1,4 @@
-import type { Message } from '../../../types/studio';
+import type { Message } from '../../../types/chat';
 import ChatMessage from '../ChatMessage';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -6,7 +6,7 @@ import { useToast } from '../utils/useToast';
 import i18n from '../i18n';
 
 /**
- * 消息反馈提交流程（SoC：数据获取/提交收敛到 hook，组件只做展示编排）。
+ * 消息反馈提交流程（SoC：数据获取/提交收敛到 hook，组件只做展示调度）。
  * 负责：本地点赞态更新 + 后端 createFeedback 提交 + 结果/失败提示。
  */
 export function useMessageFeedback() {

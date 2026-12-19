@@ -174,7 +174,7 @@ async def delete_export_job_record(job_id: str, user_id: str) -> bool:
             )
         )
         await session.commit()
-        return bool(result.rowcount)
+        return bool(getattr(result, "rowcount", 0))
 
 
 async def create_import_job(

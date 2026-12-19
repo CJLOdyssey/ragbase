@@ -18,7 +18,6 @@ os.environ.update({
     "REDIS_URL": "redis://localhost:6379/0",
     "KEY_VAULT_SECRET": "0123456789abcdef0123456789abcdef",
     "RATE_LIMIT": "9999",
-    "CHECKPOINTER_BACKEND": "memory",
 })
 
 import core.infra.database as db_mod

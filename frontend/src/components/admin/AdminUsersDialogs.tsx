@@ -46,7 +46,7 @@ export interface AdminUsersDialogsProps {
   onConfirmBatch: (action: BatchActionId) => void;
 }
 
-/** 用户管理页的弹窗编排：角色、状态、重置、删除、详情、新建与批量确认。 */
+/** 用户管理页的弹窗调度：角色、状态、重置、删除、详情、新建与批量确认。 */
 export default function AdminUsersDialogs({
   roleTarget,
   roleSubmitting,

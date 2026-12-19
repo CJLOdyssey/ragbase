@@ -12,7 +12,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import type { RagSource } from '../../types';
-import type { Message } from '../../types/studio';
+import type { Message } from '../../types/chat';
 import { CopyBtn } from './messages/CopyBtn';
 import RetrievalPanel from './RetrievalPanel';
 import { markdownComponents, rehypeLinkify } from './thinking';

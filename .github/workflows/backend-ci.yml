@@ -228,8 +228,8 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev --group test
       - name: Dependency audit (pip-audit)
-        # orjson 3.13.0（langgraph / langsmith 的传递依赖）目前是 PyPI 最新版，
-        # 上游尚未发布修复版本；以下 4 个公告显式豁免，等上游发版并升级 uv.lock 后删除。
+        # orjson 3.13.0 目前是 PyPI 最新版，上游尚未发布修复版本；
+        # 以下 4 个公告显式豁免，等上游发版并升级 uv.lock 后删除。
         run: |
           uv run pip-audit \
             --ignore-vuln PYSEC-2026-4403 \

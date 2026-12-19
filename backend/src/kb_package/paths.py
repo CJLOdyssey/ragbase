@@ -107,15 +107,15 @@ async def cleanup_expired_transfer_jobs() -> dict[str, int]:
                 progress={"stage": "expired", "percentage": 100, "message": "导出文件已过期"},
             )
             expired_exports += 1
-    for row in import_rows:
-        if row.status in IMPORT_ACTIVE_STATUSES:
+    for import_row in import_rows:
+        if import_row.status in IMPORT_ACTIVE_STATUSES:
             continue
-        if is_expired(row.expires_at, now):
-            Path(row.package_path).unlink(missing_ok=True)
-            if row.errors_path:
-                Path(row.errors_path).unlink(missing_ok=True)
+        if is_expired(import_row.expires_at, now):
+            Path(import_row.package_path).unlink(missing_ok=True)
+            if import_row.errors_path:
+                Path(import_row.errors_path).unlink(missing_ok=True)
             await update_import_job(
-                row.id,
+                import_row.id,
                 status="expired",
                 progress={"stage": "expired", "percentage": 100, "message": "导入任务已过期"},
             )

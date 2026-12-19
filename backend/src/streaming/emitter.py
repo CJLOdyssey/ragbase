@@ -14,9 +14,9 @@ STREAM_DEFAULT_MAX_BUFFER_SIZE = 20000
 
 
 class StreamEmitter:
-    """将 graph/LLM 流事件转换为 run 消息的异步可调用对象。
+    """将 LLM 流事件转换为 run 消息的异步可调用对象。
 
-    作为图引擎的 ``stream_cb`` 使用，发布到
+    作为流式补全的 ``stream_cb`` 使用，发布到
     Redis（供前端实时展示）并持久化为聊天消息（历史记录）。
     """
 
@@ -60,7 +60,7 @@ class StreamEmitter:
 
     async def __call__(self, event: dict[str, Any]) -> None:
         kind = event.get("event", "")
-        # 事件生产者（LangGraph 回调）可能发出 data=None；视为
+        # 事件生产者可能发出 data=None；视为
         # 缺失，而不是在 .get() 时崩溃。
         data = event.get("data") or {}
 

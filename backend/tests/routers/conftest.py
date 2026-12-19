@@ -12,7 +12,6 @@ os.environ.update({
     "REDIS_URL": os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0"),
     "KEY_VAULT_SECRET": "0123456789abcdef0123456789abcdef",
     "RATE_LIMIT": "9999",
-    "CHECKPOINTER_BACKEND": "memory",
 })
 
 import core.infra.database as db_mod

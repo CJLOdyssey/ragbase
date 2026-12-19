@@ -36,7 +36,7 @@ interface KbPageDialogsProps {
   onDeleteConfirm: () => void;
 }
 
-/** 知识库页弹窗编排层。 */
+/** 知识库页弹窗调度层。 */
 export default function KbPageDialogs({
   form,
   infoTarget,

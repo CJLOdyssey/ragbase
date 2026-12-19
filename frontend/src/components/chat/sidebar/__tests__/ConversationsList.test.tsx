@@ -1,5 +1,5 @@
 import { TestProviders } from '../../../../test/setup';
-import type { Conversation } from '../../../../types/studio';
+import type { Conversation } from '../../../../types/chat';
 import ConversationsList from '../ConversationsList';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';

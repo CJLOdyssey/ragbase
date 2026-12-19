@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from streaming.request_builder import ChatMessage
 
 # ── SSE mock 辅助函数 ────────────────────────────────────────────────────────
 
@@ -58,19 +58,19 @@ class TestConvertMessagesToApi:
     def test_system_message(self):
         from streaming.llm_stream import convert_messages_to_api
 
-        result = convert_messages_to_api([SystemMessage(content="sys")])
+        result = convert_messages_to_api([ChatMessage("system", "sys")])
         assert result == [{"role": "system", "content": "sys"}]
 
     def test_human_message(self):
         from streaming.llm_stream import convert_messages_to_api
 
-        result = convert_messages_to_api([HumanMessage(content="hi")])
+        result = convert_messages_to_api([ChatMessage("user", "hi")])
         assert result == [{"role": "user", "content": "hi"}]
 
     def test_ai_message(self):
         from streaming.llm_stream import convert_messages_to_api
 
-        result = convert_messages_to_api([AIMessage(content="reply")])
+        result = convert_messages_to_api([ChatMessage("assistant", "reply")])
         assert result == [{"role": "assistant", "content": "reply"}]
 
     def test_empty_list(self):

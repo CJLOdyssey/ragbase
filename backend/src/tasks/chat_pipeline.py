@@ -1,4 +1,4 @@
-"""对话流水线 —— RAG 上下文和图执行。"""
+"""对话流水线 —— 装配 RAG 上下文并直接流式调用 LLM。"""
 
 # ruff: noqa: E402 — imports after tracemalloc setup are intentional
 import asyncio
@@ -12,12 +12,8 @@ from collections import Counter
 from typing import Any
 
 from broker import publish_run_message, publish_user_event
-from checkpoint import close_checkpointer, create_checkpointer_async
 from core.config import load_config
 from core.infra.logging_config import get_logger
-from graph.errors import EmptyCompletionError
-from graph.graph import ChatGraph
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from repository import (
     get_messages,
     get_run_ancestors,
@@ -29,7 +25,9 @@ from repository import (
     update_run_status,
 )
 from repository.keys import log_key_usage
+from streaming.chat_completion import EmptyCompletionError, generate_chat_completion
 from streaming.emitter import StreamEmitter
+from streaming.request_builder import ChatMessage
 
 from .pipeline_utils import (
     _build_session_context,
@@ -140,8 +138,7 @@ def _kill_stuck_child_processes() -> None:
     """终止超时任务遗留的所有操作系统级子进程。
 
     ``asyncio.timeout`` 会取消协程，但**不会**杀死由库启动的
-    操作系统子进程（例如 LangGraph 内部的 multiprocessing fork）。
-    这些孤儿进程会无限期地持续消耗 CPU。
+    multiprocessing 子进程。这些孤儿进程会无限期地持续消耗 CPU。
     """
     try:
         ppid = os.getpid()
@@ -260,13 +257,13 @@ async def _run_chat_pipeline(
         logger.warning("Failed to load attachment context for run %s", run_id)
 
     # ── 短期记忆：父链历史消息（分支感知）──
-    chat_history: list[BaseMessage] = []
+    chat_history: list[ChatMessage] = []
     if session_id:
         try:
             # 分支树：只回溯当前 run 的 parent 链（编辑分叉/续聊节点），
             # 不注入兄弟分支与选中节点之后的消息。
             chain = await get_run_ancestors(run_id)
-            for cr in chain[:-1]:  # 不含自身（自身 requirement 由 graph.run 追加）
+            for cr in chain[:-1]:  # 不含自身（自身 requirement 由补全入口追加）
                 hist = await get_messages(cr.id)
                 req = (cr.requirement or "").strip()
                 # 去重：requirement 与 run 内首条 user 消息内容相同（常规消息
@@ -275,53 +272,37 @@ async def _run_chat_pipeline(
                     (m.content for m in hist if m.role == "user"), None
                 )
                 if req and req != (first_user or "").strip():
-                    chat_history.append(HumanMessage(content=req))
+                    chat_history.append(ChatMessage("user", req))
                 for m in hist:
                     if m.role == "user":
-                        chat_history.append(HumanMessage(content=m.content))
+                        chat_history.append(ChatMessage("user", m.content))
                     elif m.role == "assistant":
-                        chat_history.append(AIMessage(content=m.content))
+                        chat_history.append(ChatMessage("assistant", m.content))
         except Exception:
             logger.warning("Failed to load branch history for run %s", run_id)
 
-    try:
-        checkpointer = await create_checkpointer_async()
-        emitter = StreamEmitter(run_id, sources=rag_sources)
-        # 上下文窗口：模型级 context.input 换算成字符预算（约 4 字符/token），
-        # 超出部分截断，避免超出供应商上下文导致 400。
-        context_input = (model_settings or {}).get("context", {}).get("input")
-        max_chars = _context_char_budget(context_input)
-        if max_chars and len(session_context) > max_chars:
-            session_context = (
-                session_context[:max_chars] + "\n[上下文已按模型窗口截断]"
-            )
-        graph = ChatGraph(
-            model=effective_model,
-            api_key=effective_api_key or "",
-            base_url=effective_api_base,
-            checkpointer=checkpointer,
-            model_settings=model_settings,
+    emitter = StreamEmitter(run_id, sources=rag_sources)
+    # 上下文窗口：模型级 context.input 换算成字符预算（约 4 字符/token），
+    # 超出部分截断，避免超出供应商上下文导致 400。
+    context_input = (model_settings or {}).get("context", {}).get("input")
+    max_chars = _context_char_budget(context_input)
+    if max_chars and len(session_context) > max_chars:
+        session_context = (
+            session_context[:max_chars] + "\n[上下文已按模型窗口截断]"
         )
-        graph.set_stream_callback(emitter)
-    except Exception as exc:
-        # checkpointer / graph 构建失败同样不能让 run 卡在 running：
-        # 此前该异常未被捕获（Task exception was never retrieved），run 会永久
-        # 停在 running 且没有任何消息。这里统一标记 error 并发出错误事件。
-        logger.error("[TASKS] Chat pipeline setup failed (run=%s): %s", run_id, exc)
-        await publish_run_message(run_id, {"type": "error", "message": "执行失败，请查看服务日志"})
-        await update_run_status(run_id, "error")
-        await _notify_session_changed(user_id, session_id)
-        return {"run_id": run_id, "status": "error"}
 
     try:
         async with asyncio.timeout(_RUN_TIMEOUT):
-            result = await graph.run(
+            completion = await generate_chat_completion(
                 requirement=requirement,
                 session_context=session_context,
                 chat_history=chat_history,
-                thread_id=run_id,
-                run_id=run_id,
                 no_rag_hits=not rag_sources,
+                model=effective_model,
+                api_key=effective_api_key or "",
+                base_url=effective_api_base,
+                model_settings=model_settings,
+                stream_cb=emitter,
             )
     except TimeoutError:
         logger.error("[TASKS] Chat pipeline timed out after %ds (run=%s)", _RUN_TIMEOUT, run_id)
@@ -373,9 +354,6 @@ async def _run_chat_pipeline(
         await _notify_session_changed(user_id, session_id)
         return {"run_id": run_id, "status": "error"}
     finally:
-        # Postgres/sqlite checkpointer 持有打开的连接；必须在
-        # 所有退出路径（完成、超时、取消、错误）关闭，否则每次 run 泄漏一个。
-        await close_checkpointer(checkpointer)
         # run 结束即释放 buffer pubsub 连接（不依赖 WS 断开/60s idle 兜底），
         # 防 Redis 池（REDIS_POOL_SIZE=20）耗尽 → MaxConnectionsError。
         try:
@@ -386,16 +364,11 @@ async def _run_chat_pipeline(
             logger.debug("stop_buffer failed for run %s", run_id, exc_info=True)
 
     # ── 提取产物 ──
-    messages = result.get("messages", [])
-    last_content = ""
-    for m in reversed(messages):
-        if hasattr(m, "content") and m.content:
-            last_content = str(m.content)
-            break
+    last_content = completion.content
 
     # 输出上限截断提示：finish_reason=length 且有正文时，回答在句子中途被切断，
     # 需要让用户知道「还能继续生成」，而不是以为这就是完整答案。
-    if getattr(graph, "_last_finish_reason", None) == "length" and last_content.strip():
+    if completion.finish_reason == "length" and last_content.strip():
         logger.warning(
             "[TASKS] Answer truncated by output limit (run=%s, %d chars)", run_id, len(last_content)
         )
@@ -473,8 +446,6 @@ async def _run_chat_pipeline(
     except Exception:
         logger.warning("Failed to attach download links for run %s", run_id, exc_info=True)
 
-    # ── 保存消息 ──（现由图节点保存回复处理）
-
     # ── 长期记忆 ──
     if session_id:
         await _save_output_memories(session_id, run_id, last_content, {})
@@ -489,9 +460,10 @@ async def _run_chat_pipeline(
                 logger.warning("RAG ingest failed for session %s", session_id)
 
     # ── 记录密钥使用 ──
-    input_tokens = result.get("input_tokens", 0) or 0
-    output_tokens = result.get("output_tokens", 0) or 0
-    model_used = result.get("model", effective_model)
+    usage = completion.usage or {}
+    input_tokens = usage.get("prompt_tokens", usage.get("input_tokens", 0)) or 0
+    output_tokens = usage.get("completion_tokens", usage.get("output_tokens", 0)) or 0
+    model_used = effective_model
     try:
         provider = model_used.split("/")[0] if "/" in model_used else "deepseek"
         await log_key_usage(

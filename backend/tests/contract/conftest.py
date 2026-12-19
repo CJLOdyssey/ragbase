@@ -13,7 +13,7 @@ import httpx
 import pytest
 from tests.conftest import _USE_REAL_DB, _clear_rate_limits
 
-#: ragbase 后端实际监听端口（systemd，见 AGENTS.md 端口表）。
+#: ragbase 后端实际监听端口（systemd 部署）。
 BASE_URL = os.environ.get("E2E_BASE_URL", "http://localhost:8081")
 
 CONTRACT_EMAIL = os.environ.get("E2E_CONTRACT_EMAIL", "admin@example.com")

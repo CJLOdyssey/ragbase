@@ -1,4 +1,4 @@
-import SidebarToggle from '../../studio/SidebarToggle';
+import SidebarToggle from '../../chat/SidebarToggle';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
 import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';

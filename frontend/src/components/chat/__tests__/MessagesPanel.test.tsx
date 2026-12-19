@@ -1,6 +1,6 @@
 import { useChatStore } from '../../../stores/chatStore';
 import { TestProviders } from '../../../test/setup';
-import type { Message } from '../../../types/studio';
+import type { Message } from '../../../types/chat';
 import MessagesPanel from '../MessagesPanel';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

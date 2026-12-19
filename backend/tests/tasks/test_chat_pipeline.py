@@ -1,11 +1,11 @@
-"""Tests for backend.tasks.chat_pipeline — 单会话内容生成管线。
+"""Tests for backend.tasks.chat_pipeline — 单会话对话管线。
 
-Mock all external dependencies: Redis, LLM APIs, LangGraph, repositories.
-ragbase 场景直接以默认模型配置运行。
+Mock all external dependencies: Redis, LLM APIs, repositories.
 """
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from streaming.chat_completion import ChatCompletionResult
 from tasks.chat_pipeline import _run_chat_pipeline
 
 # =============================================================================
@@ -32,9 +32,8 @@ def mock_chat_deps(monkeypatch):
         patch("tasks.chat_pipeline.update_run_result", new_callable=AsyncMock),
         patch("tasks.chat_pipeline.log_key_usage", new_callable=AsyncMock),
         patch("tasks.chat_pipeline.publish_run_message", new_callable=AsyncMock),
-        patch("tasks.chat_pipeline.create_checkpointer_async", new_callable=AsyncMock),
         patch("tasks.chat_pipeline.StreamEmitter", new=MagicMock(return_value=AsyncMock())),
-        patch("tasks.chat_pipeline.ChatGraph"),
+        patch("tasks.chat_pipeline.generate_chat_completion", new_callable=AsyncMock),
         patch("tasks.chat_pipeline._build_session_context", return_value="session_ctx"),
         patch("tasks.chat_pipeline._get_rag_context", new_callable=AsyncMock, return_value=("rag_ctx", [])),
         patch("tasks.chat_pipeline._save_output_memories", new_callable=AsyncMock),
@@ -56,17 +55,13 @@ def _default_mocks(mocks):
     cfg.model = "test-model"
     mocks["load_config"].return_value = cfg
 
-    graph = MagicMock()
-    graph.run = AsyncMock()
-    graph.run.return_value = {
-        "messages": [MagicMock(content="Hello world!")],
-        "input_tokens": 100,
-        "output_tokens": 50,
-        "model": "test-model",
-    }
-    mocks["ChatGraph"].return_value = graph
-
-    return graph
+    mocks["generate_chat_completion"].return_value = ChatCompletionResult(
+        content="Hello world!",
+        thinking="",
+        finish_reason="stop",
+        usage={"prompt_tokens": 100, "completion_tokens": 50},
+    )
+    return mocks["generate_chat_completion"]
 
 
 # =============================================================================
@@ -86,11 +81,11 @@ class TestRunChatPipeline:
             model=None,
         )
         assert result is not None
-        mock_chat_deps["ChatGraph"].assert_called_once()
+        mock_chat_deps["generate_chat_completion"].assert_awaited_once()
 
-    async def test_runs_with_default_graph(self, mock_chat_deps):
-        """管线直接以默认对话图运行。"""
-        graph = _default_mocks(mock_chat_deps)
+    async def test_runs_with_default_model(self, mock_chat_deps):
+        """管线直接以默认模型运行。"""
+        _default_mocks(mock_chat_deps)
         result = await _run_chat_pipeline(
             run_id="run-2",
             requirement="写一篇公众号文章",
@@ -101,7 +96,7 @@ class TestRunChatPipeline:
             model=None,
         )
         assert result is not None
-        graph.run.assert_awaited_once()
+        mock_chat_deps["generate_chat_completion"].assert_awaited_once()
 
     async def test_session_context_injected_when_session_id(self, mock_chat_deps):
         _default_mocks(mock_chat_deps)
@@ -117,8 +112,7 @@ class TestRunChatPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_chat_deps["ChatGraph"].return_value
-        call_kwargs = graph.run.call_args[1]
+        call_kwargs = mock_chat_deps["generate_chat_completion"].call_args.kwargs
         assert call_kwargs["session_context"]
 
     async def test_rag_context_loaded_when_session(self, mock_chat_deps):
@@ -136,7 +130,7 @@ class TestRunChatPipeline:
         mock_chat_deps["_get_rag_context"].assert_awaited_once()
 
     async def test_no_rag_hits_signal_true_when_zero_sources(self, mock_chat_deps):
-        """R1: 检索 0 命中 → graph 收到 no_rag_hits=True（注入拒答指引）。"""
+        """R1: 检索 0 命中 → 补全请求收到 no_rag_hits=True（注入拒答指引）。"""
         _default_mocks(mock_chat_deps)
         mock_chat_deps["_get_rag_context"].return_value = ("rag_ctx", [])
         await _run_chat_pipeline(
@@ -148,8 +142,8 @@ class TestRunChatPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_chat_deps["ChatGraph"].return_value
-        assert graph.run.call_args[1]["no_rag_hits"] is True
+        call_kwargs = mock_chat_deps["generate_chat_completion"].call_args.kwargs
+        assert call_kwargs["no_rag_hits"] is True
 
     async def test_no_rag_hits_signal_false_when_sources_exist(self, mock_chat_deps):
         """R1 反例：有检索命中 → 不注入拒答指引（防 0.253 式保守化）。"""
@@ -164,8 +158,8 @@ class TestRunChatPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_chat_deps["ChatGraph"].return_value
-        assert graph.run.call_args[1]["no_rag_hits"] is False
+        call_kwargs = mock_chat_deps["generate_chat_completion"].call_args.kwargs
+        assert call_kwargs["no_rag_hits"] is False
 
     async def test_key_usage_logged(self, mock_chat_deps):
         _default_mocks(mock_chat_deps)
@@ -211,9 +205,7 @@ class TestRunChatPipeline:
         cfg = MagicMock()
         cfg.model = "test-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(side_effect=RuntimeError("LLM down"))
-        mock_chat_deps["ChatGraph"].return_value = graph
+        mock_chat_deps["generate_chat_completion"].side_effect = RuntimeError("LLM down")
         result = await _run_chat_pipeline(
             run_id="run-8",
             requirement="写文案",
@@ -234,9 +226,7 @@ class TestRunChatPipeline:
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_chat_deps["ChatGraph"].return_value = graph
+        _default_mocks(mock_chat_deps)
         await _run_chat_pipeline(
             run_id="run-9",
             requirement="写文案",
@@ -246,18 +236,15 @@ class TestRunChatPipeline:
             api_base=None,
             model="custom-model",
         )
-        # model 参数走 ChatGraph 构造器（graph.run 不接收 model）。
-        graph_kwargs = mock_chat_deps["ChatGraph"].call_args.kwargs
-        assert graph_kwargs["model"] == "custom-model"
+        call_kwargs = mock_chat_deps["generate_chat_completion"].call_args.kwargs
+        assert call_kwargs["model"] == "custom-model"
 
     async def test_completed_save_failure_marks_error(self, mock_chat_deps):
         """成功路径落库失败（update_run_result 抛）→ 标记 error，不逃逸 task。"""
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_chat_deps["ChatGraph"].return_value = graph
+        _default_mocks(mock_chat_deps)
         mock_chat_deps["update_run_result"].side_effect = RuntimeError("db down")
 
         result = await _run_chat_pipeline(
@@ -280,9 +267,7 @@ class TestRunChatPipeline:
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_chat_deps["ChatGraph"].return_value = graph
+        _default_mocks(mock_chat_deps)
         # 空历史触发首轮 RAG ingest 分支（dict 重新赋值不生效，必须改 return_value）。
         mock_chat_deps["get_session_messages"].return_value = []
         with patch(
@@ -303,13 +288,11 @@ class TestRunChatPipeline:
         assert result["status"] == "completed"
 
     async def test_timeout_marks_run_failed(self, mock_chat_deps):
-        """graph.run 超时（asyncio.timeout）→ 标记 timeout，返回错误态。"""
+        """对话补全超时（asyncio.timeout）→ 标记 timeout，返回错误态。"""
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(side_effect=TimeoutError("slow"))
-        mock_chat_deps["ChatGraph"].return_value = graph
+        mock_chat_deps["generate_chat_completion"].side_effect = TimeoutError("slow")
 
         result = await _run_chat_pipeline(
             run_id="run-timeout",
@@ -330,9 +313,7 @@ class TestRunChatPipeline:
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(side_effect=_asyncio.CancelledError())
-        mock_chat_deps["ChatGraph"].return_value = graph
+        mock_chat_deps["generate_chat_completion"].side_effect = _asyncio.CancelledError()
 
         with pytest.raises(_asyncio.CancelledError):
             await _run_chat_pipeline(
@@ -356,9 +337,7 @@ class TestRunChatPipeline:
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_chat_deps["ChatGraph"].return_value = graph
+        _default_mocks(mock_chat_deps)
         with patch("tasks.chat_pipeline._flag_output", return_value=["injection"]):
             await _run_chat_pipeline(
                 run_id="run-flag",
@@ -378,9 +357,7 @@ class TestRunChatPipeline:
         cfg = MagicMock()
         cfg.model = "default-model"
         mock_chat_deps["load_config"].return_value = cfg
-        graph = MagicMock()
-        graph.run = AsyncMock(return_value={"messages": [], "input_tokens": 0, "output_tokens": 0})
-        mock_chat_deps["ChatGraph"].return_value = graph
+        _default_mocks(mock_chat_deps)
         hits = [
             {"type": "email", "match": "alice@example.com"},
             {"type": "cn_phone", "match": "13800138000"},
@@ -427,8 +404,7 @@ class TestRunChatPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_chat_deps["ChatGraph"].return_value
-        session_context = graph.run.await_args.kwargs["session_context"]
+        session_context = mock_chat_deps["generate_chat_completion"].await_args.kwargs["session_context"]
         assert "[附件: att_test.txt]" in session_context
         assert "Codex 配置 DeepSeek 完全指南" in session_context
 
@@ -448,6 +424,5 @@ class TestRunChatPipeline:
             api_base=None,
             model=None,
         )
-        graph = mock_chat_deps["ChatGraph"].return_value
-        session_context = graph.run.await_args.kwargs["session_context"]
+        session_context = mock_chat_deps["generate_chat_completion"].await_args.kwargs["session_context"]
         assert "empty.bin" not in session_context

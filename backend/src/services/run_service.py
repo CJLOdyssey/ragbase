@@ -1,6 +1,6 @@
-"""RunService —— 编排 run 的创建、续写和生命周期。
+"""RunService —— 管理 run 的创建、续写和生命周期。
 
-将 HTTP 路由（routers/runs.py）与 run 编排逻辑
+将 HTTP 路由（routers/runs.py）与 run 管理逻辑
 （tasks/*、repository/*、broker.py）解耦。路由层变为轻量的
 HTTP 适配器；RunService 承载业务流程。
 """
@@ -247,7 +247,7 @@ class RunService:
     ) -> dict[str, Any]:
         """Create a continuation run ("继续生成") — streams raw LLM output.
 
-        Unlike ``create_run``, this bypasses the LangGraph pipeline and
+        Unlike ``create_run``, this bypasses the streaming completion pipeline and
         runs the completion directly in the uvicorn process via
         ``_complete_pipeline``. ``model`` is the model the user had selected
         in the conversation (falls back to the configured default model);

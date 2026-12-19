@@ -16,7 +16,7 @@
 | 后端框架 | FastAPI + SQLAlchemy(async) + asyncpg | 沿用既有锁定版本 |
 | 任务队列 | Celery + Redis | 沿用 |
 | 前端 | React + Vite + TypeScript | Node 22，沿用既有 |
-| 前端 UI | Ant Design + Tailwind（workstation 部分）+ 自研组件 | 沿用 |
+| 前端 UI | Ant Design + Tailwind（问答工作台）+ 自研组件 | 沿用 |
 | 数据库 | PostgreSQL + pgvector | 沿用 |
 | 向量/embedding | DashScope text-embedding-v3（RAG） | 沿用 rag 五件套 |
 
@@ -25,7 +25,7 @@
 - ruff：line-length=120，select E/F/I/N/W/UP/B/SIM（从 pyproject.toml 继承，禁止放宽）
 - mypy：strict 模式 + pydantic 插件（从 pyproject.toml 继承）
 - 前端：tsc --noEmit 必须零错误；eslint 零 error
-- 单文件 ≤400 行，超限拆分（全局 AGENTS.md 约束）
+- 单文件 ≤400 行，超限拆分
 - 禁止大段 if-else/嵌套分支：早返回、策略模式、字典映射、状态机
 
 ### 1.3 命名规范
@@ -42,7 +42,7 @@
 
 - 只允许引入既有已验证依赖（声明在 `pyproject.toml` `[project].dependencies`，锁定于 `uv.lock`，单一来源）
 - 新增依赖必须评审（LLM 直连 SDK 用 openai/anthropic/dashscope）
-- **禁止 langchain 高层链式抽象**；graph 引擎为自研编排，但允许基于 langgraph StateGraph 底层 + `langchain_core` Message 类型构建（见 `graph/`）
+- LLM 调用统一走 streaming/chat_completion.py 的 OpenAI 兼容协议，仅保留直接流式补全
 - RAG 用 DashScope text-embedding-v3，不新增向量库替代方案（pgvector 已锁定）
 
 ### 1.5 安全
@@ -108,9 +108,7 @@
 backend/src/
 ├── auth/            # 保留（全量）
 ├── broker/          # 保留（Redis 缓冲/订阅）
-├── checkpoint/      # 保留
 ├── core/            # 保留（config/app/error_codes/infra）
-├── graph/           # 保留（ChatGraph 为主）
 ├── observability/   # 保留（日志/指标/审计）
 ├── orm/             # 保留 users/refresh_tokens/roles/user_roles/
 │                    #      user_api_keys/key_usage_logs/sessions/project_runs/
@@ -121,7 +119,7 @@ backend/src/
 ├── routers/         # 保留：auth/keys/models/providers/runs/run_continue/
 │                    #      sessions/attachments/knowledge-items
 ├── services/        # 保留：run_service/session_service/email_service/text_utils
-├── streaming/       # 保留
+├── streaming/       # 保留（chat_completion 直接流式调用 LLM）
 ├── tasks/           # 保留：chat_pipeline（对话路径）
 └── uploads/         # 保留（knowledge_items/attachments 存储）
 ```
@@ -133,7 +131,7 @@ backend/src/
   ├─ 校验类型/大小（pdf/txt/md ≤20MB）
   ├─ 存储文件（uploads/knowledge-items/）
   ├─ 语义切块（rag_chunking.semantic_chunk）
-  ├─ embedding（DashScope text-embedding-v3，1024 维）
+  ├─ embedding（DashScope text-embedding-v3，halfvec(4000)）
   ├─ pgvector 存储（rag_store.PgVectorStore，HNSW）
   └─ knowledge_items.indexed = true
 
@@ -170,7 +168,7 @@ backend/src/
 frontend/src/
 ├── components/
 │   ├── auth/          # 保留（登录/注册）
-│   ├── studio/        # 保留：问答工作台（RagBaseWorkstation/HomeScreen/MessagesPanel）
+│   ├── chat/          # 保留：问答工作台（ChatView/HomeScreen/MessagesPanel）
 │   ├── input/         # 保留（输入工具栏/模型选择/附件）
 │   ├── shared/        # 保留（EmptyState 等通用）
 │   ├── knowledge_items/        # 保留：知识库（KnowledgeItemsPage）
@@ -209,15 +207,15 @@ frontend/src/
 ### 4.4 文档规范
 
 - README：架构图 + 快速开始 + 目录说明
-- docs/SPEC.md（本文件）：规范总纲，变更必须同步更新
+- backend/tests/eval/corpus/SPEC.md（本文件）：规范总纲，变更必须同步更新
 - API 变更必须同步更新本规范 3.3 节
 
-### 4.5 裁剪边界
+### 4.5 边界与命名
 
-1. 允许保留：auth/keys/sessions/runs/streaming/attachments/rag + 基础设施（core/broker/checkpoint/observability/upload）
-2. 已删除：generation/compose/image/structured 服务与路由、compose_templates 表、content/history 前端层、generation 相关 i18n
+1. 保留模块：auth/keys/sessions/runs/streaming/attachments/rag + 基础设施（core/broker/observability/upload）
+2. LLM 流式补全由 `streaming/chat_completion.py` 直接实现，仅保留直接流式补全
 3. 删除必须彻底：路由注册、import、测试引用同步清理，不得留死代码
-4. 命名：`content`/`generation` 语义代码不得重新引入；知识库统一用 `knowledge_items` 语义
+4. 知识库统一使用 `knowledge_items` 语义
 
 ---
 

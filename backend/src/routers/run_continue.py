@@ -31,7 +31,7 @@ async def create_complete_run(req: CompleteRunRequest, request: Request) -> Any:
     """Create a continuation run — streams raw LLM output without thinking.
 
     Used by the frontend "继续生成" feature to append content to an interrupted
-    assistant message without triggering the LangGraph pipeline (no thinking_stream,
+    assistant message without triggering the main completion pipeline (no thinking_stream,
     no chat history).
     """
     content = (req.content or "").strip()

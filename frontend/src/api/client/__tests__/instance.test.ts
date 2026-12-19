@@ -201,7 +201,7 @@ describe('instance', { tags: ['unit'] }, () => {
       const axiosErr = await make401('/private');
       await expect(handlers.onRejected!(axiosErr)).rejects.toBeDefined();
       // 401/403 的登出派发由 errors.ts normalizeError 单点负责；
-      // instance 只做刷新编排，不重复派发（避免双发 auth:unauthorized）。
+      // instance 只负责刷新调度，不重复派发（避免双发 auth:unauthorized）。
       expect(authSpy).not.toHaveBeenCalled();
       window.removeEventListener('auth:unauthorized', authSpy);
     });

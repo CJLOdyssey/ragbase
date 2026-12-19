@@ -4,7 +4,7 @@ import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
 import PageHeader from '../shared/PageHeader';
 import PageShell from '../shared/PageShell';
-import SidebarToggle from '../studio/SidebarToggle';
+import SidebarToggle from '../chat/SidebarToggle';
 import {
   ArchiveRestore,
   CheckSquare,

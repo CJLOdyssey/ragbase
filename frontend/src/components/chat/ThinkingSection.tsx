@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type * as React from 'react';
 import { ChevronDown, ChevronUp, Loader2, Sparkles } from '@/components/icons/modules';
-import type { Message } from '../../types/studio';
+import type { Message } from '../../types/chat';
 import { ThinkingMarkdown } from './thinking';
 import UiButton from '@/ui/button';
 

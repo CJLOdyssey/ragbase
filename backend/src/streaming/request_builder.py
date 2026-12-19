@@ -1,25 +1,27 @@
 """LLM 请求构建 —— 消息转换 + HTTP 请求体组装。"""
 
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 
 from core.infra.logging_config import get_logger
 from domain.ssrf import validate_public_url
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 
 logger = get_logger(__name__)
 
+Role = Literal["system", "user", "assistant"]
 
-def convert_messages_to_api(messages: list[BaseMessage]) -> list[dict[str, Any]]:
-    """将 LangChain BaseMessage 列表转换为 OpenAI API 的消息字典。"""
-    api_messages = []
-    for msg in messages:
-        if isinstance(msg, SystemMessage):
-            api_messages.append({"role": "system", "content": msg.content})
-        elif isinstance(msg, HumanMessage):
-            api_messages.append({"role": "user", "content": msg.content})
-        elif isinstance(msg, AIMessage):
-            api_messages.append({"role": "assistant", "content": msg.content})
-    return api_messages
+
+@dataclass(frozen=True, slots=True)
+class ChatMessage:
+    """一条 OpenAI 兼容协议消息。"""
+
+    role: Role
+    content: str
+
+
+def convert_messages_to_api(messages: list[ChatMessage]) -> list[dict[str, Any]]:
+    """将内部 ChatMessage 列表转换为 OpenAI API 的消息字典。"""
+    return [{"role": msg.role, "content": msg.content} for msg in messages]
 
 
 def build_llm_request_body(

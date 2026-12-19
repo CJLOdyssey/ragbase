@@ -2,28 +2,28 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from streaming.request_builder import ChatMessage
 
 
 class TestConvertMessagesToApi:
     def test_system_message(self):
         from streaming.llm_stream import convert_messages_to_api
 
-        msgs = [SystemMessage(content="You are a helpful assistant.")]
+        msgs = [ChatMessage("system", "You are a helpful assistant.")]
         result = convert_messages_to_api(msgs)
         assert result == [{"role": "system", "content": "You are a helpful assistant."}]
 
     def test_human_message(self):
         from streaming.llm_stream import convert_messages_to_api
 
-        msgs = [HumanMessage(content="Hello!")]
+        msgs = [ChatMessage("user", "Hello!")]
         result = convert_messages_to_api(msgs)
         assert result == [{"role": "user", "content": "Hello!"}]
 
     def test_ai_message(self):
         from streaming.llm_stream import convert_messages_to_api
 
-        msgs = [AIMessage(content="Hi there!")]
+        msgs = [ChatMessage("assistant", "Hi there!")]
         result = convert_messages_to_api(msgs)
         assert result == [{"role": "assistant", "content": "Hi there!"}]
 
@@ -31,9 +31,9 @@ class TestConvertMessagesToApi:
         from streaming.llm_stream import convert_messages_to_api
 
         msgs = [
-            SystemMessage(content="Be helpful."),
-            HumanMessage(content="Hi"),
-            AIMessage(content="Hello!"),
+            ChatMessage("system", "Be helpful."),
+            ChatMessage("user", "Hi"),
+            ChatMessage("assistant", "Hello!"),
         ]
         result = convert_messages_to_api(msgs)
         assert len(result) == 3

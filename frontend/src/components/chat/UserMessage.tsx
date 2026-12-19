@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type * as React from 'react';
 import { Pencil } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
-import type { Message } from '../../types/studio';
+import type { Message } from '../../types/chat';
 import MessageAttachments from './MessageAttachments';
 import { CopyBtn } from './messages/CopyBtn';
 import VersionPager from './VersionPager';

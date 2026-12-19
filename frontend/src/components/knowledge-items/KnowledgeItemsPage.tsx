@@ -230,7 +230,7 @@ export function KnowledgeItemsWorkspace({
 
   const [tagTarget, setTagTarget] = useState<KnowledgeItem | null>(null);
 
-  // setTagsMutation 收敛到 useKnowledgeItemActions；关闭弹窗是页面编排职责，
+  // setTagsMutation 收敛到 useKnowledgeItemActions；关闭弹窗是页面调度职责，
   // 通过 mutate(vars, { onSuccess }) 注入而非复制请求逻辑。
   const handleTagsSave = (id: string, tags: string[]) => {
     setTagsMutation.mutate(

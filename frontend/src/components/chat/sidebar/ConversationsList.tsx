@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Tooltip } from 'antd';
-import type { Conversation } from '../../../types/studio';
+import type { Conversation } from '../../../types/chat';
 import {
   Brain,
   Ellipsis,

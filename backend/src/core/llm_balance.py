@@ -1,9 +1,4 @@
-"""LLM 计费/配额错误检测 —— 由 graph 引擎和 task pipeline 共用。
-
-``graph/helpers._is_balance_error``（流式调用返回的 HTTP 错误体）和
-``tasks/pipeline_utils._is_balance_error``（抛出的异常）此前
-各自重复维护关键字列表；本模块是唯一依据。
-"""
+"""LLM 计费/配额错误检测 —— 流式补全与任务流水线共用。"""
 
 from __future__ import annotations
 

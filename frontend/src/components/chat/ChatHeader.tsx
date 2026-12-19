@@ -1,15 +1,15 @@
 import { PanelLeft } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 
-interface WorkstationHeaderProps {
+interface ChatHeaderProps {
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
 }
 
-export default function WorkstationHeader({
+export default function ChatHeader({
   isSidebarOpen,
   onToggleSidebar,
-}: WorkstationHeaderProps) {
+}: ChatHeaderProps) {
   return (
     <header className="h-14 flex items-center px-4 flex-shrink-0 z-40 bg-[var(--color-surface)]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       {/* 仅侧边栏收起时显示打开按钮：移动端初始抽屉收起即出现，

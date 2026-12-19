@@ -17,7 +17,7 @@ import re
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from core.infra.logging_config import get_logger
 from repository.kb_transfer_jobs import get_export_job, update_export_job
@@ -131,20 +131,23 @@ async def _chunk_page(
             ),
             {"aid": item_id, "uid": user_id, "lim": limit, "off": offset},
         )
-        return [
-            {
-                "id": row[0],
-                "text": row[1],
-                "tags": row[2] if row[2] else [],
-                "metadata": row[3] if row[3] else {},
-                "enabled": bool(row[4]) if row[4] is not None else True,
-            }
-            for row in rows.fetchall()
-        ]
+        chunks: list[dict[str, Any]] = []
+        for row in rows.fetchall():
+            chunks.append(
+                {
+                    "id": row[0],
+                    "text": row[1],
+                    "tags": row[2] if row[2] else [],
+                    "metadata": row[3] if row[3] else {},
+                    "enabled": bool(row[4]) if row[4] is not None else True,
+                }
+            )
+        return chunks
     # 非 PostgreSQL 环境（开发/测试回退）：通过向量库抽象读取，便于替身测试。
-    return await store.list_knowledge_item_chunks(
+    result = await store.list_knowledge_item_chunks(
         item_id, user_id, limit=limit, offset=offset
     )
+    return cast(list[dict[str, Any]], result)
 
 
 async def _iter_item_chunks(

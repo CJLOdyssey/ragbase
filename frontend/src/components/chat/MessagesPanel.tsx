@@ -1,6 +1,6 @@
 import { MutableRefObject, RefObject, useCallback, useEffect } from 'react';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
-import type { Message } from '../../types/studio';
+import type { Message } from '../../types/chat';
 import {
   continueGeneration,
   editAndRegenerate,

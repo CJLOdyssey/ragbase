@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SessionItem } from '../../types';
-import type { Conversation } from '../../types/studio';
+import type { Conversation } from '../../types/chat';
 import {
   deleteSession,
   listSessions,

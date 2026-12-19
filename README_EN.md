@@ -87,7 +87,7 @@ backend/src/
 └── ...
 
 frontend/src/
-├── components/    UI (studio, knowledge-items, knowledge-base, monitoring)
+├── components/    UI (chat, knowledge-items, knowledge-base, monitoring)
 ├── api/client/    API client
 ├── stores/        State management
 └── i18n/          Internationalization

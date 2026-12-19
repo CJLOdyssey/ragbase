@@ -13,7 +13,7 @@ import {
 } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';
-import type { Conversation } from '../../types/studio';
+import type { Conversation } from '../../types/chat';
 import MemoryPanel from './MemoryPanel';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ConversationsList from './sidebar/ConversationsList';

@@ -1,5 +1,5 @@
 import { TestProviders } from '../../../test/setup';
-import type { Conversation } from '../../../types/studio';
+import type { Conversation } from '../../../types/chat';
 import RagBaseSidebar from '../RagBaseSidebar';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

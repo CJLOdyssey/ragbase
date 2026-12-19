@@ -33,7 +33,6 @@ os.environ.update({
     "CELERY_BROKER_URL": _TEST_REDIS_URL,
     "CELERY_RESULT_BACKEND": _TEST_REDIS_URL,
     "RATE_LIMIT": "9999",
-    "CHECKPOINTER_BACKEND": "memory",
     "DATABASE_POOL_SIZE": "0",
 })
 
@@ -76,7 +75,7 @@ except (ImportError, SyntaxError):
         """当 conftest_flaky 不可用时的空操作回退。"""
         return lambda fn: fn
 
-#: ragbase 后端实际监听端口（systemd，见 AGENTS.md 端口表）。
+#: ragbase 后端实际监听端口（systemd 部署）。
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:8081")
 
 # Test user credentials for rbac mode

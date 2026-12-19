@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react';
 import PageHeader from '../shared/PageHeader';
-import SidebarToggle from '../studio/SidebarToggle';
+import SidebarToggle from '../chat/SidebarToggle';
 import { ChevronDown, FileUp, LayoutGrid, Link, Table2 } from '@/components/icons/modules';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';

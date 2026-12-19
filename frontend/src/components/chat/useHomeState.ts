@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { SessionItem } from '../../types';
 import type { ModelOption } from '../../types/input';
-import type { Message } from '../../types/studio';
+import type { Message } from '../../types/chat';
 import { listModels } from '@/data/models';
 import { getSessionDetail, listSessions } from '@/data/sessions';
 import type { UserEvent } from '../../api/userEvents';

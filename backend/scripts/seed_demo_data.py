@@ -233,7 +233,7 @@ ARCH_PARAS = [
     "上下文摘要并前置，以减少跨段落的语义断裂。",
     "核心数据模型包括 knowledge_bases、knowledge_items、vector_chunks、sessions、project_runs、chat_messages、"
     "retrieval_logs、feedback_logs、health_score_snapshots 与 user_api_keys。",
-    "部署使用 Docker Compose 编排 api、worker、beat、postgres、redis 与 nginx 六个服务；前端静态资源由 nginx "
+    "部署使用 Docker Compose 运行 api、worker、beat、postgres、redis 与 nginx 六个服务；前端静态资源由 nginx "
     "托管，API 通过 /api 反向代理到 FastAPI。",
     "可观测性由三部分组成：检索日志用于取证与质量分析，健康分快照按小时聚合，影子检索用于对比不同 top_k 与"
     "重排序配置的效果差异。",

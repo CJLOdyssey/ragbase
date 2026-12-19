@@ -21,7 +21,6 @@ from kb_package.format import (
     EXPORT_PRESETS,
     IMPORT_ACTIVE_STATUSES,
     KB_IMPORT_MAX_ARCHIVE_BYTES,
-    PRESET_ARCHIVE,
 )
 from kb_package.importer import CONFLICT_POLICIES, IMPORT_MODES, plan_import
 from kb_package.paths import (
@@ -57,7 +56,7 @@ class ExportCreateIn(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
 
     knowledge_base_id: str
-    preset: Literal["archive", "originals", "csv"] = PRESET_ARCHIVE
+    preset: Literal["archive", "originals", "csv"] = "archive"
     options: dict[str, Any] = Field(default_factory=dict)
 
 

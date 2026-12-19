@@ -102,7 +102,6 @@ frontend/antd-migration-screenshot.png
 frontend/antd-snapshot.txt
 
 # ── Code Intelligence Caches ──────────────────────────────────────────────
-.codegraph/
 .superpowers/
 .cocoindex_code/
 
@@ -120,7 +119,6 @@ frontend/antd-snapshot.txt
 CLAUDE.local.md
 
 # ── Runtime Artifacts ─────────────────────────────────────────────────────
-checkpoints.db
 uploads/
 
 # ── Project-specific ───────────────────────────────────────────────────────
@@ -149,7 +147,6 @@ scripts/run_mutmut.sh
 /prototypes/styles.css
 # Internal docs (not for public repo)
 docs/
-AGENTS.md
 
 # Development process artifacts (never commit — source-code repos only)
 PROJECT_STATUS.md

@@ -309,7 +309,7 @@ async def _search_results(
     各嵌入一次，因此向量只会在此自身的空间内比较。分组结果按 RRF 分数合并——
     这是一种跨模型的排序启发式；启用重排后，交叉编码器可恢复统一的度量尺度。
 
-    ``query_embedding`` 供上层编排器预先批量算好的向量：单组时传 list；多组时
+    ``query_embedding`` 供调用方预先批量算好的向量：单组时传 list；多组时
     传 ``{embed_model: vector}`` 字典按组复用（避免逐组重复嵌入）。字典中缺失
     的组仍会就地解析配置并单条嵌入。
 
@@ -535,7 +535,7 @@ async def retrieve_context_advanced(
     per_route_k = RERANK_CANDIDATES if rerank else top_k
 
     async def _embed_fn(texts: list[str]) -> list[list[float]]:
-        """供编排器一次性批量计算的查询向量。"""
+        """供调用方一次性批量计算的查询向量。"""
         if embed_provider is None:
             raise RuntimeError("embedding provider unavailable")
         return await embed_provider.embed(list(texts), kind="query")
@@ -550,7 +550,7 @@ async def retrieve_context_advanced(
         q: str,
         **kwargs: Any,
     ) -> list[dict[str, Any]]:
-        """为高级编排器对 _search_results 的轻量封装。"""
+        """为高级检索流程对 _search_results 的轻量封装。"""
         return await _search_results(
             query=q,
             user_id=user_id,

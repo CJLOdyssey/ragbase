@@ -8,7 +8,7 @@ import MessagesPanel from './MessagesPanel';
 import { useAutoScroll } from './useAutoScroll';
 import { useDragAndDrop } from './useDragAndDrop';
 import { useHomeState } from './useHomeState';
-import WorkstationHeader from './WorkstationHeader';
+import ChatHeader from './ChatHeader';
 import type { VirtuosoHandle } from 'react-virtuoso';
 
 /**
@@ -50,7 +50,7 @@ export default function ChatView() {
 
   return (
     <>
-      <WorkstationHeader
+      <ChatHeader
         isSidebarOpen={s.isSidebarOpen}
         onToggleSidebar={handleToggleSidebar}
       />

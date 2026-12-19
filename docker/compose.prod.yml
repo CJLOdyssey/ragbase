@@ -112,7 +112,7 @@ services:
         condition: service_healthy
     healthcheck:
       # 用 127.0.0.1 而非 localhost：nginx 只监听 IPv4，wget 解析 localhost 到
-      # ::1 会 Connection refused（本机 IPv6 黑洞，见 AGENTS.md）
+      # ::1 会 Connection refused（本机 IPv6 黑洞）
       test: ["CMD", "wget", "--spider", "http://127.0.0.1:8080/"]
       interval: 15s
       timeout: 5s

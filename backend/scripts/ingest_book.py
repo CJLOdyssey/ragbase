@@ -93,7 +93,7 @@ def scan_files(book_dir: Path) -> list[dict]:
             continue
         if name.lower() in _SKIP_DATA_NAMES:
             continue
-        # 跳过 checkpoints 与隐藏目录
+        # 跳过 Jupyter 元数据与隐藏目录
         if ".ipynb_checkpoints" in path.parts:
             continue
         if any(p.startswith(".") for p in path.parts):
