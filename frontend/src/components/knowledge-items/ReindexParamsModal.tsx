@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatParseEngine } from './import-wizard/import_wizard_types';
 import { useTranslation } from 'react-i18next';
 import UiButton from '@/ui/button';
 import { previewKnowledgeItemParse, type ParsePreviewResult } from '@/data/knowledge_items';
@@ -58,7 +59,14 @@ export function toReindexFormConfig(
       typeof raw.pdf_enhanced_parsing === 'boolean'
         ? raw.pdf_enhanced_parsing
         : fallback.pdfEnhancedParsing,
-    paramMode: raw.param_mode === 'custom' ? 'custom' : fallback.paramMode,
+    titleIndex:
+      typeof raw.title_index === 'boolean' ? raw.title_index : fallback.titleIndex,
+    imageIndex:
+      typeof raw.image_index === 'boolean' ? raw.image_index : fallback.imageIndex,
+    paramMode:
+      raw.param_mode === 'custom' || raw.param_mode === 'default'
+        ? raw.param_mode
+        : fallback.paramMode,
     chunkMode:
       raw.chunk_mode === 'paragraph' || raw.chunk_mode === 'length' || raw.chunk_mode === 'delimiter'
         ? raw.chunk_mode
@@ -239,12 +247,22 @@ export default function ReindexParamsModal({
             )}
             {!previewLoading && preview && (
               <>
-                <p className="m-0 text-xs text-[var(--color-text-muted)]">
-                  {t('knowledgeItems.wizard.preview.count', {
-                    defaultValue: '共 {{count}} 个分块，最多展示 {{shown}} 个',
-                    count: preview.total,
-                    shown: preview.chunks.length,
-                  })}
+                <p className="m-0 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                  <span>
+                    {t('knowledgeItems.wizard.preview.count', {
+                      defaultValue: '共 {{count}} 个分块，最多展示 {{shown}} 个',
+                      count: preview.total,
+                      shown: preview.chunks.length,
+                    })}
+                  </span>
+                  {preview.parseEngine && (
+                    <span
+                      className="rounded-full bg-[var(--color-surface-hover)] px-2 py-0.5 text-[11px]"
+                      data-testid="reindex-preview-engine"
+                    >
+                      {formatParseEngine(preview.parseEngine)}
+                    </span>
+                  )}
                 </p>
                 <div className="flex flex-col gap-2.5">
                   {preview.chunks.map((chunk, i) => (

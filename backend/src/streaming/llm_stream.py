@@ -1,7 +1,6 @@
 """LLM SSE 流式处理 —— 解析数据块、触发回调、记录指标。
 
-分块拆分器与请求构建位于 ``splitters`` / ``request_builder``；
-本模块重新导出它们的公开函数以保持向后兼容。
+分块拆分器与请求构建位于 ``splitters`` / ``request_builder``。
 """
 
 from __future__ import annotations
@@ -32,20 +31,16 @@ from core.infra.safe_http import PinnedAsyncTransport
 _MAX_STREAM_TOKENS = int(os.environ.get("LLM_MAX_STREAM_TOKENS", "16384"))
 _MAX_STREAM_LINES = int(os.environ.get("LLM_MAX_STREAM_LINES", str(_MAX_STREAM_TOKENS * 4)))
 
-from streaming.request_builder import (  # noqa: E402  # 向后兼容再导出
+from streaming.request_builder import (  # noqa: E402
     build_llm_request_body,
-    build_tool_calls_list,
     convert_messages_to_api,
 )
-from streaming.splitters import ReasoningSplitter, ThinkTagSplitter  # noqa: E402  # 向后兼容再导出
+from streaming.splitters import ReasoningSplitter, ThinkTagSplitter  # noqa: E402
 
 __all__ = [
     "stream_llm_response",
     "build_llm_request_body",
-    "build_tool_calls_list",
     "convert_messages_to_api",
-    "ThinkTagSplitter",
-    "ReasoningSplitter",
 ]
 
 logger = get_logger(__name__)
@@ -56,19 +51,14 @@ async def stream_llm_response(
     headers: dict[str, Any],
     body: dict[str, Any],
     stream_cb: Any = None,
-    tool_definitions: list[dict[str, Any]] | None = None,
-) -> tuple[list[str], list[str], dict[int, dict[str, Any]], str | None, dict[str, Any]]:
+) -> tuple[list[str], list[str], str | None, dict[str, Any]]:
     """从 LLM 端点流式接收 SSE，解析数据块并触发回调。
 
-    返回 (content_chunks, thinking_chunks, tool_calls_map, finish_reason, usage_info)。
+    返回 (content_chunks, thinking_chunks, finish_reason, usage_info)。
     """
     content_chunks: list[str] = []
     thinking_chunks: list[str] = []
-    tool_calls_map: dict[int, dict[str, Any]] = {}
     finish_reason: str | None = None
-    _thinking_flushed = False
-    _pending_content: list[str] = []
-    _tool_calls_seen = False
     _think_splitter = ThinkTagSplitter()
     _reasoning_splitter = ReasoningSplitter()
     usage_info: dict[str, Any] = {}
@@ -148,34 +138,10 @@ async def stream_llm_response(
                         if stream_cb:
                             with contextlib.suppress(Exception):
                                 await stream_cb({"event": "on_custom_thinking", "data": {"content": part}})
-                    if not body_parts:
-                        continue
-                    if thinking_chunks and not _thinking_flushed:
-                        _thinking_flushed = True
-                    if _tool_calls_seen or not tool_definitions:
-                        for part in body_parts:
-                            content_chunks.append(part)
-                            if stream_cb:
-                                await stream_cb({"event": "on_custom_token", "data": {"content": part}})
-                    else:
-                        _pending_content.extend(body_parts)
-
-                tc_delta = delta.get("tool_calls")
-                if tc_delta:
-                    if not _tool_calls_seen:
-                        _tool_calls_seen = True
-                        _pending_content.clear()
-                    for tc in tc_delta:
-                        idx = tc.get("index", 0)
-                        if idx not in tool_calls_map:
-                            tool_calls_map[idx] = {"id": tc.get("id", ""), "name": "", "arguments": ""}
-                        fn = tc.get("function", {})
-                        if fn.get("name"):
-                            tool_calls_map[idx]["name"] += fn["name"]
-                        if fn.get("arguments"):
-                            tool_calls_map[idx]["arguments"] += fn["arguments"]
-                        if tc.get("id"):
-                            tool_calls_map[idx]["id"] = tc["id"]
+                    for part in body_parts:
+                        content_chunks.append(part)
+                        if stream_cb:
+                            await stream_cb({"event": "on_custom_token", "data": {"content": part}})
 
     except httpx.HTTPError:
         logger.error("Raw LLM stream failed", exc_info=True)
@@ -185,13 +151,6 @@ async def stream_llm_response(
     else:
         await llm_circuit.record_success()
 
-    if _pending_content and not _tool_calls_seen and tool_definitions:
-        for chunk in _pending_content:
-            content_chunks.append(chunk)
-            if stream_cb:
-                await stream_cb({"event": "on_custom_token", "data": {"content": chunk}})
-    _pending_content.clear()
-
     # 刷新未显式闭合的尾部 <think> 块（部分
     # 模型在截断时会省略闭合标签）及剩余内容。
     leftover_thinking, leftover_content = _think_splitter.finish()
@@ -200,7 +159,7 @@ async def stream_llm_response(
         if stream_cb:
             with contextlib.suppress(Exception):
                 await stream_cb({"event": "on_custom_thinking", "data": {"content": leftover_thinking}})
-    if leftover_content and (not tool_definitions or _tool_calls_seen):
+    if leftover_content:
         content_chunks.append(leftover_content)
         if stream_cb:
             await stream_cb({"event": "on_custom_token", "data": {"content": leftover_content}})
@@ -238,4 +197,4 @@ async def stream_llm_response(
         if completion_tokens:
             llm_tokens_total.labels(model=_model_name, type="completion").inc(completion_tokens)
 
-    return content_chunks, thinking_chunks, tool_calls_map, finish_reason, usage_info
+    return content_chunks, thinking_chunks, finish_reason, usage_info

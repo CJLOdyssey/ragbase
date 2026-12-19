@@ -2,7 +2,7 @@ import { useMemo, useState, type ComponentType } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import PageHeader from '../shared/PageHeader';
 import PageShell from '../shared/PageShell';
-import SidebarToggle from '../studio/SidebarToggle';
+import SidebarToggle from '../chat/SidebarToggle';
 import { SlidersHorizontal } from '@/components/icons/modules';
 import { listKnowledgeBases } from '@/data/knowledge_bases';
 import UiButton from '@/ui/button';

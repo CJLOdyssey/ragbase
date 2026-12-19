@@ -15,7 +15,6 @@ from repository.retrieval_logs import (
     enrich_retrieval_logs,
     export_retrieval_logs,
     get_retrieval_stats,
-    list_retrieval_logs,
     paginate_retrieval_logs,
     parse_sources,
 )
@@ -134,8 +133,7 @@ async def get_retrieval_logs(
 ) -> Any:
     """分页并带筛选条件地列出检索日志。
 
-    首屏与翻页默认走游标（首屏返回 ``nextCursor``）；只有旧客户端
-    显式指定 ``page>1`` 且不带游标时，才回退到 offset 查询。
+    首屏与翻页走游标（首屏返回 ``nextCursor``），查询代价与页深无关。
     绝对的 ``since``/``until``（ISO 8601）优先于 ``since_hours``
     预设 —— 用于支持顶部 RangePicker 的自定义时间范围。
     ``q`` 对查询内容做大小写不敏感的模糊匹配；``scope=all`` 需审计角色。
@@ -144,30 +142,11 @@ async def get_retrieval_logs(
     all_users = _resolve_all_scope(scope, current_user)
     since, until = validate_since_until(since, until)
 
-    next_cursor: str | None = None
-    if cursor or page == 1:
-        try:
-            paged = await paginate_retrieval_logs(
-                user_id=user_id,
-                page_size=page_size,
-                cursor=cursor,
-                min_hit_count=min_hit_count,
-                max_latency_ms=max_latency_ms,
-                empty_only=empty_only,
-                since_hours=since_hours,
-                since=since,
-                until=until,
-                q=q,
-                all_users=all_users,
-            )
-        except ValueError:
-            raise HTTPException(status_code=400, detail="游标无效") from None
-        items, total, next_cursor = paged.items, paged.total, paged.next_cursor
-    else:
-        items, total = await list_retrieval_logs(
+    try:
+        paged = await paginate_retrieval_logs(
             user_id=user_id,
-            page=page,
             page_size=page_size,
+            cursor=cursor,
             min_hit_count=min_hit_count,
             max_latency_ms=max_latency_ms,
             empty_only=empty_only,
@@ -177,6 +156,9 @@ async def get_retrieval_logs(
             q=q,
             all_users=all_users,
         )
+    except ValueError:
+        raise HTTPException(status_code=400, detail="游标无效") from None
+    items, total, next_cursor = paged.items, paged.total, paged.next_cursor
 
     enrichment = await enrich_retrieval_logs(items, include_users=all_users)
     log_items = [

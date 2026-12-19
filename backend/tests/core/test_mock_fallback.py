@@ -29,12 +29,11 @@ class TestRunMock:
         # 应产生多条消息
         assert mock_emitter.emit_message.call_count == 5
         calls = [call.args for call in mock_emitter.emit_message.call_args_list]
-        assert calls[0][1] == "收到需求：Build a REST API"
-        assert calls[1][1] == "正在分析需求..."
+        assert calls[0][0] == "收到问题：Build a REST API"
+        assert calls[1][0] == "正在分析您的问题..."
 
         # 结果应包含拼接后的消息
-        assert result.approved is True
-        assert result.status == "converged"
+        assert result.status == "completed"
         assert "Build a REST API" in result.response
 
     @pytest.mark.asyncio
@@ -51,9 +50,8 @@ class TestRunMock:
             )
 
         first_call = mock_emitter.emit_message.call_args_list[0]
-        assert len(first_call.args[1]) <= 100 + 5  # "收到需求：" + 100 chars
-        assert result.status == "converged"
-        assert result.approved is True
+        assert len(first_call.args[0]) <= 100 + 5  # "收到问题：" + 100 chars
+        assert result.status == "completed"
 
     @pytest.mark.asyncio
     async def test_run_mock_null_session(self):
@@ -67,10 +65,10 @@ class TestRunMock:
                 session_id=None,
             )
 
-        assert result.status == "converged"
+        assert result.status == "completed"
 
     @pytest.mark.asyncio
-    async def test_run_mock_default_response_not_approved(self):
+    async def test_run_mock_default_response_non_empty(self):
         from core.mock_fallback import run_mock
 
         mock_emitter = AsyncMock()

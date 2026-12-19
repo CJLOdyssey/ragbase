@@ -33,17 +33,14 @@ class KBParserConfig(BaseModel):
     chunk_size: int = Field(default=512, ge=50, le=2000)
     overlap: int = Field(default=64, ge=0, le=500)
     contextual_retrieval: bool = Field(default=False)
-    # 详情页展示用的三个解析开关（存 parser_config JSON，无数据库迁移）。
-    # 当前仅存储 + 展示；接入索引管线见 docs/knowledge_item_detail_ui_plan.md §5.5。
-    # title_index: 分块入库时把标题写入 chunk metadata；
-    # image_index: 文档图片走 OCR/图片理解通道；
-    # auto_supp_index: 索引完成后自动生成 QA 补充对。
+    # 会改变解析/向量结果的索引增强开关：
+    # title_index: 向量化输入前置 `# 文档标题`（对齐 FastGPT indexPrefixTitle）；
+    # image_index: 识别 OOXML 文档内嵌图片并并入正文（OCR）。
     title_index: bool = Field(default=False)
     image_index: bool = Field(default=False)
-    auto_supp_index: bool = Field(default=False)
     # ---- 导入向导第 2 步的解析参数 ----
-    # 与上面三个「仅展示」开关不同，这四项会改变解析与分块结果，
-    # 因此它们留在索引签名里：改动后会重建该库已有向量。
+    # 以下字段都会改变解析与分块结果，因此保留在索引签名里：
+    # 改动后会重建该库已有向量。
     # PDF 增强解析：显式走 OCR 解析 PDF（扫描件/图片版文档），取代
     # 原先「抽不出文字才 OCR」的隐式兜底。
     pdf_enhanced_parsing: bool = Field(default=False)
@@ -182,16 +179,43 @@ async def _apply_indexing_change(
         return 0
 
     from rag.rag_store import PgVectorStore
+    from repository.knowledge_items import (
+        get_knowledge_item,
+        prepare_knowledge_item_index_retry,
+        set_knowledge_item_index_result,
+    )
     from tasks.registry import index_knowledge_item as index_knowledge_item_task
 
-    await PgVectorStore().clear_knowledge_items(affected)
+    # 归档恢复的分块由导入内容定义，不能因模型/分块配置变更被清空：
+    # 它们只需按新模型重新嵌入（索引任务识别 chunk_origin=imported 后走复用分支）。
+    clear_ids: list[str] = []
+    for item_id in affected:
+        item_row = await get_knowledge_item(item_id)
+        if getattr(item_row, "chunk_origin", "parsed") != "imported":
+            clear_ids.append(item_id)
+    if clear_ids:
+        await PgVectorStore().clear_knowledge_items(clear_ids)
+    queued = 0
     for knowledge_item_id in affected:
-        index_knowledge_item_task.delay(knowledge_item_id, user_id)
+        # 先进入持久化 queued 状态，再入队；入队失败显式落失败原因，
+        # 让 UI 可见并由 reindex_sweep 按退避自动补偿，而不是永久停在未索引。
+        await prepare_knowledge_item_index_retry(knowledge_item_id)
+        try:
+            index_knowledge_item_task.delay(knowledge_item_id, user_id)
+            queued += 1
+        except Exception:  # noqa: BLE001 — 单条 broker 入队失败不拖垮整次配置更新
+            logger.exception(
+                "KB config change enqueue failed | user=%s | kb=%s | knowledge_item=%s",
+                user_id, kb_id, knowledge_item_id,
+            )
+            await set_knowledge_item_index_result(
+                knowledge_item_id, False, "索引任务排队失败，请稍后重试"
+            )
     logger.info(
-        "KB indexing config changed | user=%s | kb=%s | reindexing=%d",
-        user_id, kb_id, len(affected),
+        "KB indexing config changed | user=%s | kb=%s | reindexing=%d | queued=%d",
+        user_id, kb_id, len(affected), queued,
     )
-    return len(affected)
+    return queued
 
 
 @router.get("/api/knowledge-bases", response_model=list[KBItem])
@@ -356,14 +380,19 @@ async def _invalidate_after_kb_change(
 
     if not requeue:
         return
+    from repository.knowledge_items import prepare_knowledge_item_index_retry
     from tasks.registry import index_knowledge_item as index_knowledge_item_task
 
     for aid in requeue:
+        await prepare_knowledge_item_index_retry(aid)
         try:
             index_knowledge_item_task.delay(aid, user_id)
         except Exception:
-            # 入队失败不回滚归属：条目标记为未索引，定期巡检会补建。
+            # 入队失败不回滚归属：写明确失败原因，定期巡检会按退避补建。
             logger.exception("归属变更后重新入队索引失败 | knowledge_item=%s", aid)
+            await set_knowledge_item_index_result(
+                aid, False, "索引任务排队失败，请稍后重试"
+            )
 
 
 @router.post("/api/knowledge-items/{knowledge_item_id}/assign-kb")

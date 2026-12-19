@@ -6,12 +6,14 @@
 import bcrypt
 import pytest
 from core.infra.database import (
-    RoleDB,
-    UserDB,
-    UserRoleDB,
     get_session_factory,
 )
 from fastapi.testclient import TestClient
+from orm import (
+    RoleDB,
+    UserDB,
+    UserRoleDB,
+)
 from sqlalchemy import select
 
 pytestmark = pytest.mark.unit

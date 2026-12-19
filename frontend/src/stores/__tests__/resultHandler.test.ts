@@ -1,9 +1,7 @@
 import {
   handleResultEvent,
-  handleTeamResultEvent,
   handleThinkingDone,
   handleThinkingDoneEvent,
-  handleThumbsEvent,
 } from '../resultHandler';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -20,11 +18,9 @@ vi.mock('./uid', () => ({ uid: vi.fn(() => 'test-uid') }));
 function makeMsg(id: string, overrides: Record<string, unknown> = {}) {
   return {
     id,
-    role: 'agent',
+    role: 'assistant',
     content: 'content' + id,
     thinking: 'think' + id,
-    agent_name: 'Agent',
-    round_number: 0,
     created_at: new Date().toISOString(),
     ...overrides,
   };
@@ -36,12 +32,9 @@ function makeState(overrides: Record<string, unknown> = {}) {
     streamingId: null,
     messages: [makeMsg('msg-1')],
     status: 'streaming',
-    currentRole: 'Agent',
     wsStatus: 'connected',
     skipThinking: false,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     ...overrides,
   };
 }
@@ -65,7 +58,6 @@ describe('handleThinkingDone', { tags: ['unit'] }, () => {
     const result = handleThinkingDone(s as never, {
       type: 'thinking_done',
       thinking: 'final thoughts',
-      agent_name: 'Bot',
     });
 
     expect(result.streamingId).toBeDefined();
@@ -86,28 +78,8 @@ describe('handleThinkingDone', { tags: ['unit'] }, () => {
     });
 
     expect(result.messages).toBeDefined();
-    expect(result.messages![0].agent_name).toBe('Agent');
   });
 
-  it('clears pendingVersions without archival (dead field in branch model)', () => {
-    const s = makeState({
-      continuingId: 'msg-1',
-      pendingVersions: ['v1', 'v2'],
-      pendingThinkingVersions: ['tv1'],
-      messages: [
-        makeMsg('msg-1', { content: 'old content', thinking: 'old think' }),
-      ],
-    });
-
-    const result = handleThinkingDone(s as never, {
-      type: 'thinking_done',
-      thinking: 'new think',
-    });
-
-    expect(result.pendingVersions).toBeNull();
-    expect(result.pendingThinkingVersions).toBeNull();
-    expect(result.messages![0].versions).toBeUndefined();
-  });
 });
 
 describe('handleThinkingDoneEvent', { tags: ['unit'] }, () => {
@@ -156,19 +128,19 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: 'result code',
+      content: 'result code',
     });
 
     const result = set.mock.results[0].value as {
       status: string;
       streamingId: null;
-      result: { code: string };
+      result: { content: string };
     };
     expect(result.status).toBe('idle');
     expect(result.streamingId).toBeNull();
   });
 
-  it('updates content with code when streamingId matches', () => {
+  it('updates content with result content when streamingId matches', () => {
     const s = makeState({
       streamingId: 'msg-1',
       messages: [makeMsg('msg-1', { thinking: 't', content: 'old' })],
@@ -179,7 +151,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: 'final code',
+      content: 'final code',
       run_id: 'run-1',
     });
 
@@ -190,7 +162,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
     expect(result.messages![0].thinkingDone).toBe(true);
   });
 
-  it('handles result without code', () => {
+  it('handles result without content', () => {
     const s = makeState({
       streamingId: 'msg-1',
       messages: [makeMsg('msg-1', { thinking: 't', content: 'old' })],
@@ -201,7 +173,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: '',
+      content: '',
     });
 
     const result = set.mock.results[0].value as {
@@ -221,7 +193,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: '',
+      content: '',
     });
 
     const result = set.mock.results[0].value as {
@@ -243,7 +215,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
 
     handleResultEvent(set as never, get, activeStreams, {
       type: 'result',
-      code: '',
+      content: '',
     });
 
     const result = set.mock.results[0].value as {
@@ -252,115 +224,5 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
     };
     expect(result.continuingId).toBeNull();
     expect(result.pendingRegenerate).toBeNull();
-  });
-});
-
-describe('handleTeamResultEvent', { tags: ['unit'] }, () => {
-  it('sets status to idle and marks thinkingDone', () => {
-    const s = makeState({
-      streamingId: 'msg-1',
-      messages: [makeMsg('msg-1')],
-    });
-    const get = vi.fn(() => s);
-    const set = vi.fn((fn: (state: typeof s) => Partial<typeof s>) => fn(s));
-    const activeStreams = new Set<string>(['run-1']);
-
-    handleTeamResultEvent(set as never, get, activeStreams, {
-      type: 'team_result',
-    });
-
-    const result = set.mock.results[0].value as {
-      status: string;
-      streamingId: null;
-      messages: Array<{ thinkingDone: boolean }>;
-    };
-    expect(result.status).toBe('idle');
-    expect(result.streamingId).toBeNull();
-    expect(result.messages![0].thinkingDone).toBe(true);
-  });
-
-  it('handles team_result without streamingId', () => {
-    const s = makeState({ streamingId: null, messages: [makeMsg('msg-1')] });
-    const get = vi.fn(() => s);
-    const set = vi.fn((fn: (state: typeof s) => Partial<typeof s>) => fn(s));
-    const activeStreams = new Set<string>();
-
-    handleTeamResultEvent(set as never, get, activeStreams, {
-      type: 'team_result',
-    });
-
-    const result = set.mock.results[0].value as {
-      status: string;
-      streamingId: null;
-    };
-    expect(result.status).toBe('idle');
-    expect(result.streamingId).toBeNull();
-  });
-
-  it('replaces streamed content with composed per-node artifact display', () => {
-    const s = makeState({
-      streamingId: 'msg-1',
-      messages: [makeMsg('msg-1', { content: 'raw concatenated nodes' })],
-    });
-    const get = vi.fn(() => s);
-    const set = vi.fn((fn: (state: typeof s) => Partial<typeof s>) => fn(s));
-    const activeStreams = new Set<string>(['run-1']);
-
-    const display = '## pm\n\n需求文档\n\n---\n\n## reviewer\n\n审查通过';
-    handleTeamResultEvent(set as never, get, activeStreams, {
-      type: 'team_result',
-      artifacts: { pm: '需求文档', reviewer: '审查通过' },
-      display,
-    });
-
-    const result = set.mock.results[0].value as {
-      status: string;
-      messages: Array<{ content: string; thinkingDone: boolean }>;
-    };
-    expect(result.status).toBe('idle');
-    expect(result.streamingId).toBeNull();
-    expect(result.messages![0].thinkingDone).toBe(true);
-    expect(result.messages![0].content).toBe(display);
-  });
-
-  it('keeps existing content when team_result has no display', () => {
-    const s = makeState({
-      streamingId: 'msg-1',
-      messages: [makeMsg('msg-1', { content: 'old' })],
-    });
-    const get = vi.fn(() => s);
-    const set = vi.fn((fn: (state: typeof s) => Partial<typeof s>) => fn(s));
-    const activeStreams = new Set<string>(['run-1']);
-
-    handleTeamResultEvent(set as never, get, activeStreams, {
-      type: 'team_result',
-      artifacts: {},
-    });
-
-    const result = set.mock.results[0].value as {
-      messages: Array<{ content: string }>;
-    };
-    expect(result.messages![0].content).toBe('old');
-    expect(result.messages![0].thinkingDone).toBe(true);
-  });
-});
-
-describe('handleThumbsEvent', { tags: ['unit'] }, () => {
-  it('sets thumbs value on matching message', () => {
-    const s = makeState({
-      messages: [makeMsg('msg-1'), makeMsg('msg-2')],
-    });
-    const set = vi.fn((fn: (state: typeof s) => Partial<typeof s>) => fn(s));
-
-    handleThumbsEvent(set as never, {
-      type: 'thumbs',
-      msgId: 'msg-1',
-      value: 'up',
-    });
-
-    const updateFn = set.mock.calls[0][0];
-    const result = updateFn(s) as { messages: Array<{ thumbs?: string }> };
-    expect(result.messages![0].thumbs).toBe('up');
-    expect(result.messages![1].thumbs).toBeUndefined();
   });
 });

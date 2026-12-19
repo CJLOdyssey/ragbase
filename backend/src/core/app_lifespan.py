@@ -147,10 +147,9 @@ async def startup(app: FastAPI) -> None:
                     "to start production with a missing/weak secret (CWE-798 / OWASP A07)."
                 ) from exc
 
-    # 注意：已移除 PR_SET_PDEATHSIG，因为它会在
-    # 父 shell 退出时（`nohup uvicorn ... &` 或 Makefile 目标）杀死后端。
-    # 外部清理（启动脚本的 pkill、_kill_stuck_child_processes）
-    # 改为负责处理孤儿进程。
+    # 不设置 PR_SET_PDEATHSIG：它会在父 shell 退出时
+    #（`nohup uvicorn ... &` 或 Makefile 目标）杀死后端。
+    # 孤儿进程由外部清理（启动脚本的 pkill、_kill_stuck_child_processes）处理。
 
     startup_log = _startup_report()
     for line in startup_log:
@@ -160,7 +159,7 @@ async def startup(app: FastAPI) -> None:
     def _log_event(event: str, **kw: object) -> None:
         logger.debug("[EVENT] %s %s", event, kw)
 
-    for ev in (Events.RUN_CREATED, Events.AGENT_CONFIG_CHANGED, Events.KEY_CREATED, Events.KEY_DELETED):
+    for ev in (Events.RUN_CREATED, Events.KEY_CREATED, Events.KEY_DELETED):
         bus.on(ev, _log_event)
 
     # 周期性垃圾回收

@@ -2,7 +2,7 @@
 
 from unittest.mock import AsyncMock, patch
 
-from tasks.agent_pipeline import _enforce_token_budget
+from tasks.chat_pipeline import _enforce_token_budget
 
 
 class TestEnforceTokenBudget:
@@ -33,8 +33,8 @@ class TestEnforceTokenBudget:
                 new_callable=AsyncMock,
                 return_value=1000,
             ),
-            patch("tasks.agent_pipeline.update_run_status", new_callable=AsyncMock),
-            patch("tasks.agent_pipeline.publish_run_message", new_callable=AsyncMock) as pub,
+            patch("tasks.chat_pipeline.update_run_status", new_callable=AsyncMock),
+            patch("tasks.chat_pipeline.publish_run_message", new_callable=AsyncMock) as pub,
         ):
             assert await _enforce_token_budget("u1", "r1") is False
         pub.assert_awaited_once()
@@ -47,8 +47,8 @@ class TestEnforceTokenBudget:
                 new_callable=AsyncMock,
                 return_value=1200,
             ),
-            patch("tasks.agent_pipeline.update_run_status", new_callable=AsyncMock) as st,
-            patch("tasks.agent_pipeline.publish_run_message", new_callable=AsyncMock) as pub,
+            patch("tasks.chat_pipeline.update_run_status", new_callable=AsyncMock) as st,
+            patch("tasks.chat_pipeline.publish_run_message", new_callable=AsyncMock) as pub,
         ):
             assert await _enforce_token_budget("u1", "r1") is False
 

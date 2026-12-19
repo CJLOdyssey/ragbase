@@ -24,7 +24,7 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 ## 2. 模型图标
 
 - 目录：`components/icons/model`
-- 统一组件：`ProviderIcon`，旧代码中的 `BrandMark` 是它的兼容别名。
+- 统一组件：`ProviderIcon`。
 - **多色品牌**：使用 `@lobehub/icons` 的 `Color` 组件，保留品牌内部 `fill`，禁止在外层给图标设置 `fill: currentColor`。
 - **天然单色品牌**：OpenAI、Moonshot 使用 `Mono`，允许跟随主题文字色。
 - **本地品牌**：华为、小米 MiMo 使用 `brands/*.svg`，通过外层 `color` 指定品牌色。
@@ -49,7 +49,6 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 - 目录：`components/icons/logo/AppLogo.tsx`
 - 产品品牌资产，仅用于侧边栏、首页、登录页等品牌位置。
 - 不放进按钮、表格单元格做装饰，不通过 `currentColor` 改色。
-- `components/shared/BrandLogo.tsx` 仅保留旧路径兼容转发。
 
 ## 自检
 

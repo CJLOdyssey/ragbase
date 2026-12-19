@@ -160,7 +160,7 @@ class TestAuthSchemas:
         from routers.auth import schemas
 
         model = getattr(schemas, model_name)
-        fields = {"email": "a@b.com", "code": "123456", "old_password": "legacy-password"}
+        fields = {"email": "a@b.com", "code": "123456", "old_password": "OldPass123!"}
         for raw in ("", "Aa1!", "password1", "alllower1!", "NoSpecial1"):
             assert getattr(model(**fields, **{password_field: raw}), password_field) == raw
 

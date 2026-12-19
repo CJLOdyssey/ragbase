@@ -69,7 +69,6 @@ async def stream_prefix_completion(
                 thinking_chunks.append(reasoning)
                 await publish_run_message(run_id, {
                     "type": "thinking_stream",
-                    "agent_name": "Agent",
                     "content": reasoning,
                 })
 
@@ -78,7 +77,6 @@ async def stream_prefix_completion(
                 full_content += token
                 await publish_run_message(run_id, {
                     "type": "stream",
-                    "agent_name": "Agent",
                     "content": token,
                 })
 

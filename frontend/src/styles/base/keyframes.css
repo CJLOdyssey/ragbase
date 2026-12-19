@@ -63,8 +63,7 @@
     opacity: 1;
   }
 }
-/* Workstation 模态遮罩 / 标签页过渡（之前内联在
-   WorkstationPage.tsx —— 统一到此处以集中管理） */
+/* 模态遮罩 / 标签页过渡（集中定义于此） */
 @keyframes wstaFadeIn {
   from {
     opacity: 0;

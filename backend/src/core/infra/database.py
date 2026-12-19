@@ -12,7 +12,6 @@ from core.infra.logging_config import get_logger
 from core.infra.metrics import db_pool_active, db_pool_overflow
 from sqlalchemy import (
     event,
-    text,
 )
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -144,45 +143,11 @@ async def init_db() -> None:
 
     迁移历史见 alembic/versions/。
     """
-    # 延迟注册 checkpoint 模型，避免循环导入
-    # 延迟注册 checkpoint 模型，避免循环导入；导入本身即完成模型注册。
-    from checkpoint import CheckpointDB  # noqa: F401 — side-effect import：注册进 Base.metadata
+    import orm  # noqa: F401 — 确保全部 ORM 表注册到 Base.metadata
 
     engine = get_async_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # 为 `sessions.kind` 字段出现之前创建的旧库做临时补列处理
-        # （全新部署由 Alembic 负责该字段）。
-        await conn.execute(
-            text(
-                """
-            DO $$ BEGIN
-                IF NOT EXISTS (
-                    SELECT 1 FROM information_schema.columns
-                    WHERE table_name = 'sessions' AND column_name = 'kind'
-                ) THEN
-                    ALTER TABLE sessions ADD COLUMN kind VARCHAR(16) NOT NULL DEFAULT 'normal';
-                END IF;
-            END $$;
-        """
-            )
-        )
-        # 为 `users.last_active_at` 出现之前创建的旧库做临时补列处理
-        # （全新部署由 Alembic 迁移 p9g3n037 负责该字段）。
-        await conn.execute(
-            text(
-                """
-            DO $$ BEGIN
-                IF NOT EXISTS (
-                    SELECT 1 FROM information_schema.columns
-                    WHERE table_name = 'users' AND column_name = 'last_active_at'
-                ) THEN
-                    ALTER TABLE users ADD COLUMN last_active_at TIMESTAMPTZ;
-                END IF;
-            END $$;
-        """
-            )
-        )
 
     from core.seed import seed_default_roles_and_admin
     await seed_default_roles_and_admin()
@@ -193,42 +158,3 @@ async def get_session() -> AsyncIterator[AsyncSession]:
     factory = get_session_factory()
     async with factory() as session:
         yield session
-
-# ── 向后兼容的再导出 ─────────────────────────────────────
-# 所有 ORM 模型已迁移到 backend.orm 包。
-# 这些导入保证 `from core.infra.database import XxxDB` 仍然可用。
-from orm import (  # noqa: F401 — 向后兼容再导出：`from core.infra.database import XxxDB` 口径不变
-    AttachmentDB,
-    AuditLogDB,
-    ChatMessage,
-    FeedbackLog,
-    FeedbackReviewDB,
-    HealthScoreSnapshotDB,
-    KeyUsageLog,
-    KnowledgeBaseDB,
-    KnowledgeItemDB,
-    MemoryEntry,
-    MonitoringSettingsDB,
-    ProjectRun,
-    PromptDB,
-    RefreshTokenDB,
-    RetrievalLogDB,
-    RoleDB,
-    SessionDB,
-    UserApiKey,
-    UserDB,
-    UserRoleDB,
-    VersionDB,
-)
-
-__all__ = [
-    "KnowledgeItemDB", "AttachmentDB", "AuditLogDB",
-    "FeedbackLog", "FeedbackReviewDB", "HealthScoreSnapshotDB",
-    "ChatMessage", "KeyUsageLog",
-    "KnowledgeBaseDB",
-    "MemoryEntry", "MonitoringSettingsDB", "ProjectRun",
-    "PromptDB", "RefreshTokenDB", "RetrievalLogDB",
-    "RoleDB", "SessionDB",
-    "UserApiKey",
-    "UserDB", "UserRoleDB", "VersionDB",
-]

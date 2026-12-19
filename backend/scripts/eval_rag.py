@@ -14,7 +14,7 @@ docs.ragas.io, implemented locally with zero new dependencies.
 Embedding/rerank endpoints: EMBEDDING_API_KEY / RERANK_API_KEY (+ *_BASE_URL)
 env wins, else the configured DB key; --embedding-model / --rerank-model override
 the model (the ambient EMBEDDING_MODEL env is deliberately ignored — backend/.env
-sets text-embedding-v3 for the DashScope legacy path, which would silently
+sets text-embedding-v3 for the DashScope endpoint, which would silently
 break the SiliconFlow CI gate). CI passes env keys — no seeded row needed.
 
 Usage (needs embedding key + live pgvector):
@@ -123,7 +123,7 @@ async def _retrieve_multi(
 ) -> list[dict]:
     """多查询检索：原始查询 + LLM 改写，两者都会进行嵌入和
     搜索，并通过 RRF 融合。保留原始查询的词法精度，同时增加
-    改写带来的语义广度——Azure 智能体检索模式。"""
+    改写带来的语义广度——Azure 检索模式。"""
     llm_cfg = await _resolve_llm_config()
     queries = [query]
     if llm_cfg:
@@ -160,7 +160,7 @@ async def _resolve_embedding_config(args: argparse.Namespace) -> dict | None:
     env_key = os.environ.get("EMBEDDING_API_KEY")
     if env_key:
         # 绝不继承环境中已有的 EMBEDDING_MODEL（例如 backend/.env 为 DashScope
-        # 旧协议设置了 text-embedding-v3）——模型只取命令行覆盖项或内置默认值，
+        # 模型只取命令行覆盖项或内置默认值，
         # 不接受其他来源。
         return {
             "api_key": env_key,

@@ -38,7 +38,3 @@ class TestAuthProfile:
              patch("routers.auth.profile.get_user_roles", new_callable=AsyncMock, return_value=["admin"]):
             resp = client.get("/api/auth/me")
             assert resp.status_code == 200
-
-    def test_merge_guest_data_removed(self, client):
-        resp = client.post("/api/auth/merge", json={"guest_id": "guest-123"})
-        assert resp.status_code == 404

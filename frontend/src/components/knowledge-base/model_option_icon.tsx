@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BrandMark } from '../settings/model-center/Icon';
+import { ProviderIcon } from '@/components/icons/model/ProviderIcon';
 import { Box } from '@/components/icons/modules';
 import type { ModelInfo } from '@/data/models';
 
@@ -11,7 +11,7 @@ export function modelOptionIcon(
     return <Box size={16} strokeWidth={2} />;
   }
   return (
-    <BrandMark
+    <ProviderIcon
       provider={model.provider}
       label={model.label || model.provider}
       size={16}

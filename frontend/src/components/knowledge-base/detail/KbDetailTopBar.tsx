@@ -1,4 +1,4 @@
-import SidebarToggle from '../../studio/SidebarToggle';
+import SidebarToggle from '../../chat/SidebarToggle';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
 import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ interface KbDetailTopBarProps {
   onBack: () => void;
   onChange: (tab: KbDetailTab) => void;
   canSearch?: boolean;
+  onExport?: () => void;
 }
 
 /**
@@ -23,6 +24,7 @@ export default function KbDetailTopBar({
   onBack,
   onChange,
   canSearch = true,
+  onExport,
 }: KbDetailTopBarProps) {
   const { t } = useTranslation();
 
@@ -49,7 +51,18 @@ export default function KbDetailTopBar({
 
       <KbDetailTabs active={active} onChange={onChange} canSearch={canSearch} />
 
-      <div className="kb-workbench-nav__tail" aria-hidden="true" />
+      <div className="kb-workbench-nav__tail">
+        {onExport && (
+          <UiButton
+            type="button"
+            onClick={onExport}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-2.5 text-xs font-medium text-[var(--kb-text)] hover:border-[var(--color-accent-muted)]"
+            data-testid="kb-detail-export"
+          >
+            {t('kb.transfer.exportEntry', { defaultValue: '导出知识库归档' })}
+          </UiButton>
+        )}
+      </div>
     </header>
   );
 }

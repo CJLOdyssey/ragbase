@@ -1,10 +1,10 @@
 """监控与日志读取端点共用的时间范围解析/校验。
 
-旧调用方传入 ``window_hours``（以当前时刻为终点的滑动窗口）；
+调用方传入 ``window_hours``（以当前时刻为终点的滑动窗口）；
 自定义范围的调用方传入 ``since``/``until`` ISO 日期时间，
 覆盖滑动窗口的下界。校验逻辑集中在一处，使所有端点行为一致：
 拒绝未来的 ``until``、拒绝倒置的时间范围、将跨度限制在 90 天以内，
-以像 ``window_hours`` 一样保持聚合结果有界。
+以保持聚合结果有界。
 """
 
 from datetime import UTC, datetime, timedelta
@@ -20,7 +20,7 @@ class WindowBounds(NamedTuple):
     """解析后的时间边界，向下传给 repository 的聚合查询。"""
 
     window_hours: int
-    """Echoed legacy parameter; lower bound is ignored when ``since`` set."""
+    """Sliding window size echoed in the response; lower bound is ignored when ``since`` is set."""
     since: datetime | None
     """Lower bound; None = unbounded past."""
     until: datetime | None

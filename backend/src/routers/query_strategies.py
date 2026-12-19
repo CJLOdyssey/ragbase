@@ -116,7 +116,7 @@ class ContextExpansionStrategy(RewriteStrategy):
 
 
 class QueryRewriteEngine:
-    """编排多个改写策略。
+    """组合多个改写策略。
 
     遵循依赖倒置原则：依赖于抽象的 RewriteStrategy，
     而非具体实现。
@@ -159,8 +159,5 @@ _default_engine = QueryRewriteEngine()
 
 
 def rewrite_query(query: str, history: Sequence[HistoryMessage] | None) -> str:
-    """使用默认引擎的便捷函数。
-
-    用于保持与现有代码的向后兼容。
-    """
+    """使用默认引擎的便捷函数。"""
     return _default_engine.rewrite(query, history)

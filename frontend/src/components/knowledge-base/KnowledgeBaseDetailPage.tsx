@@ -15,6 +15,7 @@ import KbSearchTestTab from './detail/KbSearchTestTab';
 import { useKbDetail } from './detail/useKbDetail';
 import { useKbSearchConfig } from './detail/useKbSearchConfig';
 import KbInfoModal from './KbInfoModal';
+import KnowledgeExportModal from './KnowledgeExportModal';
 import { useKbMutations } from './useKbMutations';
 import '../../styles/knowledge-base.css';
 import '../../styles/knowledge-base-detail.css';
@@ -68,6 +69,7 @@ export default function KnowledgeBaseDetailPage() {
   const { config, setConfig } = useKbSearchConfig(kbId ?? '');
   const [searchConfigOpen, setSearchConfigOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const requestedTab = searchParams.get('tab');
   const activeTab = resolveActiveTab(requestedTab, canSearch);
@@ -169,6 +171,7 @@ export default function KnowledgeBaseDetailPage() {
           onBack={backToList}
           onChange={goTab}
           canSearch={canSearch}
+          onExport={() => setExportOpen(true)}
         />
 
         <div className="kb-workbench-main__body">
@@ -204,6 +207,12 @@ export default function KnowledgeBaseDetailPage() {
         config={config}
         onClose={() => setSearchConfigOpen(false)}
         onApply={setConfig}
+      />
+
+      <KnowledgeExportModal
+        open={exportOpen}
+        kb={kb}
+        onClose={() => setExportOpen(false)}
       />
 
       <KbInfoModal

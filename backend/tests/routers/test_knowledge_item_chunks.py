@@ -139,6 +139,15 @@ class TestQaBatchImport:
                 new_callable=AsyncMock,
                 side_effect=["cid-1", "cid-2"],
             ),
+            patch(
+                "rag.rag_store.PgVectorStore.count_knowledge_item_chunks",
+                new_callable=AsyncMock,
+                return_value=2,
+            ),
+            patch(
+                "repository.knowledge_items.set_knowledge_item_index_result",
+                new_callable=AsyncMock,
+            ) as mock_set_result,
         ):
             response = client.post(
                 "/api/knowledge-items/knowledge_item-1/chunks/batch-qa",
@@ -151,6 +160,7 @@ class TestQaBatchImport:
             )
         assert response.status_code == 201
         assert response.json() == {"created": 2}
+        mock_set_result.assert_awaited_once_with("knowledge_item-1", True, None)
 
     async def test_batch_qa_rejects_empty_pair(self, client):
         response = client.post(
@@ -270,3 +280,33 @@ class TestRenameKnowledgeItem:
         store_cls.return_value.sync_knowledge_item_name.assert_awaited_once_with(
             "knowledge_item-1", "admin-login", "v1.3.final.pdf"
         )
+
+
+class TestManualChunkIndexStateSync:
+    async def test_delete_last_chunk_marks_item_pending(self, client):
+        """删除最后一个分块后条目回退为待索引，列表不再显示已索引。"""
+        with (
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                return_value=_fake_knowledge_item(indexed=True),
+            ),
+            patch(
+                "rag.rag_store.PgVectorStore.delete_chunk",
+                new_callable=AsyncMock,
+                return_value=True,
+            ),
+            patch(
+                "rag.rag_store.PgVectorStore.count_knowledge_item_chunks",
+                new_callable=AsyncMock,
+                return_value=0,
+            ),
+            patch(
+                "repository.knowledge_items.set_knowledge_item_index_result",
+                new_callable=AsyncMock,
+            ) as mock_set_result,
+        ):
+            response = client.delete(
+                "/api/knowledge-items/knowledge_item-1/chunks/chunk-1"
+            )
+        assert response.status_code == 200
+        mock_set_result.assert_awaited_once_with("knowledge_item-1", False, None)

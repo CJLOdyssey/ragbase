@@ -1,5 +1,5 @@
 """Prometheus RED 指标，用于 HTTP 端点可观测性和应用级监控
-（LLM 调用、工具调用、图执行）。"""
+（LLM 调用与对话执行）。"""
 
 from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from starlette.responses import Response
@@ -86,48 +86,9 @@ rerank_duration_seconds = Histogram(
     buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
 )
 
-tool_invocations_total = Counter(
-    "tool_invocations_total",
-    "Total tool invocations",
-    labelnames=["tool_name", "status"],
-)
-
-tool_invocation_duration_seconds = Histogram(
-    "tool_invocation_duration_seconds",
-    "Tool invocation duration in seconds",
-    labelnames=["tool_name"],
-    buckets=(0.01, 0.05, 0.1, 0.5, 1, 2, 5, 10, 30),
-)
-
-graph_runs_total = Counter(
-    "graph_runs_total",
-    "Total LangGraph runs",
-    labelnames=["graph_type", "status"],
-)
-
-graph_run_duration_seconds = Histogram(
-    "graph_run_duration_seconds",
-    "Graph run duration in seconds",
-    labelnames=["graph_type"],
-    buckets=(1, 5, 10, 30, 60, 120, 300, 600),
-)
-
-graph_rounds_per_run = Histogram(
-    "graph_rounds_per_run",
-    "Agent loop rounds per graph run",
-    labelnames=["graph_type"],
-    buckets=(1, 2, 3, 5, 8, 12, 20, 35, 50),
-)
-
 stream_messages_dropped_total = Counter(
     "stream_messages_dropped_total",
     "Total stream messages dropped due to buffer overflow",
-)
-
-active_runs = Gauge(
-    "active_runs",
-    "Number of currently executing runs",
-    labelnames=["graph_type"],
 )
 
 db_pool_active = Gauge(

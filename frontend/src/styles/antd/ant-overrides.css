@@ -143,13 +143,11 @@
 .api-modal .ant-pagination-total-text::after {
   content: none;
 }
-/* Select —— v6 DOM：`.ant-select-selector` 已移除；背景/边框位于
-   `.ant-select` 上。仅覆盖背景（边框 = 相同的 token 值；
-   不改动以保留 v6 的 focus/hover 强调边框）。
-   `.ant-select-selection-item` 在 v6 中仍存在（select/style）：旧的
-   颜色覆盖已移除，因为选中文本颜色来自
-   antd 的 `colorText` token（App.tsx 的 ConfigProvider 传入
-   `--color-text-primary` 值），已与主题变量一致。 */
+/* Select —— v6 DOM：背景/边框位于 `.ant-select` 上。
+   仅覆盖背景（边框 = 相同的 token 值；不改动以保留 v6 的
+   focus/hover 强调边框）。选中文本颜色来自 antd 的 `colorText`
+   token（App.tsx 的 ConfigProvider 传入 `--color-text-primary` 值），
+   已与主题变量一致。 */
 .ant-select-single.ant-select.ant-select {
   background: var(--color-surface-raised);
 }

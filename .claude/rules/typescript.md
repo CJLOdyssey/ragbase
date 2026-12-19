@@ -25,17 +25,17 @@ paths:
 // ✅ types/index.ts — 只放类型
 export interface ChatMessage {
   id: string;
-  role: 'user' | 'agent';
+  role: 'user' | 'assistant';
   content: string;
 }
 
 // ✅ 运行时逻辑放在 utils/ 或 services/ 中
-// utils/agentUtils.ts
-export function getAgentIcon(role: string): string { ... }
+// utils/messageUtils.ts
+export function getSenderLabel(role: string): string { ... }
 
 // ❌ 反例：在 types/index.ts 中写运行时逻辑
-export function getAgentInfo(agents: AgentConfig[], role: string) {
-  const found = agents.find(...)
+export function getSenderLabel(messages: ChatMessage[], role: string) {
+  const found = messages.find(...)
   return { icon: found.icon || '◆', ... }
 }
 ```

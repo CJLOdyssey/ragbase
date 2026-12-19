@@ -82,7 +82,7 @@ class ModelAdvancedConfig(BaseModel):
     @field_validator("caps")
     @classmethod
     def _check_advanced_caps(cls, v: list[str]) -> list[str]:
-        allowed = {"tools", "vision", "reasoning"}
+        allowed = {"vision", "reasoning"}
         unknown = [cap for cap in v if cap not in allowed]
         if unknown:
             raise ValueError(f"未知高级能力: {', '.join(unknown)}")
@@ -520,8 +520,7 @@ async def key_usage_daily(
 ) -> Any:
     """按日返回调用次数与 token，用于模型中心用量图。
 
-    只读聚合，不写任何用量明细；旧的 /api/keys/usage 汇总接口已移除，
-    用量统一由本接口按区间聚合。
+    只读聚合，不写任何用量明细；用量按区间汇总。
     """
     if to_date < from_date:
         raise error_response(ErrorCode.VALIDATION_ERROR, detail="结束日期不能早于开始日期")

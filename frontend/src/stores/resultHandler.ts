@@ -5,20 +5,11 @@ import type { ChatState } from './chatTypes';
 import { uid } from './uid';
 import type {
   WsResultEvent,
-  WsTeamResultEvent,
   WsThinkingDoneEvent,
-  WsThumbsEvent,
 } from './wsEvents';
 
-function makeRunResult(code: string): RunResult {
-  return {
-    code,
-    requirement: '',
-    pm_document: '',
-    review: '',
-    approved: false,
-    status: 'completed',
-  };
+function makeRunResult(content: string): RunResult {
+  return { content, status: 'completed' };
 }
 
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
@@ -26,17 +17,14 @@ type GetFn = () => ChatState;
 
 function buildReplacementMessage(
   newId: string,
-  agentName: string,
   content: string,
   thinking: string,
 ): ChatMessage {
   return {
     id: newId,
-    role: 'agent',
-    agent_name: agentName,
+    role: 'assistant',
     content,
     thinking,
-    round_number: 0,
     created_at: new Date().toISOString(),
   };
 }
@@ -73,18 +61,10 @@ export function handleThinkingDone(
   return {
     streamingId: newId,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     messages: [
       ...base,
-      buildReplacementMessage(
-        newId,
-        oldMsg?.agent_name || msg.agent_name || 'Agent',
-        oldContent,
-        thinking,
-      ),
+      buildReplacementMessage(newId, oldContent, thinking),
     ],
-    currentRole: msg.agent_name || 'Agent',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
@@ -118,20 +98,20 @@ export function handleResultEvent(
   msg: WsResultEvent,
 ): void {
   const runId = get().currentRunId;
-  const codeContent: string = msg.code ? String(msg.code) : '';
+  const content: string = msg.content ? String(msg.content) : '';
   set((_s) => {
     let msgs = _s.messages;
     if (_s.streamingId) {
       msgs = _s.messages.map((m) => {
         if (m.id !== _s.streamingId) return m;
         const updated: Record<string, unknown> = {};
-        if (codeContent) updated.content = codeContent;
+        if (content) updated.content = content;
         if (m.thinking === '') updated.thinking = undefined;
         return { ...m, ...updated, thinkingDone: true } as ChatMessage;
       });
     }
     // 重新生成完成：给新模型消息挂答案分页（同 requirement 答案组 =
-    // 旧 run 列表 + 新 run），切换走分支加载（父链 + 子孙链）。
+    // 既有 run 列表 + 新 run），切换走分支加载（父链 + 子孙链）。
     let pendingRegenerate = _s.pendingRegenerate;
     const done = msgs.find((m) => m.id === _s.streamingId);
     if (done && pendingRegenerate && runId) {
@@ -163,7 +143,7 @@ export function handleResultEvent(
       // 续写/生成完成：清除中断标记，避免「已中断/继续」按钮永久残留
       // （否则用户可无限次继续 → 每次续写 run 的思考都追加，思考内容爆炸）。
       interruptedMessageId: null,
-      result: makeRunResult(codeContent),
+      result: makeRunResult(content),
       skipThinking: false,
     };
   });
@@ -172,59 +152,4 @@ export function handleResultEvent(
   // run 已结束：停止 WebSocket 流。否则 onclose 会自动重连，且
   // 后端 drain_buffer 重放会重复已完成的会话。
   if (runId) disconnectRun(runId);
-}
-
-export function handleTeamResultEvent(
-  set: SetFn,
-  get: GetFn,
-  activeStreamMsgIds: Set<string>,
-  msg: WsTeamResultEvent,
-): void {
-  const runId = get().currentRunId;
-  const display =
-    typeof msg.display === 'string' && msg.display.trim() ? msg.display : '';
-  const artifactCount =
-    msg.artifacts &&
-    typeof msg.artifacts === 'object' &&
-    !Array.isArray(msg.artifacts)
-      ? Object.keys(msg.artifacts).length
-      : 0;
-  set((_s) => {
-    let msgs = _s.messages;
-    if (_s.streamingId) {
-      msgs = _s.messages.map((m) => {
-        if (m.id !== _s.streamingId) return m;
-        // 用按节点组合的产物块替换无标签的拼接流式输出，
-        // 使每个节点的结果分别展示。
-        const updated: Record<string, unknown> = { thinkingDone: true };
-        if (display) updated.content = display;
-        return { ...m, ...updated } as ChatMessage;
-      });
-    }
-    return {
-      messages: msgs,
-      status: 'idle' as ChatState['status'],
-      streamingId: null,
-      // 终态统一清理挂起状态（与 error/result 路径对称）。
-      continuingId: null,
-      pendingRegenerate: null,
-      pendingVersions: null,
-      pendingThinkingVersions: null,
-      skipThinking: false,
-    };
-  });
-  Logger.info(
-    '[chat] team_result received — surfaced %d node artifacts, status set to idle',
-    artifactCount,
-  );
-  activeStreamMsgIds.delete(runId || '');
-  if (runId) disconnectRun(runId);
-}
-
-export function handleThumbsEvent(set: SetFn, msg: WsThumbsEvent): void {
-  set((s) => ({
-    messages: s.messages.map((m) =>
-      m.id === msg.msgId ? { ...m, thumbs: msg.value } : m,
-    ),
-  }));
 }

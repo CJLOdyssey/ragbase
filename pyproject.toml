@@ -15,29 +15,17 @@ dependencies = [
     "email-validator>=2.3.0,<3",
     "fastapi>=0.136.3,<1",
     "httpx>=0.28.1,<1",
-    "langchain-core>=1.4.8,<2",
-    "langchain-openai>=1.2.2,<2",
-    "langchain>=1.3.11,<2",
-    "langgraph-checkpoint-postgres>=3.1.1,<4",
-    "langgraph-checkpoint-sqlite>=3.1.1,<4",
-    "langgraph>=1.2.6,<2",
-    "mcp>=1.28.1,<2",
     # 教材知识库 OCR：扫描版 PDF 逐页渲染为图片后送 VL 模型识别
     "pymupdf>=2.2,<3",
     # 旧版 .doc（OLE 复合文档）正文解析
     "olefile>=0.47,<1",
-    "pdfplumber",
     "pgvector>=0.4.2,<1",
     "prometheus-client>=0.25.0,<1",
-    # langgraph-checkpoint-postgres 探测的是 psycopg 3（而非 psycopg2）；
-    # 缺少它时 postgres checkpointer extra 虽被安装却无法导入。
-    "psycopg[binary]>=3.2,<4",
     "psycopg2-binary>=2.9.12,<3",
     "pydantic>=2.13.4,<3",
     "pyjwt>=2.13.0,<3",
     "pypdf>=6.16.1",
     "python-multipart>=0.0.31,<1",
-    "pyyaml>=6.0.1,<7",
     "redis>=7.4.0,<8",
     "sqlalchemy[asyncio]>=2.0.49,<3",
     "uvicorn>=0.47.0,<1",
@@ -127,13 +115,6 @@ markers = [
     "flaky: marks tests as flaky (retried automatically via pytest-rerunfailures)",
     "xdist_group: marks tests that must run in the same xdist worker (e.g. shared state, ordering)",
 ]
-filterwarnings = [
-    "ignore::DeprecationWarning:langchain.*",
-    "ignore::DeprecationWarning:langgraph.*",
-    "ignore::DeprecationWarning:langevals_*",
-    "ignore::UserWarning:langchain.*",
-    "ignore::ImportWarning:langgraph.*",
-]
 
 [tool.coverage.run]
 source = ["backend/src"]
@@ -142,10 +123,9 @@ omit = [
 ]
 
 [tool.bandit]
-exclude_dirs = ["backend/tests", ".venv", ".opencode"]
+exclude_dirs = ["backend/tests", ".venv"]
 skips = [
     "B101",  # assert —— tests/ 已排除；其余 assert 均为有意的防御性检查
-    "B102",  # exec —— 沙箱化工具代码校验器运行在空 __builtins__ 下（无法执行任意代码）
     "B104",  # 0.0.0.0 —— Docker 容器网络所需；未暴露到公网
     "B608",  # SQL 注入 —— 误报：所有 SQL 均使用带绑定参数的 text()
     "B324",  # hashlib.md5 —— 仅 backend/scripts/seed_demo_data.py 用于演示数据确定性分桶，非安全用途

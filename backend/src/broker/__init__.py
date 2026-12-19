@@ -11,7 +11,6 @@ from typing import Any
 from celery import Celery
 from celery.signals import worker_process_init  # type: ignore[import-untyped]
 from core.infra.logging_config import get_logger
-from redis.asyncio import Redis as AsyncRedis  # noqa: F401  # 向后兼容再导出
 
 logger = get_logger(__name__)
 
@@ -57,6 +56,11 @@ celery_app.conf.beat_schedule = {
     # 每小时清理未绑定知识库的知识条目对应的向量分块。
     "purge-orphan-vectors": {
         "task": "tasks.registry.purge_orphan_vectors",
+        "schedule": 3600.0,
+    },
+    # 每小时清理过期的知识库导出归档、导入上传包与错误报告。
+    "cleanup-knowledge-transfer": {
+        "task": "tasks.registry.cleanup_knowledge_transfer",
         "schedule": 3600.0,
     },
 }

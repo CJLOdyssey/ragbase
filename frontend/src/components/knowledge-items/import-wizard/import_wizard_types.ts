@@ -71,7 +71,6 @@ export type WizardParserConfig = Required<
     | 'chunkLengthThreshold'
     | 'titleIndex'
     | 'imageIndex'
-    | 'autoSuppIndex'
   >
 > & {
   contextualRetrieval: boolean;
@@ -104,7 +103,6 @@ export const DEFAULT_WIZARD_CONFIG: WizardParserConfig = {
   chunkLengthThreshold: 1000,
   titleIndex: false,
   imageIndex: false,
-  autoSuppIndex: false,
   contextualRetrieval: false,
   paramMode: 'default',
   chunkMode: 'paragraph',
@@ -138,7 +136,6 @@ export function toWizardConfig(
       raw.chunk_length_threshold ?? DEFAULT_WIZARD_CONFIG.chunkLengthThreshold,
     titleIndex: raw.title_index ?? DEFAULT_WIZARD_CONFIG.titleIndex,
     imageIndex: raw.image_index ?? DEFAULT_WIZARD_CONFIG.imageIndex,
-    autoSuppIndex: raw.auto_supp_index ?? DEFAULT_WIZARD_CONFIG.autoSuppIndex,
     contextualRetrieval:
       raw.contextual_retrieval ?? DEFAULT_WIZARD_CONFIG.contextualRetrieval,
     paramMode: raw.param_mode ?? DEFAULT_WIZARD_CONFIG.paramMode,
@@ -174,7 +171,6 @@ export function toWizardParseOptions(
     processingMode: config.processingMode,
     pdfEnhancedParsing: config.pdfEnhancedParsing,
     titleIndex: config.titleIndex,
-    autoSuppIndex: config.processingMode === 'chunk' ? config.autoSuppIndex : false,
     imageIndex: config.processingMode === 'chunk' ? config.imageIndex : false,
     paramMode: config.paramMode,
     chunkMode: config.chunkMode,
@@ -186,4 +182,26 @@ export function toWizardParseOptions(
     indexSize: config.indexSize,
     qaPrompt: config.processingMode === 'qa' ? config.qaPrompt : '',
   };
+}
+
+const PARSE_ENGINE_LABELS: Record<string, string> = {
+  'pdf-text': 'PDF 文本层',
+  'pdf-ocr': 'PDF OCR',
+  docx: 'DOCX 结构化',
+  xlsx: 'XLSX 表格',
+  pptx: 'PPTX 结构化',
+  'legacy-office': '旧版 Office',
+  html: 'HTML 文本',
+  ipynb: 'Notebook',
+  text: '文本提取',
+};
+
+/** 将后端 parseEngine 标签格式化为可读文案。 */
+export function formatParseEngine(engine?: string): string {
+  if (!engine) return '';
+  const suffix = '+image-ocr';
+  const hasImageOcr = engine.endsWith(suffix);
+  const base = hasImageOcr ? engine.slice(0, -suffix.length) : engine;
+  const label = PARSE_ENGINE_LABELS[base] ?? base;
+  return hasImageOcr ? `${label} + 图片 OCR` : label;
 }

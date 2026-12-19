@@ -50,8 +50,6 @@ export function Icon({
   );
 }
 
-export { ProviderIcon as BrandMark } from '../../icons/model/ProviderIcon';
-
 export function TypeBadge({
   purpose,
   label,

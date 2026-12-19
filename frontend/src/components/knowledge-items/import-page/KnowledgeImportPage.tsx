@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -7,6 +7,7 @@ import EmptyState from '../../shared/EmptyState';
 import LoadingState from '../../shared/LoadingState';
 import { useKbDetail } from '../../knowledge-base/detail/useKbDetail';
 import ImportWizardHost from '../import-wizard/ImportWizardHost';
+import UrlImportPanel from '../UrlImportPanel';
 import '../../../styles/knowledge-base-detail.css';
 
 /**
@@ -22,6 +23,7 @@ export default function KnowledgeImportPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: kb, isLoading, isError } = useKbDetail(kbId);
+  const [source, setSource] = useState<'local' | 'url'>('local');
 
   const backToDataset = useCallback(() => {
     navigate(`/knowledge-bases/${kbId}?tab=dataset`);
@@ -69,12 +71,51 @@ export default function KnowledgeImportPage() {
     <div className="kb-workbench-page kb-import-page" data-testid="kb-import-page">
       <div className="kb-workbench-main">
         <div className="kb-workbench-main__body">
-          <ImportWizardHost
-            kbId={kb.id}
-            initialConfig={kb.parserConfig}
-            onClose={backToDataset}
-            onFinished={handleFinished}
-          />
+          <div
+            className="flex items-center gap-1 border-b border-[var(--color-border-subtle)] px-4 pt-3"
+            role="tablist"
+            aria-label={t('knowledgeItems.importPage.sourceTabsLabel', {
+              defaultValue: '导入来源',
+            })}
+            data-testid="import-source-tabs"
+          >
+            <UiButton
+              type="button"
+              role="tab"
+              aria-selected={source === 'local'}
+              variant={source === 'local' ? 'primary' : 'ghost'}
+              size="sm"
+              data-testid="import-source-local"
+              onClick={() => setSource('local')}
+            >
+              {t('knowledgeItems.importPage.sourceLocal', {
+                defaultValue: '本地文件',
+              })}
+            </UiButton>
+            <UiButton
+              type="button"
+              role="tab"
+              aria-selected={source === 'url'}
+              variant={source === 'url' ? 'primary' : 'ghost'}
+              size="sm"
+              data-testid="import-source-url"
+              onClick={() => setSource('url')}
+            >
+              {t('knowledgeItems.importPage.sourceUrl', {
+                defaultValue: '从 URL 导入',
+              })}
+            </UiButton>
+          </div>
+          {source === 'local' ? (
+            <ImportWizardHost
+              kbId={kb.id}
+              initialConfig={kb.parserConfig}
+              onClose={backToDataset}
+              onFinished={handleFinished}
+            />
+          ) : (
+            <UrlImportPanel kbId={kb.id} onFinished={handleFinished} />
+          )}
         </div>
       </div>
     </div>

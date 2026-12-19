@@ -27,7 +27,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './components/auth/AuthContext';
 import LoginModal from './components/auth/LoginModal';
 import RequireAuth from './components/auth/RequireAuth';
-import RootLayout from './components/studio/RootLayout';
+import RootLayout from './components/chat/RootLayout';
 import { useSettings } from './contexts/SettingsContext';
 import { palette } from './theme/palette';
 import { useResolvedIsDark } from './theme/useResolvedTheme';
@@ -54,14 +54,17 @@ const queryClient = new QueryClient({
   },
 });
 
-const ChatView = lazy(() => import('./components/studio/ChatView'));
-const ManagePage = lazy(() => import('./components/studio/ManagePage'));
-const NotFound = lazy(() => import('./components/studio/NotFound'));
+const ChatView = lazy(() => import('./components/chat/ChatView'));
+const ManagePage = lazy(() => import('./components/chat/ManagePage'));
+const NotFound = lazy(() => import('./components/chat/NotFound'));
 const KnowledgeItemsPage = lazy(
   () => import('./components/knowledge-items/KnowledgeItemsPage'),
 );
 const KnowledgeItemDetailPage = lazy(
   () => import('./components/knowledge-items/KnowledgeItemDetailPage'),
+);
+const KnowledgeItemRetrainPage = lazy(
+  () => import('./components/knowledge-items/KnowledgeItemRetrainPage'),
 );
 const KnowledgeImportPage = lazy(
   () => import('./components/knowledge-items/import-page/KnowledgeImportPage'),
@@ -284,6 +287,10 @@ function ThemedApp() {
                           <Route
                             path="knowledge-items/:id"
                             element={<KnowledgeItemDetailPage />}
+                          />
+                          <Route
+                            path="knowledge-items/:id/retrain"
+                            element={<KnowledgeItemRetrainPage />}
                           />
                           <Route
                             path="knowledge-bases"

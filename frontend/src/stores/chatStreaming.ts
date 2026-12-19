@@ -3,23 +3,14 @@ import type { ChatState } from './chatTypes';
 import {
   handleBalanceWarningEvent,
   handleErrorEvent,
-  handleInfoEvent,
   handleMessageEvent,
-  handleOpenUrlEvent,
   handleWarningEvent,
 } from './messageHandler';
 import {
   handleResultEvent,
-  handleTeamResultEvent,
   handleThinkingDoneEvent,
-  handleThumbsEvent,
 } from './resultHandler';
-import {
-  handleApprovalRequest,
-  handleStreamEvent,
-  handleTeamResultMeta,
-  handleThinkingStreamEvent,
-} from './streamHandler';
+import { handleStreamEvent, handleThinkingStreamEvent } from './streamHandler';
 import type { WsEvent } from './wsEvents';
 
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
@@ -33,7 +24,7 @@ export function releaseActiveStreamMsgIds(runId: string): void {
 }
 
 /**
- * 次要事件分派（不影响主流程状态机的几类）：warning / open_url / thumbs。
+ * 次要事件分派（不影响主流程状态机的警告事件）。
  *
  * 单独抽出是为了压住 `createStreamHandler` 的分支复杂度（ESLint complexity
  * 上限 15）——每新增一种事件都往主函数里塞 if 会很快超限。
@@ -43,14 +34,6 @@ function dispatchSecondaryEvent(set: SetFn, msg: WsEvent): boolean {
   if (msg.type === 'warning') {
     // 非阻断提示（例如回答被输出上限截断）：不断开 WS，继续接收后续事件。
     handleWarningEvent(set, msg);
-    return true;
-  }
-  if (msg.type === 'open_url') {
-    handleOpenUrlEvent(msg);
-    return true;
-  }
-  if (msg.type === 'thumbs') {
-    handleThumbsEvent(set, msg);
     return true;
   }
   return false;
@@ -80,11 +63,6 @@ export function createStreamHandler(set: SetFn, get: GetFn) {
       return;
     }
 
-    if (msg.type === 'info') {
-      handleInfoEvent(set, msg);
-      return;
-    }
-
     if (msg.type === 'error') {
       handleErrorEvent(set, msg);
       // 后端 error 事件后 run 已终态：主动断开 WS。subscribe_run 只在
@@ -107,16 +85,6 @@ export function createStreamHandler(set: SetFn, get: GetFn) {
     if (msg.type === 'result') {
       handleResultEvent(set, get, _activeStreamMsgIds, msg);
       return;
-    }
-
-    if (msg.type === 'team_result') {
-      handleTeamResultEvent(set, get, _activeStreamMsgIds, msg);
-      handleTeamResultMeta(set, msg);
-      return;
-    }
-
-    if (msg.type === 'approval_request') {
-      handleApprovalRequest(set, msg);
     }
   };
 }

@@ -13,9 +13,10 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from core.infra.database import KnowledgeBaseDB, UserApiKey, get_session_factory
+from core.infra.database import get_session_factory
 from core.infra.key_vault import decrypt_api_key, encrypt_api_key, mask_api_key, try_decrypt_api_key
 from core.infra.logging_config import get_logger
+from orm import KnowledgeBaseDB, UserApiKey
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 

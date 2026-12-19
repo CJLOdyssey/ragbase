@@ -51,10 +51,6 @@ class RunRequest(BaseModel):
         default=None,
         description="新会话首问时一并绑定的知识库 ID 列表（已有会话则覆盖其绑定）",
     )
-    prompt_id: str | None = Field(
-        default=None,
-        description="启用(active)提示词 ID — 作为对话人设注入；草稿不生效",
-    )
 
 
 class RunResponse(BaseModel):
@@ -65,7 +61,7 @@ class RunResponse(BaseModel):
 
 @router.post("/api/runs", response_model=RunResponse, status_code=201)
 async def create_run(req: RunRequest, request: Request) -> Any:
-    """创建并启动新的 agent run。"""
+    """创建并启动新的对话运行。"""
     requirement = req.requirement.strip()
     config = load_config()
     if len(requirement) > config.max_requirement_length:
@@ -89,7 +85,6 @@ async def create_run(req: RunRequest, request: Request) -> Any:
             model=req.model,
             parent_run_id=req.parent_run_id,
             attachment_ids=req.attachment_ids,
-            prompt_id=req.prompt_id,
             knowledge_base_ids=req.knowledge_base_ids,
         )
         return RunResponse(**result)
@@ -108,7 +103,7 @@ async def get_run_detail(run_id: str, request: Request) -> Any:
     try:
         result = await run_service.get_run(run_id, get_user_id(request))
         if result is None:
-            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该次讨论")
+            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该运行")
         return result
     except HTTPException:
         raise
@@ -133,7 +128,7 @@ async def cancel_run(run_id: str, request: Request) -> Any:
     try:
         result = await run_service.cancel_run(run_id, get_user_id(request))
         if result.get("status") == "not_found":
-            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该次讨论")
+            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该运行")
         return RunResponse(**result)
     except HTTPException:
         raise
@@ -197,7 +192,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
 
         # 检查 run 是否已完成（竞态：任务在 WebSocket 连接前结束）
         try:
-            if run.status in ("converged", "error"):
+            if run.status in ("completed", "error"):
                 await stop_buffer(run_id)
                 messages = await get_messages(run_id)
                 for m in messages:
@@ -205,9 +200,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                         {
                             "type": "message",
                             "role": m.role,
-                            "agent_name": m.agent_name,
                             "content": m.content,
-                            "round_number": m.round_number,
                             "sources": _parse_sources(m.sources),
                         }
                     )
@@ -215,10 +208,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                     {
                         "type": "result",
                         "status": run.status,
-                        "approved": run.approved,
-                        "pm_document": run.pm_document or "",
-                        "code": run.code or "",
-                        "review": run.review or "",
+                        "content": run.answer or "",
                     }
                 )
                 await websocket.close()

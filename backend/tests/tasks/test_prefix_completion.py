@@ -60,8 +60,8 @@ class TestStreamPrefixCompletion:
         # 每个 token 块发布 stream 事件（前端实时渲染）。
         payloads = [c[0][1] for c in mock_publish.await_args_list]
         assert payloads == [
-            {"type": "stream", "agent_name": "Agent", "content": "Hello"},
-            {"type": "stream", "agent_name": "Agent", "content": " world"},
+            {"type": "stream", "content": "Hello"},
+            {"type": "stream", "content": " world"},
         ]
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)
@@ -86,8 +86,8 @@ class TestStreamPrefixCompletion:
         # reasoning 块发 thinking_stream，正文块发 stream。
         payloads = [c[0][1] for c in mock_publish.await_args_list]
         assert payloads == [
-            {"type": "thinking_stream", "agent_name": "Agent", "content": "thinking..."},
-            {"type": "stream", "agent_name": "Agent", "content": "answer"},
+            {"type": "thinking_stream", "content": "thinking..."},
+            {"type": "stream", "content": "answer"},
         ]
 
     @patch("tasks.prefix_completion.publish_run_message", new_callable=AsyncMock)

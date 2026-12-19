@@ -121,7 +121,7 @@ async def test_model_settings_carry_params_and_context(monkeypatch):
             "advanced_config": {
                 "model-m": {
                     "enabled": True,
-                    "caps": ["tools", "vision"],
+                    "caps": ["vision", "vision"],
                     "context": {"input": "128K", "output": "16K"},
                     "params": {"temperature": "0.2", "rpm": "10"},
                 }
@@ -135,4 +135,4 @@ async def test_model_settings_carry_params_and_context(monkeypatch):
     assert settings["params"]["temperature"] == "0.2"
     assert settings["params"]["max_tokens"] == "16384"
     assert settings["context"] == {"input": "128K", "output": "16K"}
-    assert settings["caps"] == ["tools", "vision"]
+    assert settings["caps"] == ["vision", "vision"]

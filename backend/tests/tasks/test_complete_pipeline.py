@@ -59,10 +59,7 @@ class TestCompletePipeline:
 
         mock_deps["update_run_result"].assert_awaited_with(
             "run-c1",
-            pm_document="",
-            code=content + " world!",
-            review="",
-            approved=False,
+            answer=content + " world!",
             status="completed",
         )
         mock_deps["publish_run_message"].assert_awaited_with(
@@ -70,10 +67,7 @@ class TestCompletePipeline:
             {
                 "type": "result",
                 "status": "completed",
-                "code": content + " world!",
-                "pm_document": "",
-                "review": "",
-                "approved": False,
+                "content": content + " world!",
             },
         )
         assert result is None
@@ -109,7 +103,6 @@ class TestCompletePipeline:
             "run-c2",
             {
                 "type": "thinking_done",
-                "agent_name": "Agent",
                 "thinking": "previous reasoningthinking...",
             },
         )
@@ -117,10 +110,7 @@ class TestCompletePipeline:
 
         mock_deps["update_run_result"].assert_awaited_with(
             "run-c2",
-            pm_document="",
-            code=content + " continued text.",
-            review="",
-            approved=False,
+            answer=content + " continued text.",
             status="completed",
         )
         assert result is None
@@ -144,7 +134,7 @@ class TestCompletePipeline:
         mock_deps["update_run_status"].assert_awaited_with("run-c3", "error")
         mock_deps["publish_run_message"].assert_awaited_with(
             "run-c3",
-            {"type": "error", "detail": "LLM 服务错误（HTTP 402），请检查模型配置或余额"},
+            {"type": "error", "message": "LLM 服务错误（HTTP 402），请检查模型配置或余额"},
         )
         assert result is None
 
@@ -163,7 +153,7 @@ class TestCompletePipeline:
         mock_deps["update_run_status"].assert_awaited_with("run-c4", "error")
         mock_deps["publish_run_message"].assert_awaited_with(
             "run-c4",
-            {"type": "error", "detail": "续写失败，请稍后重试"},
+            {"type": "error", "message": "续写失败，请稍后重试"},
         )
         assert result is None
 
@@ -183,7 +173,7 @@ class TestCompletePipeline:
         mock_deps["update_run_status"].assert_awaited_with("run-c5", "error")
         mock_deps["publish_run_message"].assert_awaited_with(
             "run-c5",
-            {"type": "error", "detail": "结果保存失败，请稍后重试"},
+            {"type": "error", "message": "结果保存失败，请稍后重试"},
         )
         assert result is None
 
@@ -211,7 +201,7 @@ class TestCompletePipeline:
 
     async def test_with_thinking_non_deepseek_api(self, mock_deps):
         """非 DeepSeek/Kimi 供应商 + 已有草稿 → thinking 显式 disabled（防止
-        续写轮次发出全新推理链覆盖消息 thinking）。"""
+        续写请求发出全新推理链覆盖消息 thinking）。"""
         mock_deps["stream_prefix_completion"].return_value = (" out", [])
         await _complete_pipeline(
             content="test",

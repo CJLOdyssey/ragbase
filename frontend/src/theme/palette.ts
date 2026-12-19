@@ -4,7 +4,7 @@
 // 生成物：src/theme/palette.generated.ts + src/styles/generated/tokens.css
 // 改色流程：改 tokens.json → npm run tokens:build → 两张表永远同源。
 //
-// 历史坑：此处曾与 tailwind-entry.css 各自手写一份，注释要求"两处一起改"；
+// 唯一来源：令牌从 tokens.css 的 CSS 变量读取；
 // 一旦漏改，antd 弹窗底色就会和 bg-surface 不一致，且极难排查。
 // 生成后该风险消除，tokens:check 会在 CI 里比对两处并拦截漂移。
 //

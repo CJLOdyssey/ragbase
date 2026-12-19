@@ -1,7 +1,6 @@
 """auth API 端点集成测试。
 
-要求后端运行在 8081 端口，且 AUTH_MODE=rbac、AUTH_ENABLED=1，
-并且 Redis + PostgreSQL 可用（通过 docker compose local）。
+要求后端运行在 8081 端口，并且 Redis + PostgreSQL 可用（通过 docker compose local）。
 
 EMAIL_BACKEND 默认为 "log"，因此验证码存储在 Redis 中，
 测试时可直接读取。
@@ -112,7 +111,7 @@ def _skip_if_backend_down():
     """当 auth 后端不可达时跳过依赖真实后端的测试。
 
     这些是真正的集成测试，需要 ``AUTH_TEST_BASE``（默认 8081）上运行着
-    AUTH_MODE=rbac、AUTH_ENABLED=1 且具备 Redis + PostgreSQL 的后端。
+    具备 Redis + PostgreSQL 的后端。
     后端未启动时测试无法通过，因此跳过 —
     与根 conftest 的集成测试跳过约定一致。
     """

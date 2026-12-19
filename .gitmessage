@@ -23,7 +23,7 @@
 #
 # ## 关联
 # Closes #123
-# 关联 ADR: adr/005-dynamic-team-graph.md
+# 关联 ADR: adr/xxx.md
 #
 # 破坏性变更请在正文后追加：BREAKING CHANGE: 说明不兼容点与迁移方式
 # 如果变更需要更新 CHANGELOG，请在 CHANGELOG.md [未发布] 区块添加对应条目。

@@ -28,7 +28,7 @@ export function buildRunPath(
 
 // 分支完整路径：目标 run 的父链（根在前）+ 主子孙链（每次取子分支，优先
 // 选非当前视图所在分支，全部都在当前分支则取最新）。切分支后显示该分支的
-// 全部消息，后续轮次跟随目标分支。
+// 全部消息，后续消息跟随目标分支。
 export function buildBranchPath(
   runs: ProjectRun[],
   fromRunId: string,
@@ -137,6 +137,7 @@ export function buildPathTurns(
     for (const m of run.messages ?? []) {
       loaded.push({
         ...m,
+        role: m.role === 'user' ? 'user' : 'assistant',
         runId: run.id,
         parentRunId: run.parent_run_id ?? null,
         // user 消息挂 run 绑定的附件（下载入口；内容已由后端注入模型）

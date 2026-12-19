@@ -45,7 +45,7 @@ const KEY_DEEPSEEK: KeyItem = {
   id: 'k-deepseek',
   provider: 'deepseek',
   capabilities: ['llm'],
-  label: 'DeepSeek 团队',
+  label: 'DeepSeek 系列',
   key_masked: 'sk-...uv4',
   base_url: 'https://api.deepseek.com/v1',
   models: ['deepseek-chat'],
@@ -104,7 +104,7 @@ describe('ModelCenterContent', () => {
         enabled,
         advanced_config: {
           [model]: {
-            caps: ['tools'],
+            caps: ['vision'],
             context: { input: '128K', output: '16K' },
             params: {},
             enabled,
@@ -141,7 +141,7 @@ describe('ModelCenterContent', () => {
     expect(screen.getAllByText('DeepSeek').length).toBeGreaterThan(0);
     // 密钥归属：列表直接显示密钥名称，避免同供应商多把钥匙时无法分辨。
     expect(screen.getAllByText('OpenAI 主').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('DeepSeek 团队').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('DeepSeek 系列').length).toBeGreaterThan(0);
     // 三 Tab：模型 / API 密钥 / 用量；密钥页不在默认模型页渲染。
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.queryByText('密钥名称')).not.toBeInTheDocument();
@@ -152,7 +152,7 @@ describe('ModelCenterContent', () => {
       ...KEY_DEEPSEEK,
       advanced_config: {
         'deepseek-chat': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '128K', output: '16K' },
           params: {},
           enabled: false,
@@ -191,7 +191,7 @@ describe('ModelCenterContent', () => {
       ...KEY_DEEPSEEK,
       advanced_config: {
         'deepseek-chat': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '128K', output: '16K' },
           params: {},
           enabled: false,
@@ -221,14 +221,14 @@ describe('ModelCenterContent', () => {
     fireEvent.click(trigger);
 
     const pop = document.querySelector('.ui-filter-pop') as HTMLElement;
-    fireEvent.click(within(pop).getByRole('option', { name: /DeepSeek 团队/ }));
+    fireEvent.click(within(pop).getByRole('option', { name: /DeepSeek 系列/ }));
 
     await waitFor(() => {
       expect(screen.queryByText('gpt-4o')).not.toBeInTheDocument();
     });
     expect(screen.queryByText('gpt-4o-mini')).not.toBeInTheDocument();
     expect(screen.getByText('deepseek-chat')).toBeInTheDocument();
-    expect(trigger).toHaveTextContent('DeepSeek 团队');
+    expect(trigger).toHaveTextContent('DeepSeek 系列');
   });
 
   it('filters models by provider alone, without choosing a model', async () => {    renderModal();
@@ -760,7 +760,7 @@ describe('ModelCenterContent', () => {
       ...KEY_OPENAI,
       advanced_config: {
         'gpt-4o': {
-          caps: ['tools', 'vision'],
+          caps: ['vision'],
           context: { input: '64K', output: '32K' },
           params: {
             rpm: '120',
@@ -780,8 +780,6 @@ describe('ModelCenterContent', () => {
     fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
     await screen.findByRole('heading', { name: '编辑模型' });
 
-    expect(screen.getByRole('checkbox', { name: '工具调用' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: '工具调用' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: '图片输入' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: '图片输入' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: '思考模式' })).not.toBeChecked();
@@ -801,7 +799,7 @@ describe('ModelCenterContent', () => {
         expect.objectContaining({
           advanced_config: {
             'gpt-4o': {
-              caps: ['tools', 'vision'],
+              caps: ['vision'],
               context: { input: '1M', output: '128K' },
               params: {
                 rpm: '120',
@@ -814,7 +812,7 @@ describe('ModelCenterContent', () => {
               enabled: false,
             },
             'gpt-4o-mini': {
-              caps: ['tools', 'vision'],
+              caps: ['vision'],
               context: { input: '1M', output: '128K' },
               params: {
                 rpm: '120',
@@ -893,7 +891,7 @@ describe('ModelCenterContent', () => {
       model_types: { 'BAAI/bge-m3': 'embedding' },
       advanced_config: {
         'BAAI/bge-m3': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '64K', output: '8K' },
           params: {
             rpm: '600',

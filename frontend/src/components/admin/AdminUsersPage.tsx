@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import PageHeader from '../shared/PageHeader';
 import PageShell from '../shared/PageShell';
-import SidebarToggle from '../studio/SidebarToggle';
+import SidebarToggle from '../chat/SidebarToggle';
 import { ApiError } from '@/api/client/errors';
 import { Power, Trash2, UserPlus } from '@/components/icons/modules';
 import {

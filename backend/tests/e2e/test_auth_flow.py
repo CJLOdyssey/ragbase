@@ -24,7 +24,7 @@ class TestAuthFlow:
         body = r.json()
         assert "mode" in body
         assert "enabled" in body
-        assert body["mode"] in ("legacy", "rbac")
+        assert body["mode"] == "rbac"
 
     def test_login_wrong_password(self, api: Api):
         """POST /api/auth/login 密码错误时返回 401。"""
@@ -32,9 +32,6 @@ class TestAuthFlow:
             "/api/auth/login",
             json={"email": TEST_EMAIL, "password": "WrongPassword!1"},
         )
-        if r.status_code == 200:
-            # legacy mode always returns 200 — skip this negative test
-            return
         # 429 = shared-IP auth rate limit under parallel runs — still a failed login
         assert r.status_code in (401, 429)
 
@@ -45,23 +42,17 @@ class TestAuthFlow:
             "/api/auth/login",
             json={"email": f"nonexistent_{unique}@test.com", "password": "x"},
         )
-        if r.status_code == 200:
-            # legacy mode — skip
-            return
         assert r.status_code in (401, 403, 429)
 
     def test_get_profile(self, api: Api):
         """GET /api/auth/me 在已认证时返回用户资料。"""
         r = api.get("/api/auth/me")
-        if r.status_code == 200:
-            body = r.json()
-            assert "id" in body
-            assert "email" in body
-            assert "roles" in body
-            assert isinstance(body["roles"], list)
-        else:
-            # legacy mode may not have /me endpoint or returns 401
-            assert r.status_code in (401, 404)
+        assert r.status_code == 200
+        body = r.json()
+        assert "id" in body
+        assert "email" in body
+        assert "roles" in body
+        assert isinstance(body["roles"], list)
 
     def test_change_password_wrong_old(self, api: Api):
         """POST /api/auth/change-password 旧密码错误时失败。"""
@@ -69,11 +60,7 @@ class TestAuthFlow:
             "/api/auth/change-password",
             json={"old_password": "WrongOld!1", "new_password": "NewPass!1"},
         )
-        if r.status_code == 200:
-            # legacy mode — no-op, skip
-            return
-        # legacy mode has no real user → 404; rbac validates the old password → 401
-        assert r.status_code in (400, 401, 403, 404)
+        assert r.status_code in (400, 401, 403)
 
     def test_change_password_same_as_old(self, api: Api):
         """POST /api/auth/change-password 新密码与旧密码相同时失败。"""
@@ -81,10 +68,7 @@ class TestAuthFlow:
             "/api/auth/change-password",
             json={"old_password": TEST_PASSWORD, "new_password": TEST_PASSWORD},
         )
-        if r.status_code == 200:
-            # legacy mode — no-op, skip
-            return
-        assert r.status_code in (400, 403, 404)
+        assert r.status_code in (400, 403)
 
     def test_forgot_password(self, api: Api):
         """POST /api/auth/forgot-password 返回提示消息。"""
@@ -153,8 +137,6 @@ class TestAuthFlow:
             "/api/auth/logout",
             json={"refresh_token": "invalid-token"},
         )
-        if r.status_code == 204:
-            return  # legacy mode may 204 no-op
         assert r.status_code in (400, 401, 403)
 
     def test_refresh_with_invalid_token(self, api: Api):
@@ -163,9 +145,6 @@ class TestAuthFlow:
             "/api/auth/refresh",
             json={"refresh_token": "garbage-token-value"},
         )
-        if r.status_code == 200:
-            # legacy mode may always return 200
-            return
         assert r.status_code in (400, 401)
 
     def test_resend_verification(self, api: Api):

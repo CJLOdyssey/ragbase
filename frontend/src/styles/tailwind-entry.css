@@ -25,7 +25,7 @@
 @theme {
   /* 品牌/语义色已全部下沉到 generated/tokens.css（design/tokens.json 单一事实源）。
      这里不要再写 --color-accent* / --color-danger* / --color-success* / --color-warning*：
-     旧版在此重复声明静态 hex，import 顺序使它们覆盖了生成值，语义色因此无法随主题翻转。 */
+     此处只需声明主题变量映射，语义色由 token 体系统一生成。 */
   /* ── 字号阶梯（随 --fs-scale 缩放；rem 基准固定，布局不受字号影响） ──
    * 企业后台统一 8 档：2xs(11) / xs(12) / sm(14) / base(16) / lg(18) /
    * xl(20) / 2xl(24) / 3xl(30)。禁止在组件里写 text-[Npx] 任意值，
@@ -57,7 +57,7 @@
   --radius-sheet: 16px; /* Sheet 顶角 */
   --radius-modal: 20px; /* 弹窗与悬浮菜单：比卡片再圆一档 */
   /* ── 表面 / 文字 / 边框色 ──
-   * 已迁移到 generated/tokens.css（由 design/tokens.json 生成）。
+   * 已移至 generated/tokens.css（由 design/tokens.json 生成）。
    * 此处不再手写颜色令牌：新增颜色请在 tokens.json 的 system 中挂到既有档位。 */
   /* ── 阴影预设 ── */
   --shadow-sm: var(--shadow-sm);
@@ -108,7 +108,7 @@
   min-height: 44px;
 }
 /* ── 主题相关颜色（运行时切换） ──
- * 表面 / 文字 / 边框 / 遮罩的取值已迁移到 generated/tokens.css。
+ * 表面 / 文字 / 边框 / 遮罩的取值已移至 generated/tokens.css。
  * 此处只保留「由基色派生的混色阶梯」，它们不是独立颜色决策，
  * 而是 accent / danger / warning 的透明度变体。 */
 /* 暗色主题（默认） */

@@ -1,7 +1,6 @@
 """通过 PyJWT 创建与校验 JWT 令牌（HS256）。
 
-只接受标准 JWT（三段式、强制 ``exp``）；早期自研 HMAC 简化令牌
-``base64(user_id:ts:sig[:16])`` 已废弃并被拒绝。
+只接受标准 JWT（三段式、强制 ``exp``）。
 """
 
 import time
@@ -19,8 +18,7 @@ AUTH_SECRET = get_required_secret("AUTH_SECRET")
 def decode_jwt(token: str, secret: str) -> dict[str, Any] | None:
     """解码并校验标准 JWT 令牌，有效时返回 payload，否则返回 None。
 
-    仅由 PyJWT 校验（HS256，强制检查头部 alg 与 ``exp``）；
-    非三段式令牌（含已废弃的 legacy 简化令牌）一律拒绝。
+    仅由 PyJWT 校验（HS256，强制检查头部 alg 与 ``exp``）。
     """
     if not secret:
         return None

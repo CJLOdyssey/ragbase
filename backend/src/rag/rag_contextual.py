@@ -21,6 +21,7 @@ from core.infra.metrics import (
     llm_tokens_total,
     retrieval_leg_duration_seconds,
 )
+from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
 from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
@@ -30,10 +31,12 @@ logger = get_logger(__name__)
 _CONTEXT_MAX_WORDS = int(os.environ.get("CONTEXTUAL_MAX_WORDS", "80"))
 
 # 上下文生成预留的 LLM 预算——每批块调用一次。
-_CONTEXT_LLM_TIMEOUT = int(os.environ.get("CONTEXTUAL_LLM_TIMEOUT", "30"))
+_CONTEXT_LLM_TIMEOUT = int(os.environ.get("CONTEXTUAL_LLM_TIMEOUT", "90"))
 # 每批多少个分块；过多会超出模型窗口，过少会放大调用次数
 _CONTEXT_BATCH_SIZE = max(1, int(os.environ.get("CONTEXTUAL_BATCH_SIZE", "20")))
 # 同时在外呼的批次数上限；默认保守值，避免触发 provider 限流
+_CONTEXT_LLM_RETRIES = max(0, int(os.environ.get("CONTEXTUAL_LLM_RETRIES", "2")))
+_CONTEXT_RETRY_BASE_SECONDS = float(os.environ.get("CONTEXTUAL_RETRY_BASE_SECONDS", "0.5"))
 _CONTEXT_MAX_PARALLEL_BATCHES = max(
     1, int(os.environ.get("CONTEXTUAL_MAX_PARALLEL_BATCHES", "4"))
 )
@@ -125,11 +128,13 @@ async def generate_context_prefixes(
     api_key: str,
     model: str | None = None,
     base_url: str | None = None,
+    stats: dict[str, Any] | None = None,
 ) -> list[str]:
     """为一批分块生成文档级上下文前缀。
 
     使用与 RAG 生成流水线相同的 LLM 提供方。
-    每个分块返回一个前缀——失败时返回空字符串（优雅降级）。
+    每个分块返回一个前缀——单批失败时该批返回空字符串；
+    同时把总批次数/失败批次数/最后错误写入 ``stats``，供索引层决定是否中止。
     """
     if not chunk_texts:
         return []
@@ -141,20 +146,41 @@ async def generate_context_prefixes(
     # 分块数多时一次塞进提示词会超出模型窗口，按批请求；
     # 批次并发以信号量限流，兼顾索引速度与 provider 配额。
     failures = 0
+    last_error = ""
     semaphore = asyncio.Semaphore(_CONTEXT_MAX_PARALLEL_BATCHES)
 
     async def _prefixes_for_batch(batch_no: int, batch: list[str]) -> list[str]:
-        nonlocal failures
+        nonlocal failures, last_error
         prompt = build_context_prefix_prompt(document_text, batch)
         started = time.perf_counter()
         async with semaphore:
             try:
-                # 阻塞的 HTTP 调用放到线程池，避免占住事件循环
-                return await asyncio.to_thread(
-                    _request_prefixes, prompt, api_key, model, base_url, len(batch)
-                )
-            except Exception:
+                attempts = _CONTEXT_LLM_RETRIES + 1
+                for attempt in range(attempts):
+                    try:
+                        # 阻塞的 HTTP 调用放到线程池，避免占住事件循环
+                        return await asyncio.to_thread(
+                            _request_prefixes, prompt, api_key, model, base_url, len(batch)
+                        )
+                    except Exception as exc:
+                        if attempt >= attempts - 1 or not is_retryable_exception(exc):
+                            raise
+                        delay = retry_delay_seconds(
+                            exc, attempt, base_seconds=_CONTEXT_RETRY_BASE_SECONDS
+                        )
+                        logger.info(
+                            "Contextual retrieval: batch %d retry %d/%d after %.1fs: %s",
+                            batch_no,
+                            attempt + 1,
+                            attempts - 1,
+                            delay,
+                            str(exc).splitlines()[0][:160],
+                        )
+                        await asyncio.sleep(delay)
+                raise RuntimeError("context prefix retry loop exhausted")  # pragma: no cover
+            except Exception as exc:
                 failures += 1
+                last_error = (str(exc).strip().splitlines() or [type(exc).__name__])[0][:200]
                 logger.exception(
                     "Contextual retrieval: batch %d failed (%d chunks) — prefixes left empty",
                     batch_no,
@@ -179,6 +205,10 @@ async def generate_context_prefixes(
         for prefix in batch_prefixes[: len(batch)]
     ]
 
+    if stats is not None:
+        stats["total_batches"] = len(batches)
+        stats["failed_batches"] = failures
+        stats["last_error"] = last_error
     if failures:
         logger.warning(
             "Contextual retrieval: %d of %d batches failed, prefix coverage may drop",
@@ -198,8 +228,12 @@ def _request_prefixes(
     """在线程池中请求 LLM 并解析出每个分块的上下文前缀。"""
     import json
 
-    provider_model = model or "deepseek-ai/DeepSeek-V3"
-    url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
+    if not model or not model.strip():
+        raise RuntimeError("LLM model not configured")
+    provider_model = model
+    url = base_url.rstrip("/") + "/chat/completions"
 
     body = {
         "model": provider_model,
@@ -257,8 +291,11 @@ def apply_context_prefixes(
     for chunk, prefix in zip(chunks, prefixes, strict=True):
         if not prefix:
             continue
-        # 保留原文，供展示与 LLM 上下文使用
-        chunk.metadata["original_text"] = chunk.text
-        chunk.metadata["context_prefix"] = prefix
+        # 保留原文，供展示与 LLM 上下文使用；已存在 original_text（如 QA
+        # 阶段写入的原文）时不得覆盖
+        metadata = chunk.metadata if isinstance(chunk.metadata, dict) else {}
+        metadata.setdefault("original_text", chunk.text)
+        metadata["context_prefix"] = prefix
+        chunk.metadata = metadata
         # 为嵌入前置上下文——向量捕捉的正是这部分内容
         chunk.text = f"{prefix}\n\n{chunk.text}"

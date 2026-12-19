@@ -1,6 +1,7 @@
 import { Download, X } from '@/components/icons/modules';
 import { AppSelect } from '../../common/app_select';
-import { BrandMark, Icon } from './Icon';
+import { ProviderIcon } from '@/components/icons/model/ProviderIcon';
+import { Icon } from './Icon';
 import { MODEL_PURPOSES, normalizeProvider } from './meta';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
@@ -148,7 +149,7 @@ export default function EditorDialogView({
                   setProviderQuery('');
                 }}
               >
-                <BrandMark provider={provider} size={20} />
+                <ProviderIcon provider={provider} size={20} />
                 <span className="v6-sel-v">{selectedProvider.label}</span>
                 <Icon name="i-chev-down" className="i-12 v6-sel-ico" />
               </UiButton>
@@ -206,7 +207,7 @@ export default function EditorDialogView({
                               setProviderOpen(false);
                             }}
                           >
-                            <BrandMark provider={option.key} size={18} />
+                            <ProviderIcon provider={option.key} size={18} />
                             <span className="v6-pitem-name">
                               {option.label}
                             </span>

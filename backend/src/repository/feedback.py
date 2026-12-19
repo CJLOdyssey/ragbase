@@ -5,7 +5,7 @@
 因此即使消息/运行之后被编辑或删除，评估记录仍可审计
 （NVIDIA：“将响应与其引用一并记录”）。
 
-alembic p9g3n009/p9g3n011 定义了 feedback_logs (id, run_id, user_id, rating,
+数据库基线迁移定义了 feedback_logs (id, run_id, user_id, rating,
 query, answer, sources, created_at)。
 """
 
@@ -14,7 +14,8 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from core.infra.database import FeedbackLog, ProjectRun, get_session_factory
+from core.infra.database import get_session_factory
+from orm import FeedbackLog, ProjectRun
 from sqlalchemy import select
 
 from repository.message_repo import get_messages
@@ -38,7 +39,7 @@ def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
 
 
 async def _snapshot_for_run(run_id: str) -> tuple[str | None, str | None, list[dict[str, Any]]]:
-    """为某次运行的反馈抓取（需求、最新智能体回答、来源）。"""
+    """为某次运行的反馈抓取（需求、最新助手回答、来源）。"""
     factory = get_session_factory()
     async with factory() as session:
         run = await session.get(ProjectRun, run_id)

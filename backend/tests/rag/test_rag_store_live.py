@@ -37,7 +37,7 @@ async def engine():
 
 @pytest.fixture
 async def clean_test_rows(engine):
-    """清理该测试用户遗留的所有记录（此前运行/中止留下的）。"""
+    """清理该测试用户的历史测试记录（此前运行/中止留下的）。"""
     async with engine.begin() as conn:
         await conn.execute(
             text("DELETE FROM vector_chunks WHERE user_id LIKE 'live-test-%'")

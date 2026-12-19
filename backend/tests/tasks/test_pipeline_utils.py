@@ -26,7 +26,7 @@ class TestLogMemoryDiff:
 
         每个测试后都要恢复它，以免 mock 基线泄漏到
         同一 worker 中调用 log_memory_diff 的其他测试
-        （例如 --dist=worksteal 下的 test_agent_pipeline）。
+        （例如 --dist=worksteal 下的 test_chat_pipeline）。
         """
         import tasks.pipeline_utils as pu
 
@@ -168,8 +168,6 @@ class TestBuildSessionContext:
     def test_with_memories(self):
         from tasks.pipeline_utils import _build_session_context
         m = MagicMock()
-        m.content_type = "code"
-        m.agent_role = "agent"
         m.summary = "wrote code"
         result = _build_session_context([m])
         assert "历史上下文" in result
@@ -225,10 +223,13 @@ class TestReportRunError:
         patchers, mocks = self._start_mocks(is_balance=True)
         try:
             _report_run_error("run-1", Exception("insufficient balance"))
-            # 余额告警 + error 状态 + 带消息的 error 状态
+            # 余额告警 + error 事件
             payloads = [c[0][1] for c in mocks["publish_run_message"].await_args_list]
             assert any(p["type"] == "balance_warning" for p in payloads)
-            assert any(p["type"] == "status" and p["status"] == "error" for p in payloads)
+            assert any(
+                p["type"] == "error" and p["message"] == "任务执行失败，请查看日志了解详情"
+                for p in payloads
+            )
             mocks["update_run_status"].assert_awaited_once_with("run-1", "error")
         finally:
             for p in patchers:
@@ -239,9 +240,11 @@ class TestReportRunError:
         patchers, mocks = self._start_mocks(is_balance=False)
         try:
             _report_run_error("run-2", Exception("something else"))
-            # 非余额错误：无 balance_warning，仅 error 状态两条。
+            # 非余额错误：无 balance_warning，仅 error 事件。
             payloads = [c[0][1] for c in mocks["publish_run_message"].await_args_list]
-            assert all(p["type"] == "status" for p in payloads)
+            assert len(payloads) == 1
+            assert payloads[0]["type"] == "error"
+            assert payloads[0]["message"] == "任务执行失败，请查看日志了解详情"
         finally:
             for p in patchers:
                 p.stop()
@@ -454,12 +457,12 @@ class TestGetRagContext:
 class TestSaveOutputMemories:
 
     @patch("tasks.pipeline_utils.create_memory_entry", new_callable=AsyncMock)
-    async def test_save_content_type(self, mock_create):
+    async def test_save_memory_entry(self, mock_create):
         from tasks.pipeline_utils import _save_output_memories
         await _save_output_memories("sess-1", "run-1", "写一篇小红书笔记", {})
         mock_create.assert_awaited_once()
         call_kwargs = mock_create.call_args[1]
-        assert call_kwargs["content_type"] == "content"
+        assert call_kwargs["summary"] == "写一篇小红书笔记"
 
     @patch("tasks.pipeline_utils.create_memory_entry", new_callable=AsyncMock)
     async def test_save_exception_is_swallowed(self, mock_create):

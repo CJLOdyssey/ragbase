@@ -6,8 +6,9 @@
 """
 
 import pytest
-from core.infra.database import KnowledgeItemDB, get_session_factory
+from core.infra.database import get_session_factory
 from fastapi.testclient import TestClient
+from orm import KnowledgeItemDB
 
 
 async def _add_knowledge_item(knowledge_item_id: str, name: str, **extra: object) -> None:

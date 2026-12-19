@@ -21,7 +21,7 @@ import KnowledgeItemsDefaultView from './KnowledgeItemsDefaultView';
 import KnowledgeItemsDialogs from './KnowledgeItemsDialogs';
 import KnowledgeItemsDatasetView from './KnowledgeItemsDatasetView';
 import type { ViewMode } from './KnowledgeItemsHeader';
-import { type IndexingEntry } from './knowledgeItemUtils';
+import { isIndexInFlight, type IndexingEntry } from './knowledgeItemUtils';
 import { useKnowledgeItemActions } from './useKnowledgeItemActions';
 import { useKnowledgeItemBump } from './useKnowledgeItemBump';
 import { useKnowledgeItemSelection } from './useKnowledgeItemSelection';
@@ -81,13 +81,16 @@ export function KnowledgeItemsWorkspace({
         scopeKbId ? { knowledge_base_id: scopeKbId } : undefined,
       ),
     refetchInterval: (query) => {
-      const live = indexing.filter((i) => i.deadline > now);
-      if (live.length === 0) return false;
       const list = query.state.data as KnowledgeItem[] | undefined;
-      const pending = list?.some((a) =>
-        live.some((i) => i.id === a.id && !a.indexed),
+      const hasBackendActive = Boolean(
+        list?.some((a) => isIndexInFlight(a, [])),
       );
-      return pending ? INDEX_POLL_MS : false;
+      const live = indexing.filter((i) => i.deadline > now);
+      const pending = Boolean(
+        live.length > 0 &&
+          list?.some((a) => live.some((i) => i.id === a.id && !a.indexed)),
+      );
+      return hasBackendActive || pending ? INDEX_POLL_MS : false;
     },
   });
 
@@ -98,7 +101,12 @@ export function KnowledgeItemsWorkspace({
   });
 
   const liveIndexIds = Array.from(
-    new Set(indexing.filter((i) => i.deadline > now).map((i) => i.id)),
+    new Set([
+      ...indexing.filter((i) => i.deadline > now).map((i) => i.id),
+      ...knowledgeItems
+        .filter((a) => isIndexInFlight(a, []))
+        .map((a) => a.id),
+    ]),
   );
   const { data: batchProgress } = useQuery({
     queryKey: ['knowledgeItems-progress', liveIndexIds],
@@ -187,10 +195,17 @@ export function KnowledgeItemsWorkspace({
     if (!rawBase) return;
     // 仅允许 basename，禁止路径与扩展名篡改
     if (rawBase.includes('/') || rawBase.includes('\\')) return;
-    const sanitizedBase = rawBase.split('.')[0] || rawBase;
+    // 只禁止路径分隔符与文件名非法字符，保留 report.v2 这类多段点号名称。
+    // eslint-disable-next-line no-control-regex
+    const sanitizedBase = rawBase.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim();
+    if (!sanitizedBase) return;
     const idx = renameTarget.name.lastIndexOf('.');
     const ext = idx > 0 ? renameTarget.name.slice(idx) : '';
-    const fullName = (sanitizedBase + ext).slice(0, 256);
+    // 用户输入已带同一扩展名时不重复拼接；多段点号（如 report.v2）原样保留。
+    const hasSameExt =
+      ext.length > 0 &&
+      sanitizedBase.toLowerCase().endsWith(ext.toLowerCase());
+    const fullName = (hasSameExt ? sanitizedBase : sanitizedBase + ext).slice(0, 256);
     renameMutation.mutate({ id: renameTarget.id, name: fullName });
   };
 
@@ -214,13 +229,8 @@ export function KnowledgeItemsWorkspace({
   };
 
   const [tagTarget, setTagTarget] = useState<KnowledgeItem | null>(null);
-  const [newMenuOpen, setNewMenuOpen] = useState(false);
 
-  useEffect(() => {
-    setNewMenuOpen(false);
-  }, [scopeKbId]);
-
-  // setTagsMutation 收敛到 useKnowledgeItemActions；关闭弹窗是页面编排职责，
+  // setTagsMutation 收敛到 useKnowledgeItemActions；关闭弹窗是页面调度职责，
   // 通过 mutate(vars, { onSuccess }) 注入而非复制请求逻辑。
   const handleTagsSave = (id: string, tags: string[]) => {
     setTagsMutation.mutate(
@@ -303,8 +313,6 @@ export function KnowledgeItemsWorkspace({
         scopeKbId={scopeKbId}
         search={search}
         onSearch={setSearch}
-        newMenuOpen={newMenuOpen}
-        onNewMenu={setNewMenuOpen}
         uploadPending={uploadMutation.isPending}
         dragging={dragging}
         onDragging={setDragging}
@@ -324,13 +332,12 @@ export function KnowledgeItemsWorkspace({
         onDownload={handleDownloadWithBump}
         onIndex={(id) => indexMutation.mutate(id)}
         onRetry={(id) => retryIndexMutation.mutate(id)}
-        onUrlImport={() => setUrlImportOpen(true)}
         kbs={kbs}
         onAssign={(knowledgeItemId, kbId) =>
           assignMutation.mutate({ knowledgeItemId, kbId })
         }
         validateAndUpload={validateAndUpload}
-        onTextDataset={openImportPage}
+        onImport={openImportPage}
         dialogs={dialogs}
       />
     );

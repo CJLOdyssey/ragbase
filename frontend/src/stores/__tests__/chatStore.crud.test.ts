@@ -38,7 +38,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
     expect(state.messages).toEqual([]);
     expect(state.status).toBe('idle');
     expect(state.result).toBeNull();
-    expect(state.currentRole).toBeNull();
     expect(state.error).toBeNull();
     expect(state.wsStatus).toBe('disconnected');
   });
@@ -52,9 +51,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
         {
           id: 'm1',
           role: 'user',
-          agent_name: '我',
           content: 'hi',
-          round_number: 1,
           created_at: '',
         },
       ],
@@ -87,11 +84,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
     const { useChatStore } = await import('../chatStore');
     const result = {
       requirement: 'test',
-      pm_document: 'doc',
-      code: 'code',
-      review: 'review',
-      approved: true,
-      status: 'converged',
+      status: 'completed',
     };
     useChatStore.getState().setResult(result);
     expect(useChatStore.getState().result).toEqual(result);
@@ -122,29 +115,25 @@ describe('chatStore', { tags: ['unit'] }, () => {
       const { useChatStore } = await import('../chatStore');
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'pm',
-        agent_name: 'PM',
+        role: 'assistant',
         content: '测试',
       });
       const state = useChatStore.getState();
       expect(state.messages).toHaveLength(1);
-      expect(state.messages[0].role).toBe('pm');
+      expect(state.messages[0].role).toBe('assistant');
       expect(state.messages[0].content).toBe('测试');
-      expect(state.currentRole).toBe('pm');
     });
 
     it('添加多条消息递增列表', async () => {
       const { useChatStore } = await import('../chatStore');
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'pm',
-        agent_name: 'PM',
+        role: 'assistant',
         content: 'msg1',
       });
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'dev',
-        agent_name: 'DEV',
+        role: 'assistant',
         content: 'msg2',
       });
       expect(useChatStore.getState().messages).toHaveLength(2);
@@ -172,20 +161,16 @@ describe('chatStore', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'm1',
-            role: 'agent',
-            agent_name: 'Agent',
+            role: 'assistant',
             content: 'test',
             thinking: '',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
           {
             id: 'm2',
-            role: 'agent',
-            agent_name: 'Agent',
+            role: 'assistant',
             content: 'other',
             thinking: '',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -203,12 +188,10 @@ describe('chatStore', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'm1',
-            role: 'agent',
-            agent_name: 'Agent',
+            role: 'assistant',
             content: 'test',
             thinking: '',
             thumbsFeedback: 'up' as const,
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],

@@ -1,4 +1,4 @@
-import SidebarToggle from '../../studio/SidebarToggle';
+import SidebarToggle from '../../chat/SidebarToggle';
 import PageHeader from '@/components/shared/PageHeader';
 import PageShell from '@/components/shared/PageShell';
 import { useTranslation } from 'react-i18next';

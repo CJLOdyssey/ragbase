@@ -4,8 +4,7 @@
 # venv interpreter, a single pidfile, and port-based kill so restarts never leave
 # orphaned duplicates or hit "port already in use".
 #
-# NOTE: --reload 模式会触发 multiprocessing.spawn 子进程卡死 (LangGraph 底层问题),
-#       所以默认不带 --reload。如果非要热更新, 用 PORT=8081 RELOAD=1 make dev-backend。
+# 默认不带 --reload；需要热更新时使用 PORT=8081 RELOAD=1 make dev-backend。
 set -euo pipefail
 
 PORT="${PORT:-8081}"

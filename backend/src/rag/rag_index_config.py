@@ -68,7 +68,6 @@ class IndexPlan:
     contextual_retrieval: bool
     title_index: bool
     image_index: bool
-    auto_supp_index: bool
     # ===== 自定义分块（param_mode = custom） =====
     param_mode: str = "default"
     chunk_mode: str = "paragraph"
@@ -147,7 +146,7 @@ def _plan_fields_from(config: dict[str, Any], base: IndexPlan | None = None) -> 
 def resolve_index_plan(parser_config: dict[str, Any] | None) -> IndexPlan:
     """把知识库的 ``parser_config``（JSON 列，任意 dict）解析为强类型计划。
 
-    非 dict（旧版本/未配置/测试替身）一律按默认值处理，绝不抛错 ——
+    非 dict（未配置/测试替身）一律按默认值处理，绝不抛错 ——
     解析参数异常不应让索引整体失败。
     """
     config: dict[str, Any] = parser_config if isinstance(parser_config, dict) else {}
@@ -178,7 +177,6 @@ def resolve_index_plan(parser_config: dict[str, Any] | None) -> IndexPlan:
         contextual_retrieval=_flag(config, "contextual_retrieval"),
         title_index=_flag(config, "title_index"),
         image_index=_flag(config, "image_index"),
-        auto_supp_index=_flag(config, "auto_supp_index"),
         **_plan_fields_from(config),
     )
 
@@ -220,7 +218,7 @@ def apply_plan_overrides(plan: IndexPlan, overrides: dict[str, Any] | None) -> I
     if isinstance(pdf_enhanced, bool):
         values["pdf_enhanced_parsing"] = pdf_enhanced
 
-    for flag in ("title_index", "auto_supp_index", "image_index"):
+    for flag in ("title_index", "image_index"):
         value = overrides.get(flag)
         if isinstance(value, bool):
             values[flag] = value
@@ -408,9 +406,18 @@ def build_chunks(
     text: str,
     plan: IndexPlan,
     session_id: str,
+    stats: dict[str, Any] | None = None,
 ) -> list[Any]:
-    """按计划把原文切成 ``Chunk`` 列表；不满足分块条件时整篇一个分块。"""
-    from rag.rag_chunking import Chunk, semantic_chunk
+    """按计划把原文切成 ``Chunk`` 列表；不满足分块条件时整篇一个分块。
+
+    ``stats`` 会记录分块是否触达上限而被截断（``truncated`` / ``max_chunks``），
+    供索引与预览对用户显式报错，绝不让长文档悄悄丢尾部内容。
+    """
+    from rag.rag_chunking import (
+        _CHUNK_MAX_CHUNKS,
+        Chunk,
+        semantic_chunk,
+    )
 
     if not text or not text.strip():
         return []
@@ -428,6 +435,16 @@ def build_chunks(
 
     if plan.param_mode == "custom":
         chunks = _custom_chunks(text, plan, session_id)
+        if len(chunks) > _CHUNK_MAX_CHUNKS:
+            logger.warning(
+                "chunking: 自定义分块数 %d 超过上限 %d，已截断",
+                len(chunks),
+                _CHUNK_MAX_CHUNKS,
+            )
+            if stats is not None:
+                stats["truncated"] = True
+                stats["max_chunks"] = _CHUNK_MAX_CHUNKS
+            chunks = chunks[:_CHUNK_MAX_CHUNKS]
     else:
         chunks = semantic_chunk(
             text,
@@ -436,6 +453,7 @@ def build_chunks(
             chunk_size=plan.chunk_size,
             overlap=plan.overlap,
             unit=chunk_unit_for(text),
+            stats=stats,
         )
     # 分块主键必须全局唯一：session_id 包含知识条目 id，叠加顺序号后
     # 即使不同文件/同一文件的重复段落文本完全一致，也不会在向量表中互相覆盖。

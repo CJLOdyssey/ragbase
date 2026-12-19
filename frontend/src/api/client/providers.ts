@@ -3,7 +3,6 @@ import client from './instance';
 type ProviderCapability =
   | 'llm'
   | 'embedding'
-  | 'tool'
   | 'rerank'
   | 'speech2text'
   | 'tts';

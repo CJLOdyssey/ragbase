@@ -13,7 +13,6 @@ ImportError。
 
 from typing import Any
 
-from ._interfaces import StreamResponseHandler
 from .base import Base
 from .config import LLMConfig, load_config
 from .error_codes import ErrorCode, error_response
@@ -32,7 +31,6 @@ __all__ = [
     "EventBus",
     "Events",
     "RequestLogMiddleware",
-    "StreamResponseHandler",
     "LLMConfig",
     "decrypt_api_key",
     "encrypt_api_key",

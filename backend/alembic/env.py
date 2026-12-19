@@ -13,6 +13,7 @@ import os
 import re
 from logging.config import fileConfig
 
+import orm  # noqa: F401  # 导入以注册全部 ORM 表
 from alembic import context
 from core.base import Base as ProjectBase
 from sqlalchemy import create_engine, pool

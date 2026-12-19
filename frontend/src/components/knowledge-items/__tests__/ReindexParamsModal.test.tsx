@@ -40,6 +40,32 @@ describe('toReindexFormConfig', { tags: ['unit'] }, () => {
     expect(toReindexFormConfig(ITEM)).toEqual(DEFAULT_WIZARD_CONFIG);
   });
 
+  it('restores title/image switches and explicit default param mode', () => {
+    const config = toReindexFormConfig(
+      {
+        ...ITEM,
+        parseConfig: {
+          title_index: true,
+          image_index: true,
+          param_mode: 'default',
+        },
+      },
+      { ...DEFAULT_WIZARD_CONFIG, titleIndex: false, imageIndex: false, paramMode: 'custom' },
+    );
+    expect(config.titleIndex).toBe(true);
+    expect(config.imageIndex).toBe(true);
+    expect(config.paramMode).toBe('default');
+  });
+
+  it('keeps fallback switches when snapshot has no enhancement keys', () => {
+    const config = toReindexFormConfig(
+      { ...ITEM, parseConfig: { chunk_size: 800 } },
+      { ...DEFAULT_WIZARD_CONFIG, titleIndex: true, imageIndex: true },
+    );
+    expect(config.titleIndex).toBe(true);
+    expect(config.imageIndex).toBe(true);
+  });
+
   it('clamps out-of-range values and ignores unknown enum members', () => {
     const config = toReindexFormConfig({
       ...ITEM,

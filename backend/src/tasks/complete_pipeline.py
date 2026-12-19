@@ -68,13 +68,13 @@ async def _complete_pipeline(
         await update_run_status(run_id, "error")
         await publish_run_message(
             run_id,
-            {"type": "error", "detail": f"LLM 服务错误（HTTP {e.response.status_code}），请检查模型配置或余额"},
+            {"type": "error", "message": f"LLM 服务错误（HTTP {e.response.status_code}），请检查模型配置或余额"},
         )
         return None
     except Exception as e:
         logger.error("[complete] Stream failed for run %s: %s", run_id, e, exc_info=True)
         await update_run_status(run_id, "error")
-        await publish_run_message(run_id, {"type": "error", "detail": "续写失败，请稍后重试"})
+        await publish_run_message(run_id, {"type": "error", "message": "续写失败，请稍后重试"})
         return None
 
     if thinking_chunks:
@@ -83,43 +83,30 @@ async def _complete_pipeline(
         merged_thinking = f"{thinking or ''}{''.join(thinking_chunks)}"
         await publish_run_message(run_id, {
             "type": "thinking_done",
-            "agent_name": "Agent",
             "thinking": merged_thinking,
         })
 
     try:
-        await update_run_result(
-            run_id,
-            pm_document="",
-            code=content + full_content,
-            review="",
-            approved=False,
-            status="completed",
-        )
+        await update_run_result(run_id, answer=content + full_content, status="completed")
         # 续写结果保存为 chat_message，确保刷新后仍可见。
         saved_thinking = f"{thinking or ''}{''.join(thinking_chunks)}" or None
         with contextlib.suppress(Exception):
             await save_message(
                 run_id=run_id,
-                role="Agent",
-                agent_name="Agent",
+                role="assistant",
                 content=content + full_content,
                 thinking=saved_thinking,
-                round_number=1,
             )
         await publish_run_message(run_id, {
             "type": "result",
             "status": "completed",
-            "code": content + full_content,
-            "pm_document": "",
-            "review": "",
-            "approved": False,
+            "content": content + full_content,
         })
         logger.info("[complete] Done for run %s (%d chars)", run_id, len(full_content))
     except Exception as e:
         logger.error("[complete] Save failed for run %s: %s", run_id, e, exc_info=True)
         await update_run_status(run_id, "error")
-        await publish_run_message(run_id, {"type": "error", "detail": "结果保存失败，请稍后重试"})
+        await publish_run_message(run_id, {"type": "error", "message": "结果保存失败，请稍后重试"})
     finally:
         # run 结束即释放 buffer pubsub 连接（continue_run 里 buffer_run_messages
         # 订阅；不释放则每次续写泄漏一个 Redis 连接，池耗尽 → MaxConnectionsError）

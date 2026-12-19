@@ -1,0 +1,41 @@
+// RagBase 对话消息视图类型定义
+
+// 消息类型
+import type { RagSource } from '../types';
+
+// 对话历史记录
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: Message[];
+  createdAt: string;
+  updatedAt: string;
+  sessionId?: string;
+  isPinned?: boolean;
+  /** 会话已产生的 run 数（后端 sessions 列表返回；列表消息恒空时用于判定是否已回复） */
+  runCount?: number;
+}
+
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  thinking?: string;
+  timestamp?: number;
+  thinkingDone?: boolean;
+  isTyping?: boolean;
+  userVersions?: string[];
+  currentUserVersion?: number;
+  /** 模型消息答案分页（重新生成链），与用户版本字段解耦 */
+  answerVersions?: string[];
+  currentAnswerVersion?: number;
+  /** 配对的用户消息 id（模型消息分页切换时归一化到用户消息） */
+  userMsgId?: string;
+  thumbsFeedback?: 'up' | 'down' | null;
+  interrupted?: boolean;
+  runId?: string;
+  /** 用户消息展示的附件（来自 run 绑定，下载 GET /api/attachments/{id}） */
+  attachments?: { id: string; filename: string; size_bytes?: number }[];
+  /** RAG 引用来源（模型消息展示引用区） */
+  sources?: RagSource[];
+}

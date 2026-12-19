@@ -3,7 +3,7 @@
 使用共享的 routers/conftest.py 夹具。
 """
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -104,3 +104,19 @@ class TestRagTestRetrieval:
         kwargs = mock_rs.await_args_list[0].kwargs
         assert kwargs is not None
         assert kwargs["query"] == "私有化部署需要什么硬件？"
+
+
+    async def test_similarity_threshold_forwarded_to_retrieval(self, client):
+        """similarity 与 FastGPT 字段对齐并传给检索层作为 min_score。"""
+        with patch(
+            "routers.rag_test.retrieve_sources",
+            new=AsyncMock(return_value=[]),
+        ) as mock_rs:
+            response = client.post(
+                "/api/rag/test-retrieval",
+                json={"query": "部署方式", "similarity": 0.15},
+            )
+        assert response.status_code == 200
+        assert response.json()["similarity"] == 0.15
+        kwargs = mock_rs.await_args.kwargs
+        assert kwargs["min_score"] == 0.15

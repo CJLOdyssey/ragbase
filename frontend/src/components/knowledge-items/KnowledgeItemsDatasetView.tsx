@@ -1,13 +1,6 @@
 import { useRef, type DragEvent, type ReactNode } from 'react';
 import LoadingState from '../shared/LoadingState';
-import {
-  FileText,
-  FolderPlus,
-  Image as ImageIcon,
-  Link2,
-  List,
-  Search,
-} from '@/components/icons/modules';
+import { FolderPlus, List, Search } from '@/components/icons/modules';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
 import type { IndexProgress } from '@/data/knowledge_items';
 import UiButton from '@/ui/button';
@@ -16,11 +9,7 @@ import { useTranslation } from 'react-i18next';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsTable from './KnowledgeItemsTable';
 import type { IndexingEntry } from './knowledgeItemUtils';
-import {
-  ALL_ACCEPT,
-  DOCUMENT_ACCEPT,
-  IMAGE_ACCEPT,
-} from './knowledge_item_formats';
+import { ALL_ACCEPT_WITH_EXTENSIONS } from './knowledge_item_formats';
 
 interface KnowledgeItemsDatasetViewProps {
   knowledgeItems: KnowledgeItem[];
@@ -28,8 +17,6 @@ interface KnowledgeItemsDatasetViewProps {
   scopeKbId?: string;
   search: string;
   onSearch: (value: string) => void;
-  newMenuOpen: boolean;
-  onNewMenu: (value: boolean) => void;
   uploadPending: boolean;
   dragging: boolean;
   onDragging: (value: boolean) => void;
@@ -49,12 +36,11 @@ interface KnowledgeItemsDatasetViewProps {
   onDownload: (item: KnowledgeItem) => void;
   onIndex: (id: string) => void;
   onRetry: (id: string) => void;
-  onUrlImport: () => void;
   kbs: KnowledgeBase[];
   onAssign: (knowledgeItemId: string, kbId: string) => void;
   validateAndUpload: (file: File) => void;
-  /** 已归属知识库时打开四步导入向导；未提供则回退到文件选择器直传。 */
-  onTextDataset?: () => void;
+  /** 已归属知识库时打开本地导入向导；未提供则回退到本地文件选择器直传。 */
+  onImport?: () => void;
   dialogs: ReactNode;
 }
 
@@ -64,8 +50,6 @@ export default function KnowledgeItemsDatasetView({
   scopeKbId,
   search,
   onSearch,
-  newMenuOpen,
-  onNewMenu,
   uploadPending,
   dragging,
   onDragging,
@@ -85,21 +69,23 @@ export default function KnowledgeItemsDatasetView({
   onDownload,
   onIndex,
   onRetry,
-  onUrlImport,
   kbs,
   onAssign,
   validateAndUpload,
-  onTextDataset,
+  onImport,
   dialogs,
 }: KnowledgeItemsDatasetViewProps) {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const pickFile = (accept: string) => {
-    const input = fileInputRef.current;
-    if (!input) return;
-    input.accept = accept;
-    input.click();
+  const handleImport = () => {
+    // 单个知识库内默认直接进入本地文件导入向导；
+    // 未归属知识库的兜底场景才退回单文件直传。
+    if (onImport) {
+      onImport();
+      return;
+    }
+    fileInputRef.current?.click();
   };
 
   return (
@@ -138,80 +124,28 @@ export default function KnowledgeItemsDatasetView({
         <div className="kb-ds-new">
           <UiButton
             type="button"
-            onClick={() => onNewMenu(!newMenuOpen)}
+            onClick={handleImport}
             disabled={uploadPending}
-            aria-expanded={newMenuOpen}
             className="kb-ds-btn kb-ds-btn--primary"
+            data-testid="knowledgeItems-import-btn"
           >
             <FolderPlus size={18} aria-hidden="true" />
-            {t('knowledgeItems.dataset.newImport', {
-              defaultValue: '新建/导入',
+            {t('knowledgeItems.dataset.import', {
+              defaultValue: '导入',
             })}
           </UiButton>
-          {newMenuOpen && (
-            <>
-              <UiButton
-                type="button"
-                className="fixed inset-0 z-20 cursor-default bg-transparent"
-                aria-label={t('common.close', { defaultValue: '关闭' })}
-                onClick={() => onNewMenu(false)}
-              />
-              <div className="kb-ds-new__menu">
-                <UiButton
-                  type="button"
-                  onClick={() => {
-                    onNewMenu(false);
-                    // 已归属知识库 → 四步导入向导（参数设置是库级配置）；
-                    // 独立条目页没有库可写参数，回退到文件直传。
-                    if (onTextDataset) onTextDataset();
-                    else pickFile(DOCUMENT_ACCEPT);
-                  }}
-                >
-                  <FileText size={13} aria-hidden="true" />
-                  {t('knowledgeItems.dataset.newText', {
-                    defaultValue: '文本数据集',
-                  })}
-                </UiButton>
-                <UiButton
-                  type="button"
-                  onClick={() => {
-                    onNewMenu(false);
-                    pickFile(IMAGE_ACCEPT);
-                  }}
-                >
-                  <ImageIcon size={13} aria-hidden="true" />
-                  {t('knowledgeItems.dataset.newImage', {
-                    defaultValue: '图片数据集',
-                  })}
-                </UiButton>
-                <UiButton
-                  type="button"
-                  onClick={() => {
-                    onNewMenu(false);
-                    onUrlImport();
-                  }}
-                >
-                  <Link2 size={13} aria-hidden="true" />
-                  {t('knowledgeItems.dataset.importUrl', {
-                    defaultValue: '从 URL 导入',
-                  })}
-                </UiButton>
-              </div>
-            </>
-          )}
         </div>
 
         <UiInput
           ref={fileInputRef}
           type="file"
-          accept={ALL_ACCEPT}
+          accept={ALL_ACCEPT_WITH_EXTENSIONS}
           className="hidden"
           data-testid="knowledge_item-file-input"
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) validateAndUpload(file);
             event.currentTarget.value = '';
-            event.currentTarget.accept = ALL_ACCEPT;
           }}
         />
       </div>

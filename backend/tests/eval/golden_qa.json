@@ -41,10 +41,10 @@
     {
       "query": "embedding 向量维度",
       "expected_snippets": [
-        "1024 维"
+        "halfvec(4000)"
       ],
       "category": "lexical",
-      "expected_answer": "embedding 向量维度为 1024。",
+      "expected_answer": "embedding 向量使用 halfvec(4000)。",
       "negative_snippets": [
         "Node 22"
       ]
@@ -100,22 +100,23 @@
       "category": "lexical"
     },
     {
-      "query": "能不能用 langchain agent",
+      "query": "LLM 调用怎么实现",
       "expected_snippets": [
-        "禁止 langchain 高层 Agent 抽象"
+        "streaming/chat_completion.py 的 OpenAI 兼容协议"
       ],
       "category": "semantic",
       "negative_snippets": [
-        "`content`/`generation` 语义代码不得重新引入"
-      ]
+        "Celery + Redis"
+      ],
+      "expected_answer": "LLM 调用统一走 streaming/chat_completion.py 的 OpenAI 兼容协议。"
     },
     {
-      "query": "graph 引擎基于什么构建",
+      "query": "对话补全入口在哪个模块",
       "expected_snippets": [
-        "langgraph StateGraph 底层"
+        "streaming/chat_completion.py"
       ],
       "category": "lexical",
-      "expected_answer": "graph 引擎基于 langgraph StateGraph 底层构建。",
+      "expected_answer": "对话补全入口是 streaming/chat_completion.py。",
       "negative_snippets": [
         "Celery + Redis"
       ]
@@ -285,12 +286,15 @@
       ]
     },
     {
-      "query": "哪些命名不得重新引入",
+      "query": "知识库命名规范是什么",
       "expected_snippets": [
-        "`content`/`generation` 语义代码不得重新引入"
+        "知识库统一使用 `knowledge_items` 语义"
       ],
       "category": "semantic",
-      "expected_answer": "content 和 generation 语义代码不得重新引入。"
+      "expected_answer": "知识库统一使用 knowledge_items 语义。",
+      "negative_snippets": [
+        "line-length=120"
+      ]
     },
     {
       "query": "知识库统一用什么语义",
@@ -339,7 +343,7 @@
       "category": "lexical",
       "expected_answer": "任务队列用 Celery 和 Redis。",
       "negative_snippets": [
-        "`content`/`generation` 语义代码不得重新引入"
+        "核心路径 ≥80%"
       ]
     },
     {
@@ -378,11 +382,12 @@
       "expected_answer": "规范与代码冲突时以规范为准并先更新规范。"
     },
     {
-      "query": "编辑分支版本用什么端点",
+      "query": "前端问答组件放哪个目录",
       "expected_snippets": [
-        "answer-versions"
+        "chat/"
       ],
-      "category": "lexical"
+      "category": "lexical",
+      "expected_answer": "前端问答组件放在 components/chat/ 目录。"
     }
   ]
 }

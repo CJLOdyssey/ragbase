@@ -62,7 +62,7 @@ export default function EditorDialog({
   const [fetchingModels, setFetchingModels] = useState(false);
   const [modelFetchError, setModelFetchError] = useState('');
   const [type, setType] = useState<ModelPurpose>('chat');
-  const [caps, setCaps] = useState<AdvancedCap[]>(['tools']);
+  const [caps, setCaps] = useState<AdvancedCap[]>([]);
   const [ctxIn, setCtxIn] = useState(DEFAULT_INPUT_CONTEXT);
   const [ctxOut, setCtxOut] = useState(DEFAULT_OUTPUT_CONTEXT);
   const [params, setParams] = useState<Record<string, string>>(() =>
@@ -133,7 +133,7 @@ export default function EditorDialog({
       setCaps(
         (advanced?.caps?.filter((cap): cap is AdvancedCap =>
           ADVANCED_CAPS.some((item) => item.key === cap),
-        ) || ['tools']) as AdvancedCap[],
+        ) || []) as AdvancedCap[],
       );
       setCtxIn(advanced?.context?.input || DEFAULT_INPUT_CONTEXT);
       setCtxOut(advanced?.context?.output || DEFAULT_OUTPUT_CONTEXT);
@@ -393,7 +393,7 @@ export default function EditorDialog({
     setCaps(
       (advanced?.caps?.filter((cap): cap is AdvancedCap =>
         ADVANCED_CAPS.some((item) => item.key === cap),
-      ) || ['tools']) as AdvancedCap[],
+      ) || []) as AdvancedCap[],
     );
     setCtxIn(advanced?.context?.input || DEFAULT_INPUT_CONTEXT);
     setCtxOut(advanced?.context?.output || DEFAULT_OUTPUT_CONTEXT);

@@ -34,7 +34,6 @@ export function makeTempSession(title: string): SessionItem {
     id: `temp-${crypto.randomUUID?.() ?? String(Date.now())}`,
     temp: true,
     title: title.length > 36 ? title.slice(0, 36) + '...' : title,
-    kind: 'normal',
     run_count: 0,
     is_pinned: false,
     created_at: now,

@@ -75,7 +75,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             logger.warning("Auth token missing valid sub | client=%s | path=%s", client_ip, path)
             return _unauthorized_response(request)
 
-        # 校验用户仍存在：用户合并/删除后旧 JWT 的 sub 已失效
+        # 校验用户仍存在：用户删除后旧 JWT 的 sub 已失效
         try:
             from repository.auth import get_user_by_id
 

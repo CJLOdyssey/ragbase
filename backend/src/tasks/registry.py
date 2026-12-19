@@ -1,5 +1,6 @@
 """Celery 任务注册表。"""
 
+import os
 import time
 from collections.abc import Callable
 from typing import Any, cast
@@ -7,8 +8,11 @@ from typing import Any, cast
 from broker import celery_app
 from core.infra.logging_config import get_logger
 from core.mock_fallback import ENABLE as ENABLE_MOCK_FALLBACK
+from kb_package.exporter import run_export_job
+from kb_package.importer import run_import_job
+from kb_package.paths import run_cleanup_transfer_jobs
 
-from .agent_pipeline import _run_agent_pipeline
+from .chat_pipeline import _run_chat_pipeline
 from .complete_pipeline import _complete_pipeline
 from .health_snapshot import run_health_snapshot
 from .index_knowledge_item import _index_knowledge_item
@@ -24,7 +28,7 @@ def _task(*args: Any, **kwargs: Any) -> Callable[..., Any]:
 
 
 @_task(bind=True, max_retries=2, default_retry_delay=5)
-def run_agent(
+def run_chat(
     self: Any,
     requirement: str,
     run_id: str | None = None,
@@ -33,10 +37,9 @@ def run_agent(
     api_base: str | None = None,
     model: str | None = None,
     user_id: str = "system",
-    prompt_id: str | None = None,
     model_settings: dict[str, Any] | None = None,
 ) -> Any:
-    """在后台针对某个需求运行 agent 流水线。"""
+    """在后台针对某个需求运行对话流水线。"""
     t0 = time.time()
     logger.info(
         "Celery task START | run=%s | session=%s | model=%s | retry=%d",
@@ -46,7 +49,7 @@ def run_agent(
 
     try:
         result = _run_async(
-            _run_agent_pipeline(
+            _run_chat_pipeline(
                 requirement,
                 run_id,
                 session_id,
@@ -54,7 +57,6 @@ def run_agent(
                 api_base=api_base,
                 model=model,
                 user_id=user_id,
-                prompt_id=prompt_id,
                 model_settings=model_settings,
             )
         )
@@ -84,12 +86,31 @@ def run_agent(
         self.retry(exc=exc)
 
 
-@_task(bind=True, max_retries=2, default_retry_delay=5)
+INDEX_TASK_MAX_RETRIES = max(0, int(os.environ.get("INDEX_TASK_MAX_RETRIES", "2")))
+INDEX_TASK_RETRY_BASE_SECONDS = max(
+    0.0, float(os.environ.get("INDEX_TASK_RETRY_BASE_SECONDS", "5"))
+)
+INDEX_TASK_SOFT_TIME_LIMIT = max(
+    60, int(os.environ.get("INDEX_TASK_SOFT_TIME_LIMIT", "1500"))
+)
+INDEX_TASK_TIME_LIMIT = max(
+    INDEX_TASK_SOFT_TIME_LIMIT + 60,
+    int(os.environ.get("INDEX_TASK_TIME_LIMIT", "1800")),
+)
+
+
+@_task(
+    bind=True,
+    max_retries=INDEX_TASK_MAX_RETRIES,
+    soft_time_limit=INDEX_TASK_SOFT_TIME_LIMIT,
+    time_limit=INDEX_TASK_TIME_LIMIT,
+)
 def index_knowledge_item(
     self: Any,
     knowledge_item_id: str,
     user_id: str,
     parse_overrides: dict[str, Any] | None = None,
+    reuse_chunks: bool = False,
 ) -> Any:
     """将资源的分块索引到 pgvector —— 异步、幂等。
 
@@ -103,9 +124,14 @@ def index_knowledge_item(
         knowledge_item_id, user_id, self.request.retries,
     )
     try:
-        result = _run_async(
-            _index_knowledge_item(knowledge_item_id, user_id, parse_overrides)
+        coro = (
+            _index_knowledge_item(
+                knowledge_item_id, user_id, parse_overrides, reuse_chunks
+            )
+            if reuse_chunks
+            else _index_knowledge_item(knowledge_item_id, user_id, parse_overrides)
         )
+        result = _run_async(coro)
         logger.info(
             "Celery index SUCCESS | knowledge_item=%s | elapsed=%.2fs | chunks=%s",
             knowledge_item_id, time.time() - t0, result.get("chunks"),
@@ -116,10 +142,17 @@ def index_knowledge_item(
             "Celery index FAIL | knowledge_item=%s | elapsed=%.2fs | retry=%d",
             knowledge_item_id, time.time() - t0, self.request.retries,
         )
-        # Transient faults (embedding API 5xx/timeout) recover on retry;
-        # permanent ones exhaust max_retries with the failure state already
-        # persisted by _index_knowledge_item itself.
-        self.retry(exc=exc)
+        # 仅重试瞬时故障（网络/超时/429/5xx）；配置缺失、损坏文件、400 等
+        # 永久错误立即失败，避免整条解析/OCR/LLM/嵌入链路无意义重跑。
+        from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
+
+        retries = int(getattr(self.request, "retries", 0) or 0)
+        if retries >= INDEX_TASK_MAX_RETRIES or not is_retryable_exception(exc):
+            raise
+        countdown = retry_delay_seconds(
+            exc, retries, base_seconds=INDEX_TASK_RETRY_BASE_SECONDS
+        )
+        raise self.retry(exc=exc, countdown=countdown) from exc
 
 
 @_task()
@@ -155,7 +188,7 @@ def purge_orphan_vectors() -> Any:
 
 
 @_task()
-def complete_agent(
+def complete_chat(
     content: str,
     run_id: str,
     api_key: str,
@@ -192,3 +225,42 @@ def complete_agent(
             run_id, elapsed,
         )
         raise
+
+
+# ---- 知识库归档导出/导入与清理 -------------------------------------------
+
+KB_TRANSFER_SOFT_TIME_LIMIT = max(
+    300, int(os.environ.get("KB_TRANSFER_SOFT_TIME_LIMIT", "3000"))
+)
+KB_TRANSFER_TIME_LIMIT = max(
+    KB_TRANSFER_SOFT_TIME_LIMIT + 60,
+    int(os.environ.get("KB_TRANSFER_TIME_LIMIT", "3300")),
+)
+
+
+@_task(
+    bind=True,
+    max_retries=0,
+    soft_time_limit=KB_TRANSFER_SOFT_TIME_LIMIT,
+    time_limit=KB_TRANSFER_TIME_LIMIT,
+)
+def export_knowledge_base(self: Any, job_id: str) -> Any:
+    """异步打包知识库归档；状态、进度、失败原因全部落库。"""
+    return _run_async(run_export_job(job_id))
+
+
+@_task(
+    bind=True,
+    max_retries=0,
+    soft_time_limit=KB_TRANSFER_SOFT_TIME_LIMIT,
+    time_limit=KB_TRANSFER_TIME_LIMIT,
+)
+def import_knowledge_base(self: Any, job_id: str, retry_failed: bool = False) -> Any:
+    """异步执行归档导入与向量嵌入；单条失败写入错误报告并继续其他条目。"""
+    return _run_async(run_import_job(job_id, retry_failed=retry_failed))
+
+
+@_task()
+def cleanup_knowledge_transfer() -> Any:
+    """Celery beat 入口：清理过期的导出包、上传归档与错误报告。"""
+    return run_cleanup_transfer_jobs()

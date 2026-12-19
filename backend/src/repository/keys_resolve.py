@@ -11,9 +11,10 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from core.infra.database import UserApiKey, get_session_factory
+from core.infra.database import get_session_factory
 from core.infra.key_vault import decrypt_api_key, try_decrypt_api_key
 from core.infra.logging_config import get_logger
+from orm import UserApiKey
 from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -399,18 +400,16 @@ async def get_embedding_config(
     )
     return {
         "api_key": decrypt_api_key(row.encrypted_key),
-        # 沿用密钥自身的接入点：即便没有声明嵌入模型，
-        # 该密钥也可能指向兼容 OpenAI 的服务（如 SiliconFlow）。
-        # 只有完全没有 base_url 的密钥才回退到旧的 DashScope
-        # 原生协议。模型取自 EMBEDDING_MODEL（可通过环境变量调整），
-        # 绝不写死。
+        # 沿用密钥自身的 OpenAI 兼容接入点（base_url 为空时由嵌入提供方
+        # 报配置错误，不再隐式回退任何厂商原生协议）。模型取自
+        # EMBEDDING_MODEL（可通过环境变量调整），绝不写死。
         "base_url": row.base_url,
         "model": EMBEDDING_MODEL,
     }
 
 
 async def get_embedding_api_key(user_id: str) -> str | None:
-    """获取某用户用于嵌入的解密后 API key（向后兼容垫片）。"""
+    """获取某用户用于嵌入的解密后 API key。"""
     cfg = await get_embedding_config(user_id)
     return cfg["api_key"] if cfg else None
 

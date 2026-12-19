@@ -1,7 +1,7 @@
 # UI 原子层组件目录
 
 > 所有页面优先从 `@/ui` 引入控件；`components/` 只保留业务组合组件。
-> 存量迁移通过 `Button` 的 `variant="unstyled"` 透明壳完成，视觉不回归。
+> 页面统一从 `@/ui` 引入控件；透明壳通过 `Button` 的 `variant="unstyled"` 实现。
 
 ## Button
 
@@ -20,7 +20,7 @@
 
 - 入口：`@/ui/input`、`@/ui/select`、`@/ui/textarea`
 - `uiSize` 控制 32/36/44px；`invalid` 输出 `aria-invalid`
-- 不传 `uiSize` / `styled` 时为透明壳，兼容存量 className
+- 不传 `uiSize` / `styled` 时为透明壳，样式由 `className` 控制
 
 ## Field
 

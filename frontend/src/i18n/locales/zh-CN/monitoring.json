@@ -8,7 +8,6 @@
       "diagnosis": "根因诊断",
       "feedback": "差评审查"
     },
-    "windowLabel": "统计窗口",
     "windowDay": "近 24 小时",
     "windowWeek": "近 7 天",
     "windowMonth": "近 30 天",
@@ -38,8 +37,7 @@
       "emptyRecall": "空召回率",
       "p50": "延迟 P50",
       "p95": "延迟 P95",
-      "p99": "延迟 P99",
-      "noSamples": "暂无数据"
+      "p99": "延迟 P99"
     },
     "feedback": {
       "title": "答案好评率",
@@ -47,8 +45,7 @@
       "bad": "差评",
       "unrated": "未评价",
       "unratedRuns": "未评价回答",
-      "coverage": "评价覆盖",
-      "noSamples": "暂无反馈"
+      "coverage": "评价覆盖"
     },
     "alerts": {
       "title": "告警",
@@ -108,8 +105,6 @@
       "avgLatency": "平均延迟",
       "emptyDesc": "该窗口内暂无此类查询"
     },
-    "kpiTotal": "总检索次数",
-    "kpiPeak": "峰值",
     "kpiAvgHit": "平均命中数",
     "kpiAvgLatency": "P50 延迟",
     "coverage": "覆盖率",
@@ -121,10 +116,8 @@
     "chartGoodRateTitle": "好评占比趋势（已评价样本）",
     "chartEmptyRecallTitle": "空召回率趋势",
     "prevPeriod": "上期",
-    "chartQualityTitle": "检索质量趋势",
     "chartQualityLabel": "检索次数",
     "chartLatencyTitle": "响应延迟趋势",
-    "chartLatencyLabel": "平均延迟 (ms)",
     "feedbackSectionTitle": "用户反馈",
     "feedbackEmptyTitle": "暂无反馈数据",
     "feedbackEmptyDesc": "用户对话评价后将在此显示",

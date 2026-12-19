@@ -34,14 +34,14 @@ def _count(kind: str) -> float:
 
 class TestEmbeddingCallsMetric:
     def test_embed_counts_document_once(self):
-        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3")
+        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3", base_url="https://x/v1")
         before = _count("document")
         with patch.object(p, "_request_batch", return_value=[[0.1] * 8, [0.2] * 8]):
             asyncio.run(p.embed(["a", "b"]))
         assert _count("document") - before == 1
 
     def test_embed_query_counts_query_once(self):
-        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3")
+        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3", base_url="https://x/v1")
         query_before = _count("query")
         doc_before = _count("document")
         with patch.object(p, "_request_batch", return_value=[[0.1] * 8]):
@@ -50,7 +50,7 @@ class TestEmbeddingCallsMetric:
         assert _count("document") - doc_before == 0
 
     def test_embed_batches_counted_per_batch(self):
-        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3")
+        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3", base_url="https://x/v1")
         before = _count("document")
         texts = [f"批{i}" for i in range(70)]
         with patch.object(
@@ -60,7 +60,7 @@ class TestEmbeddingCallsMetric:
         assert _count("document") - before == 3
 
     def test_failed_call_still_counted(self):
-        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3")
+        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3", base_url="https://x/v1")
         before = _count("document")
         with patch.object(rag_embedding, "MAX_RETRIES", 0), patch.object(
             p, "_request_batch", side_effect=RuntimeError("boom")
@@ -70,7 +70,7 @@ class TestEmbeddingCallsMetric:
         assert _count("document") - before == 1
 
     def test_retry_counted_per_attempt(self):
-        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3")
+        p = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3", base_url="https://x/v1")
         before = _count("document")
         with patch.object(rag_embedding, "RETRY_BASE_SECONDS", 0), patch.object(
             rag_embedding, "MAX_RETRIES", 2

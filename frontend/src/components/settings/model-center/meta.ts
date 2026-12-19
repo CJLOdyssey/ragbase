@@ -133,11 +133,6 @@ const PROVIDER_META: Record<
     group: '其他',
     base: 'http://127.0.0.1:11434/v1',
   },
-  tavily: {
-    label: 'Tavily AI Search',
-    group: '其他',
-    base: '',
-  },
   custom: { label: '自定义', group: '其他', base: '' },
 };
 
@@ -162,7 +157,6 @@ export const KNOWN_PROVIDER_KEYS = [
   'siliconflow',
   'openrouter',
   'ollama',
-  'tavily',
   'custom',
 ];
 

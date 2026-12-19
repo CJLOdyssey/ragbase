@@ -28,7 +28,6 @@ export const chatStoreInitialState = {
   messages: [],
   status: 'idle' as AppStatus,
   result: null,
-  currentRole: null,
   error: null,
   wsStatus: 'disconnected' as const,
 };

@@ -26,7 +26,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  /* 软药丸：容器用 tint、图标用文字档。旧版是"实心底 + 白字"，
+  /* 软药丸：容器用 tint、图标用文字档，
      亮色下白字压在亮绿/亮红上只有 1.9~2.3:1，且不随主题翻转。 */
   background: var(--color-success-tint);
   color: var(--color-success);

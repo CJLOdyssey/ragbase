@@ -7,23 +7,14 @@
       "searchPlaceholder": "Search",
       "tag": "Tag",
       "tagFilter": "Filter by tag",
-      "allTags": "All tags",
-      "manageTags": "Manage tags",
-      "manageTagsHint": "Pick a tag to filter files; edit tags from each file's more menu.",
-      "noTags": "No tags yet",
       "name": "Name",
-      "newImport": "New / Import",
-      "uploadFile": "Upload file",
       "importUrl": "Import from URL",
-      "newFile": "New",
       "import": "Import",
       "mode": "Processing",
       "modeChunk": "Chunked",
       "modeQa": "QA split",
-      "modePending": "Pending",
       "modeStored": "Stored only",
       "volume": "Chunks",
-      "groupUnit": "groups",
       "updated": "Created / updated",
       "statusReady": "Searchable",
       "statusTraining": "Processing",
@@ -40,13 +31,11 @@
         "failed": "Index failed"
       },
       "empty": "The dataset is empty",
-      "emptySearch": "No matching files",
-      "emptyTag": "No files under this tag"
+      "emptySearch": "No matching files"
     },
     "viewTable": "Table view",
     "viewGrid": "Card view",
     "dropHint": "Drag files here to upload",
-    "dropFormats": "Supports .pdf .docx .pptx .xlsx .csv .txt .md .html and common image formats, up to 50 MB (10 MB for images)",
     "noMatch": "No matching knowledge items",
     "noMatchDesc": "Adjust your search or filters",
     "more": "More",
@@ -65,7 +54,7 @@
       "uploading": "Uploading…",
       "success": "Upload successful",
       "failed": "Upload failed",
-      "indexFailed": "Indexing could not start. Retry from the list."
+      "indexFailed": "Uploaded, but indexing could not start. Please index it from the list."
     },
     "list": {
       "empty": "No knowledge items yet",
@@ -134,29 +123,12 @@
       },
       "config": {
         "pdfEnhanced": "Enhanced PDF parsing",
-        "pdfEnhancedHint": "Run OCR on scanned or image-only PDFs — slower, but keeps the full text",
         "processingMode": "Processing mode",
-        "processingModeHint": "Paragraph chunking suits most documents; Q&A extraction rewrites chunks as question/answer pairs for conversational queries",
         "chunkCondition": "Chunking condition",
-        "conditionLength": "Chunk when text is longer than the threshold",
-        "conditionModelPct": "Chunk when over 70% of the model context",
-        "conditionForce": "Always chunk",
-        "indexBoost": "Index boost",
-        "chunkParams": "Chunking parameters",
-        "paramDefault": "Default",
-        "paramCustom": "Custom",
-        "chunkSizeHint": "Larger chunks keep more context; smaller chunks retrieve more precisely",
-        "overlapHint": "Characters shared by adjacent chunks; more overlap keeps context coherent",
-        "parseSection": "File parsing",
-        "modeChunkHint": "Split the text into chunks and embed them — suits most documents",
-        "modeQaHint": "Let the model rewrite chunks as Q/A pairs — better for conversational questions",
-        "paramDefaultDesc": "Chunk size {{size}}, overlap {{overlap}} (recommended)",
-        "paramCustomDesc": "Set chunk size and overlap yourself",
         "overlap": "Overlap characters"
       },
       "preview": {
         "chunkCountShort": "{{count}} chunks",
-        "noFile": "Select a file to view its chunks",
         "loading": "Parsing and previewing chunks…",
         "failed": "The document could not be parsed",
         "retry": "Retry preview",
@@ -208,7 +180,6 @@
       "loading": "Loading chunks…",
       "count": "{{count}} chunks",
       "truncated": "Showing first {{count}} chunks",
-      "manualTag": "manual",
       "toggle": "Enable/disable",
       "edit": "Edit chunk",
       "save": "Save",
@@ -250,7 +221,6 @@
       "tags": "Tags"
     },
     "section": {
-      "fileInfo": "File Info",
       "chunks": "Chunks Preview"
     },
     "info": {
@@ -295,9 +265,6 @@
     },
     "processing": "Processing, please wait…",
     "loading": "Loading…",
-    "noChunks": "No chunk data yet",
-    "viewAllChunks": "View all {{count}} chunks",
-    "notIndexed": "This file is not indexed, no chunk preview",
     "chunkUnit": "chunks",
     "tags": {
       "title": "Edit tags",
@@ -313,7 +280,7 @@
       "processMode": "Process Mode",
       "exportChunks": "Export Chunks",
       "trainParams": "Adjust Training Params",
-      "insert": "Insert",
+      "insert": "Insert Data",
       "normalMode": "Regular Mode",
       "qaMode": "QA Mode",
       "content": "Content",
@@ -341,7 +308,6 @@
       "processModeValue": "Chunked Storage",
       "titleIndex": "Include Title in Index",
       "imageIndex": "Image Index",
-      "autoSuppIndex": "Auto Supplementary Index",
       "chunkSizeLabel": "Chunk Size",
       "indexSize": "Index Size",
       "collectionTags": "Collection Tags",
@@ -356,18 +322,23 @@
       "openChunkEditor": "View and edit chunk",
       "statsLine": "{{data}} data groups, {{index}} index groups",
       "exportJson": "JSON (with metadata)",
-      "exportCsv": "CSV (spreadsheet)",
-      "exportMarkdown": "Markdown (readable)",
-      "trainParamsDisabled": "Not available yet",
       "noSearchMatch": "No matching chunks",
       "allLoaded": "All chunks loaded",
       "partialInsert": "Inserted {{inserted}} chunk(s); remaining failed: {{message}}",
-      "originalUnavailable": "Text preview is not available for image items",
       "processModeQa": "QA Storage",
       "assignKbFirst": "Assign to a knowledge base first",
-      "renamed": "Renamed successfully",
-      "tagsUpdated": "Tags updated",
-      "unassign": "Remove from knowledge base"
+      "unassign": "Remove from knowledge base",
+      "sourceUrl": "Web Link",
+      "sourceApi": "API",
+      "chars": "{{count}} chars",
+      "startRetrain": "Start Reindexing"
+    },
+    "importPage": {
+      "sourceTabsLabel": "Import source",
+      "sourceLocal": "Local files",
+      "sourceUrl": "Import from URL",
+      "urlHint": "Enter a publicly accessible document URL. It will be added to this knowledge base and indexed.",
+      "moreSources": "More import options"
     }
   }
 }

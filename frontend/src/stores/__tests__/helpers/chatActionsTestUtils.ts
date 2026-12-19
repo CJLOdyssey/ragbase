@@ -31,9 +31,7 @@ export function makeMsg(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
     id: 'msg-1',
     role: 'user' as const,
-    agent_name: '\u6211',
     content: 'test content',
-    round_number: 0,
     created_at: new Date().toISOString(),
     ...overrides,
   };
@@ -47,19 +45,14 @@ export const initialState = {
   messages: [] as ChatMessage[],
   status: 'idle' as const,
   result: null,
-  currentRole: null as string | null,
   error: null as string | null,
   streamingId: null as string | null,
   lastAbandonedRunId: null as string | null,
   interruptedMessageId: null as string | null,
   continuingId: null as string | null,
   skipThinking: false,
-  pendingVersions: null as string[] | null,
-  pendingThinkingVersions: null as string[] | null,
   wsStatus: 'disconnected' as const,
   submissionConvId: null as string | null,
-  activeTeamId: null as string | null,
-  selectedAgentId: null as string | null,
 };
 
 // chatActions 测试文件共用的 beforeEach 逻辑。chatStore 采用动态导入，

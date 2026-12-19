@@ -2,7 +2,7 @@
 
 > **规范驱动开发**：所有开发（新增/修改/裁剪）必须遵循本文档。规范与代码冲突时以本文档为准并先更新本文档。
 
-**项目定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立项目、独立仓库（`projects/ragbase`），技术底座（auth/keys/sessions/runs/streaming/prompts/versions/rag）为自研裁剪体系，业务领域为文档知识库问答。
+**项目定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立项目、独立仓库（`projects/ragbase`），技术底座（auth/keys/sessions/runs/streaming/rag）为自研裁剪体系，业务领域为文档知识库问答。
 
 ---
 
@@ -16,7 +16,7 @@
 | 后端框架 | FastAPI + SQLAlchemy(async) + asyncpg | 沿用既有锁定版本 |
 | 任务队列 | Celery + Redis | 沿用 |
 | 前端 | React + Vite + TypeScript | Node 22，沿用既有 |
-| 前端 UI | Ant Design + Tailwind（workstation 部分）+ 自研组件 | 沿用 |
+| 前端 UI | Ant Design + Tailwind（问答工作台）+ 自研组件 | 沿用 |
 | 数据库 | PostgreSQL + pgvector | 沿用 |
 | 向量/embedding | DashScope text-embedding-v3（RAG） | 沿用 rag 五件套 |
 
@@ -25,7 +25,7 @@
 - ruff：line-length=120，select E/F/I/N/W/UP/B/SIM（从 pyproject.toml 继承，禁止放宽）
 - mypy：strict 模式 + pydantic 插件（从 pyproject.toml 继承）
 - 前端：tsc --noEmit 必须零错误；eslint 零 error
-- 单文件 ≤400 行，超限拆分（全局 AGENTS.md 约束）
+- 单文件 ≤400 行，超限拆分
 - 禁止大段 if-else/嵌套分支：早返回、策略模式、字典映射、状态机
 
 ### 1.3 命名规范
@@ -42,7 +42,7 @@
 
 - 只允许引入既有已验证依赖（声明在 `pyproject.toml` `[project].dependencies`，锁定于 `uv.lock`，单一来源）
 - 新增依赖必须评审（LLM 直连 SDK 用 openai/anthropic/dashscope）
-- **禁止 langchain 高层 Agent 抽象**（`langchain.agents` / AgentExecutor / 预置 Chain）；graph 引擎为自研编排，但允许基于 langgraph StateGraph 底层 + `langchain_core` Message 类型 + `langchain_openai.ChatOpenAI` 构建（见 `graph/`）
+- LLM 调用统一走 streaming/chat_completion.py 的 OpenAI 兼容协议，仅保留直接流式补全
 - RAG 用 DashScope text-embedding-v3，不新增向量库替代方案（pgvector 已锁定）
 
 ### 1.5 安全
@@ -62,7 +62,7 @@
 |---|---|---|
 | 问答工作台 | `/` | 主流程（提问 → RAG 检索 → 流式回答），会话列表在左栏 |
 | 知识库 | `/knowledge_items` | 文档上传/列表/重命名/删除/索引（RAG 输入侧） |
-| 设置 | `/settings` | API Key、模型、提示词模板、账号 |
+| 设置 | `/settings` | API Key、模型、账号 |
 
 ### 2.2 问答工作台交互细节
 
@@ -72,7 +72,7 @@
 4. **继续生成**：复用 run_continue 语义（同会话上下文续写）
 5. **编辑/分支/版本**：编辑历史消息 = 创建新分支（新 run，`parent_run_id` 指向被编辑消息所在 run）。
    分页按钮在兄弟版本间切换；切换后视图只显示选中 turn（用户消息 + 对应回答），
-   该分支点之后的后续轮次不显示但留存数据库。继续发送 = 新 run 挂在当前选中 run 下。
+   该分支点之后的后续消息不显示但留存数据库。继续发送 = 新 run 挂在当前选中 run 下。
    RAG 上下文入口 = 当前选中 turn 的用户消息（沿 parent 链回溯注入上下文）。
 
 ### 2.3 知识库细节
@@ -86,16 +86,15 @@
 
 1. API Key 管理（复用 keys）：LLM key + embedding key 分 provider 展示
 2. 模型选择（复用 models）
-3. 提示词模板（复用 prompts）
-4. 账号（复用 auth）：资料/改密/登出
+3. 账号（复用 auth）：资料/改密/登出
 
 ### 2.5 密钥能力体系（统一分类）
 
-- `user_api_keys.capabilities`：JSON 数组，取值 ∈ {llm, embedding, rerank, speech2text, tts, tool}（5 类模型能力 + Tool 插件类别）。真源为 backend `domain/capabilities.py`（6 类）。
-- 图像生成（image）与内容审核（moderation）类别已移除，不再作为可配置模型用途；图片生成运行时与 Stability 供应商同步删除。
+- `user_api_keys.capabilities`：JSON 数组，取值 ∈ {llm, embedding, rerank, speech2text, tts}（5 类模型能力）。真源为 backend `domain/capabilities.py`（5 类）。
+- 模型能力仅包含 LLM / 嵌入 / 重排序 / 语音转文字 / 文字转语音 5 类可配置用途。
 - 自定义供应商统一以 `provider="custom"` 表示，不再按能力拆分为 `custom_*` 分组。
-- 分组标签 zh-CN：LLM / 嵌入(Embedding) / 重排序(Rerank) / 语音转文字 / 文字转语音 / Tool。
-- 分类规则唯一真源：backend `domain/capabilities.py`（6 类）；`routers/providers.py` 的供应商能力值在导入时校验，前端不再维护独立的 capability 词表。
+- 分组标签 zh-CN：LLM / 嵌入(Embedding) / 重排序(Rerank) / 语音转文字 / 文字转语音。
+- 分类规则唯一真源：backend `domain/capabilities.py`（5 类）；`routers/providers.py` 的供应商能力值在导入时校验，前端不再维护独立的 capability 词表。
 - `/api/models` 返回 `ModelInfo.type`（5 类模型能力，未知默认 llm），前端模型 tab 按 type 分组。
 - 模型类型真源化：拉取模型时按供应商 `sub_type` 分类（SiliconFlow chat/embedding/reranker/speech-to-text，映射 5 类模型能力），存入 `user_api_keys.model_types`（JSONB map，可空）；`/api/models` 优先读存储类型，名称启发式仅兜底；添加/编辑 key 表单支持手动改每模型类型。
 
@@ -109,21 +108,19 @@
 backend/src/
 ├── auth/            # 保留（全量）
 ├── broker/          # 保留（Redis 缓冲/订阅）
-├── checkpoint/      # 保留
 ├── core/            # 保留（config/app/error_codes/infra）
-├── graph/           # 保留（SingleAgentGraph 为主）
 ├── observability/   # 保留（日志/指标/审计）
 ├── orm/             # 保留 users/refresh_tokens/roles/user_roles/
 │                    #      user_api_keys/key_usage_logs/sessions/project_runs/
-│                    #      chat_messages/memory_entries/prompts/versions/
+│                    #      chat_messages/memory_entries/
 │                    #      knowledge_items/attachments/audit_logs
 ├── rag/             # 保留（RAG 管线核心：切块/嵌入/向量存储/检索）
 ├── repository/      # 保留与 orm 对应的 crud
-├── routers/         # 保留：auth/keys/models/prompts/providers/runs/run_continue/
-│                    #      sessions/attachments/knowledge-items/versions
+├── routers/         # 保留：auth/keys/models/providers/runs/run_continue/
+│                    #      sessions/attachments/knowledge-items
 ├── services/        # 保留：run_service/session_service/email_service/text_utils
-├── streaming/       # 保留
-├── tasks/           # 保留：agent_pipeline（单 agent 路径）
+├── streaming/       # 保留（chat_completion 直接流式调用 LLM）
+├── tasks/           # 保留：chat_pipeline（对话路径）
 └── uploads/         # 保留（knowledge_items/attachments 存储）
 ```
 
@@ -134,7 +131,7 @@ backend/src/
   ├─ 校验类型/大小（pdf/txt/md ≤20MB）
   ├─ 存储文件（uploads/knowledge-items/）
   ├─ 语义切块（rag_chunking.semantic_chunk）
-  ├─ embedding（DashScope text-embedding-v3，1024 维）
+  ├─ embedding（DashScope text-embedding-v3，halfvec(4000)）
   ├─ pgvector 存储（rag_store.PgVectorStore，HNSW）
   └─ knowledge_items.indexed = true
 
@@ -155,15 +152,15 @@ backend/src/
 | GET/POST | `/api/runs`、`/api/sessions` | 运行/会话（沿用） |
 | POST | `/api/runs/{run_id}/continue` | 继续生成（沿用） |
 
-> 编辑/分支不新增端点：PUT /api/runs/{run_id}/answer-versions（版本数组持久化）随分支树重构废弃删除；parent_run_id 透出（已存在于 sessions detail）。
+> 编辑/分支不新增端点：parent_run_id 透出（已存在于 sessions detail）。
 
 ### 3.4 数据表
 
 | 表 | 说明 |
 |---|---|
 | `knowledge_items` | id, user_id, name, knowledge_item_type(document), size_bytes, storage_path, usage_count, indexed, created_at, updated_at — 用户级知识库文档 |
-| `project_runs` | 通用 run（requirement/pm_document/code/review/status/parent_run_id），generation 列已删除——parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径；chat_messages.versions/thinking_versions 列废弃不再写入 |
-| 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/prompts/versions/attachments/日志） |
+| `project_runs` | 通用 run（requirement/answer/status/parent_run_id），parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径 |
+| 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/attachments/日志） |
 
 ### 3.5 前端目录（目标态）
 
@@ -171,13 +168,13 @@ backend/src/
 frontend/src/
 ├── components/
 │   ├── auth/          # 保留（登录/注册）
-│   ├── studio/        # 保留：问答工作台（RagBaseWorkstation/HomeScreen/MessagesPanel）
+│   ├── chat/          # 保留：问答工作台（ChatView/HomeScreen/MessagesPanel）
 │   ├── input/         # 保留（输入工具栏/模型选择/附件）
 │   ├── shared/        # 保留（EmptyState 等通用）
 │   ├── knowledge_items/        # 保留：知识库（KnowledgeItemsPage）
 │   └── settings/      # 保留：设置（API Key/模型）
-├── api/client/        # 裁剪后：auth/keys/models/prompts/providers/runs/sessions/
-│                      #      versions/knowledge-items/attachments
+├── api/client/        # 裁剪后：auth/keys/models/providers/runs/sessions/
+│                      #      knowledge-items/attachments
 ├── i18n/              # 保留框架（common/api/knowledge-items/settings 命名空间）
 └── stores/            # 保留 chat/streaming 相关
 ```
@@ -210,15 +207,15 @@ frontend/src/
 ### 4.4 文档规范
 
 - README：架构图 + 快速开始 + 目录说明
-- docs/SPEC.md（本文件）：规范总纲，变更必须同步更新
+- backend/tests/eval/corpus/SPEC.md（本文件）：规范总纲，变更必须同步更新
 - API 变更必须同步更新本规范 3.3 节
 
-### 4.5 裁剪边界
+### 4.5 边界与命名
 
-1. 允许保留：auth/keys/sessions/runs/streaming/prompts/versions/attachments/rag + 基础设施（core/broker/checkpoint/observability/upload）
-2. 已删除：generation/compose/image/structured 服务与路由、compose_templates 表、content/history 前端层、generation 相关 i18n
+1. 保留模块：auth/keys/sessions/runs/streaming/attachments/rag + 基础设施（core/broker/observability/upload）
+2. LLM 流式补全由 `streaming/chat_completion.py` 直接实现，仅保留直接流式补全
 3. 删除必须彻底：路由注册、import、测试引用同步清理，不得留死代码
-4. 命名：`content`/`generation` 语义代码不得重新引入；知识库统一用 `knowledge_items` 语义
+4. 知识库统一使用 `knowledge_items` 语义
 
 ---
 

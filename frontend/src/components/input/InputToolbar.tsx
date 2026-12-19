@@ -4,7 +4,6 @@ import { ArrowRight, Square } from '@/components/icons/modules';
 import { useTranslation } from 'react-i18next';
 import type {
   AttachedFile,
-  CommandOption,
   FileRejection,
   ModelOption,
 } from '../../types/input';
@@ -14,12 +13,9 @@ import {
 } from '@/data/attachments';
 import AttachmentList from './AttachmentList';
 import AttachmentPreviewModal from './AttachmentPreviewModal';
-import CommandDropdown from './CommandDropdown';
 import FileAttach from './FileAttach';
-import EnhanceButton from './EnhanceButton';
 import ModelSelector from './ModelSelector';
 import SessionKBSelector from './SessionKBSelector';
-import { useCommandPalette } from '../../hooks/useCommandPalette';
 import { useMessageComposer } from '../../hooks/useMessageComposer';
 import { useToast } from '../../utils/useToast';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -40,8 +36,6 @@ interface InputToolbarProps {
   selectedModel: string;
   onModelChange: (id: string) => void;
   onConfigureModels?: () => void;
-  onExecuteCommand?: (commandId: string) => void;
-  commands?: CommandOption[];
   placeholder?: string;
   maxLength?: number;
   /** 显示停止按钮而非发送按钮（中断流式输出） */
@@ -66,8 +60,6 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
       selectedModel,
       onModelChange,
       onConfigureModels,
-      onExecuteCommand,
-      commands = [],
       placeholder,
       maxLength = 10000,
       isRunning = false,
@@ -123,8 +115,6 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
       sendMode: settings.sendMode,
     });
 
-    // ── 斜杠命令面板 ──
-
     // 清理未完成的上传 AbortController（组件卸载时取消所有进行中的请求）
     useEffect(() => {
       const controllers = abortControllersRef.current;
@@ -134,45 +124,18 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
       };
     }, []);
 
-    const palette = useCommandPalette(commands);
-
-    const handleCommandSelect = useCallback(
-      (index: number) => {
-        if (index < 0 || index >= palette.filtered.length) return;
-        const cmd = palette.filtered[index];
-        if (cmd.source === 'local' && onExecuteCommand) {
-          palette.close();
-          onExecuteCommand(cmd.id);
-          return;
-        }
-        const replacement = palette.selectCommand(index, composer.value);
-        if (replacement) composer.setValue(replacement);
-      },
-      [palette, composer, onExecuteCommand],
-    );
-
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        // 让命令面板优先拦截（打开时处理方向键、Enter、Escape）
-        const handled = palette.handleKeyDown(e, composer.value);
-        if (handled) {
-          if (e.key === 'Enter' && !e.shiftKey && palette.open) {
-            handleCommandSelect(palette.activeIndex);
-          }
-          return;
-        }
-        // 否则回落到输入框（Enter 发送等）
         composer.handleKeyDown(e);
       },
-      [palette, composer, handleCommandSelect],
+      [composer],
     );
 
     const handleChange = useCallback(
       (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         composer.setValue(e.target.value);
-        palette.updateFromValue(e.target.value);
       },
-      [composer, palette],
+      [composer],
     );
 
     // ── 文件处理 ──
@@ -264,10 +227,9 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
         addFiles,
         setValue: (v: string) => {
           composer.setValue(v);
-          palette.updateFromValue(v);
         },
       }),
-      [addFiles, composer, palette],
+      [addFiles, composer],
     );
 
     const handleReject = useCallback(
@@ -314,16 +276,6 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
           data-input-wrapper
           className="relative bg-[var(--color-surface-raised)] rounded-[var(--da-input-radius)] transition-shadow duration-200 shadow-none"
         >
-          {palette.open && (
-            <CommandDropdown
-              commands={palette.filtered}
-              activeIndex={palette.activeIndex}
-              onSelect={handleCommandSelect}
-              onHover={palette.setActiveIndex}
-              onClose={palette.close}
-            />
-          )}
-
           <UiTextarea
             className="w-full bg-transparent border-none px-5 py-4 md:px-6 md:py-4 min-h-[calc(var(--da-input-height)+24px)] max-h-[200px] resize-none text-base md:text-[17px] font-normal text-[var(--color-text-primary)] leading-[1.55] box-border placeholder:text-[var(--color-text-subtle)] placeholder:font-normal"
             style={{ outline: 'none' }}
@@ -363,14 +315,6 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
                 onAdd={addFiles}
                 onReject={handleReject}
                 fileCount={files.length}
-              />
-              <EnhanceButton
-                value={composer.value}
-                model={selectedModel}
-                onApply={(v) => {
-                  composer.setValue(v);
-                  palette.updateFromValue(v);
-                }}
               />
               {isRunning ? (
                 <UiButton

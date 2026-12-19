@@ -25,23 +25,6 @@ class TestSessionCreateResponseSchema:
         await contract_client.delete(f"/api/sessions/{body['id']}")
 
 
-class TestPromptCreateResponseSchema:
-    async def test_create_prompt_response_has_required_fields(self, contract_client):
-        r = await contract_client.post(
-            "/api/prompts",
-            json={
-                "name": f"{_CONTRACT_PREFIX}test-prompt",
-                "content": "测试提示词内容",
-                "category": "general",
-            },
-        )
-        assert r.status_code == 201
-        body = r.json()
-        assert "id" in body, "Missing 'id' field in prompt create response"
-        assert "name" in body, "Missing 'name' field in prompt create response"
-        await contract_client.delete(f"/api/prompts/{body['id']}")
-
-
 class TestRunCreateResponseSchema:
     async def test_create_run_response_has_required_fields(
         self, contract_client, contract_user_key
@@ -76,7 +59,7 @@ class TestRunCreateResponseSchema:
 
 class TestListResponseShape:
     async def test_list_endpoints_return_arrays(self, contract_client):
-        for path in ["/api/sessions", "/api/prompts", "/api/models", "/api/keys"]:
+        for path in ["/api/sessions", "/api/models", "/api/keys"]:
             r = await contract_client.get(path)
             assert r.status_code == 200, f"{path}: expected 200, got {r.status_code}"
             assert isinstance(r.json(), list), f"{path}: expected raw array"
@@ -111,7 +94,7 @@ class TestAcceptHeader:
         assert r.headers.get("content-type", "").startswith("application/json")
 
     async def test_list_endpoints_accept_json(self, contract_client):
-        for path in ["/api/sessions", "/api/models", "/api/prompts"]:
+        for path in ["/api/sessions", "/api/models"]:
             r = await contract_client.get(path, headers=self.ACCEPT_JSON)
             assert r.status_code == 200
             assert r.headers.get("content-type", "").startswith("application/json")
@@ -132,13 +115,6 @@ class TestListItemHasId:
 
     async def test_sessions_list_items_have_id(self, contract_client):
         r = await contract_client.get("/api/sessions")
-        assert r.status_code == 200
-        items = r.json()
-        if items:
-            await self._ids_present(items)
-
-    async def test_prompts_list_items_have_id(self, contract_client):
-        r = await contract_client.get("/api/prompts")
         assert r.status_code == 200
         items = r.json()
         if items:

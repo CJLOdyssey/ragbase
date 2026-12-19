@@ -89,7 +89,7 @@ class TestValidate:
         assert _validate(ct, 1000) == "document"
 
     def test_legacy_ms_excel_is_document(self):
-        """旧版 .xls 已兼容解析，按 document 接收以走完整索引闭环。"""
+        """旧版 .xls 按 document 接收以走完整索引闭环。"""
         assert _validate("application/vnd.ms-excel", 1000) == "document"
 
     def test_doc_pdf(self):

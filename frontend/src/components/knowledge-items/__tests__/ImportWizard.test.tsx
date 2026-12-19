@@ -76,6 +76,7 @@ beforeEach(() => {
     overlap: 64,
     chunkCondition: 'length',
     processingMode: 'chunk',
+    parseEngine: 'text',
     chunks: [
       { index: 0, text: '第一块内容', tags: [], metadata: {}, length: 5 },
     ],
@@ -89,6 +90,16 @@ describe('导入向导 · 四步流程', () => {
     expect(screen.getByTestId('wizard-dropzone')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-summary')).toHaveTextContent('共 0 个文件');
     expect(screen.getByTestId('wizard-primary')).toBeDisabled();
+  });
+
+  it('统一接受图片文件并明示仅存储、不参与索引', () => {
+    renderWizard();
+    const input = screen.getByTestId('wizard-file-input') as HTMLInputElement;
+    expect(input.accept).toContain('image/png');
+    expect(input.accept).toContain('.pdf');
+    expect(screen.getByText(/仅作为文件存储，不参与索引/)).toBeInTheDocument();
+    pickFile('cover.png', 'image/png');
+    expect(screen.getByTestId('wizard-summary')).toHaveTextContent('共 1 个文件');
   });
 
   it('选择文件后随上传原子归属知识库，列表显示已上传', async () => {
@@ -172,6 +183,7 @@ describe('导入向导 · 四步流程', () => {
     expect(screen.getByTestId('wizard-preview-chunk-0')).toHaveTextContent(
       '第一块内容',
     );
+    expect(screen.getByTestId('wizard-preview-engine')).toHaveTextContent('文本提取');
   });
 
   it('分块条件选「强制分块」时隐藏长度阈值输入', async () => {
@@ -355,5 +367,58 @@ describe('导入向导 · 四步流程', () => {
     expect(
       screen.getAllByText(/文件类型不在支持范围内/).length,
     ).toBe(1);
+  });
+});
+
+describe('导入向导 · 进度回退持久化状态', () => {
+  async function reachConfirmAndStart() {
+    pickFile('a.md');
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).not.toBeDisabled(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-preview')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId('wizard-primary'));
+  }
+
+  it('Redis 进度缺失但条目已索引时进入完成态', async () => {
+    mocks.getIndexProgressBatch.mockResolvedValue({});
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...item('ki-1', 'a.md'),
+      indexed: true,
+      indexError: null,
+    });
+    renderWizard();
+    await reachConfirmAndStart();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成'),
+    );
+    expect(mocks.getKnowledgeItem).toHaveBeenCalledWith('ki-1');
+  });
+
+  it('Redis 进度缺失但条目持久化失败时展示失败原因', async () => {
+    mocks.getIndexProgressBatch.mockResolvedValue({});
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...item('ki-1', 'a.md'),
+      indexed: false,
+      indexError: '上次索引失败：嵌入模型不可用',
+    });
+    renderWizard();
+    await reachConfirmAndStart();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('wizard-confirm')).toHaveTextContent(
+        '上次索引失败：嵌入模型不可用',
+      ),
+    );
+    expect(screen.getByTestId('wizard-primary')).toHaveTextContent('完成');
   });
 });

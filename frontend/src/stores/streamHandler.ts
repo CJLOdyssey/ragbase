@@ -1,85 +1,15 @@
-import type { ChatMessage } from '../types';
 import Logger from '../utils/logger';
-import { create } from 'zustand';
 import type { ChatState } from './chatTypes';
 import { uid } from './uid';
-import type {
-  TeamVerdict,
-  WsApprovalRequestEvent,
-  WsStreamEvent,
-  WsTeamResultEvent,
-  WsThinkingStreamEvent,
-} from './wsEvents';
+import type { WsStreamEvent, WsThinkingStreamEvent } from './wsEvents';
 
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
 type GetFn = () => ChatState;
-
-interface ApprovalRequest {
-  runId: string;
-  node: string;
-}
-
-interface ApprovalStoreState {
-  request: ApprovalRequest | null;
-  setRequest: (request: ApprovalRequest | null) => void;
-}
-
-export const useApprovalStore = create<ApprovalStoreState>((set) => ({
-  request: null,
-  setRequest: (request) => set({ request }),
-}));
-
-type TeamMessageMeta = ChatMessage & {
-  verdicts?: Record<string, TeamVerdict>;
-  round?: number;
-  approvalRequest?: ApprovalRequest;
-};
-
-export function handleTeamResultMeta(set: SetFn, msg: WsTeamResultEvent): void {
-  const verdicts = msg.verdicts;
-  const rounds = msg.rounds;
-  if (!verdicts || typeof verdicts !== 'object' || Array.isArray(verdicts))
-    return;
-  set((s) => ({
-    messages: s.messages.map(
-      (m) =>
-        ({
-          ...m,
-          verdicts,
-          ...(rounds !== undefined ? { round: rounds } : {}),
-        }) as TeamMessageMeta,
-    ),
-  }));
-}
-
-export function handleApprovalRequest(
-  set: SetFn,
-  msg: WsApprovalRequestEvent,
-): void {
-  const runId = msg.run_id;
-  const node = msg.node;
-  if (!runId || !node) return;
-  useApprovalStore.getState().setRequest({ runId, node });
-  set((s) => {
-    const targetId = s.streamingId || s.messages[s.messages.length - 1]?.id;
-    if (!targetId) return {};
-    return {
-      messages: s.messages.map((m) =>
-        m.id === targetId
-          ? ({ ...m, approvalRequest: { runId, node } } as TeamMessageMeta)
-          : m,
-      ),
-    };
-  });
-}
-
-type StreamBranchMsg = { agent_name?: string };
 
 // 编辑后重新生成：新回答替换目标消息。旧消息
 // 的 id 会映射到新 run 的消息 id；流从零开始。
 function startEditBranch(
   s: ChatState,
-  msg: StreamBranchMsg,
   chunk: string,
   newId: string,
   chunkInContent: boolean,
@@ -88,8 +18,6 @@ function startEditBranch(
     streamingId: newId,
     editTargetId: null,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
     messages: s.messages.map((m) => {
       if (m.id !== s.editTargetId) return m;
@@ -101,14 +29,12 @@ function startEditBranch(
         runId: s.currentRunId ?? m.runId,
       };
     }),
-    currentRole: msg.agent_name || 'Agent',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
 
 function startContinueBranch(
   s: ChatState,
-  msg: StreamBranchMsg,
   chunk: string,
   newId: string,
   chunkInContent: boolean,
@@ -118,91 +44,72 @@ function startContinueBranch(
   const oldContent = oldMsg?.content || '';
   const oldThinking = oldMsg?.thinking || '';
   const base = contIdx >= 0 ? s.messages.slice(0, contIdx) : s.messages;
-  const agentName = oldMsg?.agent_name || msg.agent_name || 'Agent';
   return {
     streamingId: newId,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
     messages: [
       ...base,
       {
         id: newId,
-        role: 'agent',
-        agent_name: agentName,
+        role: 'assistant',
         content: chunkInContent ? oldContent + chunk : oldContent,
         thinking: chunkInContent ? oldThinking : oldThinking + chunk,
-        round_number: 0,
         created_at: new Date().toISOString(),
       },
     ],
-    currentRole: msg.agent_name || 'Agent',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
 
 function startFreshStream(
   s: ChatState,
-  msg: StreamBranchMsg,
   chunk: string,
   newId: string,
 ): Partial<ChatState> {
   return {
     streamingId: newId,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
     messages: [
       ...s.messages,
       {
         id: newId,
-        role: 'agent',
-        agent_name: msg.agent_name || 'Agent',
+        role: 'assistant',
         content: chunk,
         thinking: '',
-        round_number: 0,
         created_at: new Date().toISOString(),
         runId: s.currentRunId ?? undefined,
       },
     ],
-    currentRole: msg.agent_name || 'Agent',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
 
 function startFreshThinking(
   s: ChatState,
-  msg: StreamBranchMsg,
   chunk: string,
   newId: string,
 ): Partial<ChatState> {
   return {
     streamingId: newId,
     continuingId: null,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     messages: [
       ...s.messages,
       {
         id: newId,
-        role: 'agent',
-        agent_name: msg.agent_name || 'Agent',
+        role: 'assistant',
         content: '',
         thinking: chunk,
-        round_number: 0,
         created_at: new Date().toISOString(),
         runId: s.currentRunId ?? undefined,
       },
     ],
-    currentRole: msg.agent_name || 'Agent',
     wsStatus: 'connected' as ChatState['wsStatus'],
   };
 }
 
 export function handleStreamStart(
   s: ChatState,
-  msg: WsStreamEvent,
   chunk: string,
 ): Partial<ChatState> {
   const newId = crypto.randomUUID?.() || uid();
@@ -211,7 +118,7 @@ export function handleStreamStart(
       '[chat] edit stream — merging into target msg %s',
       s.editTargetId,
     );
-    return startEditBranch(s, msg, chunk, newId, true);
+    return startEditBranch(s, chunk, newId, true);
   }
   if (s.continuingId) {
     Logger.info(
@@ -219,24 +126,23 @@ export function handleStreamStart(
       s.continuingId,
       newId,
     );
-    return startContinueBranch(s, msg, chunk, newId, true);
+    return startContinueBranch(s, chunk, newId, true);
   }
-  return startFreshStream(s, msg, chunk, newId);
+  return startFreshStream(s, chunk, newId);
 }
 
 export function handleThinkingStreamNew(
   s: ChatState,
-  msg: WsThinkingStreamEvent,
   chunk: string,
 ): Partial<ChatState> {
   const newId = crypto.randomUUID?.() || uid();
   if (s.editTargetId) {
-    return startEditBranch(s, msg, chunk, newId, false);
+    return startEditBranch(s, chunk, newId, false);
   }
   if (s.continuingId) {
-    return startContinueBranch(s, msg, chunk, newId, false);
+    return startContinueBranch(s, chunk, newId, false);
   }
-  return startFreshThinking(s, msg, chunk, newId);
+  return startFreshThinking(s, chunk, newId);
 }
 
 export function handleStreamEvent(
@@ -268,7 +174,6 @@ export function handleStreamEvent(
             thinkingDone: m.thinking ? true : m.thinkingDone,
           };
         }),
-        currentRole: msg.agent_name || 'Agent',
         wsStatus: 'connected' as ChatState['wsStatus'],
       };
     });
@@ -290,14 +195,13 @@ export function handleStreamEvent(
             thinkingDone: m.thinking ? true : m.thinkingDone,
           };
         }),
-        currentRole: msg.agent_name || 'Agent',
         wsStatus: 'connected' as ChatState['wsStatus'],
       };
     });
     return;
   }
   set((prev) => {
-    return handleStreamStart(prev, msg, chunk);
+    return handleStreamStart(prev, chunk);
   });
 }
 
@@ -341,6 +245,6 @@ export function handleThinkingStreamEvent(
         }),
       };
     }
-    return handleThinkingStreamNew(s, msg, chunk);
+    return handleThinkingStreamNew(s, chunk);
   });
 }

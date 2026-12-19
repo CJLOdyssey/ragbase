@@ -288,9 +288,8 @@ export default function ParseConfigPanel({
             <div className="grid grid-cols-2 gap-x-6 gap-y-3">
               {(
                 [
-                  ['titleIndex', '将标题加入索引', '自动为索引补充所在标题名，帮助模型理解分块所处的上下文层级。'],
-                  ['autoSuppIndex', '自动生成补充索引', '通过文本理解模型额外生成补充索引，丰富语义表达，提高检索精度。'],
-                  ['imageIndex', '图片自动索引', '通过图片理解模型标注文档内图片内容，并生成对应图片索引。'],
+                  ['titleIndex', '将标题加入索引', '向量化时在分块文本前加上文档标题，检索仍展示原文分块。'],
+                  ['imageIndex', '图片自动索引', '识别 Word/PPT 内嵌图片中的文字并并入索引（复用已配置的 OCR 模型）；仅分块存储模式生效。'],
                 ] as const
               )
                 .filter(([key]) => isChunk || key === 'titleIndex')

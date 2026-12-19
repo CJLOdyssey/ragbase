@@ -1,7 +1,6 @@
 /* 知识库详情页 —— 主从两栏结构（d-main 主区 / d-side 右侧信息栏）。
  *
- * 与旧版详情页的差异：
- * 1. 宽屏是“左侧主卡 + 右侧 272px 信息栏”，配置 Tab 已移除；
+ * 1. 宽屏为“左侧主卡 + 右侧 272px 信息栏”；
  * 2. 内容区宽度不足时隐藏侧栏，数据集与搜索测试仍可独立使用；
  * 3. 数据集使用原生固定列宽表格，空态保留表头，窄屏表格转卡片。
  *
@@ -689,9 +688,6 @@
 .kb-info__field {
   margin-bottom: 18px;
 }
-.kb-info__field--last {
-  margin-bottom: 0;
-}
 .kb-info__label {
   display: flex;
   align-items: flex-start;
@@ -840,152 +836,6 @@
 .kb-info__model-badge .v6-mark-txt {
   font-size: 10px;
   line-height: 1;
-}
-.kb-info__switch-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.kb-info__switch-row .kb-info__label {
-  margin-bottom: 0;
-}
-.kb-info__help {
-  display: inline-flex;
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 50%;
-  color: var(--kbw-muted-2);
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 1;
-}
-.kb-info__switch {
-  position: relative;
-  width: 30px;
-  height: 16px;
-  flex-shrink: 0;
-  margin-left: auto;
-  border: 0;
-  border-radius: 8px;
-  /* 开关关闭态轨道：28% 文字色叠卡片 —— 亮色是浅灰、暗色是深灰，
-     单一浅灰 hex 在暗色会变成一条发亮的白杠。 */
-  background: color-mix(in srgb, var(--color-text) 28%, transparent);
-  padding: 0;
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-.kb-info__switch.is-on {
-  background: var(--kbw-primary);
-}
-.kb-info__switch span {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-text-on-accent);
-  box-shadow: 0 1px 2px rgba(19, 51, 107, 0.2);
-  transition: transform 150ms ease;
-}
-.kb-info__switch.is-on span {
-  transform: translateX(14px);
-}
-.kb-info__section {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.kb-info__section .kb-info__label {
-  margin-bottom: 0;
-}
-.kb-info__gear {
-  display: flex;
-  align-items: center;
-  border: 0;
-  background: transparent;
-  padding: 2px;
-  color: var(--kbw-muted-2);
-  cursor: pointer;
-}
-.kb-info__gear:hover {
-  color: var(--kbw-primary);
-}
-.kb-collaborators {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 4px 0 8px;
-}
-.kb-collaborators__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--kbw-border);
-  border-radius: 9px;
-  padding: 10px 12px;
-}
-.kb-collaborators__avatar {
-  display: inline-flex;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--kbw-chip);
-  color: var(--kbw-primary);
-}
-.kb-collaborators__copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-.kb-collaborators__copy strong {
-  color: var(--kbw-text);
-  font-size: 13px;
-  font-weight: 500;
-}
-.kb-collaborators__copy small {
-  color: var(--kbw-text-soft);
-  font-size: 11px;
-}
-.kb-collaborators__note {
-  margin: 0;
-  color: var(--kbw-text-soft);
-  font-size: 12px;
-  line-height: 1.7;
-}
-.kb-info__member {
-  display: inline-flex;
-  height: 36px;
-  align-items: center;
-  gap: 8px;
-  border-radius: 6px;
-  background: var(--kbw-chip);
-  padding: 0 12px 0 8px;
-}
-.kb-info__member-logo {
-  display: flex;
-  width: 20px;
-  height: 20px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
-  font-size: 11px;
-  font-weight: 700;
-}
-.kb-info__member-name {
-  color: var(--kbw-text-soft);
-  font-size: 12px;
 }
 /* ===== 搜索测试：贴合 HTML 的 d-test2 单卡分栏 ===== */
 .kb-workbench-page .kb-search-test {

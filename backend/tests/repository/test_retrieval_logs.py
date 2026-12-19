@@ -1,6 +1,7 @@
 """检索活动日志 repository 测试（单元，内存 sqlite）。"""
 
-from core.infra.database import RetrievalLogDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import RetrievalLogDB
 from repository.retrieval_logs import create_retrieval_log
 from sqlalchemy import select
 

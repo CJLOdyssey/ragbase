@@ -18,7 +18,6 @@ os.environ.update({
     "REDIS_URL": "redis://localhost:6379/0",
     "KEY_VAULT_SECRET": "0123456789abcdef0123456789abcdef",
     "RATE_LIMIT": "9999",
-    "CHECKPOINTER_BACKEND": "memory",
 })
 
 import core.infra.database as db_mod
@@ -71,7 +70,8 @@ def _build_logged_in_client(raise_server_exceptions: bool):
         from core.seed import seed_default_roles_and_admin
         await seed_default_roles_and_admin()
         import bcrypt
-        from core.infra.database import UserDB, get_session_factory
+        from core.infra.database import get_session_factory
+        from orm import UserDB
         from sqlalchemy import select
         factory = get_session_factory()
         async with factory() as session:
@@ -94,7 +94,7 @@ def _build_logged_in_client(raise_server_exceptions: bool):
 
         # admin-login 授予 admin 角色：登录身份与 RBAC 依赖（require_role）对齐，
         # 与 backend/tests/routers/conftest.py 保持一致。
-        from core.infra.database import RoleDB, UserRoleDB
+        from orm import RoleDB, UserRoleDB
 
         async with factory() as session:
             admin_role = (

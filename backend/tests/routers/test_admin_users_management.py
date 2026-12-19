@@ -9,13 +9,15 @@
 import bcrypt
 import pytest
 from core.infra.database import (
+    get_session_factory,
+)
+from fastapi.testclient import TestClient
+from orm import (
     KnowledgeBaseDB,
     RoleDB,
     UserDB,
     UserRoleDB,
-    get_session_factory,
 )
-from fastapi.testclient import TestClient
 from repository.auth import create_refresh_token
 from sqlalchemy import select
 
@@ -223,7 +225,7 @@ class TestResetPassword:
             assert bcrypt.checkpw(temp.encode(), user.password_hash.encode())
 
         # 旧 refresh token 在同一事务里被撤销：重置密码即终止既有会话。
-        from core.infra.database import RefreshTokenDB
+        from orm import RefreshTokenDB
 
         async with factory() as session:
             row = (

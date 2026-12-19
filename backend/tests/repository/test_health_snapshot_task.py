@@ -2,7 +2,7 @@
 
 放在 tests/repository 下，以便共享的内存 sqlite fixtures
 （autouse _setup_db）提供 schema；任务本身只是 repository + service
-函数的薄层编排。
+函数的薄层聚合。
 """
 
 from datetime import UTC, datetime, timedelta
@@ -13,10 +13,12 @@ import pytest
 pytestmark = pytest.mark.unit
 
 from core.infra.database import (
+    get_session_factory,
+)
+from orm import (
     FeedbackLog,
     HealthScoreSnapshotDB,
     RetrievalLogDB,
-    get_session_factory,
 )
 from sqlalchemy import select
 from tasks.health_snapshot import _health_snapshot

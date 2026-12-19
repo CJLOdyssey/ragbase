@@ -9,14 +9,16 @@ from datetime import UTC, datetime
 from typing import Any
 
 from core.infra.database import (
+    get_session_factory,
+)
+from core.infra.logging_config import get_logger
+from orm import (
     FeedbackLog,
     FeedbackReviewDB,
     ProjectRun,
     RetrievalLogDB,
     SessionDB,
-    get_session_factory,
 )
-from core.infra.logging_config import get_logger
 from sqlalchemy import ColumnElement, distinct, func, select
 from sqlalchemy.sql.functions import FunctionElement
 
@@ -124,7 +126,7 @@ async def feedback_summary(
     反馈行数（``total``）与回答 run 数原本是两个口径：用户可以对同一
     run 重复评价，也可能在窗口外回答后才补评价。若直接用
     ``feedback.total`` 当作“已评价”，漏斗第三级就会超过回答数。
-    因此漏斗统一按 ``run_id`` 去重，并只统计“窗口内 converged 的 run”：
+    因此漏斗统一按 ``run_id`` 去重，并只统计“窗口内 completed 的 run”：
 
     - ``answered_runs``：窗口内完成的回答 run；
     - ``rated_answered_runs``：其中至少有一条评价的 run；
@@ -168,7 +170,7 @@ async def feedback_summary(
                 select(func.count(distinct(ProjectRun.id)))
                 .select_from(ProjectRun)
                 .join(SessionDB, ProjectRun.session_id == SessionDB.id)
-                .where(ProjectRun.status == "converged")
+                .where(ProjectRun.status == "completed")
             )
             if scope.user_id is not None:
                 base = base.where(SessionDB.user_id == scope.user_id)

@@ -1,9 +1,10 @@
-"""记忆条目仓库——会话级智能体记忆条目的 CRUD。"""
+"""会话记忆仓库——会话级记忆条目的 CRUD。"""
 
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from core.infra.database import MemoryEntry, get_session_factory
+from core.infra.database import get_session_factory
+from orm import MemoryEntry
 from sqlalchemy import select
 
 
@@ -30,18 +31,14 @@ async def get_memory_entry(memory_id: str) -> MemoryEntry | None:
 async def create_memory_entry(
     session_id: str,
     run_id: str,
-    agent_role: str,
-    content_type: str,
     summary: str,
     details: str = "",
 ) -> MemoryEntry:
-    """持久化新的智能体记忆条目。
+    """持久化新的会话记忆条目。
 
     Args:
         session_id: 父会话的 UUID。
         run_id: 父运行的 UUID。
-        agent_role: 产生该记忆的智能体角色。
-        content_type: 类别标签（如 "decision"、"context"）。
         summary: 记忆的简短摘要。
         details: 可选的详细内容。
 
@@ -55,8 +52,6 @@ async def create_memory_entry(
             id=str(uuid4()),
             session_id=session_id,
             run_id=run_id,
-            agent_role=agent_role,
-            content_type=content_type,
             summary=summary,
             details=details,
             created_at=datetime.now(UTC),

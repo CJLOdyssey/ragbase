@@ -14,7 +14,8 @@ from bisect import bisect_right
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from core.infra.database import RetrievalLogDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import RetrievalLogDB
 from sqlalchemy import ColumnElement, func, select
 
 from repository.monitoring_filter import MonitoringFilter

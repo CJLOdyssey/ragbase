@@ -14,8 +14,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 # 在导入任何 core 模块前强制清理测试环境。
 # core/infra/database.py 在导入时读取 DATABASE_URL（及其他变量）；
-# 宿主机 shell 中污染的 DATABASE_URL（例如 opencode 自身的
-# skill-tracker.db）否则会泄漏到每个测试 worker。
+# 宿主机 shell 中污染的 DATABASE_URL外部进程设置的 DATABASE_URL 否则会泄漏到每个测试 worker。
 _TEST_REDIS_URL = os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0")
 
 # 集成契约夹具需要直接读写 CI job 注入的真实数据库；常规测试仍强制内存 SQLite。
@@ -34,15 +33,14 @@ os.environ.update({
     "CELERY_BROKER_URL": _TEST_REDIS_URL,
     "CELERY_RESULT_BACKEND": _TEST_REDIS_URL,
     "RATE_LIMIT": "9999",
-    "CHECKPOINTER_BACKEND": "memory",
     "DATABASE_POOL_SIZE": "0",
 })
 
 from _global_state import capture_global_state, patch_test_globals, restore_global_state
-from core.infra.database import Base  # type: ignore[attr-defined]
 from core.infra.redis_sentinel import (
     create_redis as _original_create_redis,  # noqa: F401 — saved before test_client patches it
 )
+from orm import Base  # type: ignore[attr-defined]
 
 _base = Path(__file__).parent.parent
 if str(_base) not in sys.path:
@@ -77,7 +75,7 @@ except (ImportError, SyntaxError):
         """当 conftest_flaky 不可用时的空操作回退。"""
         return lambda fn: fn
 
-#: ragbase 后端实际监听端口（systemd，见 AGENTS.md 端口表）。
+#: ragbase 后端实际监听端口（systemd 部署）。
 BASE = os.environ.get("E2E_BASE_URL", "http://localhost:8081")
 
 # Test user credentials for rbac mode
@@ -383,17 +381,9 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 
 
 # ── Test data factories ──────────────────────────────────────────────────────
-from tests.factories import (  # noqa: E402
-    prompt_factory,
-    session_factory,
-)
+from tests.factories import session_factory  # noqa: E402
 
 
 @pytest.fixture
 def session_data():
     return session_factory
-
-
-@pytest.fixture
-def prompt_data():
-    return prompt_factory

@@ -1,6 +1,6 @@
-"""RunService —— 编排 run 的创建、续写和生命周期。
+"""RunService —— 管理 run 的创建、续写和生命周期。
 
-将 HTTP 路由（routers/runs.py）与 run 编排逻辑
+将 HTTP 路由（routers/runs.py）与 run 管理逻辑
 （tasks/*、repository/*、broker.py）解耦。路由层变为轻量的
 HTTP 适配器；RunService 承载业务流程。
 """
@@ -72,7 +72,6 @@ class RunService:
         model: str | None = None,
         parent_run_id: str | None = None,
         attachment_ids: list[str] | None = None,
-        prompt_id: str | None = None,
         knowledge_base_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         """创建 run、解析凭据、订阅缓冲区并派发流水线。
@@ -89,7 +88,6 @@ class RunService:
             sess = await create_session(
                 title=requirement[:64],
                 user_id=user_id,
-                kind="normal",
                 knowledge_base_ids=knowledge_base_ids,
             )
             session_id = sess.id
@@ -100,8 +98,7 @@ class RunService:
                 sess = await create_session(
                     title=requirement[:64],
                     user_id=user_id,
-                    kind="normal",
-                    knowledge_base_ids=knowledge_base_ids,
+                        knowledge_base_ids=knowledge_base_ids,
                 )
                 session_id = sess.id
             elif existing_sess.user_id != user_id:
@@ -178,9 +175,7 @@ class RunService:
             await save_message(
                 run_id=run_id,
                 role="user",
-                agent_name="我",
                 content=requirement,
-                round_number=1,
             )
         except Exception:
             logger.warning("Failed to persist user message for run %s", run_id)
@@ -205,21 +200,20 @@ class RunService:
             if RUN_DISPATCH == "celery":
                 from tasks import registry as _reg
 
-                _reg.run_agent.delay(
+                _reg.run_chat.delay(
                     requirement=requirement, run_id=run_id, session_id=session_id,
                     api_key=api_key, api_base=api_base,
                     model=effective_model, user_id=user_id,
-                    prompt_id=prompt_id,
                     model_settings=model_settings,
                 )
                 logger.info("Task -> celery | run=%s", run_id)
                 return {"run_id": run_id, "status": "pending", "session_id": session_id}
 
             # thread 模式：进程内后台任务
-            from tasks import _run_agent_pipeline
+            from tasks import _run_chat_pipeline
 
             task = asyncio.create_task(
-                _run_agent_pipeline(
+                _run_chat_pipeline(
                     requirement=requirement,
                     run_id=run_id,
                     session_id=session_id,
@@ -227,7 +221,6 @@ class RunService:
                     api_base=api_base,
                     model=effective_model,
                     user_id=user_id,
-                    prompt_id=prompt_id,
                     model_settings=model_settings,
                 )
             )
@@ -237,7 +230,7 @@ class RunService:
                 run_id, session_id, effective_model,
             )
         except Exception:
-            logger.exception("Failed to start agent task for run=%s", run_id)
+            logger.exception("Failed to start chat task for run=%s", run_id)
             await update_run_status(run_id, "error")
             raise
 
@@ -254,7 +247,7 @@ class RunService:
     ) -> dict[str, Any]:
         """Create a continuation run ("继续生成") — streams raw LLM output.
 
-        Unlike ``create_run``, this bypasses the LangGraph pipeline and
+        Unlike ``create_run``, this bypasses the streaming completion pipeline and
         runs the completion directly in the uvicorn process via
         ``_complete_pipeline``. ``model`` is the model the user had selected
         in the conversation (falls back to the configured default model);
@@ -298,9 +291,7 @@ class RunService:
             await save_message(
                 run_id=run_id,
                 role="user",
-                agent_name="我",
                 content=(question or content).strip() or content,
-                round_number=1,
             )
         except Exception:
             logger.warning("Failed to persist user message for continuation run %s", run_id)
@@ -315,7 +306,7 @@ class RunService:
         if RUN_DISPATCH == "celery":
             from tasks import registry as _reg
 
-            _reg.complete_agent.delay(
+            _reg.complete_chat.delay(
                 content=content, run_id=run_id, api_key=api_key,
                 api_base=api_base, model=effective_model, thinking=thinking,
                 question=question,

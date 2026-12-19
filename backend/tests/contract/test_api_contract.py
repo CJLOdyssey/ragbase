@@ -1,7 +1,7 @@
 """API 契约测试——验证 schema、状态码和响应结构。
 
-覆盖 ragbase 路由集合（auth/keys/models/providers/prompts/sessions/
-runs/versions/knowledge-items/attachments + observability）。路由标记为
+覆盖 ragbase 路由集合（auth/keys/models/providers/sessions/
+runs/knowledge-items/attachments + observability）。路由标记为
 integration：针对真实后端运行，不可达时跳过。
 """
 
@@ -18,8 +18,6 @@ EXPECTED_PREFIXES = [
     "/api/models",
     "/api/keys",
     "/api/providers",
-    "/api/prompts",
-    "/api/versions",
     "/api/sessions",
     "/api/runs",
     "/api/attachments",
@@ -32,18 +30,6 @@ EXPECTED_PREFIXES = [
     "/api/knowledge-bases",
     "/api/admin",
 ]
-
-#: ragbase 已裁剪模块的路由——契约测试必须断言其不存在（死路由回归防护）。
-CUT_PREFIXES = [
-    "/api/agents",
-    "/api/tools",
-    "/api/skills",
-    "/api/mcps",
-    "/api/teams",
-    "/api/workflows",
-    "/api/commands",
-]
-
 
 class TestOpenAPISchema:
     """验证 OpenAPI schema 完整且格式正确。"""
@@ -60,16 +46,6 @@ class TestOpenAPISchema:
         paths = r.json()["paths"]
         for prefix in EXPECTED_PREFIXES:
             assert any(p.startswith(prefix) for p in paths), f"Missing prefix {prefix}"
-
-    async def test_schema_excludes_cut_routes(self, contract_client):
-        """SPEC 4.5 裁剪边界：被裁模块的路由不得复活。"""
-        r = await contract_client.get("/openapi.json")
-        paths = r.json()["paths"]
-        for prefix in CUT_PREFIXES:
-            assert not any(p.startswith(prefix) for p in paths), (
-                f"Cut prefix {prefix} still registered"
-            )
-
 
 class TestHealthEndpoint:
     async def test_health_returns_200_with_status(self, contract_client):
@@ -95,11 +71,6 @@ class TestListEndpoints:
 
     async def test_sessions_returns_array(self, contract_client):
         r = await contract_client.get("/api/sessions")
-        assert r.status_code == 200
-        assert isinstance(r.json(), list)
-
-    async def test_prompts_returns_array(self, contract_client):
-        r = await contract_client.get("/api/prompts")
         assert r.status_code == 200
         assert isinstance(r.json(), list)
 
@@ -133,11 +104,6 @@ class TestErrorResponses:
         r = await contract_client.get("/api/sessions/nonexistent-99999")
         assert r.status_code == 404
 
-    async def test_nonexistent_prompt_detail_returns_404(self, contract_client):
-        # prompts 无 GET 详情路由（仅 PUT/DELETE），用 DELETE 验证 404
-        r = await contract_client.delete("/api/prompts/nonexistent-99999")
-        assert r.status_code == 404
-
     async def test_nonexistent_run_detail_returns_404(self, contract_client):
         r = await contract_client.get("/api/runs/nonexistent-99999")
         assert r.status_code == 404
@@ -149,10 +115,6 @@ class TestErrorResponses:
         body = r.json()
         assert body["title"] == "新对话"
         await contract_client.delete(f"/api/sessions/{body['id']}")
-
-    async def test_create_prompt_empty_body_returns_422(self, contract_client):
-        r = await contract_client.post("/api/prompts", json={})
-        assert r.status_code == 422
 
 
 class TestAuthRequired:

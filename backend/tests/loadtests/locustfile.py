@@ -124,7 +124,7 @@ def _on_locust_init(environment: Any, **kwargs: Any) -> None:
 
 
 class ReadOnlyUser(FastHttpUser):
-    """浏览端点：sessions/prompts/models/providers/keys/versions/health。
+    """浏览端点：sessions/models/providers/keys/health。
 
     Weight: 5 (most common user).
     """
@@ -144,10 +144,6 @@ class ReadOnlyUser(FastHttpUser):
         self.client.get("/api/sessions", name="list_sessions")
 
     @task(3)
-    def list_prompts(self) -> None:
-        self.client.get("/api/prompts", name="list_prompts")
-
-    @task(3)
     def list_models(self) -> None:
         self.client.get("/api/models", name="list_models")
 
@@ -158,10 +154,6 @@ class ReadOnlyUser(FastHttpUser):
     @task(2)
     def list_providers(self) -> None:
         self.client.get("/api/providers", name="list_providers")
-
-    @task(1)
-    def list_versions(self) -> None:
-        self.client.get("/api/versions", name="list_versions")
 
     @task(1)
     def list_knowledge_items(self) -> None:
@@ -177,7 +169,7 @@ class ReadOnlyUser(FastHttpUser):
 
 
 class PowerUser(FastHttpUser):
-    """创建会话并发起问答；创建/删除提示词。
+    """创建会话并发起问答。
 
     Weight: 2 (less common, heavier operations).
     """
@@ -202,21 +194,6 @@ class PowerUser(FastHttpUser):
                     "session_id": sid,
                     "requirement": "你好，请介绍一下知识库功能",
                 }, name="start_chat_run")
-
-    @task(2)
-    def create_then_delete_prompt(self) -> None:
-        tag = _uid()
-        payload = {
-            "name": f"loadtest-prompt-{tag}",
-            "content": "You are a helpful assistant.",
-            "category": "general",
-        }
-        resp = self.client.post("/api/prompts", json=payload, name="create_prompt")
-        if resp.status_code in (200, 201):
-            prompt = resp.json()
-            pid = prompt.get("id")
-            if pid:
-                self.client.delete(f"/api/prompts/{pid}", name="delete_prompt")
 
     @task(1)
     def create_then_delete_session(self) -> None:

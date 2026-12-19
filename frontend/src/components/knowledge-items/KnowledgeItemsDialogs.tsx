@@ -36,7 +36,7 @@ interface KnowledgeItemsDialogsProps {
   onChunksClose: () => void;
 }
 
-/** 知识条目页弹窗编排层 — 从页面拆出，保持 KnowledgeItemsPage 复杂度达标。 */
+/** 知识条目页弹窗调度层 — 从页面拆出，保持 KnowledgeItemsPage 复杂度达标。 */
 export default function KnowledgeItemsDialogs({
   tagTarget,
   onTagsClose,

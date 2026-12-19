@@ -16,7 +16,6 @@ const INITIAL_STATE = {
   messages: [],
   status: 'idle' as AppStatus,
   result: null,
-  currentRole: null,
   error: null,
   streamingId: null,
   lastAbandonedRunId: null,
@@ -24,8 +23,6 @@ const INITIAL_STATE = {
   continuingId: null,
   editTargetId: null,
   skipThinking: false,
-  pendingVersions: null,
-  pendingThinkingVersions: null,
   pendingRegenerate: null,
   wsStatus: 'disconnected' as ChatState['wsStatus'],
   submissionConvId: null,
@@ -56,8 +53,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
       result,
       status,
       error: null,
-      currentRole:
-        messages.length > 0 ? messages[messages.length - 1].role : null,
     });
   },
 
@@ -149,15 +144,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
         ...s.messages,
         {
           id: msg.id || uid(),
-          role: msg.role!,
-          agent_name: msg.agent_name || 'Agent',
+          role: msg.role === 'user' ? 'user' : 'assistant',
           content: msg.content || '',
           thinking: msg.thinking,
-          round_number: msg.round_number ?? 0,
           created_at: new Date().toISOString(),
         },
       ],
-      currentRole: msg.role! || 'Agent',
     }));
   },
 

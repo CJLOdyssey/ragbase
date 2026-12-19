@@ -6,7 +6,6 @@ pytestmark = pytest.mark.unit
 
 from repository.knowledge_bases import (
     assign_knowledge_item_to_kb,
-    change_embed_model,
     change_indexing_config,
     create_kb,
     delete_kb,
@@ -165,8 +164,8 @@ class TestChangeEmbedModel:
             await set_knowledge_item_index_result(knowledge_item.id, True, None)
         await assign_knowledge_item_to_kb(kept.id, kb.id, "test_user")
 
-        updated, affected = await change_embed_model(
-            kb.id, "test_user", "text-embedding-v3"
+        updated, affected = await change_indexing_config(
+            kb.id, "test_user", embed_model="text-embedding-v3"
         )
 
         assert updated is not None
@@ -192,7 +191,7 @@ class TestChangeEmbedModel:
         await set_knowledge_item_index_result(knowledge_item.id, True, None)
         await assign_knowledge_item_to_kb(knowledge_item.id, kb.id, "test_user")
 
-        updated, affected = await change_embed_model(kb.id, "test_user", "bge-m3")
+        updated, affected = await change_indexing_config(kb.id, "test_user", embed_model="bge-m3")
 
         assert updated is not None
         assert affected == []
@@ -203,8 +202,8 @@ class TestChangeEmbedModel:
         kb = await create_kb(
             user_id="test_user", name="库", description="", embed_model="bge-m3"
         )
-        updated, affected = await change_embed_model(
-            kb.id, "wrong_user", "text-embedding-v3"
+        updated, affected = await change_indexing_config(
+            kb.id, "wrong_user", embed_model="text-embedding-v3"
         )
         assert updated is None
         assert affected == []
@@ -241,6 +240,45 @@ class TestChangeIndexingConfig:
         assert affected == [knowledge_item.id]
         refreshed = await get_knowledge_item(knowledge_item.id)
         assert refreshed is not None and refreshed.indexed is False
+        assert refreshed.index_status == "pending"
+        # 知识库级配置变更后清空条目旧快照，确保展示/重建/重试统一用新配置。
+        assert refreshed.parse_config is None
+
+
+    async def test_parser_change_clears_item_snapshot_and_marks_pending(self):
+        """已有条目快照不得屏蔽知识库级解析变更，且条目必须回到待索引。"""
+        from repository.knowledge_items import set_knowledge_item_parse_config
+
+        kb = await create_kb(
+            user_id="test_user",
+            name="库",
+            description="",
+            embed_model="bge-m3",
+            parser_config={"chunk_size": 512, "overlap": 64},
+        )
+        knowledge_item = await create_knowledge_item(
+            user_id="test_user",
+            name="a.pdf",
+            knowledge_item_type="document",
+            size_bytes=1,
+            storage_path="/tmp/a.pdf",
+            knowledge_base_id=kb.id,
+        )
+        await set_knowledge_item_index_result(knowledge_item.id, True, None)
+        await set_knowledge_item_parse_config(
+            knowledge_item.id, "test_user", {"chunk_size": 300}
+        )
+
+        _updated, affected = await change_indexing_config(
+            kb.id, "test_user", parser_config={"chunk_size": 256}
+        )
+
+        assert affected == [knowledge_item.id]
+        refreshed = await get_knowledge_item(knowledge_item.id)
+        assert refreshed is not None
+        assert refreshed.indexed is False
+        assert refreshed.index_status == "pending"
+        assert refreshed.parse_config is None
 
     async def test_partial_parser_config_update_merges_existing_fields(self):
         """只更新部分字段时，既有模型/头像/增强解析配置不能被覆盖丢失。"""

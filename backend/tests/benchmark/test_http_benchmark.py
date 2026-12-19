@@ -13,7 +13,7 @@ import pytest
 # benchmark + integration：需真实运行的后端，CI/本地无后端时自动跳过
 pytestmark = [pytest.mark.benchmark, pytest.mark.integration]
 
-# ragbase 后端实际监听端口（systemd，见 AGENTS.md 端口表）
+# ragbase 后端实际监听端口（systemd 部署）
 BASE = os.environ.get("BENCH_BASE_URL", "http://localhost:8081")
 
 
@@ -28,7 +28,7 @@ class TestHTTPBenchmark:
     @pytest.mark.parametrize("endpoint", [
         "/api/health",
         "/api/models",
-        "/api/prompts",
+        "/api/models",
     ])
     def test_endpoint_latency(self, endpoint: str):
         """测量 GET 端点的 p50/p95/p99 延迟。"""

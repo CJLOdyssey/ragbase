@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ shouldThrow: false }));
 
-vi.mock('../components/studio/ChatView', () => ({
+vi.mock('../components/chat/ChatView', () => ({
   default: () => {
     if (state.shouldThrow) throw new Error('boom');
-    return <div data-testid="workstation">Workstation</div>;
+    return <div data-testid="chat">ChatView</div>;
   },
 }));
 
@@ -35,7 +35,7 @@ describe('App', { tags: ['unit'] }, () => {
 
     await vi.waitFor(
       () => {
-        expect(screen.getByTestId('workstation')).toBeTruthy();
+        expect(screen.getByTestId('chat')).toBeTruthy();
       },
       { timeout: 5000 },
     );

@@ -4,7 +4,7 @@
 // 管理语义状态色。
 //
 // 语义三色（green/red/amber）已改为引用令牌角色，随亮暗主题翻转 ——
-// 旧版写死 #10b981 / #ef4444 / #f59e0b，只对暗色达标，亮色主题下
+// 语义色通过 CSS color-mix 与主题变量共同取值，亮色主题下
 // 徽标文字最低掉到 1.96:1（见 design/tokens.json 的 semanticStops 与断言矩阵）。
 //
 // NOTE：cyan / violet 属于"分类色"而非"状态色"，暂保留硬编码原值，
@@ -56,7 +56,7 @@ const STATUS_COLOR_NAME: Record<string, StatusColorName> = {
   inactive: 'gray',
   archived: 'gray',
   draft: 'amber',
-  // 失败/错误必须是红：旧版映射到 gray，与 KnowledgeItemBadges 的
+  // 失败/错误统一映射到红，与 KnowledgeItemBadges 的
   // failed → red 冲突，同一状态会在不同页面读成两种语义。
   error: 'red',
   failed: 'red',

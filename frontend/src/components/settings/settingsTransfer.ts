@@ -39,7 +39,7 @@ export function serializeSettings(settings: Settings): string {
 }
 
 /**
- * 解析导入文件。兼容两种结构：导出信封 `{ settings: {...} }` 与扁平对象。
+ * 解析导入文件：支持导出信封 `{ settings: {...} }` 与扁平对象。
  * 至少要命中一个已知字段，避免把任意 JSON 静默当成「全部默认」导入。
  */
 export function parseSettingsFile(text: string): Settings {
