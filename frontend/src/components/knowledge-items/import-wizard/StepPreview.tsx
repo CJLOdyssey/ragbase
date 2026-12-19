@@ -4,6 +4,7 @@ import ChunkCard from '../ChunkCard';
 import KnowledgeFileIcon from '../KnowledgeFileIcon';
 import { statusColor } from '../../shared/statusColors';
 import type { ImportWizardController } from './useImportWizard';
+import { formatParseEngine } from './import_wizard_types';
 
 /** 与 useImportWizard 的 PREVIEW_LIMIT 保持一致（参考实现同口径）。 */
 const PREVIEW_LIMIT = 10;
@@ -66,6 +67,15 @@ export default function StepPreview({
           <h2 className="m-0 text-sm font-semibold text-[var(--color-text-primary)]">
             {t('knowledgeItems.wizard.preview.chunkPreview', { defaultValue: '分块预览' })}
           </h2>
+          {active?.previewStatus === 'ready' && active.preview?.parseEngine && (
+            <span
+              className="rounded-full bg-[var(--color-surface-hover)] px-2 py-0.5 text-[11px] text-[var(--color-text-muted)]"
+              data-testid="wizard-preview-engine"
+              title="解析引擎"
+            >
+              {formatParseEngine(active.preview.parseEngine)}
+            </span>
+          )}
           <span
             className="ml-auto text-xs text-[var(--color-text-muted)]"
             data-testid="wizard-preview-count"

@@ -267,6 +267,8 @@ export interface ParsePreviewResult {
   overlap: number;
   chunkCondition: string;
   processingMode: string;
+  /** 解析引擎标签（如 pdf-ocr / docx+image-ocr），用于预览页展示解析来源。 */
+  parseEngine?: string;
   chunks: ParsePreviewChunk[];
 }
 

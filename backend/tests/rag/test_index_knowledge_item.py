@@ -548,3 +548,25 @@ class TestIndexChainHardening:
 
         assert result["indexed"] is True
         assert worker_threads and worker_threads[0] is not threading.main_thread()
+
+    @pytest.mark.asyncio
+    async def test_stored_chunks_record_parse_engine(self, tmp_path):
+        """索引结果写入解析引擎标签，便于排查最终分块使用了哪种解析路径。"""
+        repo, provider_cls, store, _knowledge_item_unused = _patch_knowledge_item_env(tmp_path)
+        kb = MagicMock()
+        kb.embed_model = "BAAI/bge-m3"
+        kb.parser_config = None
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+        ):
+            result = await _index_knowledge_item("a1", "u1")
+
+        assert result["indexed"] is True
+        stored_chunks = store.add.call_args.args[0]
+        assert stored_chunks
+        assert all(c.metadata.get("parse_engine") == "text" for c in stored_chunks)

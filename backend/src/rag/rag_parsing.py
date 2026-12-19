@@ -13,6 +13,7 @@ import struct
 import subprocess
 import tempfile
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,98 @@ _XLSX_NS = {
 _XLSX_SHARED = "s"
 _XLSX_INLINE = "inlineStr"
 _PPTX_NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+
+# OOXML 内嵌图片：只读取媒体目录下的常见图片格式，单个图片超过上限时跳过，避免压缩炸弹。
+_OOXML_IMAGE_RE = re.compile(
+    r"^(?:word|ppt|xl)/media/[^/]+\.(png|jpe?g|webp|gif|bmp)$",
+    re.IGNORECASE,
+)
+_IMAGE_MIME_BY_EXT = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "gif": "image/gif",
+    "bmp": "image/bmp",
+}
+_MAX_EMBEDDED_IMAGE_BYTES = 20 * 1024 * 1024
+_MAX_MARKDOWN_COLUMNS = 100
+
+
+@dataclass(frozen=True)
+class EmbeddedImage:
+    """从 Office 文档中提取出的图片字节。"""
+
+    name: str
+    data: bytes
+    mime: str
+
+
+def _format_markdown_cell(value: str) -> str:
+    text = " ".join(value.split())
+    return text.replace("|", "\\|")
+
+
+def _render_markdown_table(rows: list[list[str]]) -> str:
+    """将二维单元格渲染为 Markdown 表格；空行忽略，列数按最长行补齐。"""
+    cleaned: list[list[str]] = []
+    for row in rows:
+        values = [str(cell).strip() for cell in row[:_MAX_MARKDOWN_COLUMNS]]
+        if any(values):
+            cleaned.append(values)
+    if not cleaned:
+        return ""
+    width = max(len(row) for row in cleaned)
+    normalized = [
+        [_format_markdown_cell(cell) for cell in row] + [""] * (width - len(row))
+        for row in cleaned
+    ]
+    header = normalized[0]
+    lines = [
+        "| " + " | ".join(header) + " |",
+        "| " + " | ".join(["---"] * width) + " |",
+    ]
+    for row in normalized[1:]:
+        lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines)
+
+
+def extract_embedded_images(path: str | Path) -> list[EmbeddedImage]:
+    """提取 DOCX/PPTX/XLSX 内嵌图片（只读内存，不解压到磁盘）。"""
+    p = Path(path)
+    if p.suffix.lower() not in {".docx", ".pptx", ".xlsx"}:
+        return []
+    try:
+        data = p.read_bytes()
+    except OSError:
+        return []
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            images: list[EmbeddedImage] = []
+            for name in sorted(zf.namelist()):
+                match = _OOXML_IMAGE_RE.match(name)
+                if not match:
+                    continue
+                info = zf.getinfo(name)
+                if info.file_size > _MAX_EMBEDDED_IMAGE_BYTES:
+                    continue
+                try:
+                    content = zf.read(name)
+                except (KeyError, zipfile.BadZipFile):
+                    continue
+                if not content:
+                    continue
+                ext = match.group(1).lower()
+                images.append(
+                    EmbeddedImage(
+                        name=name,
+                        data=content,
+                        mime=_IMAGE_MIME_BY_EXT.get(ext, "image/png"),
+                    )
+                )
+            return images
+    except zipfile.BadZipFile:
+        return []
 
 
 def extract_text(path: str | Path) -> str:
@@ -448,14 +541,45 @@ def _extract_docx_bytes(data: bytes) -> str:
         root = ElementTree.fromstring(xml)
     except Exception:
         return ""
-    paragraphs = []
-    for para in root.iter(f"{{{_DOCX_NS['w']}}}p"):
-        text = "".join(
-            node.text or ""
-            for node in para.iter(f"{{{_DOCX_NS['w']}}}t")
-        ).strip()
-        if text:
-            paragraphs.append(text)
+    w_ns = _DOCX_NS["w"]
+    paragraphs: list[str] = []
+
+    def _collect_docx_blocks(container: Any) -> None:
+        for child in container:
+            tag = child.tag
+            if tag == f"{{{w_ns}}}p":
+                text = "".join(
+                    node.text or ""
+                    for node in child.iter(f"{{{w_ns}}}t")
+                ).strip()
+                if text:
+                    paragraphs.append(text)
+            elif tag == f"{{{w_ns}}}tbl":
+                table_rows: list[list[str]] = []
+                for tr in child.findall(f"{{{w_ns}}}tr"):
+                    row: list[str] = []
+                    for tc in tr.findall(f"{{{w_ns}}}tc"):
+                        parts = [
+                            "".join(
+                                node.text or ""
+                                for node in para.iter(f"{{{w_ns}}}t")
+                            ).strip()
+                            for para in tc.iter(f"{{{w_ns}}}p")
+                        ]
+                        row.append("\n".join(part for part in parts if part))
+                    table_rows.append(row)
+                rendered = _render_markdown_table(table_rows)
+                if rendered:
+                    paragraphs.append(rendered)
+            elif tag in {
+                f"{{{w_ns}}}sdt",
+                f"{{{w_ns}}}sdtContent",
+                f"{{{w_ns}}}customXml",
+            }:
+                _collect_docx_blocks(child)
+
+    body = root.find(f"{{{w_ns}}}body")
+    _collect_docx_blocks(body if body is not None else root)
     return "\n\n".join(paragraphs)
 
 
@@ -480,15 +604,14 @@ def _extract_xlsx_bytes(data: bytes) -> str:
                 (n for n in zf.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)),
                 key=_xlsx_sheet_sort_key,
             )
-            rows: list[str] = []
+            blocks: list[str] = []
             for idx, sheet in enumerate(sheet_names, start=1):
-                sheet_rows = _xlsx_sheet_rows(zf.read(sheet), shared)
-                if sheet_rows:
-                    rows.append(f"[工作表 {idx}]")
-                    rows.extend(sheet_rows)
+                sheet_table = _xlsx_sheet_rows(zf.read(sheet), shared)
+                if sheet_table:
+                    blocks.append(f"[工作表 {idx}]\n{sheet_table}")
     except (KeyError, zipfile.BadZipFile):
         return ""
-    return "\n".join(rows)
+    return "\n\n".join(blocks)
 
 
 def _extract_xls(path: Path) -> str:
@@ -509,12 +632,13 @@ def _extract_xls(path: Path) -> str:
         parts: list[str] = []
         for idx, sheet_name in enumerate(workbook.sheet_names(), start=1):
             sheet = workbook.sheet_by_name(sheet_name)
-            rows: list[str] = []
+            table_rows: list[list[str]] = []
             for row_idx in range(sheet.nrows):
                 cells: list[str] = []
                 for cell in sheet.row(row_idx):
                     value = cell.value
                     if value is None:
+                        cells.append("")
                         continue
                     if isinstance(value, float) and value.is_integer():
                         text = str(int(value))
@@ -522,12 +646,14 @@ def _extract_xls(path: Path) -> str:
                         text = value.decode("utf-8", errors="ignore").strip()
                     else:
                         text = str(value).strip()
-                    if text:
-                        cells.append(text)
-                if cells:
-                    rows.append(" | ".join(cells))
-            if rows:
-                parts.append(f"[工作表 {idx}]\n" + "\n".join(rows))
+                    cells.append(text)
+                while cells and not cells[-1]:
+                    cells.pop()
+                if any(cells):
+                    table_rows.append(cells)
+            rendered = _render_markdown_table(table_rows)
+            if rendered:
+                parts.append(f"[工作表 {idx}]\n{rendered}")
         return "\n\n".join(parts)
     except Exception:
         return ""
@@ -546,30 +672,55 @@ def _xlsx_shared_strings(zf: zipfile.ZipFile) -> list[str]:
     return out
 
 
-def _xlsx_sheet_rows(xml: bytes, shared: list[str]) -> list[str]:
+def _xlsx_column_index(ref: str | None) -> int | None:
+    if not ref:
+        return None
+    letters = "".join(ch for ch in ref if ch.isalpha()).upper()
+    if not letters:
+        return None
+    index = 0
+    for ch in letters:
+        index = index * 26 + (ord(ch) - ord("A") + 1)
+    return index - 1
+
+
+def _xlsx_sheet_rows(xml: bytes, shared: list[str]) -> str:
+    """将工作表渲染为 Markdown 表格，按单元格坐标补齐空列，避免列错位。"""
     root = ElementTree.fromstring(xml)
-    rows: list[str] = []
-    for row in root.iter(f"{{{_XLSX_NS['s']}}}row"):
+    table_rows: list[list[str]] = []
+    s_ns = _XLSX_NS["s"]
+    for row in root.iter(f"{{{s_ns}}}row"):
         cells: list[str] = []
-        for cell in row.iter(f"{{{_XLSX_NS['s']}}}c"):
+        for cell in row.iter(f"{{{s_ns}}}c"):
             t = cell.get("t")
             text = ""
-            for node in cell.iter(f"{{{_XLSX_NS['s']}}}v"):
+            for node in cell.iter(f"{{{s_ns}}}v"):
                 if t == _XLSX_SHARED:
-                    idx = int(node.text or "0")
-                    text = shared[idx] if idx < len(shared) else ""
+                    try:
+                        idx = int(node.text or "0")
+                    except ValueError:
+                        idx = -1
+                    text = shared[idx] if 0 <= idx < len(shared) else ""
                 else:
                     text = node.text or ""
             if not text and t == _XLSX_INLINE:
                 text = "".join(
                     node.text or ""
-                    for node in cell.iter(f"{{{_XLSX_NS['s']}}}t")
+                    for node in cell.iter(f"{{{s_ns}}}t")
                 )
-            if text:
-                cells.append(text)
-        if cells:
-            rows.append(" | ".join(cells))
-    return rows
+            col_idx = _xlsx_column_index(cell.get("r"))
+            # 真实文件坐标递增；遇到缺失坐标或乱序（含测试构造的重复 A1）时按顺序追加。
+            if col_idx is None or col_idx < len(cells):
+                cells.append(text.strip())
+            else:
+                while len(cells) < col_idx:
+                    cells.append("")
+                cells.append(text.strip())
+        while cells and not cells[-1]:
+            cells.pop()
+        if any(cells):
+            table_rows.append(cells)
+    return _render_markdown_table(table_rows)
 
 
 def _extract_pptx(path: Path) -> str:
@@ -589,13 +740,36 @@ def _extract_pptx_bytes(data: bytes) -> str:
                 key=_numbered_xml_sort_key,
             )
             slides: list[str] = []
+            a_ns = _PPTX_NS["a"]
             for idx, name in enumerate(slide_names, start=1):
                 root = ElementTree.fromstring(zf.read(name))
                 paragraphs: list[str] = []
-                for para in root.iter(f"{{{_PPTX_NS['a']}}}p"):
+                table_para_ids: set[int] = set()
+                for table in root.iter(f"{{{a_ns}}}tbl"):
+                    table_rows: list[list[str]] = []
+                    for tr in table.findall(f"{{{a_ns}}}tr"):
+                        row: list[str] = []
+                        for tc in tr.findall(f"{{{a_ns}}}tc"):
+                            parts = [
+                                "".join(
+                                    node.text or ""
+                                    for node in para.iter(f"{{{a_ns}}}t")
+                                ).strip()
+                                for para in tc.iter(f"{{{a_ns}}}p")
+                            ]
+                            row.append("\n".join(part for part in parts if part))
+                        table_rows.append(row)
+                    for para in table.iter(f"{{{a_ns}}}p"):
+                        table_para_ids.add(id(para))
+                    rendered = _render_markdown_table(table_rows)
+                    if rendered:
+                        paragraphs.append(rendered)
+                for para in root.iter(f"{{{a_ns}}}p"):
+                    if id(para) in table_para_ids:
+                        continue
                     line = "".join(
                         node.text or ""
-                        for node in para.iter(f"{{{_PPTX_NS['a']}}}t")
+                        for node in para.iter(f"{{{a_ns}}}t")
                     ).strip()
                     if line:
                         paragraphs.append(line)

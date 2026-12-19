@@ -355,3 +355,59 @@ class TestEnqueueCompensation:
         prepare.assert_awaited_once_with("a1")
         task.delay.assert_called_once_with("a1", "u1")
         restore.assert_not_awaited()
+
+
+class TestParseObservabilityAndImageIndex:
+    @pytest.mark.asyncio
+    async def test_preview_returns_parse_engine(self, tmp_path):
+        path = tmp_path / "doc.md"
+        path.write_text("正文内容", encoding="utf-8")
+        item = _item(storage_path=str(path), knowledge_base_id=None)
+        with (
+            patch("routers.knowledge_items.get_user_id", return_value="u1"),
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                AsyncMock(return_value=item),
+            ),
+        ):
+            payload = await preview_knowledge_item_parse(
+                "a1", _REQUEST, ParsePreviewIn()
+            )
+        assert payload["parseEngine"] == "text"
+        assert payload["chunks"][0]["metadata"]["parse_engine"] == "text"
+
+    @pytest.mark.asyncio
+    async def test_preview_image_index_failure_returns_400_with_reason(self, tmp_path):
+        import zipfile
+
+        path = tmp_path / "with-image.docx"
+        w_ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr(
+                "word/document.xml",
+                f'<w:document xmlns:w="{w_ns}"><w:body>'
+                "<w:p><w:r><w:t>正文</w:t></w:r></w:p></w:body></w:document>",
+            )
+            zf.writestr("word/media/image1.png", b"\x89PNG\r\n\x1a\n")
+        item = _item(
+            name="with-image.docx",
+            format="docx",
+            storage_path=str(path),
+            knowledge_base_id=None,
+        )
+        with (
+            patch("routers.knowledge_items.get_user_id", return_value="u1"),
+            patch(
+                "routers.knowledge_items.get_knowledge_item_for_user",
+                AsyncMock(return_value=item),
+            ),
+            patch("rag.rag_ocr.resolve_ocr_config", AsyncMock(return_value=None)),
+        ):
+            with pytest.raises(HTTPException) as exc:
+                await preview_knowledge_item_parse(
+                    "a1", _REQUEST, ParsePreviewIn(image_index=True)
+                )
+        assert exc.value.status_code == 400
+        message = _error_message(exc.value)
+        assert "图片自动索引" in message
+        assert "OCR 模型" in message

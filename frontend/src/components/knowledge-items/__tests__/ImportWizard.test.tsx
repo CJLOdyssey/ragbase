@@ -76,6 +76,7 @@ beforeEach(() => {
     overlap: 64,
     chunkCondition: 'length',
     processingMode: 'chunk',
+    parseEngine: 'text',
     chunks: [
       { index: 0, text: '第一块内容', tags: [], metadata: {}, length: 5 },
     ],
@@ -172,6 +173,7 @@ describe('导入向导 · 四步流程', () => {
     expect(screen.getByTestId('wizard-preview-chunk-0')).toHaveTextContent(
       '第一块内容',
     );
+    expect(screen.getByTestId('wizard-preview-engine')).toHaveTextContent('文本提取');
   });
 
   it('分块条件选「强制分块」时隐藏长度阈值输入', async () => {

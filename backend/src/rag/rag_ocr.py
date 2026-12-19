@@ -205,9 +205,13 @@ def _render_page_to_png(page: Any, max_edge: int = _MAX_EDGE_PX) -> bytes:
 
 
 async def ocr_page(
-    cfg: dict[str, str], image_png: bytes, page_index: int
+    cfg: dict[str, str],
+    image_png: bytes,
+    page_index: int,
+    *,
+    mime: str = "image/png",
 ) -> str:
-    """对单页图片做 OCR，返回识别文本（失败抛异常，由上层决定重试）。"""
+    """对单张图片做 OCR，返回识别文本（失败抛异常，由上层决定重试）。"""
     from core.infra.safe_http import safe_async_request
 
     b64 = base64.b64encode(image_png).decode("ascii")
@@ -225,7 +229,7 @@ async def ocr_page(
                     },
                     {
                         "type": "image_url",
-                        "image_url": {"url": f"data:image/png;base64,{b64}"},
+                        "image_url": {"url": f"data:{mime};base64,{b64}"},
                     },
                 ],
             }
@@ -246,6 +250,64 @@ async def ocr_page(
         return content
     except (KeyError, IndexError, TypeError) as exc:
         raise RuntimeError(f"OCR 响应格式异常: {data.get('error')}") from exc
+
+
+def _normalize_image_payload(data: bytes, mime: str) -> tuple[bytes, str]:
+    """把常见图片格式规整为视觉模型稳定支持的格式（PNG/JPEG/WebP）。"""
+    normalized = (mime or "image/png").lower()
+    if normalized in {"image/png", "image/jpeg", "image/webp"}:
+        return data, normalized
+    try:
+        import fitz  # noqa: PLC0415
+
+        doc = fitz.open(stream=data, filetype=None)
+        try:
+            if doc.page_count == 0:
+                raise RuntimeError("empty image")
+            page = doc[0]
+            rect = page.rect
+            longest = max(rect.width, rect.height)
+            scale = _MAX_EDGE_PX / longest if longest > _MAX_EDGE_PX else 1.0
+            pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+            return pix.tobytes("png"), "image/png"
+        finally:
+            doc.close()
+    except Exception as exc:  # noqa: BLE001 — 不支持格式时给出可定位错误
+        raise RuntimeError(f"不支持的图片格式（{normalized}）：{exc}") from exc
+
+
+async def ocr_image_bytes(
+    cfg: dict[str, str],
+    data: bytes,
+    *,
+    user_id: str,
+    name: str,
+    mime: str = "image/png",
+    index: int = 0,
+) -> str:
+    """识别单张内嵌图片中的文字；按用户 + 图片哈希 + 模型复用缓存。"""
+    payload, payload_mime = await asyncio.to_thread(_normalize_image_payload, data, mime)
+    digest = hashlib.sha256(data).hexdigest()
+    cache_hash = _cache_scope_hash(user_id, digest)
+    cache_key = f"{_cache_model_key(cfg['model'])}:image"
+    cached = await _cache_get(cache_hash, cache_key, [0])
+    if 0 in cached:
+        return cached[0]
+
+    err: Exception | None = None
+    for attempt in range(_MAX_RETRIES + 1):
+        try:
+            text = (await ocr_page(cfg, payload, index, mime=payload_mime)).strip()
+            await _cache_save(cache_hash, cache_key, {0: text})
+            return text
+        except Exception as exc:  # noqa: BLE001 — 重试仅覆盖瞬时错误
+            err = exc
+            if attempt >= _MAX_RETRIES or not is_retryable_exception(exc):
+                break
+            await asyncio.sleep(
+                retry_delay_seconds(exc, attempt, base_seconds=_RETRY_BASE_SECONDS)
+            )
+    raise RuntimeError(f"图片「{name}」OCR 识别失败：{err}") from err
 
 
 async def ocr_pdf(path: str, user_id: str, *, force_ocr: bool = False) -> str:

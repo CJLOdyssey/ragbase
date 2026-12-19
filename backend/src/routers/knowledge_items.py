@@ -919,12 +919,12 @@ async def preview_knowledge_item_parse(
     任务共用 ``rag.rag_index_config``，保证「预览看到的块就是入库的块」；
     本接口不写向量、不改条目状态，可安全重复调用。
     """
+    from rag.rag_document_parse import parse_document_text
     from rag.rag_index_config import (
         apply_plan_overrides,
         build_chunks,
         resolve_index_plan,
     )
-    from rag.rag_parsing import extract_text, legacy_format_hint, text_looks_garbled
     from repository.knowledge_bases import get_kb
 
     user_id = get_user_id(request)
@@ -944,64 +944,17 @@ async def preview_knowledge_item_parse(
     plan = apply_plan_overrides(resolve_index_plan(kb_parser_config), _plan_overrides(opts))
 
     storage_path = knowledge_item.storage_path
-    # 解析是同步阻塞调用（pdf/pypdf/docx），放到线程池避免卡住事件循环。
-    # 文件损坏/格式异常等解析器异常在这里归一成 400 业务错误并记录日志，
-    # 否则会被全局异常处理器包成 GENERAL_001，用户看不到真实原因。
+    # 预览与索引共用同一解析入口，保证预览文本、分块与最终入库一致；
+    # 解析/OCR 异常在这里归一成 400 业务错误，避免被包成 GENERAL_001。
     try:
-        text = await asyncio.to_thread(extract_text, storage_path)
+        parsed = await parse_document_text(storage_path, user_id, plan)
     except Exception as exc:
-        logger.exception("parse-preview: extract failed for %s", knowledge_item_id)
+        logger.exception("parse-preview: parse failed for %s", knowledge_item_id)
         raise error_response(
             ErrorCode.INVALID_REQUEST,
             detail=f"文档解析失败：{exc or type(exc).__name__}",
         ) from exc
-    is_pdf = str(storage_path).lower().endswith(".pdf")
-    if is_pdf:
-        garbled = text_looks_garbled(text)
-        ocr_error: str | None = None
-        if plan.pdf_enhanced_parsing or garbled or not text.strip():
-            try:
-                from rag.rag_ocr import ocr_pdf
-
-                ocr_text = await ocr_pdf(
-                    storage_path, user_id, force_ocr=plan.pdf_enhanced_parsing
-                )
-                if ocr_text.strip() and (
-                    garbled or len(ocr_text.strip()) > len(text.strip())
-                ):
-                    text = ocr_text
-            except Exception as exc:
-                ocr_error = str(exc).strip() or type(exc).__name__
-                logger.exception("parse-preview: OCR failed for %s", knowledge_item_id)
-        if ocr_error and plan.pdf_enhanced_parsing:
-            raise error_response(
-                ErrorCode.INVALID_REQUEST,
-                detail=f"PDF 增强解析失败：{ocr_error}，请检查 OCR 模型配置后重试",
-            )
-        if text_looks_garbled(text):
-            hint = (
-                f"OCR 解析失败：{ocr_error}"
-                if ocr_error
-                else "请开启「PDF 增强解析」并配置 OCR 模型后重试"
-            )
-            raise error_response(
-                ErrorCode.INVALID_REQUEST,
-                detail=f"PDF 文本提取结果疑似乱码，{hint}",
-            )
-        if not text.strip() and ocr_error:
-            raise error_response(
-                ErrorCode.INVALID_REQUEST,
-                detail=f"PDF 未能提取可用文本，OCR 解析失败：{ocr_error}",
-            )
-
-    if not text.strip():
-        raise error_response(
-            ErrorCode.INVALID_REQUEST,
-            detail=(
-                legacy_format_hint(storage_path)
-                or "该文件没有可提取的文本；扫描件请先配置 OCR 模型并开启「PDF 增强解析」后重试"
-            ),
-        )
+    text = parsed.text
 
     chunk_stats: dict[str, Any] = {}
     try:
@@ -1034,12 +987,16 @@ async def preview_knowledge_item_parse(
         "overlap": plan.overlap,
         "chunkCondition": plan.chunk_condition,
         "processingMode": plan.processing_mode,
+        "parseEngine": parsed.parse_engine,
         "chunks": [
             {
                 "index": index,
                 "text": chunk.text,
                 "tags": list(chunk.tags),
-                "metadata": dict(chunk.metadata or {}),
+                "metadata": {
+                    **dict(chunk.metadata or {}),
+                    "parse_engine": parsed.parse_engine,
+                },
                 "length": len(chunk.text),
             }
             for index, chunk in enumerate(chunks[:limit])

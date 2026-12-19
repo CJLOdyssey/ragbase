@@ -231,13 +231,9 @@ async def _index_knowledge_item_locked(
         live_parser = getattr(live_kb, "parser_config", None) or None
         return not _parser_config_changed(kb_parser_config, live_parser, parse_overrides)
 
+    from rag.rag_document_parse import parse_document_text
     from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document
-    from rag.rag_parsing import (
-        extract_metadata,
-        extract_text,
-        legacy_format_hint,
-        text_looks_garbled,
-    )
+    from rag.rag_parsing import extract_metadata
 
     try:
         # OWASP LLM08 来源白名单：仅已知的接入通道可建索引。
@@ -250,60 +246,18 @@ async def _index_knowledge_item_locked(
         # 并发触发重复建索引，而是看到当前任务。
         await set_index_progress(knowledge_item_id, "parsing", 10, "Extracting text...")
 
-        # 解析是阻塞 CPU/IO 调用，放到线程池避免卡住 worker 事件循环。
-        text = await asyncio.to_thread(extract_text, knowledge_item.storage_path)
-        # PDF 解析：显式开启「PDF 增强解析」、文本层为空或疑似乱码时走 OCR；
-        # 乱码场景优先采用 OCR 结果（即使 OCR 文本更短）。
-        if _is_pdf(knowledge_item.storage_path):
-            garbled = text_looks_garbled(text)
-            ocr_error: str | None = None
-            want_ocr = plan.pdf_enhanced_parsing or garbled
-            if want_ocr or not text.strip():
-                await set_index_progress(
-                    knowledge_item_id, "parsing", 20, "PDF is scanned — running OCR..."
-                )
-                try:
-                    from rag.rag_ocr import ocr_pdf
+        async def _on_parse_progress(stage: str, pct: int, msg: str) -> None:
+            await set_index_progress(knowledge_item_id, stage, pct, msg)
 
-                    ocr_text = await ocr_pdf(
-                        knowledge_item.storage_path,
-                        user_id,
-                        force_ocr=plan.pdf_enhanced_parsing,
-                    )
-                except Exception as exc:
-                    # 自动兜底场景（文本层可用/乱码）OCR 失败回落文本层；
-                    # 但用户显式开启「PDF 增强解析」时失败必须显式报错，绝不静默降级。
-                    ocr_error = str(exc).strip() or type(exc).__name__
-                    logger.exception(
-                        "index: OCR failed for %s (pdf_enhanced_parsing=%s)",
-                        knowledge_item.id,
-                        plan.pdf_enhanced_parsing,
-                    )
-                    ocr_text = ""
-                if ocr_text.strip() and (
-                    garbled or len(ocr_text.strip()) > len(text.strip())
-                ):
-                    text = ocr_text
-            if ocr_error and plan.pdf_enhanced_parsing:
-                raise ValueError(
-                    f"PDF 增强解析失败：{ocr_error}，请检查 OCR 模型配置后重试"
-                )
-            if text_looks_garbled(text):
-                raise ValueError(
-                    "PDF 文本提取结果疑似乱码，"
-                    + (
-                        f"OCR 解析失败：{ocr_error}"
-                        if ocr_error
-                        else "请开启「PDF 增强解析」并配置 OCR 模型后重试"
-                    )
-                )
-            if not text.strip() and ocr_error:
-                raise ValueError(f"PDF 未能提取可用文本，OCR 解析失败：{ocr_error}")
-        if not text.strip():
-            hint = legacy_format_hint(knowledge_item.storage_path)
-            raise ValueError(
-                hint or "knowledge_item has no text content — cannot index"
-            )
+        # 预览与索引共用同一解析入口（PDF OCR / 内嵌图片 OCR / Office 表格结构化），
+        # 保证「预览看到的文本」与「最终入库的文本」一致。
+        parsed = await parse_document_text(
+            knowledge_item.storage_path,
+            user_id,
+            plan,
+            on_progress=_on_parse_progress,
+        )
+        text = parsed.text
 
         # 文档级元数据提取（作者、日期、标题）——存入
         # 分块元数据，用于更丰富的引用与过滤。
@@ -445,6 +399,7 @@ async def _index_knowledge_item_locked(
                 "knowledge_item_name": knowledge_item.name,
                 "embed_model": provider.model,
                 "chunk_index": idx,
+                "parse_engine": parsed.parse_engine,
                 **{k: v for k, v in doc_metadata.items() if v},
             }
 

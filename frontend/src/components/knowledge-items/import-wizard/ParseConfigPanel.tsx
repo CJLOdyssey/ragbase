@@ -290,7 +290,7 @@ export default function ParseConfigPanel({
                 [
                   ['titleIndex', '将标题加入索引', '自动为索引补充所在标题名，帮助模型理解分块所处的上下文层级。'],
                   ['autoSuppIndex', '自动生成补充索引', '通过文本理解模型额外生成补充索引，丰富语义表达，提高检索精度。'],
-                  ['imageIndex', '图片自动索引', '通过图片理解模型标注文档内图片内容，并生成对应图片索引。'],
+                  ['imageIndex', '图片自动索引', '识别 Word/PPT 内嵌图片中的文字并并入索引（复用已配置的 OCR 模型）。'],
                 ] as const
               )
                 .filter(([key]) => isChunk || key === 'titleIndex')
