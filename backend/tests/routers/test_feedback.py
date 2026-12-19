@@ -4,12 +4,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 
-async def _seed_run(requirement: str = "测试需求") -> str:
+async def _seed_run(question: str = "测试问题") -> str:
     """直插 admin-login 的 session + 挂靠 run，返回 run_id。"""
     from repository import create_run
 
     session_id = await _seed_session()
-    return await create_run(requirement, session_id=session_id)
+    return await create_run(question, session_id=session_id)
 
 
 async def _seed_session() -> str:

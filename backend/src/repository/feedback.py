@@ -15,7 +15,7 @@ from typing import Any
 from uuid import uuid4
 
 from core.infra.database import get_session_factory
-from orm import FeedbackLog, ProjectRun
+from orm import ChatRun, FeedbackLog
 from sqlalchemy import select
 
 from repository.message_repo import get_messages
@@ -39,11 +39,11 @@ def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
 
 
 async def _snapshot_for_run(run_id: str) -> tuple[str | None, str | None, list[dict[str, Any]]]:
-    """为某次运行的反馈抓取（需求、最新助手回答、来源）。"""
+    """为某次运行的反馈抓取（问题、最新助手回答、来源）。"""
     factory = get_session_factory()
     async with factory() as session:
-        run = await session.get(ProjectRun, run_id)
-        query = run.requirement if run else None
+        run = await session.get(ChatRun, run_id)
+        query = run.question if run else None
     messages = await get_messages(run_id)
     answer = None
     sources: list[dict[str, Any]] = []

@@ -161,7 +161,7 @@
   --scrollbar-thumb: rgba(255, 255, 255, 0.2);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
 
-  /* 过渡别名：旧名 → 角色，新代码禁用，2027-Q1 移除 */
+  /* 过渡别名：别名 → 角色，新代码禁用，2027-Q1 移除 */
   --color-canvas: var(--color-bg);
   --color-surface-raised: var(--color-surface-low);
   --color-surface-hover: var(--color-surface-high);
@@ -212,7 +212,7 @@
   --scrollbar-thumb: rgba(0, 0, 0, 0.2);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
 
-  /* 过渡别名：旧名 → 角色，新代码禁用，2027-Q1 移除 */
+  /* 过渡别名：别名 → 角色，新代码禁用，2027-Q1 移除 */
   --color-canvas: var(--color-bg);
   --color-surface-raised: var(--color-surface-low);
   --color-surface-hover: var(--color-surface-high);

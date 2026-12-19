@@ -21,7 +21,7 @@ class TestRunMock:
         mock_emitter = AsyncMock()
         with patch("core.mock_fallback.StreamEmitter", return_value=mock_emitter):
             result = await run_mock(
-                requirement="Build a REST API",
+                question="Build a REST API",
                 run_id="test-run",
                 session_id="test-session",
             )
@@ -37,14 +37,14 @@ class TestRunMock:
         assert "Build a REST API" in result.response
 
     @pytest.mark.asyncio
-    async def test_run_mock_truncates_long_requirement(self):
+    async def test_run_mock_truncates_long_question(self):
         from core.mock_fallback import run_mock
 
         mock_emitter = AsyncMock()
         long_req = "A" * 200
         with patch("core.mock_fallback.StreamEmitter", return_value=mock_emitter):
             result = await run_mock(
-                requirement=long_req,
+                question=long_req,
                 run_id="test-run",
                 session_id=None,
             )
@@ -60,7 +60,7 @@ class TestRunMock:
         mock_emitter = AsyncMock()
         with patch("core.mock_fallback.StreamEmitter", return_value=mock_emitter):
             result = await run_mock(
-                requirement="Test",
+                question="Test",
                 run_id="r1",
                 session_id=None,
             )
@@ -74,7 +74,7 @@ class TestRunMock:
         mock_emitter = AsyncMock()
         with patch("core.mock_fallback.StreamEmitter", return_value=mock_emitter):
             result = await run_mock(
-                requirement="Test",
+                question="Test",
                 run_id="r2",
                 session_id="s1",
             )

@@ -60,7 +60,7 @@ class TestSnapshotForRun:
         from repository.feedback import _snapshot_for_run
 
         run = MagicMock()
-        run.requirement = "问题?"
+        run.question = "问题?"
         session = AsyncMock()
         session.get = AsyncMock(return_value=run)
         with _patch_db(session), patch(

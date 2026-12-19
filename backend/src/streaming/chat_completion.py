@@ -84,7 +84,7 @@ def _model_params(model_settings: dict[str, Any] | None) -> tuple[float, int]:
 
 
 def _build_messages(
-    requirement: str,
+    question: str,
     session_context: str,
     chat_history: list[ChatMessage],
     no_rag_hits: bool,
@@ -111,7 +111,7 @@ def _build_messages(
         )
         messages.append(ChatMessage("system", content))
     messages.extend(chat_history)
-    messages.append(ChatMessage("user", requirement))
+    messages.append(ChatMessage("user", question))
     return messages
 
 
@@ -190,7 +190,7 @@ async def _stream_raw(
 
 async def generate_chat_completion(
     *,
-    requirement: str,
+    question: str,
     model: str,
     api_key: str,
     session_context: str = "",
@@ -208,7 +208,7 @@ async def generate_chat_completion(
     """
     temperature, max_tokens = _model_params(model_settings)
     messages = _build_messages(
-        requirement, session_context, list(chat_history or []), no_rag_hits
+        question, session_context, list(chat_history or []), no_rag_hits
     )
     call_kwargs: dict[str, Any] = {
         "model": model,

@@ -6,7 +6,7 @@ import type { WsStreamEvent, WsThinkingStreamEvent } from './wsEvents';
 type SetFn = (fn: (state: ChatState) => Partial<ChatState>) => void;
 type GetFn = () => ChatState;
 
-// 编辑后重新生成：新回答替换目标消息。旧消息
+// 编辑后重新生成：新回答替换目标消息。已有消息
 // 的 id 会映射到新 run 的消息 id；流从零开始。
 function startEditBranch(
   s: ChatState,

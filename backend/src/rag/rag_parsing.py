@@ -2,7 +2,7 @@
 
 按后缀驱动：PDF → PyMuPDF（pypdf 回退并带乱码检测）；DOCX/XLSX/PPTX →
 zipfile + 经由 defusedxml 解析 XML（强化 XXE 防护——上传文件属于不可信输入）；
-旧版 DOC/XLS/PPT → LibreOffice 转换或纯 Python/OLE 兜底（xlrd / olefile）；
+二进制 DOC/XLS/PPT → LibreOffice 转换或纯 Python/OLE 兜底（xlrd / olefile）；
 HTML 剥离标签；CSV/TXT/MD 等文本文件做 UTF-8/UTF-16/GB18030 编码探测。
 """
 
@@ -148,10 +148,10 @@ def extract_text(path: str | Path) -> str:
     return _read_text_file(p)
 
 
-_LEGACY_HINTS = {
-    ".doc": "旧版 .doc 文件解析失败，请确认文件未损坏，或另存为 .docx 后重新上传",
-    ".xls": "旧版 .xls 文件解析失败，请确认文件未损坏，或另存为 .xlsx 后重新上传",
-    ".ppt": "旧版 .ppt 文件解析失败，请确认文件未损坏，或另存为 .pptx 后重新上传",
+_BINARY_HINTS = {
+    ".doc": ".doc（OLE 复合文档） 文件解析失败，请确认文件未损坏，或另存为 .docx 后重新上传",
+    ".xls": ".xls（BIFF/OLE 复合文档） 文件解析失败，请确认文件未损坏，或另存为 .xlsx 后重新上传",
+    ".ppt": ".ppt（OLE 复合文档） 文件解析失败，请确认文件未损坏，或另存为 .pptx 后重新上传",
 }
 
 _OLE_SIGNATURE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
@@ -165,14 +165,14 @@ def _is_ole_file(path: Path) -> bool:
         return False
 
 
-def _convert_legacy_via_soffice(path: Path, target_ext: str) -> bytes | None:
-    """用 LibreOffice 无头模式把旧版 Office 文件转成新格式字节；不可用时返回 None。"""
+def _convert_binary_via_soffice(path: Path, target_ext: str) -> bytes | None:
+    """用 LibreOffice 无头模式把传统 Office 文件转成新格式字节；不可用时返回 None。"""
     executable = shutil.which("soffice") or shutil.which("libreoffice")
     if not executable:
         return None
     ext = target_ext.lstrip(".")
     try:
-        with tempfile.TemporaryDirectory(prefix="ragbase-legacy-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="ragbase-binary-") as tmp:
             tmp_path = Path(tmp)
             profile_dir = tmp_path / "profile"
             out_dir = tmp_path / "out"
@@ -202,9 +202,9 @@ def _convert_legacy_via_soffice(path: Path, target_ext: str) -> bytes | None:
         return None
 
 
-def legacy_format_hint(path: str | Path) -> str | None:
-    """返回旧版 Office 二进制格式的转换提示；非旧版格式返回 None。"""
-    return _LEGACY_HINTS.get(Path(path).suffix.lower())
+def binary_format_hint(path: str | Path) -> str | None:
+    """返回传统 Office 二进制格式的转换提示；非二进制格式返回 None。"""
+    return _BINARY_HINTS.get(Path(path).suffix.lower())
 
 
 def _read_text_file(path: Path) -> str:
@@ -337,14 +337,14 @@ def _extract_pdf_via_pypdf(path: Path) -> str:
 
 
 def _extract_doc(path: Path) -> str:
-    """从旧版 .doc（OLE 复合文档）中提取文本。
+    """从.doc（OLE 复合文档）（OLE 复合文档）中提取文本。
 
     优先用 LibreOffice 转成 docx 复用段落解析；不可用时退回 ``olefile``
     的 WordDocument 流文本启发式，再退回 ``pymupdf``。全部失败返回空串。
     """
     if not _is_ole_file(path):
         return ""
-    converted = _convert_legacy_via_soffice(path, "docx")
+    converted = _convert_binary_via_soffice(path, "docx")
     if converted:
         text = _extract_docx_bytes(converted)
         if text.strip():
@@ -356,14 +356,14 @@ def _extract_doc(path: Path) -> str:
 
 
 def _extract_doc_via_olefile(path: Path) -> str:
-    """从旧版 .doc（OLE 复合文档）的 WordDocument 流中提取中文正文。
+    """从.doc（OLE 复合文档）（OLE 复合文档）的 WordDocument 流中提取中文正文。
 
     中文 Word 文档正文以 UTF-16LE 存储，配合 FIB 的 piece table（CLX）
     记录分片偏移。这里用启发式：直接以 UTF-16LE 解码 WordDocument 流，
     再过滤掉控制字符与孤立噪声，保留可读的中文/ASCII 文本段。
     """
     try:
-        # olefile 是解析旧版 .doc 的可选依赖，未安装时退化而非报错。
+        # olefile 是解析.doc（OLE 复合文档） 的可选依赖，未安装时退化而非报错。
         import olefile  # type: ignore[import-untyped]  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
@@ -615,18 +615,18 @@ def _extract_xlsx_bytes(data: bytes) -> str:
 
 
 def _extract_xls(path: Path) -> str:
-    """解析旧版 .xls（BIFF/OLE 复合文档）：xlrd 优先，失败再用 LibreOffice。"""
+    """解析.xls（BIFF/OLE 复合文档）（BIFF/OLE 复合文档）：xlrd 优先，失败再用 LibreOffice。"""
     if not _is_ole_file(path):
         return ""
     try:
         import xlrd  # type: ignore[import-untyped]
     except ImportError:
-        converted = _convert_legacy_via_soffice(path, "xlsx")
+        converted = _convert_binary_via_soffice(path, "xlsx")
         return _extract_xlsx_bytes(converted) if converted else ""
     try:
         workbook = xlrd.open_workbook(str(path), on_demand=True)
     except Exception:
-        converted = _convert_legacy_via_soffice(path, "xlsx")
+        converted = _convert_binary_via_soffice(path, "xlsx")
         return _extract_xlsx_bytes(converted) if converted else ""
     try:
         parts: list[str] = []
@@ -786,10 +786,10 @@ _PPT_SLIDE_CONTAINER = 1006
 
 
 def _extract_ppt(path: Path) -> str:
-    """解析旧版 .ppt：LibreOffice 优先，失败时直接读取 OLE 文本记录兜底。"""
+    """解析.ppt（OLE 复合文档）：LibreOffice 优先，失败时直接读取 OLE 文本记录兜底。"""
     if not _is_ole_file(path):
         return ""
-    converted = _convert_legacy_via_soffice(path, "pptx")
+    converted = _convert_binary_via_soffice(path, "pptx")
     if converted:
         text = _extract_pptx_bytes(converted)
         if text.strip():
@@ -798,7 +798,7 @@ def _extract_ppt(path: Path) -> str:
 
 
 def _extract_ppt_via_olefile(path: Path) -> str:
-    """从旧版 .ppt 的 PowerPoint Document 流递归提取文本记录。"""
+    """从.ppt（OLE 复合文档） 的 PowerPoint Document 流递归提取文本记录。"""
     try:
         import olefile
     except ImportError:

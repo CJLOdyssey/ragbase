@@ -223,7 +223,7 @@ async def change_indexing_config(
                     .where(KnowledgeItemDB.id.in_(affected))
                     .values(indexed=False, index_status="pending")
                 )
-            # 知识库级索引配置变更后统一采用新配置：清空条目级旧快照，
+            # 知识库级索引配置变更后统一采用新配置：清空条目级先前快照，
             # 避免详情展示、重建任务和失败重试三处读到不同参数。
             await session.execute(
                 update(KnowledgeItemDB)

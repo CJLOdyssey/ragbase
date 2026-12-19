@@ -5,34 +5,34 @@ import {
   buildRunPath,
 } from '../branchTurns';
 import { describe, expect, it } from 'vitest';
-import type { ProjectRun } from '../../types';
+import type { ChatRun } from '../../types';
 
 function makeRun(
   id: string,
-  requirement: string,
+  question: string,
   parent_run_id: string | null,
   created_at: string,
-): ProjectRun {
+): ChatRun {
   return {
     id,
     session_id: 'sess-1',
-    requirement,
+    question,
     status: 'completed',
     created_at,
     updated_at: created_at,
     parent_run_id,
-    requirement_versions: null,
+    question_versions: null,
     messages: [
       {
         id: `user-${id}`,
         role: 'user',
-        content: requirement,
+        content: question,
         created_at,
       },
       {
         id: `assistant-${id}`,
         role: 'assistant',
-        content: `回答:${requirement}`,
+        content: `回答:${question}`,
         created_at,
       },
     ],

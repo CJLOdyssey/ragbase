@@ -156,7 +156,7 @@ function RowActionMenu({
  * 用户行操作菜单 —— 整张列表只挂载一个，按当前行渲染。
  *
  * 端形态由视口决定：≥768px 用锚定菜单（贴着行内按钮），<768px 用底部 ActionSheet。
- * 旧实现两种情况都走居中弹窗，桌面端点第 17 行就得把视线拉到屏幕中央再回到行上。
+ * 此前两种情况都走居中弹窗，桌面端点第 17 行就得把视线拉到屏幕中央再回到行上。
  */
 export default function UserActionSheet({
   user,

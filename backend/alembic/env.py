@@ -15,7 +15,7 @@ from logging.config import fileConfig
 
 import orm  # noqa: F401  # 导入以注册全部 ORM 表
 from alembic import context
-from core.base import Base as ProjectBase
+from core.base import Base as RagBase
 from sqlalchemy import create_engine, pool
 
 config = context.config
@@ -24,7 +24,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # ── 接入项目 ORM 元数据 ──────────────────────────────────────
-target_metadata = ProjectBase.metadata
+target_metadata = RagBase.metadata
 
 # ── Resolve DB URL ───────────────────────────────────────────────────────────
 # 若用户设置了 DATABASE_URL，则优先使用。

@@ -19,7 +19,7 @@ vi.mock('../../api/websocket', async () => {
 vi.mock('../../api/client', async () => {
   const h = await import('./helpers/chatStoreTestUtils');
   return {
-    submitRequirement: h.chatStoreMocks.submitRequirement,
+    submitQuestion: h.chatStoreMocks.submitQuestion,
     cancelRun: h.chatStoreMocks.cancelRun,
     listKeys: h.chatStoreMocks.listKeys,
   };
@@ -52,31 +52,31 @@ describe('chatStore', { tags: ['unit'] }, () => {
     });
   });
 
-  describe('submitRequirement', () => {
-    it('提交需求时添加用户消息到列表', async () => {
+  describe('submitQuestion', () => {
+    it('提交问题时添加用户消息到列表', async () => {
       const client = await import('../../api/client');
-      (client.submitRequirement as ReturnType<typeof vi.fn>).mockResolvedValue({
+      (client.submitQuestion as ReturnType<typeof vi.fn>).mockResolvedValue({
         run_id: 'run-1',
         status: 'running',
       });
-      const { submitRequirement } = await import('../chatStore');
-      await submitRequirement('测试需求');
+      const { submitQuestion } = await import('../chatStore');
+      await submitQuestion('测试问题');
       const state = (await import('../chatStore')).useChatStore.getState();
       expect(state.status).toBe('running');
       expect(state.currentRunId).toBe('run-1');
       expect(state.messages).toHaveLength(1);
       expect(state.messages[0].role).toBe('user');
-      expect(state.messages[0].content).toBe('测试需求');
+      expect(state.messages[0].content).toBe('测试问题');
       expect(state.error).toBeNull();
     });
 
     it('提交失败时保留用户消息并设置 wsStatus 为 disconnected', async () => {
       const client = await import('../../api/client');
-      (client.submitRequirement as ReturnType<typeof vi.fn>).mockRejectedValue(
+      (client.submitQuestion as ReturnType<typeof vi.fn>).mockRejectedValue(
         new Error('API Error'),
       );
-      const { submitRequirement } = await import('../chatStore');
-      await submitRequirement('test');
+      const { submitQuestion } = await import('../chatStore');
+      await submitQuestion('test');
       const state = (await import('../chatStore')).useChatStore.getState();
       expect(state.status).toBe('error');
       expect(state.error).toBe('API Error');
@@ -87,15 +87,15 @@ describe('chatStore', { tags: ['unit'] }, () => {
 
     it('无可用 API Key 时返回引导提示', async () => {
       const client = await import('../../api/client');
-      (client.submitRequirement as ReturnType<typeof vi.fn>).mockClear();
+      (client.submitQuestion as ReturnType<typeof vi.fn>).mockClear();
       (client.listKeys as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-      const { submitRequirement } = await import('../chatStore');
-      await submitRequirement('测试需求');
+      const { submitQuestion } = await import('../chatStore');
+      await submitQuestion('测试问题');
       const state = (await import('../chatStore')).useChatStore.getState();
       expect(state.status).toBe('error');
       expect(state.error).toBe('请先在设置中配置 API Key');
       expect(state.wsStatus).toBe('disconnected');
-      expect(client.submitRequirement).not.toHaveBeenCalled();
+      expect(client.submitQuestion).not.toHaveBeenCalled();
     });
   });
 });

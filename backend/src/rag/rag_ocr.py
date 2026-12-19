@@ -37,7 +37,7 @@ _PAGE_MIN_TEXT_CHARS = 20
 _PAGE_SPARSE_TEXT_CHARS = 120
 # 图片覆盖页面面积比例达到此阈值视为「整页图片」。
 _LARGE_IMAGE_RATIO = 0.35
-# 缓存键版本：OCR 提示词或图片参数调整时递增，旧缓存自然失效。
+# 缓存键版本：OCR 提示词或图片参数调整时递增，历史缓存自然失效。
 _OCR_CACHE_VERSION = "v1"
 
 # 从密钥的 model_types / capabilities 中识别 OCR 模型的标记词。

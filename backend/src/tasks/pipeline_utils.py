@@ -96,10 +96,10 @@ def _report_run_error(run_id: str, exc: Exception) -> None:
 
 
 def _try_mock_fallback(
-    requirement: str, run_id: str, session_id: str | None, original_exc: Exception,
+    question: str, run_id: str, session_id: str | None, original_exc: Exception,
 ) -> dict[str, Any] | None:
     try:
-        output = _run_async(run_mock(requirement, run_id, session_id))
+        output = _run_async(run_mock(question, run_id, session_id))
         _run_async(update_run_result(run_id=run_id, answer=output.response, status="completed"))
         _run_async(
             publish_run_message(

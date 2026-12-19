@@ -1,4 +1,4 @@
-import { cancelRun, resumeRun, submitRequirement } from '../runs';
+import { cancelRun, resumeRun, submitQuestion } from '../runs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockApi } = vi.hoisted(() => ({
@@ -16,16 +16,16 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
-describe('submitRequirement', { tags: ['unit'] }, () => {
-  it('calls POST /runs with requirement only', async () => {
+describe('submitQuestion', { tags: ['unit'] }, () => {
+  it('calls POST /runs with question only', async () => {
     mockApi.post.mockResolvedValue({
       data: { run_id: 'r1', status: 'queued' },
     });
 
-    const result = await submitRequirement('build a website');
+    const result = await submitQuestion('build a website');
 
     expect(mockApi.post).toHaveBeenCalledWith('/runs', {
-      requirement: 'build a website',
+      question: 'build a website',
       session_id: undefined,
       key_id: undefined,
       model: undefined,
@@ -40,7 +40,7 @@ describe('submitRequirement', { tags: ['unit'] }, () => {
       data: { run_id: 'r1', status: 'queued', session_id: 's1' },
     });
 
-    const result = await submitRequirement(
+    const result = await submitQuestion(
       'req',
       's1',
       'k1',
@@ -49,7 +49,7 @@ describe('submitRequirement', { tags: ['unit'] }, () => {
     );
 
     expect(mockApi.post).toHaveBeenCalledWith('/runs', {
-      requirement: 'req',
+      question: 'req',
       session_id: 's1',
       key_id: 'k1',
       model: 'gpt-4',
@@ -68,13 +68,13 @@ describe('submitRequirement', { tags: ['unit'] }, () => {
       data: { run_id: 'r1', status: 'queued', session_id: 's1' },
     });
 
-    await submitRequirement('req', 's1', undefined, undefined, undefined, [
+    await submitQuestion('req', 's1', undefined, undefined, undefined, [
       'a1',
       'a2',
     ]);
 
     expect(mockApi.post).toHaveBeenCalledWith('/runs', {
-      requirement: 'req',
+      question: 'req',
       session_id: 's1',
       key_id: undefined,
       model: undefined,

@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 describe('App', { tags: ['unit'] }, () => {
-  it('renders the workspace at root', async () => {
+  it('renders the chat page at root', async () => {
     render(
       <SettingsProvider>
         <App />

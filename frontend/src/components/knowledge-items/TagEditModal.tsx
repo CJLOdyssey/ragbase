@@ -13,7 +13,7 @@ interface TagEditModalProps {
 }
 
 /** 精选标签编辑器 —— 标签在（重）建索引时随分块写入，
- * 并在召回工作台中兼作检索过滤器。 */
+ * 并在召回测试中兼作检索过滤器。 */
 export default function TagEditModal({
   knowledge_item,
   saving,

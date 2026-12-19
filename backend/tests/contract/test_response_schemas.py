@@ -38,7 +38,7 @@ class TestRunCreateResponseSchema:
         session_id = r.json()["id"]
         r = await contract_client.post(
             "/api/runs",
-            json={"requirement": "契约测试 run", "session_id": session_id},
+            json={"question": "契约测试 run", "session_id": session_id},
         )
         await contract_client.delete(f"/api/sessions/{session_id}")
         if r.status_code == 400:

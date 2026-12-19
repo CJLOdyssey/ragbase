@@ -14,7 +14,7 @@ class TestRunChatTask:
         from tasks.registry import run_chat
 
         result = run_chat.run(
-            requirement="test req",
+            question="test req",
             run_id="run-1",
             session_id="sess-1",
             api_key="sk-test",
@@ -26,7 +26,7 @@ class TestRunChatTask:
     def test_assertion_error_without_run_id(self):
         from tasks.registry import run_chat
         with pytest.raises(AssertionError, match="run_id must be provided"):
-            run_chat.run(requirement="test", run_id=None)
+            run_chat.run(question="test", run_id=None)
 
     @patch("tasks.registry._report_run_error")
     @patch("tasks.registry._run_async", side_effect=Exception("pipeline crash"))
@@ -37,7 +37,7 @@ class TestRunChatTask:
             # 被执行，而不是依赖 Celery 内部实现。
             with patch.object(run_chat, "retry", side_effect=Retry) as mock_retry:
                 with pytest.raises(Retry):
-                    run_chat.run(requirement="test", run_id="run-1")
+                    run_chat.run(question="test", run_id="run-1")
         mock_retry.assert_called_once()
         # 重试前先把错误上报到 run。
         mock_report.assert_called_once()
@@ -51,7 +51,7 @@ class TestRunChatTask:
         mock_fallback.return_value = {"run_id": "run-1", "status": "completed", "fallback": True}
 
         with patch("tasks.registry.ENABLE_MOCK_FALLBACK", True):
-            result = run_chat.run(requirement="test", run_id="run-1")
+            result = run_chat.run(question="test", run_id="run-1")
 
         assert result["fallback"] is True
         # 回退成功会短路：不上报错误，也不重试。
@@ -66,7 +66,7 @@ class TestRunChatTask:
         with patch("tasks.registry.ENABLE_MOCK_FALLBACK", True):
             with patch.object(run_chat, "retry", side_effect=Retry) as mock_retry:
                 with pytest.raises(Retry):
-                    run_chat.run(requirement="test", run_id="run-1")
+                    run_chat.run(question="test", run_id="run-1")
         # 回退返回 None → 上报错误并重试任务。
         mock_retry.assert_called_once()
         mock_report.assert_called_once()
@@ -77,7 +77,7 @@ class TestRunChatTask:
         from tasks.registry import run_chat
 
         result = run_chat.run(
-            requirement="test req",
+            question="test req",
             run_id="run-1",
             session_id=None,
             api_key=None,
@@ -97,7 +97,7 @@ class TestRunChatTask:
         try:
             with caplog.at_level(logging.INFO, logger="tasks.registry"):
                 result = run_chat.run(
-                    requirement="test req",
+                    question="test req",
                     run_id="run-1",
                 )
         finally:

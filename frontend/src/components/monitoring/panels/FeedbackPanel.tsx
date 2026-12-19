@@ -33,7 +33,7 @@ function StatBox({
   );
 }
 
-/** 差评审查 Tab：反馈闭环工作台——用户反馈统计 + 差评人工分诊队列。 */
+/** 差评审查 Tab：反馈闭环页面——用户反馈统计 + 差评人工分诊队列。 */
 export default function FeedbackPanel({ timeQuery }: Props) {
   const { t } = useTranslation();
   const { data, isLoading, isError, refetch } =

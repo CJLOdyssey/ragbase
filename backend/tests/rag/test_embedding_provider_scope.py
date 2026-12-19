@@ -129,7 +129,7 @@ def test_b3_concurrent_retrieval_keeps_own_model(
 def test_b3_router_concurrent_requests_keep_own_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """router 边界：检索工作台并发两个用户，不互相覆盖 provider。"""
+    """router 边界：检索测试接口并发两个用户，不互相覆盖 provider。"""
     records = _install(monkeypatch)
 
     from routers import rag_test

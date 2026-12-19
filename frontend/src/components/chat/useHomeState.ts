@@ -11,7 +11,7 @@ import type { Message } from '../../types/chat';
 import { listModels } from '@/data/models';
 import { getSessionDetail, listSessions } from '@/data/sessions';
 import type { UserEvent } from '../../api/userEvents';
-import { retry, submitRequirement } from '../../stores/chatActions';
+import { retry, submitQuestion } from '../../stores/chatActions';
 import { useChatStore } from '../../stores/chatStore';
 import {
   getSessionCache,
@@ -179,7 +179,7 @@ export function useHomeState() {
     enabled: isAuthenticated,
   });
 
-  // 权威兜底（两项目统一）：会话列表已从 server 加载后，URL 指向的会话不存在
+  // 权威兜底（两处统一）：会话列表已从 server 加载后，URL 指向的会话不存在
   // （跨端删除 / 本地删除 / 刷新已删 URL）→ 回首页。与 session.deleted 即时
   // navigate 双保险；isSuccess 防初始加载竞态误跳。
   useEffect(() => {
@@ -279,7 +279,7 @@ export function useHomeState() {
           localStorage.setItem(MODEL_STORAGE_KEY, effectiveModel);
         } catch {
           // 写入失败（配额满/隐私模式）：本次选择不持久化，send 内的
-          // resolveKeyAndModel 读到旧值或空，回落上次模型/默认密钥，发送本身不受影响。
+          // resolveKeyAndModel 读到空值，回落上次模型/默认密钥，发送本身不受影响。
         }
       }
       // 附件已由 InputToolbar 选中即传（pre-session），这里只带已上传的 id
@@ -295,7 +295,7 @@ export function useHomeState() {
         pendingTempIdRef.current = temp.id;
         setCachedSessions((prev) => [temp, ...prev]);
       }
-      await submitRequirement(
+      await submitQuestion(
         text,
         undefined,
         undefined,

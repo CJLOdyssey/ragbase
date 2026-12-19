@@ -80,7 +80,7 @@ export default function KnowledgeItemInfoPanel({
     ...(item.parseConfig ?? {}),
   };
   // 原文长度优先取后端解析时持久化的真实值（分块有重叠，直接求和会偏大）；
-  // 旧条目没有该字段时回退到已加载分块的长度合计。
+  // 历史条目没有该字段时回退到已加载分块的长度合计。
   const textLength =
     typeof item.rawTextLength === 'number'
       ? item.rawTextLength

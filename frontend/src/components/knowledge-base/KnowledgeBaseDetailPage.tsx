@@ -129,7 +129,7 @@ export default function KnowledgeBaseDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="kb-detail-page kb-detail-page--state">
+      <div className="kb-view-page kb-detail-page--state">
         <LoadingState centered />
       </div>
     );
@@ -137,7 +137,7 @@ export default function KnowledgeBaseDetailPage() {
 
   if (isError || !kb) {
     return (
-      <div className="kb-detail-page kb-detail-page--state">
+      <div className="kb-view-page kb-detail-page--state">
         <EmptyState
           icon={<span className="text-2xl">◈</span>}
           title={t('kb.detail.notFound', {
@@ -163,8 +163,8 @@ export default function KnowledgeBaseDetailPage() {
   const openSearchConfig = () => setSearchConfigOpen(true);
 
   return (
-    <div className="kb-workbench-page">
-      <div className="kb-workbench-main">
+    <div className="kb-view-page">
+      <div className="kb-view-main">
         <KbDetailTopBar
           kb={kb}
           active={activeTab}
@@ -174,7 +174,7 @@ export default function KnowledgeBaseDetailPage() {
           onExport={() => setExportOpen(true)}
         />
 
-        <div className="kb-workbench-main__body">
+        <div className="kb-view-main__body">
           {activeTab === 'dataset' && <KbDatasetTab kb={kb} />}
           {activeTab === 'search' && (
             <KbSearchTestTab
@@ -187,7 +187,7 @@ export default function KnowledgeBaseDetailPage() {
       </div>
 
       <aside
-        className="kb-workbench-side"
+        className="kb-view-side"
         aria-label={t('kb.detail.infoPanel', { defaultValue: '知识库信息' })}
       >
         <KbInfoPanel

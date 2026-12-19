@@ -13,7 +13,7 @@
 
 模型探测依赖全局嵌入配置（EMBEDDING_MODEL + EMBEDDING_API_KEY/OPENAI_API_KEY +
 EMBEDDING_BASE_URL/OPENAI_BASE_URL，统一 OpenAI 兼容协议）；
-项目默认 BYOK（密钥存在库里、按用户解析），此时跳过模型探测并记录原因，
+系统默认 BYOK（密钥存在库里、按用户解析），此时跳过模型探测并记录原因，
 模型维度由首次索引时的 ``_fit_dimension`` 兜底校验。
 """
 

@@ -1,9 +1,9 @@
 import api from './instance';
 
-/** 提交需求(对话入口)；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
+/** 提交问题(对话入口)；失败 reject ApiError(拦截器已归一化)，调用方按 isError/ErrorCode 降级。 */
 
-export async function submitRequirement(
-  requirement: string,
+export async function submitQuestion(
+  question: string,
   session_id?: string,
   key_id?: string,
   model?: string,
@@ -12,7 +12,7 @@ export async function submitRequirement(
   knowledge_base_ids?: string[],
 ): Promise<{ run_id: string; status: string; session_id?: string }> {
   const { data } = await api.post('/runs', {
-    requirement,
+    question,
     session_id,
     key_id: key_id || undefined,
     model: model || undefined,

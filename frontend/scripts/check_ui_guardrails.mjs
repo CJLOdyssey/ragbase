@@ -116,7 +116,7 @@ const grownLargeTsx = largeTsx.filter((item) => {
 const countIncreased = largeTsx.length > baseline.largeTsxCount;
 
 const budgets = {
-  // ratchet：10800 → 10750（工作区实测 10608）。
+  // ratchet：10800 → 10750（实测 10608）。
   // model-center-core.css 还挂着在途功能改动，未纳入本次提交，
   // 那部分提交后可按实际值再收紧到 10650。
   cssTotal: 10750,

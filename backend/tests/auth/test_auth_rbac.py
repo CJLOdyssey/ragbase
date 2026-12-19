@@ -97,7 +97,7 @@ class TestGetUserId:
         assert exc_info.value.status_code == 401
 
     def test_invalid_marker_overrides_other_identity_sources(self, monkeypatch):
-        """失效用户标记优先于 state/cookie，不得回退匿名或继续使用旧身份。"""
+        """失效用户标记优先于 state/cookie，不得回退匿名或继续使用此前身份。"""
         import auth.auth_rbac as ar
 
         monkeypatch.setattr(ar, "decode_jwt", lambda token, secret: {"sub": "stale-user"})

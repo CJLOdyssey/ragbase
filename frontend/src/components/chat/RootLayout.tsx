@@ -20,7 +20,7 @@ export default function RootLayout() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
-  // 移动端选中会话后自动收起抽屉（桌面端无此需求），防止遮罩覆盖消息区。
+  // 移动端选中会话后自动收起抽屉（桌面端无此必要），防止遮罩覆盖消息区。
   const handleSetActiveConvId = useCallback(
     (id: string | null) => {
       navigate('/');

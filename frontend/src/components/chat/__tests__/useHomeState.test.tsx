@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { listModels } from '../../../api/client/models';
 import { getSessionDetail, listSessions } from '../../../api/client/sessions';
-import { submitRequirement } from '../../../stores/chatActions';
+import { submitQuestion } from '../../../stores/chatActions';
 import { useChatStore } from '../../../stores/chatStore';
 import { TestProviders } from '../../../test/setup';
 import { useHomeState } from '../useHomeState';
@@ -22,19 +22,19 @@ vi.mock('../../../api/client/models', () => ({
 }));
 
 vi.mock('../../../stores/chatActions', () => ({
-  submitRequirement: vi.fn(),
+  submitQuestion: vi.fn(),
   retry: vi.fn(),
 }));
 
 const RUN = {
   id: 'r1',
   session_id: 'c1',
-  requirement: '什么是 RAG',
+  question: '什么是 RAG',
   status: 'completed',
   created_at: '2026-08-08T00:00:00Z',
   updated_at: '2026-08-08T00:00:00Z',
   parent_run_id: null,
-  requirement_versions: null,
+  question_versions: null,
   messages: [
     {
       id: 'm1',
@@ -68,7 +68,7 @@ describe('useHomeState', { tags: ['integration'] }, () => {
     vi.mocked(listSessions).mockResolvedValue([]);
     vi.mocked(getSessionDetail).mockResolvedValue({ runs: [RUN] } as never);
     vi.mocked(listModels).mockResolvedValue([]);
-    vi.mocked(submitRequirement).mockResolvedValue({ run_id: 'r1' } as never);
+    vi.mocked(submitQuestion).mockResolvedValue({ run_id: 'r1' } as never);
   });
 
   it('renders home state with empty conversations and no messages', () => {
@@ -103,7 +103,7 @@ describe('useHomeState', { tags: ['integration'] }, () => {
     await act(async () => {
       await result.current.handleSend('你好');
     });
-    expect(submitRequirement).toHaveBeenCalledWith(
+    expect(submitQuestion).toHaveBeenCalledWith(
       '你好',
       undefined,
       undefined,
@@ -117,7 +117,7 @@ describe('useHomeState', { tags: ['integration'] }, () => {
     await act(async () => {
       await result.current.handleSend('   ');
     });
-    expect(submitRequirement).toHaveBeenCalledTimes(1);
+    expect(submitQuestion).toHaveBeenCalledTimes(1);
   });
 
   it('handleSend passes uploaded attachment ids', async () => {
@@ -134,7 +134,7 @@ describe('useHomeState', { tags: ['integration'] }, () => {
         },
       ] as never);
     });
-    expect(submitRequirement).toHaveBeenCalledWith(
+    expect(submitQuestion).toHaveBeenCalledWith(
       '带附件',
       undefined,
       undefined,

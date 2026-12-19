@@ -4,7 +4,7 @@ import { Tag } from 'antd';
 /**
  * AntD Tag 的统一入口。
  *
- * 项目里 Tag 有两种用途：
+ * 站内 Tag 有两种用途：
  *   1. 语义状态标签 —— 走 `tone`，由这里映射到 AntD 预设色，避免各页面自己挑颜色；
  *   2. 完全自定义外观 —— 用 `style` / `className` 覆盖（如检索日志的 pillStyle、
  *      模型中心的 .v6-status-tag），此时不要传 tone。

@@ -366,7 +366,7 @@ class RetrievalLogDB(Base):
         String(36),
         nullable=True,
         index=True,
-        comment="project_runs.id — enables log-to-conversation replay",
+        comment="chat_runs.id — enables log-to-conversation replay",
     )
     query: Mapped[str] = mapped_column(Text, nullable=False)
     top_k: Mapped[int] = mapped_column(Integer, default=5)

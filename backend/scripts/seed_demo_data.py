@@ -58,7 +58,7 @@ from orm import (  # noqa: E402
     KeyUsageLog,
     KnowledgeBaseDB,
     MemoryEntry,
-    ProjectRun,
+    ChatRun,
     RetrievalLogDB,
     RoleDB,
     SessionDB,
@@ -231,7 +231,7 @@ ARCH_PARAS = [
     "可选交叉编码器重排序 → 上下文拼装 → 大模型生成 → 引用回填到回答。",
     "分块策略按段落与窗口长度切分，默认 chunk_size=800、overlap=120；开启上下文检索时，会为每个分块生成一句"
     "上下文摘要并前置，以减少跨段落的语义断裂。",
-    "核心数据模型包括 knowledge_bases、knowledge_items、vector_chunks、sessions、project_runs、chat_messages、"
+    "核心数据模型包括 knowledge_bases、knowledge_items、vector_chunks、sessions、chat_runs、chat_messages、"
     "retrieval_logs、feedback_logs、health_score_snapshots 与 user_api_keys。",
     "部署使用 Docker Compose 运行 api、worker、beat、postgres、redis 与 nginx 六个服务；前端静态资源由 nginx "
     "托管，API 通过 /api 反向代理到 FastAPI。",
@@ -808,8 +808,8 @@ class Seeder:
                     rid = did("run", f"{sp['key']}:{ti}")
                     self.run_ids[sp["key"]].append(rid)
                     ts = created + timedelta(minutes=6 * ti)
-                    await s.merge(ProjectRun(
-                        id=rid, session_id=sid, requirement=question, status="completed",
+                    await s.merge(ChatRun(
+                        id=rid, session_id=sid, question=question, status="completed",
                         answer=answer,
                         created_at=ts, updated_at=ts + timedelta(seconds=42),
                     ))
@@ -978,7 +978,7 @@ class Seeder:
             attach_dir = Path(os.environ.get("UPLOAD_DIR", str(BACKEND_DIR / "uploads")))
             attach_dir.mkdir(parents=True, exist_ok=True)
             specs = [
-                ("需求补充说明.txt", "text/plain", "补充说明：问答需要支持按知识库范围过滤，并在回答中回填引用。"),
+                ("补充说明.txt", "text/plain", "补充说明：问答需要支持按知识库范围过滤，并在回答中回填引用。"),
                 ("参会名单.csv", "text/csv", "姓名,部门,角色\n张伟,研发,后端\n李娜,产品,需求\n王强,运营,增长"),
             ]
             sid = self.session_ids.get("leave")

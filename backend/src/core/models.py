@@ -35,11 +35,11 @@ class RunSummary(BaseModel):
 
     id: str
     session_id: str | None = None
-    requirement: str
+    question: str
     answer: str = ""
     status: str = "pending"
     parent_run_id: str | None = None
-    requirement_versions: list[str] | None = None
+    question_versions: list[str] | None = None
     created_at: str | None = None
     updated_at: str | None = None
     messages: list["MessageItem"] = Field(default_factory=list)

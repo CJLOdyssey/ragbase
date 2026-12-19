@@ -73,7 +73,7 @@ class TestRunChatPipeline:
         _default_mocks(mock_chat_deps)
         result = await _run_chat_pipeline(
             run_id="run-1",
-            requirement="写一篇小红书笔记",
+            question="写一篇小红书笔记",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -88,7 +88,7 @@ class TestRunChatPipeline:
         _default_mocks(mock_chat_deps)
         result = await _run_chat_pipeline(
             run_id="run-2",
-            requirement="写一篇公众号文章",
+            question="写一篇公众号文章",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -105,7 +105,7 @@ class TestRunChatPipeline:
         ]
         await _run_chat_pipeline(
             run_id="run-3",
-            requirement="继续写",
+            question="继续写",
             session_id="sess-1",
             user_id="user-1",
             api_key="sk-test",
@@ -120,7 +120,7 @@ class TestRunChatPipeline:
         mock_chat_deps["get_session_memories"].return_value = []
         await _run_chat_pipeline(
             run_id="run-4",
-            requirement="基于知识条目写文案",
+            question="基于知识条目写文案",
             session_id="sess-2",
             user_id="user-1",
             api_key="sk-test",
@@ -135,7 +135,7 @@ class TestRunChatPipeline:
         mock_chat_deps["_get_rag_context"].return_value = ("rag_ctx", [])
         await _run_chat_pipeline(
             run_id="run-rag-empty",
-            requirement="知识库问题",
+            question="知识库问题",
             session_id="sess-r1",
             user_id="user-1",
             api_key="sk-test",
@@ -151,7 +151,7 @@ class TestRunChatPipeline:
         mock_chat_deps["_get_rag_context"].return_value = ("rag_ctx", [{"id": "c1", "text": "spec"}])
         await _run_chat_pipeline(
             run_id="run-rag-hit",
-            requirement="知识库问题",
+            question="知识库问题",
             session_id="sess-r1b",
             user_id="user-1",
             api_key="sk-test",
@@ -165,7 +165,7 @@ class TestRunChatPipeline:
         _default_mocks(mock_chat_deps)
         await _run_chat_pipeline(
             run_id="run-5",
-            requirement="生成标题",
+            question="生成标题",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -178,7 +178,7 @@ class TestRunChatPipeline:
         _default_mocks(mock_chat_deps)
         await _run_chat_pipeline(
             run_id="run-6",
-            requirement="写文案",
+            question="写文案",
             session_id="sess-3",
             user_id="user-1",
             api_key="sk-test",
@@ -191,7 +191,7 @@ class TestRunChatPipeline:
         _default_mocks(mock_chat_deps)
         await _run_chat_pipeline(
             run_id="run-7",
-            requirement="写文案",
+            question="写文案",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -208,7 +208,7 @@ class TestRunChatPipeline:
         mock_chat_deps["generate_chat_completion"].side_effect = RuntimeError("LLM down")
         result = await _run_chat_pipeline(
             run_id="run-8",
-            requirement="写文案",
+            question="写文案",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -229,7 +229,7 @@ class TestRunChatPipeline:
         _default_mocks(mock_chat_deps)
         await _run_chat_pipeline(
             run_id="run-9",
-            requirement="写文案",
+            question="写文案",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -249,7 +249,7 @@ class TestRunChatPipeline:
 
         result = await _run_chat_pipeline(
             run_id="run-savefail",
-            requirement="写文案",
+            question="写文案",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -277,7 +277,7 @@ class TestRunChatPipeline:
         ) as mock_ingest:
             result = await _run_chat_pipeline(
                 run_id="run-ingest",
-                requirement="写文案",
+                question="写文案",
                 session_id="s-1",
                 user_id="user-1",
                 api_key="sk-test",
@@ -296,7 +296,7 @@ class TestRunChatPipeline:
 
         result = await _run_chat_pipeline(
             run_id="run-timeout",
-            requirement="写文案",
+            question="写文案",
             session_id=None,
             user_id="user-1",
             api_key="sk-test",
@@ -318,7 +318,7 @@ class TestRunChatPipeline:
         with pytest.raises(_asyncio.CancelledError):
             await _run_chat_pipeline(
                 run_id="run-cancel",
-                requirement="写文案",
+                question="写文案",
                 session_id=None,
                 user_id="user-1",
                 api_key="sk-test",
@@ -341,7 +341,7 @@ class TestRunChatPipeline:
         with patch("tasks.chat_pipeline._flag_output", return_value=["injection"]):
             await _run_chat_pipeline(
                 run_id="run-flag",
-                requirement="写文案",
+                question="写文案",
                 session_id=None,
                 user_id="user-1",
                 api_key="sk-test",
@@ -368,7 +368,7 @@ class TestRunChatPipeline:
         ):
             await _run_chat_pipeline(
                 run_id="run-pii",
-                requirement="写文案",
+                question="写文案",
                 session_id=None,
                 user_id="user-1",
                 api_key="sk-test",
@@ -397,7 +397,7 @@ class TestRunChatPipeline:
         mock_chat_deps["list_attachments_by_run"].return_value = [att]
         await _run_chat_pipeline(
             run_id="run-att",
-            requirement="这个文档写了什么",
+            question="这个文档写了什么",
             session_id="sess-1",
             user_id="user-1",
             api_key="sk-test",
@@ -417,7 +417,7 @@ class TestRunChatPipeline:
         mock_chat_deps["list_attachments_by_run"].return_value = [att]
         await _run_chat_pipeline(
             run_id="run-att-empty",
-            requirement="test",
+            question="test",
             session_id="sess-1",
             user_id="user-1",
             api_key="sk-test",

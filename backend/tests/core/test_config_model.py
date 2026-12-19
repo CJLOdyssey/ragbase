@@ -12,7 +12,7 @@ class TestLLMConfig:
 
         cfg = LLMConfig()
         assert cfg.model == "deepseek-v4-flash"
-        assert cfg.max_requirement_length == 2000
+        assert cfg.max_question_length == 2000
 
     def test_extra_fields_forbidden(self):
         from core.config import LLMConfig
@@ -26,13 +26,13 @@ class TestLLMConfig:
         with pytest.raises(ValidationError):
             LLMConfig(model="")
 
-    def test_max_requirement_length_range(self):
+    def test_max_question_length_range(self):
         from core.config import LLMConfig
 
         with pytest.raises(ValidationError):
-            LLMConfig(max_requirement_length=0)
+            LLMConfig(max_question_length=0)
         with pytest.raises(ValidationError):
-            LLMConfig(max_requirement_length=20000)
+            LLMConfig(max_question_length=20000)
 
 
 class TestLoadConfig:
@@ -41,12 +41,12 @@ class TestLoadConfig:
 
         env = {
             "OPENAI_MODEL": "gpt-4",
-            "MAX_REQUIREMENT_LENGTH": "5000",
+            "MAX_QUESTION_LENGTH": "5000",
         }
         with patch("core.config.os.environ", env):
             cfg = load_config()
             assert cfg.model == "gpt-4"
-            assert cfg.max_requirement_length == 5000
+            assert cfg.max_question_length == 5000
 
     def test_defaults_when_no_env(self):
         from core.config import load_config
@@ -54,6 +54,6 @@ class TestLoadConfig:
         with patch("core.config.os.environ", {}):
             cfg = load_config()
             assert cfg.model == "deepseek-v4-flash"
-            assert cfg.max_requirement_length == 2000
+            assert cfg.max_question_length == 2000
 
 

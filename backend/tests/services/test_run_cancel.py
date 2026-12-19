@@ -6,7 +6,7 @@ import pytest
 from services.run_service import RunService
 
 
-@pytest.mark.requirement("REQ-RUN-006")
+@pytest.mark.question("REQ-RUN-006")
 class TestCancelRun:
     @pytest.mark.asyncio
     async def test_cancels_registered_task_and_marks_cancelled(self):

@@ -1,35 +1,35 @@
 import { buildPathTurns } from '../branchTurns';
 import { describe, expect, it } from 'vitest';
-import type { ProjectRun } from '../../types';
+import type { ChatRun } from '../../types';
 
 function makeRun(
   id: string,
-  requirement: string,
+  question: string,
   parent_run_id: string | null,
   created_at: string,
-  requirement_versions: string[] | null = null,
-): ProjectRun {
+  question_versions: string[] | null = null,
+): ChatRun {
   return {
     id,
     session_id: 'sess-1',
-    requirement,
+    question,
     status: 'completed',
     created_at,
     updated_at: created_at,
     parent_run_id,
-    requirement_versions,
+    question_versions,
     messages: [
       {
         id: `user-${id}`,
         role: 'user',
-        content: requirement,
+        content: question,
         created_at,
       },
       {
         id: `assistant-${id}`,
         role: 'assistant',
-        content: `回答:${requirement}`,
-        thinking: `思考:${requirement}`,
+        content: `回答:${question}`,
+        thinking: `思考:${question}`,
         created_at,
       },
     ],
@@ -66,7 +66,7 @@ describe('buildPathTurns', { tags: ['unit'] }, () => {
     expect(assistantTurn?.answerRunIds).toBeUndefined();
   });
 
-  it('重新生成：模型消息分页 = 同一问题的不同回答（requirement 相同），不切分支', () => {
+  it('重新生成：模型消息分页 = 同一问题的不同回答（question 相同），不切分支', () => {
     const runs = [
       makeRun('r1', '你是什么模型', null, '2026-08-08T00:00:00Z'),
       makeRun('r2', '你知道什么是助手吗', 'r1', '2026-08-08T00:01:00Z', [
@@ -157,7 +157,7 @@ describe('buildPathTurns', { tags: ['unit'] }, () => {
     ]);
   });
 
-  it('根 run 重新生成（parent=null、无 requirement_versions）：用户版本器不挂（文本相同），模型分页挂载，分支判定只看兄弟组', () => {
+  it('根 run 重新生成（parent=null、无 question_versions）：用户版本器不挂（文本相同），模型分页挂载，分支判定只看兄弟组', () => {
     const runs = [
       makeRun('r1', '什么是 RAG', null, '2026-08-08T00:00:00Z'),
       makeRun('r2', '什么是 RAG', null, '2026-08-08T00:01:00Z'),

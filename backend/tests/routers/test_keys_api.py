@@ -84,7 +84,7 @@ def test_edit_key_without_label_keeps_existing_name(client):
 
 
 def test_rename_key_updates_only_the_display_name(client):
-    created = client.post("/api/keys", json=_key_payload("openai", label="旧名称"))
+    created = client.post("/api/keys", json=_key_payload("openai", label="原名称"))
     key_id = created.json()["id"]
 
     resp = client.put(f"/api/keys/{key_id}", json={"label": "新名称"})

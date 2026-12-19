@@ -1,5 +1,5 @@
 import type { KnowledgeBase } from '@/data/knowledge_bases';
-import { KnowledgeItemsWorkspace } from '../../knowledge-items/KnowledgeItemsPage';
+import { KnowledgeItemsPanel } from '../../knowledge-items/KnowledgeItemsPage';
 
 interface KbDatasetTabProps {
   kb: KnowledgeBase;
@@ -13,13 +13,13 @@ export default function KbDatasetTab({ kb }: KbDatasetTabProps) {
   return (
     <section
       className="kb-dataset-tab"
-      id="kb-detail-panel-dataset"
+      id="kb-view-panel-dataset"
       role="tabpanel"
       aria-labelledby="kb-detail-tab-dataset"
       data-testid="kb-dataset-tab"
     >
-      <div className="kb-dataset-tab__workspace">
-        <KnowledgeItemsWorkspace
+      <div className="kb-dataset-tab__body">
+        <KnowledgeItemsPanel
           scopeKbId={kb.id}
           scopeKbName={kb.name}
           embedded

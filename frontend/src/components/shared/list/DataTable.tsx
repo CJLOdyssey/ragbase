@@ -1,5 +1,5 @@
 /**
- * DataTable —— 带项目特定样式的 antd Table 包装器。
+ * DataTable —— 带站内特定样式的 antd Table 包装器。
  *
  * OCP：新列表页传入列配置 —— 外壳永不改动。
  * ISP：单元格通过 `renderCell` 委托渲染，因此功能特定的
@@ -117,7 +117,7 @@ export default function DataTable<T>({
             // 排序状态由表头箭头 + 表头高亮表达即可。
             bodySortBg: 'transparent',
             headerColor: 'var(--color-text-tertiary)',
-            // 行悬停统一使用项目默认的中性悬停色，不跟随强调色，
+            // 行悬停统一使用站点默认的中性悬停色，不跟随强调色，
             // 避免用户切换强调色后表格出现蓝/紫/绿等随机色块。
             rowHoverBg: 'var(--color-surface-hover)',
             borderColor: 'var(--color-border-subtle)',

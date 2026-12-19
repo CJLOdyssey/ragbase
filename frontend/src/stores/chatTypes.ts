@@ -7,7 +7,7 @@ export type WsConnectionStatus =
 export interface RegeneratePending {
   userMsgId: string;
   oldRunIds: string[];
-  requirement: string;
+  question: string;
 }
 
 export interface ChatState {

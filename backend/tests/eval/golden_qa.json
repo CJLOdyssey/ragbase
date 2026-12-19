@@ -139,12 +139,12 @@
       "category": "lexical"
     },
     {
-      "query": "问答工作台主流程是什么",
+      "query": "对话页主流程是什么",
       "expected_snippets": [
         "提问 → RAG 检索 → 流式回答"
       ],
       "category": "semantic",
-      "expected_answer": "问答工作台主流程是提问、RAG 检索、流式回答。"
+      "expected_answer": "对话页主流程是提问、RAG 检索、流式回答。"
     },
     {
       "query": "知识库页面干什么",

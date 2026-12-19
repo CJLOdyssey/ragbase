@@ -21,7 +21,7 @@
   flex: 1;
   min-height: 0;
 }
-/* btn-sm —— VersionHistoryModal 和 Workspace 中使用的紧凑图标按钮 */
+/* btn-sm —— 紧凑图标按钮 */
 .btn-sm {
   padding: var(--sp-2);
   display: flex;

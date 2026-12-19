@@ -19,15 +19,15 @@ beforeEach(() => {
 });
 
 describe('API Client', { tags: ['unit'] }, () => {
-  describe('submitRequirement', () => {
-    it('POST /api/runs 提交需求', async () => {
+  describe('submitQuestion', () => {
+    it('POST /api/runs 提交问题', async () => {
       mockAxiosInstance.post.mockResolvedValue({
         data: { run_id: 'run-1', status: 'running' },
       });
-      const { submitRequirement } = await import('../client');
-      const result = await submitRequirement('测试需求');
+      const { submitQuestion } = await import('../client');
+      const result = await submitQuestion('测试问题');
       expect(mockAxiosInstance.post).toHaveBeenCalledWith('/runs', {
-        requirement: '测试需求',
+        question: '测试问题',
         session_id: undefined,
       });
       expect(result).toEqual({ run_id: 'run-1', status: 'running' });
@@ -37,18 +37,18 @@ describe('API Client', { tags: ['unit'] }, () => {
       mockAxiosInstance.post.mockResolvedValue({
         data: { run_id: 'run-1', status: 'running' },
       });
-      const { submitRequirement } = await import('../client');
-      await submitRequirement('需求', 'session-1');
+      const { submitQuestion } = await import('../client');
+      await submitQuestion('问题', 'session-1');
       expect(mockAxiosInstance.post).toHaveBeenCalledWith('/runs', {
-        requirement: '需求',
+        question: '问题',
         session_id: 'session-1',
       });
     });
 
     it('网络错误时抛出异常', async () => {
       mockAxiosInstance.post.mockRejectedValue(new Error('Network Error'));
-      const { submitRequirement } = await import('../client');
-      await expect(submitRequirement('需求')).rejects.toThrow();
+      const { submitQuestion } = await import('../client');
+      await expect(submitQuestion('问题')).rejects.toThrow();
     });
   });
 

@@ -30,7 +30,7 @@ def _task(*args: Any, **kwargs: Any) -> Callable[..., Any]:
 @_task(bind=True, max_retries=2, default_retry_delay=5)
 def run_chat(
     self: Any,
-    requirement: str,
+    question: str,
     run_id: str | None = None,
     session_id: str | None = None,
     api_key: str | None = None,
@@ -39,7 +39,7 @@ def run_chat(
     user_id: str = "system",
     model_settings: dict[str, Any] | None = None,
 ) -> Any:
-    """在后台针对某个需求运行对话流水线。"""
+    """在后台针对某个问题运行对话流水线。"""
     t0 = time.time()
     logger.info(
         "Celery task START | run=%s | session=%s | model=%s | retry=%d",
@@ -50,7 +50,7 @@ def run_chat(
     try:
         result = _run_async(
             _run_chat_pipeline(
-                requirement,
+                question,
                 run_id,
                 session_id,
                 api_key=api_key,
@@ -74,7 +74,7 @@ def run_chat(
         )
 
         if ENABLE_MOCK_FALLBACK:
-            result = _try_mock_fallback(requirement, run_id, session_id, exc)
+            result = _try_mock_fallback(question, run_id, session_id, exc)
             if result:
                 logger.info(
                     "Celery task MOCK_FALLBACK | run=%s | elapsed=%.2fs",
@@ -116,7 +116,7 @@ def index_knowledge_item(
 
     重试是安全的：流水线在写入前会清除旧分块，
     并在重新抛出异常前持久化失败的终态，
-    因此第 N 次尝试绝不会遗留半索引的片段。
+    因此第 N 次尝试绝不会产生半索引的片段。
     """
     t0 = time.time()
     logger.info(

@@ -122,7 +122,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       );
       disconnectRun(s.currentRunId);
     }
-    // 切换会话：立即清空旧消息与流状态，避免旧消息残留到新会话加载完成才跳变。
+    // 切换会话：立即清空已有消息与流状态，避免历史消息残留到新会话加载完成才跳变。
     // 保留 currentSessionId，由 loadConversation 在加载完成后更新。
     set({
       messages: [],
@@ -210,7 +210,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 }));
 
 export {
-  submitRequirement,
+  submitQuestion,
   editMessage,
   editAndRegenerate,
   regenerateMessage,

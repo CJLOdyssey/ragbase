@@ -45,7 +45,7 @@ function errorText(err: unknown, fallback: string): string {
  *   第三行：数据统计 + 状态徽标 │ 搜索
  *   主体：左侧分块列表 + 底部「已加载全部」；右侧元数据面板
  *
- * 全部使用项目 token（--color-*）与 src/ui、shared 原语，无自建样式体系。
+ * 全部使用站点 token（--color-*）与 src/ui、shared 原语，无自建样式体系。
  */
 export default function KnowledgeItemDetailPage() {
   const { t } = useTranslation();

@@ -19,7 +19,7 @@ export interface KnowledgeItem {
   chunkCount?: number | null;
   /** 上次导入/重训时提交的解析参数快照；缺省 = 尚未提交过参数 */
   parseConfig?: Record<string, unknown> | null;
-  /** 最近一次解析出的原文长度（FastGPT rawTextLength）；旧数据为空。 */
+  /** 最近一次解析出的原文长度（FastGPT rawTextLength）；历史数据为空。 */
   rawTextLength?: number | null;
 }
 

@@ -19,7 +19,7 @@ def serialize_run(run: Any, messages: list[Any] | None = None) -> dict[str, Any]
     data: dict[str, Any] = {
         "id": run.id,
         "session_id": run.session_id,
-        "requirement": run.requirement,
+        "question": run.question,
         "answer": run.answer,
         "status": run.status,
         "created_at": run.created_at.isoformat() if run.created_at else None,

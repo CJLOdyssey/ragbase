@@ -51,7 +51,7 @@ export default function ModelsPane({
   const [status, setStatus] = useState<'all' | 'enabled' | 'disabled'>('all');
   const [pendingDelete, setPendingDelete] = useState<ModelRow | null>(null);
 
-  // 供应商分组完全沿用项目原有分类（PROVIDER_GROUP_ORDER / providerMeta().group）。
+  // 供应商分组完全沿用现有分类（PROVIDER_GROUP_ORDER / providerMeta().group）。
   const providerOptions = useMemo<FilterOption[]>(() => {
     const found = new Map<string, string>();
     rows.forEach((row) => {

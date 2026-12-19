@@ -77,7 +77,7 @@ async def get_sessions(
 async def _update_session(session_id: str, **fields: object) -> SessionDB | None:
     """将 *fields* 应用到会话行；返回刷新后的行，或 None。
 
-    显式更新 ``updated_at``，使该行即使新值与旧值相同也会出现在最近会话列表
+    显式更新 ``updated_at``，使该行即使更新前后值相同也会出现在最近会话列表
     顶部——仅靠 ``onupdate`` 在没有属性变化时会跳过 UPDATE。
     """
     factory = get_session_factory()

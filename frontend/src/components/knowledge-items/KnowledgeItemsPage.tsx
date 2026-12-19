@@ -29,7 +29,7 @@ import { useIsMobile } from '../../hooks/useMediaQuery';
 
 const INDEX_POLL_MS = 3000;
 
-export interface KnowledgeItemsWorkspaceProps {
+export interface KnowledgeItemsPanelProps {
   /** 详情页数据集视图：只展示该知识库下的条目，并锁定归属。 */
   scopeKbId?: string;
   /** 嵌入详情页时隐藏页级标题，避免与详情页头部重复。 */
@@ -40,12 +40,12 @@ export interface KnowledgeItemsWorkspaceProps {
   datasetView?: boolean;
 }
 
-export function KnowledgeItemsWorkspace({
+export function KnowledgeItemsPanel({
   scopeKbId,
   embedded = false,
   scopeKbName,
   datasetView = false,
-}: KnowledgeItemsWorkspaceProps) {
+}: KnowledgeItemsPanelProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -406,5 +406,5 @@ export function KnowledgeItemsWorkspace({
 
 /** 独立知识条目页：保留原路由 /knowledgeItems 的默认入口。 */
 export default function KnowledgeItemsPage() {
-  return <KnowledgeItemsWorkspace />;
+  return <KnowledgeItemsPanel />;
 }

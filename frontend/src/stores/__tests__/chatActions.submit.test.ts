@@ -19,7 +19,7 @@ vi.mock('../../api/websocket', () => ({
 vi.mock('../../api/client', async () => {
   const h = await import('./helpers/chatActionsTestUtils');
   return {
-    submitRequirement: h.mockSubmitReq,
+    submitQuestion: h.mockSubmitReq,
     resumeRun: h.mockResumeRun,
     listKeys: h.mockListKeys,
   };
@@ -93,14 +93,14 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
     expect(state.messages).toHaveLength(1);
     // 用户消息 rebind 到新 run（版本链末跳）；userVersions 由加载时挂载，
     // 流式路径不写
-    expect(state.messages[0].id).toBe('run-run-1-requirement');
+    expect(state.messages[0].id).toBe('run-run-1-question');
     expect(state.messages[0].runId).toBe('run-1');
     expect(state.messages[0].versionRunIds).toEqual(['run-1']);
     expect(state.messages[0].userVersions).toBeUndefined();
     expect(state.pendingRegenerate).toMatchObject({
       userMsgId: 'u1',
       oldRunIds: [],
-      requirement: 'original',
+      question: 'original',
     });
     expect(mockSubmitReq).toHaveBeenCalledWith(
       'original',
@@ -178,7 +178,7 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
 
   it('re-branches at the turn parent, not the turn itself (synthetic id ignored)', async () => {
     const userMsg = makeMsg({
-      id: 'run-run-abc-requirement',
+      id: 'run-run-abc-question',
       role: 'user',
       content: 'original',
       parentRunId: 'run-1',
@@ -229,10 +229,10 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     expect(updatedUser.userVersions).toEqual(['old question', 'new question']);
     expect(updatedUser.currentUserVersion).toBe(1);
     // 旧回答不会被删除 —— 它保留为流的合并目标。
-    // （用户消息 id 会被 submitRequirement 改写为合成 id
-    // run-{run_id}-requirement，用于编辑路由。）
+    // （用户消息 id 会被 submitQuestion 改写为合成 id
+    // run-{run_id}-question，用于编辑路由。）
     expect(s.messages.map((m) => m.id)).toEqual([
-      'run-run-1-requirement',
+      'run-run-1-question',
       'a1',
     ]);
     expect(mockSubmitReq).toHaveBeenCalledWith(
@@ -316,7 +316,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     useChatStore.setState({
       messages: [
         makeMsg({
-          id: 'run-abc123-requirement',
+          id: 'run-abc123-question',
           role: 'user',
           content: 'old',
           parentRunId: 'parent-7',
@@ -326,7 +326,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     });
 
     const { editAndRegenerate } = await import('../chatActions');
-    await editAndRegenerate('run-abc123-requirement', 'edited');
+    await editAndRegenerate('run-abc123-question', 'edited');
 
     expect(mockSubmitReq).toHaveBeenCalledWith(
       'edited',
@@ -339,8 +339,8 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
   });
 });
 
-describe('submitRequirement user-message binding', { tags: ['unit'] }, () => {
-  it('rewrites the added user message id to run-{run_id}-requirement for edit routing', async () => {
+describe('submitQuestion user-message binding', { tags: ['unit'] }, () => {
+  it('rewrites the added user message id to run-{run_id}-question for edit routing', async () => {
     useChatStore.setState({
       messages: [makeMsg({ id: 'existing', role: 'assistant', content: 'prev' })],
       currentSessionId: 'sess-1',
@@ -351,14 +351,14 @@ describe('submitRequirement user-message binding', { tags: ['unit'] }, () => {
       session_id: 'sess-1',
     });
 
-    const { submitRequirement } = await import('../chatActions');
-    await submitRequirement('hello new session');
+    const { submitQuestion } = await import('../chatActions');
+    await submitQuestion('hello new session');
 
     const msgs = useChatStore.getState().messages;
     const last = msgs[msgs.length - 1];
     expect(last.role).toBe('user');
     expect(last.id).toBe(
-      'run-e69b278c-1234-4b6c-994c-f83084d5b4f3-requirement',
+      'run-e69b278c-1234-4b6c-994c-f83084d5b4f3-question',
     );
   });
 });

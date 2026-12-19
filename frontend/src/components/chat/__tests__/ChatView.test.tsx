@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   params: vi.fn(() => ({ sessionId: undefined })),
   listModels: vi.fn(),
-  submitRequirement: vi.fn(),
+  submitQuestion: vi.fn(),
   retry: vi.fn(),
   navigate: vi.fn(),
 }));
@@ -42,7 +42,7 @@ vi.mock('../../../api/client/models', () => ({
 }));
 
 vi.mock('../../../stores/chatActions', () => ({
-  submitRequirement: mocks.submitRequirement,
+  submitQuestion: mocks.submitQuestion,
   retry: mocks.retry,
   continueGeneration: vi.fn(),
   editAndRegenerate: vi.fn(),

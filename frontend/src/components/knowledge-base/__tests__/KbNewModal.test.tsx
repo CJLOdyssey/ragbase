@@ -99,7 +99,7 @@ describe('KbNewModal model fields', () => {
     ).toBe(true);
   });
 
-  it('falls back to the project cube icon when the model has no provider', async () => {
+  it('falls back to the cube icon when the model has no provider', async () => {
     render(
       <KbNewModal
         open

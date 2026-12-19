@@ -15,9 +15,9 @@ from core.infra.database import (
     get_session_factory,
 )
 from orm import (
+    ChatRun,
     FeedbackLog,
     FeedbackReviewDB,
-    ProjectRun,
     RetrievalLogDB,
     SessionDB,
 )
@@ -156,9 +156,9 @@ async def _seed_run_with_feedback(
         sess = SessionDB(user_id=user_id)
         session.add(sess)
         await session.flush()
-        run = ProjectRun(
+        run = ChatRun(
             session_id=sess.id,
-            requirement="funnel",
+            question="funnel",
             status=status,
         )
         session.add(run)

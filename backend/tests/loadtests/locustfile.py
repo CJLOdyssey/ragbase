@@ -192,7 +192,7 @@ class PowerUser(FastHttpUser):
             if sid:
                 self.client.post("/api/runs", json={
                     "session_id": sid,
-                    "requirement": "你好，请介绍一下知识库功能",
+                    "question": "你好，请介绍一下知识库功能",
                 }, name="start_chat_run")
 
     @task(1)

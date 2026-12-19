@@ -240,7 +240,7 @@ describe('ModelCenterContent', () => {
 
     const pop = document.querySelector('.ui-filter-pop') as HTMLElement;
     expect(pop).toBeTruthy();
-    // 分组沿用项目原有分类：openai / deepseek 均属于「直连供应商」。
+    // 分组沿用现有分类：openai / deepseek 均属于「直连供应商」。
     expect(within(pop).getByText('直连供应商')).toBeInTheDocument();
     expect(within(pop).getByRole('option', { name: /全部供应商/ })).toBeInTheDocument();
 
@@ -286,7 +286,7 @@ describe('ModelCenterContent', () => {
     expect(trigger).toHaveTextContent('全部供应商');
   });
 
-  it('searches provider options without losing the project grouping', async () => {
+  it('searches provider options without losing the provider grouping', async () => {
     renderModal();
     await screen.findByText('gpt-4o');
 

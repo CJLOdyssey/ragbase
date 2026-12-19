@@ -43,7 +43,7 @@ def _parse_engine_for_suffix(suffix: str, *, ocr_used: bool, image_ocr: bool) ->
     if suffix == ".pdf":
         return "pdf-ocr" if ocr_used else "pdf-text"
     if suffix in {".doc", ".xls", ".ppt"}:
-        return "legacy-office"
+        return "binary-office"
     bases = {
         ".docx": "docx",
         ".xlsx": "xlsx",
@@ -107,9 +107,9 @@ async def parse_document_text(
 ) -> ParsedDocument:
     """统一解析文档，失败抛 ValueError（调用方决定 400 或失败落库）。"""
     from rag.rag_parsing import (
+        binary_format_hint,
         extract_embedded_images,
         extract_text,
-        legacy_format_hint,
         text_looks_garbled,
     )
 
@@ -180,7 +180,7 @@ async def parse_document_text(
                 text = f"{text.rstrip()}\n\n{image_text}" if text.strip() else image_text
 
     if not text.strip():
-        hint = legacy_format_hint(storage_path)
+        hint = binary_format_hint(storage_path)
         raise ValueError(
             hint
             or "knowledge_item has no text content — 该文件没有可提取的文本；"

@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 export const chatStoreMocks = {
   connectRun: vi.fn(() => vi.fn()),
   disconnectRun: vi.fn(),
-  submitRequirement: vi.fn(),
+  submitQuestion: vi.fn(),
   cancelRun: vi
     .fn()
     .mockResolvedValue({ run_id: 'run-1', status: 'cancelled' }),

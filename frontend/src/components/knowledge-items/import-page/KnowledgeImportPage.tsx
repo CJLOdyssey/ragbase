@@ -40,7 +40,7 @@ export default function KnowledgeImportPage() {
 
   if (isLoading) {
     return (
-      <div className="kb-workbench-page kb-detail-page--state">
+      <div className="kb-view-page kb-detail-page--state">
         <LoadingState centered />
       </div>
     );
@@ -48,7 +48,7 @@ export default function KnowledgeImportPage() {
 
   if (isError || !kb) {
     return (
-      <div className="kb-workbench-page kb-detail-page--state">
+      <div className="kb-view-page kb-detail-page--state">
         <EmptyState
           icon={<span className="text-2xl">◈</span>}
           title={t('kb.detail.notFound', {
@@ -68,9 +68,9 @@ export default function KnowledgeImportPage() {
   }
 
   return (
-    <div className="kb-workbench-page kb-import-page" data-testid="kb-import-page">
-      <div className="kb-workbench-main">
-        <div className="kb-workbench-main__body">
+    <div className="kb-view-page kb-import-page" data-testid="kb-import-page">
+      <div className="kb-view-main">
+        <div className="kb-view-main__body">
           <div
             className="flex items-center gap-1 border-b border-[var(--color-border-subtle)] px-4 pt-3"
             role="tablist"

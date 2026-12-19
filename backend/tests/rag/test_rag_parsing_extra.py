@@ -1,4 +1,4 @@
-"""rag_parsing.py 补充单测：旧版 .doc、ipynb、内联 xlsx 与文档元数据提取。"""
+"""rag_parsing.py 补充单测：.doc（OLE 复合文档）、ipynb、内联 xlsx 与文档元数据提取。"""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ pytestmark = pytest.mark.unit
 
 
 # ---------------------------------------------------------------------------
-# 旧版 .doc（OLE 复合文档）
+# .doc（OLE 复合文档）（OLE 复合文档）
 # ---------------------------------------------------------------------------
 
 
@@ -64,7 +64,7 @@ def _install_fake_olefile(monkeypatch, *, is_ole: bool = True, raw: bytes = b"",
     return state
 
 
-class TestLegacyDoc:
+class TestBinaryDoc:
     def test_dispatch_non_ole_doc_returns_empty(self, tmp_path):
         """.doc 既非 OLE 也不像文档：两条兜底路径都失败时返回空串。"""
         p = tmp_path / "old.doc"

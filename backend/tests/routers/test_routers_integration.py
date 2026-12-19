@@ -154,7 +154,7 @@ class TestRunBasic:
         }
         with patch.object(runs_router.run_service, 'create_run', new_callable=AsyncMock) as mock_create:
             mock_create.return_value = mock_result
-            resp = client.post("/api/runs", json={"requirement": "test requirement"})
+            resp = client.post("/api/runs", json={"question": "test question"})
             assert resp.status_code == 201
             data = resp.json()
             assert data["run_id"] == "test-run-id-123"
@@ -166,8 +166,8 @@ class TestRunBasic:
 
         with patch.object(runs_router.run_service, 'list_runs', new_callable=AsyncMock) as mock_list:
             mock_list.return_value = [
-                {"id": "run-1", "requirement": "test 1", "status": "completed"},
-                {"id": "run-2", "requirement": "test 2", "status": "running"},
+                {"id": "run-1", "question": "test 1", "status": "completed"},
+                {"id": "run-2", "question": "test 2", "status": "running"},
             ]
             resp = client.get("/api/runs")
             assert resp.status_code == 200

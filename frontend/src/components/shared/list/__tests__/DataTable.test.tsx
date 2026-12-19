@@ -98,7 +98,7 @@ describe('DataTable', { tags: ['unit'] }, () => {
     expect(screen.getByText('暂无数据')).toBeInTheDocument();
   });
 
-  it('applies project theme via ConfigProvider', () => {
+  it('applies theme via ConfigProvider', () => {
     const { container } = renderTable();
     const wrapper = container.querySelector('.ant-table-wrapper');
     expect(wrapper).toBeInTheDocument();

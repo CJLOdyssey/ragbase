@@ -23,7 +23,7 @@ from routers.run_limits import run_limiter
 logger = get_logger(__name__)
 router = APIRouter(tags=["runs"])
 
-_MAX_REQUIREMENT_LENGTH = 2000
+_MAX_QUESTION_LENGTH = 2000
 
 
 def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
@@ -39,7 +39,7 @@ def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
 
 class RunRequest(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    requirement: str = Field(..., min_length=1, max_length=_MAX_REQUIREMENT_LENGTH)
+    question: str = Field(..., min_length=1, max_length=_MAX_QUESTION_LENGTH)
     session_id: str | None = None
     key_id: str | None = Field(
         default=None, description="Vaulted API key ID — server resolves key, never exposes it"
@@ -62,14 +62,14 @@ class RunResponse(BaseModel):
 @router.post("/api/runs", response_model=RunResponse, status_code=201)
 async def create_run(req: RunRequest, request: Request) -> Any:
     """创建并启动新的对话运行。"""
-    requirement = req.requirement.strip()
+    question = req.question.strip()
     config = load_config()
-    if len(requirement) > config.max_requirement_length:
+    if len(question) > config.max_question_length:
         raise error_response(
-            ErrorCode.INVALID_REQUEST, detail=f"需求不能超过 {config.max_requirement_length} 字"
+            ErrorCode.INVALID_REQUEST, detail=f"问题不能超过 {config.max_question_length} 字"
         )
-    if not requirement:
-        raise error_response(ErrorCode.INVALID_REQUEST, detail="需求不能为空")
+    if not question:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="问题不能为空")
 
     user_id = get_user_id(request)
     if not run_limiter.allow(user_id):
@@ -78,7 +78,7 @@ async def create_run(req: RunRequest, request: Request) -> Any:
         )
     try:
         result = await run_service.create_run(
-            requirement=requirement,
+            question=question,
             session_id=req.session_id,
             user_id=user_id,
             key_id=req.key_id,

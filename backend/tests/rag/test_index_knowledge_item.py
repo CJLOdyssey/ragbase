@@ -391,7 +391,7 @@ class TestIndexKnowledgeItem:
 
     @pytest.mark.asyncio
     async def test_config_changed_mid_index_aborts_before_store(self, tmp_path):
-        """索引期间知识库解析参数被修改 → 旧计划产物作废，不写入。"""
+        """索引期间知识库解析参数被修改 → 先前计划产物作废，不写入。"""
         repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
         kb_old = MagicMock()
         kb_old.embed_model = "BAAI/bge-m3"

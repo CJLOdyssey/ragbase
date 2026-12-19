@@ -90,7 +90,7 @@ export default function KnowledgeItemsDatasetView({
 
   return (
     <div
-      className="kb-ds-workspace"
+      className="kb-ds-panel"
       data-scope-kb={scopeKbName || scopeKbId || undefined}
     >
       <div className="kb-ds-toolbar">

@@ -19,7 +19,7 @@ vi.mock('../../api/websocket', async () => {
 vi.mock('../../api/client', async () => {
   const h = await import('./helpers/chatStoreTestUtils');
   return {
-    submitRequirement: h.chatStoreMocks.submitRequirement,
+    submitQuestion: h.chatStoreMocks.submitQuestion,
     cancelRun: h.chatStoreMocks.cancelRun,
     listKeys: h.chatStoreMocks.listKeys,
   };
@@ -83,7 +83,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
   it('setResult 存储结果', async () => {
     const { useChatStore } = await import('../chatStore');
     const result = {
-      requirement: 'test',
+      question: 'test',
       status: 'completed',
     };
     useChatStore.getState().setResult(result);

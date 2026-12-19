@@ -88,8 +88,8 @@ class TestValidate:
         ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         assert _validate(ct, 1000) == "document"
 
-    def test_legacy_ms_excel_is_document(self):
-        """旧版 .xls 按 document 接收以走完整索引闭环。"""
+    def test_binary_ms_excel_is_document(self):
+        """.xls（BIFF/OLE 复合文档） 按 document 接收以走完整索引闭环。"""
         assert _validate("application/vnd.ms-excel", 1000) == "document"
 
     def test_doc_pdf(self):
@@ -585,7 +585,7 @@ class TestParsePreview:
 
 
 class TestFetchPublicContentTypeFallback:
-    async def test_octet_stream_infers_legacy_office_from_url(self):
+    async def test_octet_stream_infers_binary_office_from_url(self):
         response = SimpleNamespace(
             content=b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1rest",
             headers={"content-type": "application/octet-stream"},

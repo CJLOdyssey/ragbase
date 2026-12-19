@@ -65,7 +65,7 @@ class RunService:
 
     async def create_run(
         self,
-        requirement: str,
+        question: str,
         session_id: str | None,
         user_id: str,
         key_id: str | None = None,
@@ -80,13 +80,13 @@ class RunService:
         """
         from repository import create_run as db_create_run
 
-        requirement = requirement.strip()
+        question = question.strip()
         config = load_config()
 
         # ── Session ─────────────────────────────────────────────────
         if session_id is None:
             sess = await create_session(
-                title=requirement[:64],
+                title=question[:64],
                 user_id=user_id,
                 knowledge_base_ids=knowledge_base_ids,
             )
@@ -96,7 +96,7 @@ class RunService:
             if existing_sess is None:
                 logger.warning("session_id=%s not found, creating new session", session_id)
                 sess = await create_session(
-                    title=requirement[:64],
+                    title=question[:64],
                     user_id=user_id,
                         knowledge_base_ids=knowledge_base_ids,
                 )
@@ -124,19 +124,19 @@ class RunService:
                 # 仅继承本人会话内的 parent run，拒绝跨用户引用。
                 parent = await get_run_for_user(parent_run_id, user_id)
                 if parent:
-                    # 版本列表包含当前 requirement（增强链）。
-                    # parent_versions 若存在，已以 parent.requirement 结尾，
-                    # 因此只需追加本次 run 的 requirement。首次编辑时
-                    # parent_versions 为空——用 parent.requirement（即
+                    # 版本列表包含当前 question（增强链）。
+                    # parent_versions 若存在，已以 parent.question 结尾，
+                    # 因此只需追加本次 run 的 question。首次编辑时
+                    # parent_versions 为空——用 parent.question（即
                     # 上一版本）作为种子，避免历史丢失或重复。
-                    parent_versions = parse_json_list(parent.requirement_versions)
-                    base = parent_versions if parent_versions else [parent.requirement]
-                    req_versions = base + [requirement]
+                    parent_versions = parse_json_list(parent.question_versions)
+                    base = parent_versions if parent_versions else [parent.question]
+                    req_versions = base + [question]
             run_id = await db_create_run(
-                requirement,
+                question,
                 session_id=session_id,
                 parent_run_id=parent_run_id,
-                requirement_versions=req_versions,
+                question_versions=req_versions,
             )
         except Exception as e:
             logger.error("Failed to create run: %s", e, exc_info=True)
@@ -175,7 +175,7 @@ class RunService:
             await save_message(
                 run_id=run_id,
                 role="user",
-                content=requirement,
+                content=question,
             )
         except Exception:
             logger.warning("Failed to persist user message for run %s", run_id)
@@ -201,7 +201,7 @@ class RunService:
                 from tasks import registry as _reg
 
                 _reg.run_chat.delay(
-                    requirement=requirement, run_id=run_id, session_id=session_id,
+                    question=question, run_id=run_id, session_id=session_id,
                     api_key=api_key, api_base=api_base,
                     model=effective_model, user_id=user_id,
                     model_settings=model_settings,
@@ -214,7 +214,7 @@ class RunService:
 
             task = asyncio.create_task(
                 _run_chat_pipeline(
-                    requirement=requirement,
+                    question=question,
                     run_id=run_id,
                     session_id=session_id,
                     api_key=api_key,
@@ -400,7 +400,7 @@ class RunService:
         """列出最近的 run，可选地限定为某个用户自己的 session。
 
         给定 ``user_id`` 时，仅返回 session 属于该用户的 run
-        （``project_runs`` 没有 user_id 列）。
+        （``chat_runs`` 没有 user_id 列）。
         """
         if user_id:
             runs = await get_runs_for_user(user_id, limit=min(limit, 100))

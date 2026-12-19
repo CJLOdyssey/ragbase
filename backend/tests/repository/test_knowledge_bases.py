@@ -241,7 +241,7 @@ class TestChangeIndexingConfig:
         refreshed = await get_knowledge_item(knowledge_item.id)
         assert refreshed is not None and refreshed.indexed is False
         assert refreshed.index_status == "pending"
-        # 知识库级配置变更后清空条目旧快照，确保展示/重建/重试统一用新配置。
+        # 知识库级配置变更后清空条目先前快照，确保展示/重建/重试统一用新配置。
         assert refreshed.parse_config is None
 
 
@@ -366,7 +366,7 @@ class TestChangeIndexingConfig:
         )
         assert updated is not None and affected == []
 
-    async def test_wizard_defaults_do_not_invalidate_legacy_kb(self):
+    async def test_wizard_defaults_do_not_invalidate_existing_kb(self):
         """旧库没有向导四键：写入默认值不得被误判成参数变更。
 
         否则用户第一次在导入向导里保存设置，就会把整库向量清空重建。

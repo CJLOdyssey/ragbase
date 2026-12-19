@@ -1,4 +1,4 @@
-"""Session、ProjectRun、MemoryEntry、ChatMessage ORM 模型。"""
+"""Session、ChatRun、MemoryEntry、ChatMessage ORM 模型。"""
 
 
 from datetime import UTC, datetime
@@ -34,10 +34,10 @@ class SessionDB(Base):
         onupdate=lambda: datetime.now(UTC),
     )
 
-    runs: Mapped[list["ProjectRun"]] = relationship(
+    runs: Mapped[list["ChatRun"]] = relationship(
         back_populates="session",
         cascade="all, delete-orphan",
-        order_by="ProjectRun.created_at",
+        order_by="ChatRun.created_at",
     )
     memories: Mapped[list["MemoryEntry"]] = relationship(
         back_populates="session",
@@ -46,8 +46,8 @@ class SessionDB(Base):
     )
 
 
-class ProjectRun(Base):
-    __tablename__ = "project_runs"
+class ChatRun(Base):
+    __tablename__ = "chat_runs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     session_id: Mapped[str | None] = mapped_column(
@@ -56,7 +56,7 @@ class ProjectRun(Base):
         nullable=True,
         index=True,
     )
-    requirement: Mapped[str] = mapped_column(Text, nullable=False)
+    question: Mapped[str] = mapped_column(Text, nullable=False)
     answer: Mapped[str] = mapped_column(Text, default="", server_default="")
     status: Mapped[str] = mapped_column(
         String(32),
@@ -66,12 +66,12 @@ class ProjectRun(Base):
     )
     parent_run_id: Mapped[str | None] = mapped_column(
         String(36),
-        ForeignKey("project_runs.id", ondelete="CASCADE"),
+        ForeignKey("chat_runs.id", ondelete="CASCADE"),
         nullable=True,
         index=True,
         comment="Edit-regenerate chain: the run whose answer this run replaces",
     )
-    requirement_versions: Mapped[str | None] = mapped_column(
+    question_versions: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="JSON array of prior user-message edits"
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -104,7 +104,7 @@ class MemoryEntry(Base):
     )
     run_id: Mapped[str | None] = mapped_column(
         String(36),
-        ForeignKey("project_runs.id", ondelete="SET NULL"),
+        ForeignKey("chat_runs.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )
@@ -124,7 +124,7 @@ class ChatMessage(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     run_id: Mapped[str] = mapped_column(
         String(36),
-        ForeignKey("project_runs.id", ondelete="CASCADE"),
+        ForeignKey("chat_runs.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -145,4 +145,4 @@ class ChatMessage(Base):
         default=lambda: datetime.now(UTC),
     )
 
-    run: Mapped["ProjectRun"] = relationship(back_populates="messages")
+    run: Mapped["ChatRun"] = relationship(back_populates="messages")

@@ -259,7 +259,7 @@ class TestParserConfigChanged:
         assert _parser_config_changed({"chunk_size": 512}, {"chunk_size": 512}, {}) is False
 
     def test_kb_default_change_invalidates_snapshot(self):
-        """知识库级配置变更后，即使任务携带旧条目快照也必须判定过期。"""
+        """知识库级配置变更后，即使任务携带先前条目快照也必须判定过期。"""
         from tasks.index_knowledge_item import _parser_config_changed
 
         assert (

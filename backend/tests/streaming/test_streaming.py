@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 
-@pytest.mark.requirement("REQ-RUN-002")
+@pytest.mark.question("REQ-RUN-002")
 class TestStreamingEdgeCases:
     """测试 StreamEmitter 边界情况：空数据、None 值、错误处理。"""
 

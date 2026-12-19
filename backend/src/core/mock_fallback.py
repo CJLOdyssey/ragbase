@@ -27,13 +27,13 @@ class MockOutput:
     status: str = "completed"
 
 
-async def run_mock(requirement: str, run_id: str, session_id: str | None) -> MockOutput:
+async def run_mock(question: str, run_id: str, session_id: str | None) -> MockOutput:
     """使用预置响应消息运行 mock 对话流水线。
 
     ``session_id`` 是共享 runner 契约的一部分，但 mock 不使用它。
     """
     emitter = StreamEmitter(run_id)
-    messages = [f"收到问题：{requirement[:100]}", *_MESSAGES]
+    messages = [f"收到问题：{question[:100]}", *_MESSAGES]
     for msg in messages:
         await emitter.emit_message(msg)
         await asyncio.sleep(0.5)

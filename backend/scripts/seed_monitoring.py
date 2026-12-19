@@ -32,7 +32,7 @@ NORMAL_QUERIES = [
     "API 接口规范的认证方式有哪些",
     "cursor-based 分页和 offset 分页的区别",
     "数据库设计文档里 sessions 表的结构",
-    "project_runs 的 status 字段有哪些取值",
+    "chat_runs 的 status 字段有哪些取值",
     "用户画像分析报告的核心用户群体是哪些",
     "数据分析师用户的占比是多少",
     "Q3 运营策略的 MAU 目标是多少",

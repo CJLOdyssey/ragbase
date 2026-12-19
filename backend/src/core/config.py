@@ -20,14 +20,14 @@ class LLMConfig(BaseModel):
     model_config = {"extra": "forbid"}
 
     model: str = Field(default="deepseek-v4-flash", min_length=1)
-    max_requirement_length: int = Field(default=2000, ge=1, le=10000)
+    max_question_length: int = Field(default=2000, ge=1, le=10000)
 
 
 def load_config() -> LLMConfig:
     """从环境变量加载配置。"""
     model = os.environ.get("OPENAI_MODEL", "deepseek-v4-flash")
-    max_requirement_length = env_int("MAX_REQUIREMENT_LENGTH", 2000)
+    max_question_length = env_int("MAX_QUESTION_LENGTH", 2000)
     return LLMConfig(
         model=model,
-        max_requirement_length=max_requirement_length,
+        max_question_length=max_question_length,
     )

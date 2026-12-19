@@ -206,7 +206,7 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
     const s = makeState({
       streamingId: null,
       continuingId: 'msg-old',
-      pendingRegenerate: { userMsgId: 'u1', oldRunIds: ['r-old'], requirement: 'q' },
+      pendingRegenerate: { userMsgId: 'u1', oldRunIds: ['r-old'], question: 'q' },
       messages: [makeMsg('msg-old', { content: 'old answer' })],
     });
     const get = vi.fn(() => s);

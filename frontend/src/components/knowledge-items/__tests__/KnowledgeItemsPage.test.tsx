@@ -2,7 +2,7 @@ import { TestProviders } from '../../../test/setup';
 import { Route, Routes } from 'react-router-dom';
 import type { KnowledgeItem } from '../../../types/knowledgeItems';
 import KnowledgeItemsPage, {
-  KnowledgeItemsWorkspace,
+  KnowledgeItemsPanel,
 } from '../KnowledgeItemsPage';
 import {
   fireEvent,
@@ -76,7 +76,7 @@ function renderPage() {
 function renderScopedPage() {
   return render(
     <TestProviders>
-      <KnowledgeItemsWorkspace scopeKbId="kb-1" scopeKbName="产品知识库" />
+      <KnowledgeItemsPanel scopeKbId="kb-1" scopeKbName="产品知识库" />
     </TestProviders>,
   );
 }
@@ -88,7 +88,7 @@ function renderScopedDatasetPage() {
         <Route
           path="/knowledge-bases/:kbId"
           element={
-            <KnowledgeItemsWorkspace
+            <KnowledgeItemsPanel
               scopeKbId="kb-1"
               scopeKbName="产品知识库"
               datasetView
@@ -228,16 +228,16 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     await waitFor(() => expect(mocks.uploadKnowledgeItem).toHaveBeenCalledWith(xlsx));
   });
 
-  it('accepts legacy doc, xls and ppt formats', async () => {
+  it('accepts binary doc, xls and ppt formats', async () => {
     renderPage();
     await screen.findByText('暂无知识条目');
     const input = screen.getByTestId('knowledge_item-file-input');
-    const legacy = [
+    const binary = [
       makeFile('a.doc', 'application/msword'),
       makeFile('b.xls', 'application/vnd.ms-excel'),
       makeFile('c.ppt', 'application/vnd.ms-powerpoint'),
     ];
-    for (const file of legacy) {
+    for (const file of binary) {
       fireEvent.change(input, { target: { files: [file] } });
       await waitFor(() => expect(mocks.uploadKnowledgeItem).toHaveBeenCalledWith(file));
     }

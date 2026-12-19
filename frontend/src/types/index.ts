@@ -51,16 +51,16 @@ export interface RagSource {
   similarity?: number;
 }
 
-export interface ProjectRun {
+export interface ChatRun {
   id: string;
   session_id?: string | null;
-  requirement: string;
+  question: string;
   answer?: string;
   status: string;
   created_at: string | null;
   updated_at: string | null;
   parent_run_id?: string | null;
-  requirement_versions?: string[] | null;
+  question_versions?: string[] | null;
   messages?: ChatMessage[];
   attachments?: AttachmentInfo[];
 }
@@ -85,7 +85,7 @@ interface MemoryEntry {
 }
 
 export interface SessionDetail extends SessionItem {
-  runs: ProjectRun[];
+  runs: ChatRun[];
   memories: MemoryEntry[];
 }
 

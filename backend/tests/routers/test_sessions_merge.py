@@ -11,13 +11,13 @@ async def test_merge_edit_chains_removed(db_engine):
 
 
 @pytest.mark.asyncio
-async def test_requirement_message_per_run(db_engine):
-    from services.session_service import with_requirement_message
+async def test_question_message_per_run(db_engine):
+    from services.session_service import with_question_message
 
-    run = type("R", (), {"id": "r1", "requirement": "q2", "created_at": None})()
-    msgs = with_requirement_message(run, [])
-    assert msgs[0]["id"] == "run-r1-requirement"
+    run = type("R", (), {"id": "r1", "question": "q2", "created_at": None})()
+    msgs = with_question_message(run, [])
+    assert msgs[0]["id"] == "run-r1-question"
     assert msgs[0]["content"] == "q2"
-    # 编辑链版本（requirement_versions）挂到合成消息 → 分支导航可用；
+    # 编辑链版本（question_versions）挂到合成消息 → 分支导航可用；
     # 无编辑历史时为 None（前端按 undefined/空处理）。
     assert msgs[0]["user_versions"] is None

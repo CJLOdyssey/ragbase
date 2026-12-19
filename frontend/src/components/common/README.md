@@ -8,8 +8,8 @@
 | 层 | 目录 | 职责 |
 |---|---|---|
 | 令牌层 | `src/styles/*.css` | `--color-*`、圆角、间距等视觉真源；AntD 通过 `App.tsx` 的 `ConfigProvider` 读同一套值 |
-| 原语层 | `src/ui/*`、`src/components/shared/*` | 项目自有组件（按钮、输入、勾选框、筛选、弹窗、表格），业务页首选 |
-| 封装层 | `src/components/common/*` | 第三方组件的项目统一入口 |
+| 原语层 | `src/ui/*`、`src/components/shared/*` | 站内自有组件（按钮、输入、勾选框、筛选、弹窗、表格），业务页首选 |
+| 封装层 | `src/components/common/*` | 第三方组件的统一入口 |
 
 ## 规则
 
@@ -36,11 +36,11 @@
 | 勾选框 | `@/ui/checkbox` | 无 | 统一用原语，支持 `indeterminate` 与 `children` 文案 |
 | 弹窗 | — | `shared/MobileModal` | 一律用它（桌面 dialog / 移动 sheet / fullscreen 三档），不要直接拿 `antd` 的 `Modal` |
 | 表格 | `shared/list` `DataTable` | — | 内部已包 `antd` `Table` + `ConfigProvider` |
-| 按钮 | `@/ui/button` | 无 | 项目内没有 antd `Button` |
+| 按钮 | `@/ui/button` | 无 | 站内没有 antd `Button` |
 
 ## 仍允许直接用 AntD 的组件
 
-`Table`、`DatePicker`、`Tabs`、`Dropdown`、`Tooltip`、`Avatar`、`InputNumber`、`ConfigProvider` —— 这些没有项目等价物，硬包一层只会增加噪声。ESLint 白名单同步维护在 `eslint.config.js`。
+`Table`、`DatePicker`、`Tabs`、`Dropdown`、`Tooltip`、`Avatar`、`InputNumber`、`ConfigProvider` —— 这些没有站内等价物，硬包一层只会增加噪声。ESLint 白名单同步维护在 `eslint.config.js`。
 
 ## 新增封装组件的流程
 

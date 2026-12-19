@@ -190,7 +190,7 @@ const PARSE_ENGINE_LABELS: Record<string, string> = {
   docx: 'DOCX 结构化',
   xlsx: 'XLSX 表格',
   pptx: 'PPTX 结构化',
-  'legacy-office': '旧版 Office',
+  'binary-office': '传统 Office（.doc/.xls/.ppt）',
   html: 'HTML 文本',
   ipynb: 'Notebook',
   text: '文本提取',

@@ -60,7 +60,7 @@
   @supports (color: color-mix(in lab, red, red)) {
     border-color: color-mix(in srgb, var(--color-warning) 45%, transparent);
   }
-  /* 旧值是写死的 #ffd9a3（只对暗色成立）；改文字档后亮色 5.9:1、暗色 9.4:1 */
+  /* 原值是写死的 #ffd9a3（只对暗色成立）；改文字档后亮色 5.9:1、暗色 9.4:1 */
   color: var(--color-warning);
 }
 .mc7-root .v6-toast.is-warn .v6-toast-icon {

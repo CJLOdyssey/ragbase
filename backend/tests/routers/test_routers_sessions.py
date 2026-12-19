@@ -71,7 +71,7 @@ class TestSessions:
     def test_get_session_detail_returns_messages_with_thinking(self, client):
         """会话详情必须在 run.messages 中包含 thinking — 前端
         根据该字段渲染思考面板；若响应中被剔除，则只能回退到
-        不含 thinking 的 run.requirement/answer。"""
+        不含 thinking 的 run.question/answer。"""
         from repository import create_run, save_message
 
         resp = client.post("/api/sessions", json={"title": "detail-thinking"})
@@ -84,8 +84,8 @@ class TestSessions:
         runs = resp.json()["runs"]
         assert len(runs) == 1
         messages = runs[0].get("messages", [])
-        # run 需求会作为合成用户消息前置，使
-        # 用户输入能显示在会话中（见 _with_requirement_message）。
+        # run 问题会作为合成用户消息前置，使
+        # 用户输入能显示在会话中（见 _with_question_message）。
         assert len(messages) == 2
         assert messages[0]["role"] == "user"
         assert messages[0]["content"] == "打开抖音"

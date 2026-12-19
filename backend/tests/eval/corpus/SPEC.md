@@ -1,8 +1,8 @@
-# RagBase 项目规范（SPEC）
+# RagBase 系统规范（SPEC）
 
 > **规范驱动开发**：所有开发（新增/修改/裁剪）必须遵循本文档。规范与代码冲突时以本文档为准并先更新本文档。
 
-**项目定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立项目、独立仓库（`projects/ragbase`），技术底座（auth/keys/sessions/runs/streaming/rag）为自研裁剪体系，业务领域为文档知识库问答。
+**产品定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立仓库（`projects/ragbase`），技术底座（auth/keys/sessions/runs/streaming/rag）为自研裁剪体系，业务领域为文档知识库问答。
 
 ---
 
@@ -16,7 +16,7 @@
 | 后端框架 | FastAPI + SQLAlchemy(async) + asyncpg | 沿用既有锁定版本 |
 | 任务队列 | Celery + Redis | 沿用 |
 | 前端 | React + Vite + TypeScript | Node 22，沿用既有 |
-| 前端 UI | Ant Design + Tailwind（问答工作台）+ 自研组件 | 沿用 |
+| 前端 UI | Ant Design + Tailwind（对话问答）+ 自研组件 | 沿用 |
 | 数据库 | PostgreSQL + pgvector | 沿用 |
 | 向量/embedding | DashScope text-embedding-v3（RAG） | 沿用 rag 五件套 |
 
@@ -50,7 +50,7 @@
 - 所有业务 API 必须过 AuthMiddleware（沿用）
 - API Key 走 vault（沿用 keys.py 的 key_id 解析模式，服务端解密，永不暴露给前端）
 - 上传文件大小限制沿用 RequestSizeLimitMiddleware
-- 用户输入做长度校验（沿用 max_requirement_length 模式）
+- 用户输入做长度校验（沿用 max_question_length 模式）
 
 ---
 
@@ -60,11 +60,11 @@
 
 | 页面 | 路由 | 职责 |
 |---|---|---|
-| 问答工作台 | `/` | 主流程（提问 → RAG 检索 → 流式回答），会话列表在左栏 |
+| 对话问答 | `/` | 主流程（提问 → RAG 检索 → 流式回答），会话列表在左栏 |
 | 知识库 | `/knowledge_items` | 文档上传/列表/重命名/删除/索引（RAG 输入侧） |
 | 设置 | `/settings` | API Key、模型、账号 |
 
-### 2.2 问答工作台交互细节
+### 2.2 对话问答交互细节
 
 1. **会话流**：左栏会话列表（复用 sessions），主区消息流（复用 chatStore/WS 流式），输入框常驻
 2. **生成中状态**：按钮变"停止"，WebSocket 流式展示（stream/thinking/result/error 事件）
@@ -111,7 +111,7 @@ backend/src/
 ├── core/            # 保留（config/app/error_codes/infra）
 ├── observability/   # 保留（日志/指标/审计）
 ├── orm/             # 保留 users/refresh_tokens/roles/user_roles/
-│                    #      user_api_keys/key_usage_logs/sessions/project_runs/
+│                    #      user_api_keys/key_usage_logs/sessions/chat_runs/
 │                    #      chat_messages/memory_entries/
 │                    #      knowledge_items/attachments/audit_logs
 ├── rag/             # 保留（RAG 管线核心：切块/嵌入/向量存储/检索）
@@ -159,7 +159,7 @@ backend/src/
 | 表 | 说明 |
 |---|---|
 | `knowledge_items` | id, user_id, name, knowledge_item_type(document), size_bytes, storage_path, usage_count, indexed, created_at, updated_at — 用户级知识库文档 |
-| `project_runs` | 通用 run（requirement/answer/status/parent_run_id），parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径 |
+| `chat_runs` | 通用 run（question/answer/status/parent_run_id），parent_run_id 为树指针：编辑分支与续聊统一为树节点，视图 = 根→选中节点路径 |
 | 其余 | 沿用裁剪底座表（auth/keys/sessions/messages/memory/attachments/日志） |
 
 ### 3.5 前端目录（目标态）
@@ -168,7 +168,7 @@ backend/src/
 frontend/src/
 ├── components/
 │   ├── auth/          # 保留（登录/注册）
-│   ├── chat/          # 保留：问答工作台（ChatView/HomeScreen/MessagesPanel）
+│   ├── chat/          # 对话页面（ChatView/HomeScreen/MessagesPanel）
 │   ├── input/         # 保留（输入工具栏/模型选择/附件）
 │   ├── shared/        # 保留（EmptyState 等通用）
 │   ├── knowledge_items/        # 保留：知识库（KnowledgeItemsPage）
@@ -222,7 +222,7 @@ frontend/src/
 ## 五、验收标准（Definition of Done）
 
 - [ ] 后端启动无 import 错误，路由正常注册，health 检查通过
-- [ ] 前端 tsc/eslint 零错误，登录 → 问答工作台可走通
+- [ ] 前端 tsc/eslint 零错误，登录 → 对话问答可走通
 - [ ] 知识库：文档上传 → 索引 → 列表/删除可用
 - [ ] 问答：提问 → RAG 检索 → 流式回答全链路可用
 - [ ] 单元/集成测试覆盖核心路径，CI 全绿

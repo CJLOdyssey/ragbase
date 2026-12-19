@@ -29,7 +29,7 @@ export default function KbDetailTabs({
     : TABS.filter((tab) => tab.id !== 'search');
   return (
     <div
-      className="kb-workbench-tabs"
+      className="kb-view-tabs"
       role="tablist"
       aria-label={t('kb.detail.tabsLabel', { defaultValue: '知识库视图' })}
     >
@@ -41,9 +41,9 @@ export default function KbDetailTabs({
             type="button"
             role="tab"
             aria-selected={selected}
-            aria-controls={`kb-detail-panel-${tab.id}`}
+            aria-controls={`kb-view-panel-${tab.id}`}
             id={`kb-detail-tab-${tab.id}`}
-            className={`kb-workbench-tab${selected ? ' is-active' : ''}`}
+            className={`kb-view-tab${selected ? ' is-active' : ''}`}
             onClick={() => onChange(tab.id)}
           >
             {t(tab.labelKey, { defaultValue: tab.fallback })}

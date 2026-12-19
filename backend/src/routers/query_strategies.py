@@ -48,8 +48,8 @@ class PronounResolutionStrategy(RewriteStrategy):
 
     Example:
         Query: "它的性能如何？"
-        History: ["这个项目的架构是什么？"]
-        Result: "这个项目的性能如何？"
+        History: ["这份文档的架构是什么？"]
+        Result: "这份文档的性能如何？"
     """
 
     _PRONOUNS = re.compile(r"(他|她|它|这个|那个|这些|那一个|这一个)")
@@ -86,8 +86,8 @@ class ContextExpansionStrategy(RewriteStrategy):
 
     Example:
         Query: "性能如何？"
-        History: ["这个项目的架构是什么？"]
-        Result: "这个项目 性能如何？"
+        History: ["这份文档的架构是什么？"]
+        Result: "这份文档 性能如何？"
     """
 
     def _extract_context_keywords(self, history: Sequence[HistoryMessage]) -> str | None:

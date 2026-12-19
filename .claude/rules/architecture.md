@@ -120,7 +120,7 @@ const { isSidebarOpen, onToggle } = useContext(SidebarContext)
 
 ```typescript
 // chatStore.ts 或 chatActions.ts 中
-async function submitRequirement(...) {
+async function submitQuestion(...) {
   const status = get().status
   if (status === 'loading' || status === 'running') return  // 唯一入口防护
   // ...

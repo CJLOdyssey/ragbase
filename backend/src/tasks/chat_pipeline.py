@@ -76,7 +76,7 @@ async def _notify_session_changed(user_id: str, session_id: str | None) -> None:
         logger.debug("session sync notify failed for %s", session_id, exc_info=True)
 
 
-def _guard_input(requirement: str) -> list[str]:
+def _guard_input(question: str) -> list[str]:
     """OWASP LLM01 输入过滤。
 
     用户消息中隐藏的控制字符/零宽字符绝不可能是合法的 ——
@@ -85,7 +85,7 @@ def _guard_input(requirement: str) -> list[str]:
     """
     from rag.rag_guard import scan_document
 
-    reasons = scan_document(requirement)
+    reasons = scan_document(question)
     if any("zero-width/control" in r for r in reasons):
         raise ValueError("输入包含不可见控制字符，已拒绝")
     return reasons
@@ -135,7 +135,7 @@ async def _enforce_token_budget(user_id: str, run_id: str) -> bool:
 
 
 def _kill_stuck_child_processes() -> None:
-    """终止超时任务遗留的所有操作系统级子进程。
+    """终止超时任务产生的所有操作系统级子进程。
 
     ``asyncio.timeout`` 会取消协程，但**不会**杀死由库启动的
     multiprocessing 子进程。这些孤儿进程会无限期地持续消耗 CPU。
@@ -166,7 +166,7 @@ def _kill_stuck_child_processes() -> None:
 
 
 async def _run_chat_pipeline(
-    requirement: str,
+    question: str,
     run_id: str,
     session_id: str | None,
     api_key: str | None = None,
@@ -190,7 +190,7 @@ async def _run_chat_pipeline(
 
     # OWASP LLM01 输入过滤：隐藏控制字符在任何 LLM/token 消耗前
     # 直接报错；可见的指令标记只记录日志。
-    for reason in _guard_input(requirement):
+    for reason in _guard_input(question):
         logger.warning("[GUARD] input flagged: %s", reason)
 
     # OWASP LLM10：按用户滚动 token 预算——每次 LLM 调用前检查。
@@ -215,7 +215,7 @@ async def _run_chat_pipeline(
             if memories:
                 session_context = _build_session_context(memories)
             rag_ctx, rag_sources = await _get_rag_context(
-                requirement, session_id, user_id, run_id=run_id
+                question, session_id, user_id, run_id=run_id
             )
             if rag_ctx:
                 session_context += "\n" + rag_ctx
@@ -263,10 +263,10 @@ async def _run_chat_pipeline(
             # 分支树：只回溯当前 run 的 parent 链（编辑分叉/续聊节点），
             # 不注入兄弟分支与选中节点之后的消息。
             chain = await get_run_ancestors(run_id)
-            for cr in chain[:-1]:  # 不含自身（自身 requirement 由补全入口追加）
+            for cr in chain[:-1]:  # 不含自身（自身 question 由补全入口追加）
                 hist = await get_messages(cr.id)
-                req = (cr.requirement or "").strip()
-                # 去重：requirement 与 run 内首条 user 消息内容相同（常规消息
+                req = (cr.question or "").strip()
+                # 去重：question 与 run 内首条 user 消息内容相同（常规消息
                 # 两者就是同一问题），只注入一次，省 token 不改变注入内容。
                 first_user = next(
                     (m.content for m in hist if m.role == "user"), None
@@ -294,7 +294,7 @@ async def _run_chat_pipeline(
     try:
         async with asyncio.timeout(_RUN_TIMEOUT):
             completion = await generate_chat_completion(
-                requirement=requirement,
+                question=question,
                 session_context=session_context,
                 chat_history=chat_history,
                 no_rag_hits=not rag_sources,
@@ -455,7 +455,7 @@ async def _run_chat_pipeline(
             try:
                 from rag.rag_pipeline import ingest_session_messages
 
-                await ingest_session_messages(session_id, run_id, [{"content": requirement}], user_id=user_id)
+                await ingest_session_messages(session_id, run_id, [{"content": question}], user_id=user_id)
             except Exception:
                 logger.warning("RAG ingest failed for session %s", session_id)
 

@@ -13,9 +13,9 @@ from core.infra.database import (
 )
 from core.infra.logging_config import get_logger
 from orm import (
+    ChatRun,
     FeedbackLog,
     FeedbackReviewDB,
-    ProjectRun,
     RetrievalLogDB,
     SessionDB,
 )
@@ -167,24 +167,24 @@ async def feedback_summary(
         good_rated = 0
         try:
             base = (
-                select(func.count(distinct(ProjectRun.id)))
-                .select_from(ProjectRun)
-                .join(SessionDB, ProjectRun.session_id == SessionDB.id)
-                .where(ProjectRun.status == "completed")
+                select(func.count(distinct(ChatRun.id)))
+                .select_from(ChatRun)
+                .join(SessionDB, ChatRun.session_id == SessionDB.id)
+                .where(ChatRun.status == "completed")
             )
             if scope.user_id is not None:
                 base = base.where(SessionDB.user_id == scope.user_id)
             if lower is not None:
-                base = base.where(ProjectRun.created_at >= lower)
+                base = base.where(ChatRun.created_at >= lower)
             if until is not None:
-                base = base.where(ProjectRun.created_at <= until)
+                base = base.where(ChatRun.created_at <= until)
             if scope.run_ids is not None:
-                base = base.where(ProjectRun.id.in_(scope.run_ids))
+                base = base.where(ChatRun.id.in_(scope.run_ids))
 
             answered = int((await session.execute(base)).scalar() or 0)
 
             rated_stmt = (
-                base.join(FeedbackLog, FeedbackLog.run_id == ProjectRun.id)
+                base.join(FeedbackLog, FeedbackLog.run_id == ChatRun.id)
             )
             rated_answered = int(
                 (await session.execute(rated_stmt)).scalar() or 0

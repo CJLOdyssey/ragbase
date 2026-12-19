@@ -220,21 +220,21 @@ async def _embed_for_knowledge_item(
     return embeddings, provider.model
 
 
-_LEGACY_OFFICE_SAVE_HINTS = {
+_BINARY_OFFICE_SAVE_HINTS = {
     "application/msword": ".docx",
     "application/vnd.ms-excel": ".xlsx",
     "application/vnd.ms-powerpoint": ".pptx",
 }
-_LEGACY_OFFICE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+_BINARY_OFFICE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 
 
-def _validate_legacy_office_payload(content_type: str, content: bytes) -> None:
-    """旧版 Office 必须是 OLE 复合文档，损坏/伪装文件上传时即拒绝。"""
-    target = _LEGACY_OFFICE_SAVE_HINTS.get(content_type)
-    if target and not content.startswith(_LEGACY_OFFICE_MAGIC):
+def _validate_binary_office_payload(content_type: str, content: bytes) -> None:
+    """传统 Office 必须是 OLE 复合文档，损坏/伪装文件上传时即拒绝。"""
+    target = _BINARY_OFFICE_SAVE_HINTS.get(content_type)
+    if target and not content.startswith(_BINARY_OFFICE_MAGIC):
         raise error_response(
             ErrorCode.INVALID_REQUEST,
-            detail=f"旧版 Office 文件已损坏或格式异常，请另存为 {target} 后重新上传",
+            detail=f"传统 Office 文件已损坏或格式异常，请另存为 {target} 后重新上传",
         )
 
 
@@ -444,7 +444,7 @@ async def upload_knowledge_item(
             raise error_response(ErrorCode.INVALID_REQUEST, detail="文件内容为空，请重新选择文件")
         _validate_magic(content_type, bytes(head))
         if knowledge_item_type == "document":
-            _validate_legacy_office_payload(content_type, bytes(head))
+            _validate_binary_office_payload(content_type, bytes(head))
         knowledge_item = await create_knowledge_item(
             user_id=user_id,
             name=(name or file.filename or filename)[:256],
@@ -552,7 +552,7 @@ async def _resolve_parse_overrides(
 
 
 def _candidate_import_urls(url: str) -> list[str]:
-    """Google Workspace 友好：自动将分享链接转为可直接下载的 export 链接."""
+    """兼容 Google 云盘分享链接：自动转为可直接下载的 export 链接。"""
     import re
 
     candidates: list[str] = []
@@ -663,7 +663,7 @@ async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> 
         knowledge_item_type = _validate(content_type, len(content))
         _validate_magic(content_type, content[:_MAGIC_HEAD_BYTES])
         if knowledge_item_type == "document":
-            _validate_legacy_office_payload(content_type, content)
+            _validate_binary_office_payload(content_type, content)
     except HTTPException as e:
         logger.warning(
             "URL import validate failed ct=%s len=%d err=%s", content_type, len(content) if content else 0, e

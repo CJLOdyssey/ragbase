@@ -12,7 +12,7 @@ const scriptPath = fileURLToPath(
 
 function makeFixture(t, { baseline, files }) {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-guard-'));
-  const frontend = path.join(tempRoot, 'workspace', 'frontend');
+  const frontend = path.join(tempRoot, 'repo', 'frontend');
   const baselinePath = path.join(frontend, 'design', 'ui-guard-baseline.json');
   fs.mkdirSync(path.join(frontend, 'src', 'components'), { recursive: true });
   fs.writeFileSync(path.join(frontend, 'src', 'styles.css'), '.fixture {}\n');

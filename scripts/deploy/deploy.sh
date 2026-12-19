@@ -126,7 +126,7 @@ deploy_frontend() {
     fail "前端部署失败，已回滚"
   fi
 
-  # 滚动清理旧版本（保留 KEEP）
+  # 滚动清理历史版本（保留 KEEP）
   ls -1dt "$RELEASES_DIR"/*/ 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -rf
 }
 
@@ -156,7 +156,7 @@ deploy_backend() {
   local prev_sha=""
   [[ -f .deployed_sha ]] && prev_sha="$(cat .deployed_sha)"
 
-  # 依赖必须与新代码同步：git reset 只更新源码，venv 仍停在旧版本。
+  # 依赖必须与新代码同步：git reset 只更新源码，venv 仍停在此前版本。
   # 用 python -m uv 绕过 venv 内脚本失效的 shebang；uv 不在 venv 时先装。
   local py="${REPO}/.venv/bin/python"
   [[ -x "$py" ]] || fail "venv python 不存在: $py"

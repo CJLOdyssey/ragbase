@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 from core.infra.database import get_session_factory
-from orm import ChatMessage, ProjectRun
+from orm import ChatMessage, ChatRun
 from sqlalchemy import select
 
 
@@ -78,9 +78,9 @@ async def get_session_messages(
     """
     factory = get_session_factory()
     async with factory() as session:
-        runs_stmt = select(ProjectRun.id).where(ProjectRun.session_id == session_id)
+        runs_stmt = select(ChatRun.id).where(ChatRun.session_id == session_id)
         if exclude_run_id:
-            runs_stmt = runs_stmt.where(ProjectRun.id != exclude_run_id)
+            runs_stmt = runs_stmt.where(ChatRun.id != exclude_run_id)
         runs_result = await session.execute(runs_stmt)
         run_ids = [r[0] for r in runs_result.all()]
 

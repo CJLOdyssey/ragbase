@@ -16,7 +16,7 @@ from fastapi import APIRouter
 # xAI/Groq/Mistral/NVIDIA/OpenRouter 业界聚合实证；豆包/千帆/混元/阶跃为
 # 公开信息，个别可能随厂商调整 — 用户在表单中可随时修改）。
 #
-# 只登记运行时真能打通的供应商：本项目所有出站请求都走 OpenAI 兼容形态
+# 只登记运行时真能打通的供应商：所有出站请求都走 OpenAI 兼容形态
 # （Authorization: Bearer + /chat/completions、/embeddings、/rerank），
 # 没有 Anthropic /v1/messages 之类的原生协议适配层，故不收录 Anthropic。
 PROVIDERS: dict[str, dict[str, Any]] = {

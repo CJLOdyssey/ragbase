@@ -33,7 +33,7 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 
 > 历史问题根因：模型中心曾统一引入 Lobe `Mono`，同时 CSS 设置了 `fill: currentColor`，导致 DeepSeek 等彩色 Logo 被压成单色。不要恢复这两条规则。
 >
-> 本项目当前没有 SVGR 管线；未来若引入 `vite-plugin-svgr`，`model/**` 必须关闭
+> 当前没有 SVGR 管线；未来若引入 `vite-plugin-svgr`，`model/**` 必须关闭
 > `replaceAttrValues`/`removeFill` 等把品牌色替换成 `currentColor` 的规则。品牌 SVG
 > 只能通过 Color 组件或本地 `?raw` 资源进入页面，不能走 Mono 转换。
 

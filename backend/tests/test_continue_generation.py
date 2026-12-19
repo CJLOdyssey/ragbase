@@ -14,7 +14,7 @@ import pytest
 from services.run_service import RunService
 
 
-@pytest.mark.requirement("REQ-RUN-006")
+@pytest.mark.question("REQ-RUN-006")
 class TestContinueRun:
     """测试 continue_run 功能。"""
 
@@ -187,7 +187,7 @@ class TestContinueRun:
             mock_create_task.assert_called_once()
 
 
-@pytest.mark.requirement("REQ-RUN-006")
+@pytest.mark.question("REQ-RUN-006")
 class TestCompleteRunEndpoint:
     """测试 /api/runs/complete 端点。"""
 

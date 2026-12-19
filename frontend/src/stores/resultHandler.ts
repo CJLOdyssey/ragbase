@@ -110,7 +110,7 @@ export function handleResultEvent(
         return { ...m, ...updated, thinkingDone: true } as ChatMessage;
       });
     }
-    // 重新生成完成：给新模型消息挂答案分页（同 requirement 答案组 =
+    // 重新生成完成：给新模型消息挂答案分页（同 question 答案组 =
     // 既有 run 列表 + 新 run），切换走分支加载（父链 + 子孙链）。
     let pendingRegenerate = _s.pendingRegenerate;
     const done = msgs.find((m) => m.id === _s.streamingId);
@@ -122,7 +122,7 @@ export function handleResultEvent(
               ...m,
               userMsgId: pendingRegenerate!.userMsgId,
               answerVersions: answerRunIds.map(
-                () => pendingRegenerate!.requirement,
+                () => pendingRegenerate!.question,
               ),
               answerRunIds,
               currentAnswerVersion: answerRunIds.length - 1,
