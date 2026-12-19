@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Dropdown } from 'antd';
 import {
   ArrowLeft,
   FileText,
@@ -12,13 +11,11 @@ import {
 import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
 import {
   deleteKnowledgeItemChunk,
+  exportKnowledgeItemChunks,
   getIndexProgress,
   getKnowledgeItem,
-  indexKnowledgeItem,
   listAllKnowledgeItemChunks,
-  toggleKnowledgeItemChunk,
 } from '@/data/knowledge_items';
-import type { IndexParseOptions } from '../../api/client/knowledgeItems';
 import { useKbDetail } from '../knowledge-base/detail/useKbDetail';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
@@ -30,13 +27,8 @@ import { statusColor } from '../shared/statusColors';
 import ChunkCard from './ChunkCard';
 import KnowledgeItemInfoPanel from './KnowledgeItemInfoPanel';
 import InsertIndexModal from './InsertIndexModal';
-import ReindexParamsModal from './ReindexParamsModal';
-import { toWizardConfig } from './import-wizard/import_wizard_types';
 import { getKnowledgeItemStatus } from './knowledgeItemUtils';
 import { useToast } from '../../utils/useToast';
-import { exportChunks, type ChunkExportFormat } from './chunkExport';
-
-const INDEX_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
 function errorText(err: unknown, fallback: string): string {
   const message = (err as { message?: string } | null)?.message;
@@ -65,8 +57,7 @@ export default function KnowledgeItemDetailPage() {
   const [insertOpen, setInsertOpen] = useState(false);
   const [editingChunk, setEditingChunk] = useState<KnowledgeItemChunk | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KnowledgeItemChunk | null>(null);
-  const [paramsOpen, setParamsOpen] = useState(false);
-  const [indexingDeadline, setIndexingDeadline] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const itemQuery = useQuery({
     queryKey: ['knowledge-item-detail', id],
@@ -91,8 +82,10 @@ export default function KnowledgeItemDetailPage() {
     refetchInterval: (query) => {
       const stage = query.state.data?.stage;
       if (stage === 'done' || stage === 'failed') return false;
-      if (indexingDeadline && Date.now() < indexingDeadline) return 2000;
-      return stage ? 2000 : false;
+      if (stage) return 2000;
+      // 重训刚提交时进度 key 可能尚未写入：只要条目已有参数快照且未报错，
+      // 就持续轮询，避免从重训页返回详情页后停在初始态不刷新。
+      return item?.parseConfig && !item?.indexError ? 2000 : false;
     },
   });
   const progressStage = progressQuery.data?.stage;
@@ -108,36 +101,12 @@ export default function KnowledgeItemDetailPage() {
 
   const fallbackError = t('toast.error', { defaultValue: '操作失败' });
 
-  const toggleMutation = useMutation({
-    mutationFn: (v: { chunkId: string; enabled: boolean }) =>
-      toggleKnowledgeItemChunk(id!, v.chunkId, v.enabled),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['knowledge_item-chunks', id] }),
-    onError: (err) => toast(errorText(err, fallbackError), 'error'),
-  });
   const deleteMutation = useMutation({
     mutationFn: (chunkId: string) => deleteKnowledgeItemChunk(id!, chunkId),
     onSuccess: () => {
       setDeleteTarget(null);
       void queryClient.invalidateQueries({ queryKey: ['knowledge_item-chunks', id] });
       void queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] });
-    },
-    onError: (err) => toast(errorText(err, fallbackError), 'error'),
-  });
-  const indexMutation = useMutation({
-    mutationFn: async (options?: IndexParseOptions) => {
-      await indexKnowledgeItem(id!, options);
-    },
-    onSuccess: () => {
-      setParamsOpen(false);
-      setIndexingDeadline(Date.now() + INDEX_POLL_TIMEOUT_MS);
-      void queryClient.invalidateQueries({
-        queryKey: ['knowledge-item-progress', id],
-      });
-      toast(
-        t('knowledgeItems.list.indexSuccess'),
-        'success',
-      );
     },
     onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
@@ -170,8 +139,16 @@ export default function KnowledgeItemDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['knowledge-item-progress', id] });
   };
 
-  const handleExport = (format: ChunkExportFormat) => {
-    exportChunks(item?.name ?? 'chunks', allChunks, format);
+  const handleExport = async () => {
+    if (!item) return;
+    setExporting(true);
+    try {
+      await exportKnowledgeItemChunks(item.id, item.name);
+    } catch (err) {
+      toast(errorText(err, fallbackError), 'error');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const openEditor = (chunk: KnowledgeItemChunk) => setEditingChunk(chunk);
@@ -198,13 +175,10 @@ export default function KnowledgeItemDetailPage() {
   const progress = progressQuery.data;
   const liveStage =
     progress?.stage && progress.stage !== 'done' && progress.stage !== 'failed';
-  const indexing =
-    indexingDeadline !== null || liveStage
-      ? [{ id: item.id, deadline: Number.MAX_SAFE_INTEGER }]
-      : [];
+  const indexing = liveStage
+    ? [{ id: item.id, deadline: Number.MAX_SAFE_INTEGER }]
+    : [];
   const status = getKnowledgeItemStatus(item, indexing, progress);
-  // 已提交过解析参数（或已索引）的文件用「调整训练参数」重训；从未提交过的走「建立索引」
-  const canRetrain = Boolean(item.parseConfig) || item.indexed;
   const indexDisabledReason = !isDocument
     ? t('knowledgeItems.list.documentsOnly')
     : !item.knowledgeBaseId
@@ -237,44 +211,25 @@ export default function KnowledgeItemDetailPage() {
               {item.name}
             </h1>
             <div className="flex shrink-0 items-center gap-2.5">
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    { key: 'json', label: t('knowledgeItems.detail.exportJson') },
-                    { key: 'csv', label: t('knowledgeItems.detail.exportCsv') },
-                    { key: 'markdown', label: t('knowledgeItems.detail.exportMarkdown') },
-                  ],
-                  onClick: ({ key }) => handleExport(key as ChunkExportFormat),
-                }}
+              <UiButton
+                variant="secondary"
+                disabled={exporting}
+                onClick={() => void handleExport()}
+                data-testid="detail-export-action"
+                className="h-10 px-5 text-[16px] font-normal"
               >
-                <UiButton
-                  variant="secondary"
-                  className="h-10 px-5 text-[16px] font-normal"
-                >
-                  {t('knowledgeItems.detail.exportChunks')}
-                </UiButton>
-              </Dropdown>
+                {t('knowledgeItems.detail.exportChunks')}
+              </UiButton>
               {isDocument ? (
                 <UiButton
                   variant="secondary"
-                  disabled={!canIndex || indexMutation.isPending}
+                  disabled={!canIndex}
                   title={indexDisabledReason}
-                  onClick={() => {
-                    if (canRetrain) {
-                      setParamsOpen(true);
-                    } else {
-                      indexMutation.mutate(undefined);
-                    }
-                  }}
-                  data-testid={canRetrain ? 'detail-retrain-action' : 'detail-index-action'}
+                  onClick={() => navigate(`/knowledge-items/${item.id}/retrain`)}
+                  data-testid="detail-retrain-action"
                   className="h-10 px-5 text-[16px] font-normal"
                 >
-                  {indexMutation.isPending
-                    ? t('knowledgeItems.list.indexing')
-                    : canRetrain
-                      ? t('knowledgeItems.detail.trainParams')
-                      : t('knowledgeItems.list.index')}
+                  {t('knowledgeItems.detail.trainParams')}
                 </UiButton>
               ) : null}
               <UiButton
@@ -355,13 +310,6 @@ export default function KnowledgeItemDetailPage() {
                   key={chunk.id ?? `chunk-${i}`}
                   chunk={chunk}
                   index={i}
-                  togglePending={toggleMutation.isPending}
-                  onToggle={(c, enabled) => {
-                    if (c.id) {
-                      toggleMutation.mutate({ chunkId: c.id, enabled });
-                    }
-                  }}
-                  onEdit={openEditor}
                   onDelete={(c) => setDeleteTarget(c)}
                   onOpen={openEditor}
                 />
@@ -408,16 +356,6 @@ export default function KnowledgeItemDetailPage() {
           danger
           onConfirm={() => deleteTarget.id && deleteMutation.mutate(deleteTarget.id)}
           onCancel={() => setDeleteTarget(null)}
-        />
-      ) : null}
-      {paramsOpen ? (
-        <ReindexParamsModal
-          key={item.id}
-          item={item}
-          fallback={toWizardConfig(kb?.parserConfig)}
-          submitting={indexMutation.isPending}
-          onClose={() => setParamsOpen(false)}
-          onSubmit={(options) => indexMutation.mutate(options)}
         />
       ) : null}
     </div>

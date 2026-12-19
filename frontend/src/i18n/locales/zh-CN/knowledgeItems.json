@@ -313,7 +313,7 @@
       "processMode": "处理模式",
       "exportChunks": "导出分块",
       "trainParams": "调整训练参数",
-      "insert": "插入",
+      "insert": "插入数据",
       "normalMode": "常规模式",
       "qaMode": "QA 模式",
       "content": "内容",
@@ -367,7 +367,11 @@
       "assignKbFirst": "请先归属知识库",
       "renamed": "重命名成功",
       "tagsUpdated": "标签已更新",
-      "unassign": "移出知识库"
+      "unassign": "移出知识库",
+      "sourceUrl": "网页链接",
+      "sourceApi": "API",
+      "chars": "{{count}} 字符",
+      "startRetrain": "开始重建索引"
     }
   }
 }

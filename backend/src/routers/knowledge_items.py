@@ -12,7 +12,7 @@ from core.error_codes import ErrorCode, error_response
 from core.infra.logging_config import get_logger
 from core.infra.safe_http import ResponseTooLargeError, safe_async_request
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from httpx import Timeout
 from pydantic import BaseModel, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -131,6 +131,7 @@ class KnowledgeItem(BaseModel):
     chunk_count: int | None = None
     # 该条目上次导入/重训时使用的解析参数快照（可空 = 尚未提交过参数）
     parse_config: dict[str, Any] | None = None
+    raw_text_length: int | None = None
 
 
 class KnowledgeItemListOut(BaseModel):
@@ -287,6 +288,7 @@ def _to_item(knowledge_item: Any, chunk_count: int | None = None) -> KnowledgeIt
     updated = getattr(knowledge_item, "updated_at", None)
     raw_index_error = getattr(knowledge_item, "index_error", None)
     raw_parse_config = getattr(knowledge_item, "parse_config", None)
+    raw_text_len = getattr(knowledge_item, "raw_text_length", None)
     return KnowledgeItem(
         id=knowledge_item.id,
         name=knowledge_item.name,
@@ -304,6 +306,7 @@ def _to_item(knowledge_item: Any, chunk_count: int | None = None) -> KnowledgeIt
         updated_at=updated,
         chunk_count=chunk_count,
         parse_config=raw_parse_config if isinstance(raw_parse_config, dict) else None,
+        raw_text_length=raw_text_len if isinstance(raw_text_len, int) else None,
     )
 
 
@@ -1045,6 +1048,52 @@ async def get_knowledge_item_progress(knowledge_item_id: str, request: Request) 
     if progress is None:
         return {"stage": None}
     return progress
+
+
+@router.get("/api/knowledge-items/{knowledge_item_id}/export")
+async def export_knowledge_item_chunks(knowledge_item_id: str, request: Request) -> Any:
+    """导出全部分块为 XLSX（q/a 两列，对齐 FastGPT 的导出分块按钮）。"""
+    user_id = get_user_id(request)
+    knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
+    if knowledge_item is None:
+        raise error_response(ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND, detail="知识条目不存在")
+
+    from rag.rag_chunk_export import build_chunks_xlsx
+    from rag.rag_store import PgVectorStore
+
+    store = PgVectorStore()
+    rows: list[tuple[str, str]] = []
+    offset = 0
+    while len(rows) < 50_000:
+        batch = await store.list_knowledge_item_chunks(
+            knowledge_item_id, user_id, limit=1000, offset=offset
+        )
+        if not batch:
+            break
+        for chunk in batch:
+            metadata = chunk.get("metadata") or {}
+            original = metadata.get("original_text") if isinstance(metadata, dict) else None
+            text = (
+                original
+                if isinstance(original, str) and original.strip()
+                else str(chunk.get("text") or "")
+            )
+            rows.append((text, ""))
+        offset += len(batch)
+        if len(batch) < 1000:
+            break
+
+    filename = f"{Path(knowledge_item.name).stem or 'chunks'}.xlsx"
+    return Response(
+        content=build_chunks_xlsx(rows),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": (
+                f"attachment; filename=chunks.xlsx; filename*=UTF-8''"
+                f"{urllib.parse.quote(filename)}"
+            )
+        },
+    )
 
 
 @router.get("/api/knowledge-items/{knowledge_item_id}/chunks", response_model=list[KnowledgeItemChunkOut])

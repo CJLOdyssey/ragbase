@@ -422,3 +422,28 @@ export async function addQaChunks(
   });
   return data;
 }
+
+/**
+ * 导出分块 XLSX（后端生成，q/a 两列）并触发浏览器下载。
+ * 与 FastGPT 的「导出分块」单按钮行为一致，不再弹格式下拉菜单。
+ */
+export async function exportKnowledgeItemChunks(
+  knowledgeItemId: string,
+  fileName: string,
+): Promise<void> {
+  const { data } = await api.get(`/knowledge-items/${knowledgeItemId}/export`, {
+    responseType: 'blob',
+  });
+  const blob = new Blob([data], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stem = fileName.replace(/\.[^.]+$/, '') || 'chunks';
+  a.href = url;
+  a.download = `${stem}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

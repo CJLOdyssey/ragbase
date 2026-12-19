@@ -251,6 +251,7 @@ async def _index_knowledge_item_locked(
 
         # 预览与索引共用同一解析入口（PDF OCR / 内嵌图片 OCR / Office 表格结构化），
         # 保证「预览看到的文本」与「最终入库的文本」一致。
+        raw_text_length: int | None = None
         parsed = await parse_document_text(
             knowledge_item.storage_path,
             user_id,
@@ -258,6 +259,7 @@ async def _index_knowledge_item_locked(
             on_progress=_on_parse_progress,
         )
         text = parsed.text
+        raw_text_length = len(text)
 
         # 文档级元数据提取（作者、日期、标题）——存入
         # 分块元数据，用于更丰富的引用与过滤。
@@ -473,7 +475,9 @@ async def _index_knowledge_item_locked(
             )
             return {"indexed": False, "skipped": "stale"}
 
-        await set_knowledge_item_index_result(knowledge_item.id, True, None)
+        await set_knowledge_item_index_result(
+            knowledge_item.id, True, None, raw_text_length=raw_text_length
+        )
 
         await set_index_progress(knowledge_item_id, "done", 100, "Indexing complete")
         return {"indexed": True, "chunks": len(chunks)}

@@ -10,10 +10,10 @@ import {
   addKnowledgeItemChunk,
   deleteKnowledgeItemChunk,
   listKnowledgeItemChunks,
-  toggleKnowledgeItemChunk,
-  updateKnowledgeItemChunk,
 } from '@/data/knowledge_items';
+import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
 import ChunkCard from './ChunkCard';
+import InsertIndexModal from './InsertIndexModal';
 import QaImportPanel from './QaImportPanel';
 import UiButton from '@/ui/button';
 import UiTextarea from '@/ui/textarea';
@@ -35,8 +35,7 @@ export default function KnowledgeItemChunksModal({
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [draft, setDraft] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editText, setEditText] = useState('');
+  const [editingChunk, setEditingChunk] = useState<KnowledgeItemChunk | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'chunks' | 'qa'>('chunks');
   const pageSize = 20;
@@ -62,14 +61,6 @@ export default function KnowledgeItemChunksModal({
       void invalidate();
     },
   });
-  const editMutation = useMutation({
-    mutationFn: (vars: { chunkId: string; text: string }) =>
-      updateKnowledgeItemChunk(knowledge_item.id, vars.chunkId, vars.text),
-    onSuccess: () => {
-      setEditingId(null);
-      void invalidate();
-    },
-  });
   const deleteMutation = useMutation({
     mutationFn: (chunkId: string) => deleteKnowledgeItemChunk(knowledge_item.id, chunkId),
     onSuccess: () => {
@@ -77,12 +68,6 @@ export default function KnowledgeItemChunksModal({
       void invalidate();
     },
   });
-  const toggleMutation = useMutation({
-    mutationFn: (vars: { chunkId: string; enabled: boolean }) =>
-      toggleKnowledgeItemChunk(knowledge_item.id, vars.chunkId, vars.enabled),
-    onSuccess: () => void invalidate(),
-  });
-
   const all = chunks ?? [];
   const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
   // 删除分块后列表收缩：page 可能越界（如第 2/2 页删空）——派生钳制到末页，
@@ -167,27 +152,7 @@ export default function KnowledgeItemChunksModal({
                   <ChunkCard
                     chunk={chunk}
                     index={globalIdx}
-                    togglePending={toggleMutation.isPending}
-                    isEditing={editingId === chunk.id}
-                    editValue={editText}
-                    onEditValueChange={setEditText}
-                    onEditCancel={() => setEditingId(null)}
-                    onEditSave={() => {
-                      if (chunk.id) {
-                        editMutation.mutate({ chunkId: chunk.id, text: editText.trim() });
-                      }
-                    }}
-                    onToggle={(c, enabled) => {
-                      if (c.id) {
-                        toggleMutation.mutate({ chunkId: c.id, enabled });
-                      }
-                    }}
-                    onEdit={(c) => {
-                      if (c.id) {
-                        setEditingId(c.id);
-                        setEditText(c.text);
-                      }
-                    }}
+                    onOpen={(c) => c.id && setEditingChunk(c)}
                     onDelete={(c) => c.id && setDeleteTarget(c.id)}
                   />
                 </li>
@@ -251,6 +216,20 @@ export default function KnowledgeItemChunksModal({
             </div>
           </div>
         </div>
+      )}
+
+      {editingChunk && (
+        <InsertIndexModal
+          open={true}
+          onClose={() => setEditingChunk(null)}
+          itemId={knowledge_item.id}
+          itemName={knowledge_item.name}
+          chunk={editingChunk}
+          onDone={() => {
+            setEditingChunk(null);
+            void invalidate();
+          }}
+        />
       )}
 
       {deleteTarget && (

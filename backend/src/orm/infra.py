@@ -146,6 +146,11 @@ class KnowledgeItemDB(Base):
         nullable=True,
         comment="Parsing params snapshot used by the last import; reused on rebuild/retry",
     )
+    raw_text_length: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Parsed raw text length from the last successful parse (FastGPT rawTextLength)",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

@@ -310,7 +310,9 @@ class TestIndexKnowledgeItem:
         assert store.add.call_args.kwargs["user_id"] == "u1"
         assert store.add.call_args.kwargs["replace_knowledge_item_id"] == "a1"
         store.clear_knowledge_item.assert_not_awaited()
-        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", True, None)
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with(
+            "a1", True, None, raw_text_length=ANY
+        )
 
     @pytest.mark.asyncio
     async def test_chunks_carry_knowledge_item_provenance(self, tmp_path):

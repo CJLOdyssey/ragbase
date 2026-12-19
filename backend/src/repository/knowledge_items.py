@@ -233,7 +233,11 @@ async def increment_knowledge_item_usage(knowledge_item_id: str) -> None:
 
 
 async def set_knowledge_item_index_result(
-    knowledge_item_id: str, indexed: bool, index_error: str | None
+    knowledge_item_id: str,
+    indexed: bool,
+    index_error: str | None,
+    *,
+    raw_text_length: int | None = None,
 ) -> None:
     """将索引终态持久化到资源行。
 
@@ -251,6 +255,8 @@ async def set_knowledge_item_index_result(
                 # 成功即清零失败计数，后续文件变更重建按首次失败重新退避。
                 knowledge_item.index_retry_count = 0
                 knowledge_item.index_next_retry_at = None
+                if raw_text_length is not None:
+                    knowledge_item.raw_text_length = max(0, int(raw_text_length))
             elif index_error is not None:
                 count = int(knowledge_item.index_retry_count or 0) + 1
                 knowledge_item.index_retry_count = count

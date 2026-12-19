@@ -313,7 +313,7 @@
       "processMode": "Process Mode",
       "exportChunks": "Export Chunks",
       "trainParams": "Adjust Training Params",
-      "insert": "Insert",
+      "insert": "Insert Data",
       "normalMode": "Regular Mode",
       "qaMode": "QA Mode",
       "content": "Content",
@@ -367,7 +367,11 @@
       "assignKbFirst": "Assign to a knowledge base first",
       "renamed": "Renamed successfully",
       "tagsUpdated": "Tags updated",
-      "unassign": "Remove from knowledge base"
+      "unassign": "Remove from knowledge base",
+      "sourceUrl": "Web Link",
+      "sourceApi": "API",
+      "chars": "{{count}} chars",
+      "startRetrain": "Start Reindexing"
     }
   }
 }

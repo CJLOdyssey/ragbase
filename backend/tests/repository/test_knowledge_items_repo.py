@@ -63,11 +63,14 @@ async def test_set_knowledge_item_index_result_persists_error() -> None:
     assert failed.indexed is False
     assert failed.index_error == "startxref not found"
 
-    await set_knowledge_item_index_result(knowledge_item.id, True, None)
+    await set_knowledge_item_index_result(
+        knowledge_item.id, True, None, raw_text_length=321
+    )
     ok = await get_knowledge_item(knowledge_item.id)
     assert ok is not None
     assert ok.indexed is True
     assert ok.index_error is None
+    assert ok.raw_text_length == 321
 
 
 @pytest.mark.asyncio
