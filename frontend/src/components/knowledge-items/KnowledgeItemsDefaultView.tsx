@@ -249,7 +249,7 @@ export default function KnowledgeItemsDefaultView({
                           onTimeRangeChange('all');
                           onCustomTimeChange('', '');
                         }}
-                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 text-sm font-medium text-[var(--color-text-variant)] transition-colors hover:text-[var(--color-text)]"
                       >
                         {t('common.clearFilters', { defaultValue: '清除筛选' })}
                       </UiButton>

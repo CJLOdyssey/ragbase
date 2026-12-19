@@ -129,10 +129,10 @@ class KnowledgeItemDB(Base):
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     storage_path: Mapped[str] = mapped_column(String(512), nullable=False)
     source: Mapped[str] = mapped_column(
-        String(16), default="upload", comment="upload | url — B/C: sharepoint, s3, db, dir"
+        String(16), default="upload", comment="Data ingestion source: upload | url"
     )
     source_ref: Mapped[str | None] = mapped_column(
-        Text, nullable=True, comment="URL for source=url; connector-native ref for B/C sources"
+        Text, nullable=True, comment="Original URL when source=url"
     )
     knowledge_base_id: Mapped[str | None] = mapped_column(
         String(36), nullable=True, index=True, comment="Optional KB grouping"
@@ -177,7 +177,7 @@ class KnowledgeItemDB(Base):
     raw_text_length: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
-        comment="Parsed raw text length from the last successful parse (FastGPT rawTextLength)",
+        comment="Character count of the last successful parse",
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)

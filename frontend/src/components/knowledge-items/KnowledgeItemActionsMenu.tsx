@@ -78,7 +78,7 @@ export default function KnowledgeItemActionsMenu({
         top: menu.pos.top,
         right: menu.pos.right,
       }}
-      className="z-50 w-[140px] max-h-[320px] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shadow-xl"
+      className="z-50 w-[140px] max-h-[320px] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1 shadow-xl"
       role="menu"
       aria-label={t('knowledgeItems.more', { defaultValue: '更多操作' })}
       onClick={(e) => e.stopPropagation()}
@@ -252,7 +252,7 @@ export default function KnowledgeItemActionsMenu({
           <UiButton
             type="button"
             onClick={onBack}
-            className="w-full text-left px-3 py-1.5 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] flex items-center gap-2 border-b border-[var(--color-border-subtle)] mb-1"
+            className="w-full text-left px-3 py-1.5 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-surface-high)] flex items-center gap-2 border-b border-[var(--color-border-subtle)] mb-1"
           >
             <ArrowLeft size={12} /> {t('knowledgeItems.uncategorized.back')}
           </UiButton>
@@ -266,7 +266,7 @@ export default function KnowledgeItemActionsMenu({
                 onAssign?.(knowledgeItem.id, kb.id);
               }}
               data-testid={`assign-kb-${kb.id}`}
-              className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-hover)] flex items-center gap-2 ${
+              className={`w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-high)] flex items-center gap-2 ${
                 knowledgeItem.knowledgeBaseId === kb.id
                   ? 'text-[var(--color-accent)]'
                   : ''

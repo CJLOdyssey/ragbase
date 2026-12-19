@@ -17,9 +17,6 @@ function makeFixture(t, { baseline, files }) {
   fs.mkdirSync(path.join(frontend, 'src', 'components'), { recursive: true });
   fs.writeFileSync(path.join(frontend, 'src', 'styles.css'), '.fixture {}\n');
   fs.mkdirSync(path.join(frontend, 'design'), { recursive: true });
-  fs.mkdirSync(path.join(tempRoot, 'docs', 'test-evidence', 'ui_audit_after'), {
-    recursive: true,
-  });
 
   for (const [file, lines] of Object.entries(files)) {
     const target = path.join(frontend, 'src', file);

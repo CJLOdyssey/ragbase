@@ -33,9 +33,9 @@ const VARIANT: Record<Exclude<ButtonVariant, 'unstyled'>, string> = {
   primary:
     'border-none bg-[var(--color-accent)] text-[var(--color-text-on-accent)] hover:bg-[var(--color-accent-hover)]',
   secondary:
-    'border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]',
+    'border border-[var(--color-border)] bg-[var(--color-surface-low)] text-[var(--color-text)] hover:bg-[var(--color-surface-high)]',
   ghost:
-    'border-none bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]',
+    'border-none bg-transparent text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]',
   danger:
     'border-none bg-[var(--color-danger-strong)] text-[var(--color-text-on-accent)] hover:brightness-110',
   link: 'border-none bg-transparent px-0 text-[var(--color-accent)] hover:text-[var(--color-accent-hover)]',

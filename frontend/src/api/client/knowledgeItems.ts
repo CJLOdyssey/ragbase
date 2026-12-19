@@ -421,7 +421,7 @@ export async function addQaChunks(
 
 /**
  * 导出分块 XLSX（后端生成，q/a 两列）并触发浏览器下载。
- * 与 FastGPT 的「导出分块」单按钮行为一致，不再弹格式下拉菜单。
+ * 导出分块采用单按钮入口。
  */
 export async function exportKnowledgeItemChunks(
   knowledgeItemId: string,

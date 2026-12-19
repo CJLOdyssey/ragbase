@@ -160,7 +160,7 @@ export default function AvatarPicker({
           avatar={avatar}
           size={size}
           radius={radius}
-          background="var(--kbw-primary)"
+          background="var(--color-accent)"
           fallback={fallback}
           className="kb-info__avatar"
         />
@@ -197,7 +197,7 @@ export default function AvatarPicker({
                 avatar={draft}
                 size={48}
                 radius={10}
-                background="var(--kbw-primary)"
+                background="var(--color-accent)"
                 fallback={fallback}
               />
             </div>

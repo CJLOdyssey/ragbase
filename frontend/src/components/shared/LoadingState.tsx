@@ -28,16 +28,16 @@ export default function LoadingState({
         {Array.from({ length: rows }).map((_, index) => (
           <div
             key={index}
-            className="flex animate-pulse items-center gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3"
+            className="flex animate-pulse items-center gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 py-3"
           >
-            <div className="h-8 w-8 shrink-0 rounded-md bg-[var(--color-surface-hover)]" />
+            <div className="h-8 w-8 shrink-0 rounded-md bg-[var(--color-surface-high)]" />
             <div className="flex-1 space-y-2">
               <div
-                className="h-3 rounded bg-[var(--color-surface-hover)]"
+                className="h-3 rounded bg-[var(--color-surface-high)]"
                 style={{ width: `${72 - (index % 3) * 12}%` }}
               />
               <div
-                className="h-2.5 rounded bg-[var(--color-surface-hover)]"
+                className="h-2.5 rounded bg-[var(--color-surface-high)]"
                 style={{ width: `${44 + (index % 3) * 8}%` }}
               />
             </div>

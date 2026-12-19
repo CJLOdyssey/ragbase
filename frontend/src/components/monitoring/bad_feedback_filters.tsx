@@ -41,8 +41,8 @@ export function StatusFilter({
           onClick={() => onChange(status.value)}
           className={`px-2 py-1 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 ${
             value === status.value
-              ? 'bg-[var(--color-surface-hover)] text-[var(--color-text-primary)]'
-              : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+              ? 'bg-[var(--color-surface-high)] text-[var(--color-text)]'
+              : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-variant)]'
           }`}
           data-testid={`review-status-${status.value}`}
         >

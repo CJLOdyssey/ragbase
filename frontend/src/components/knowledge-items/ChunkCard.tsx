@@ -10,7 +10,7 @@ export interface ChunkCardProps {
   chunk: KnowledgeItemChunk;
   /** 全局分块序号（0 基）；悬停时显示 #N ID。 */
   index: number;
-  /** 点击卡片正文（与 FastGPT 一致：点击分块打开编辑弹窗）。 */
+  /** 点击卡片正文打开分块编辑弹窗。 */
   onOpen?: (chunk: KnowledgeItemChunk) => void;
   /** 悬停时右下角删除按钮（未传则不显示）。 */
   onDelete?: (chunk: KnowledgeItemChunk) => void;
@@ -21,7 +21,7 @@ export interface ChunkCardProps {
 }
 
 /**
- * 分块卡片 —— 对齐 FastGPT DataCard 的分块展示：
+ * 分块卡片 —— 统一的分块展示：
  * - 常态只展示正文与右上角状态，不常驻「CHUNK #N」等冗余标签；
  * - 悬停才显示左上角 `#N ID:...` 与右下角字符数/删除；
  * - 点击正文打开编辑弹窗，不提供额外的开关、编辑图标或标签堆叠。
@@ -107,7 +107,7 @@ export default function ChunkCard({
               event.stopPropagation();
               onDelete(chunk);
             }}
-            className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-danger)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-danger)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 size={13} />
           </UiButton>

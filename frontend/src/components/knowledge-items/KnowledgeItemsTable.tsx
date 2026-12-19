@@ -103,7 +103,7 @@ function KbCell({
     <CellCenter>
       {kbName ? (
         <span
-          className="truncate text-xs text-[var(--color-text-secondary)]"
+          className="truncate text-xs text-[var(--color-text-variant)]"
           title={kbName}
         >
           {kbName}
@@ -164,7 +164,7 @@ export default function KnowledgeItemsTable({
   const resetMenuMode = () => setAssignModeId(null);
 
   const menuItemClass =
-    'flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm leading-5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]';
+    'flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm leading-5 text-[var(--color-text-variant)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]';
 
   const kbNameById = useMemo(
     () => new Map(kbs.map((k) => [k.id, k.name])),
@@ -390,7 +390,7 @@ export default function KnowledgeItemsTable({
     if (progress && progress.percentage < 100) {
       return (
         <CellCenter>
-          <span className="text-xs font-mono text-[var(--color-text-secondary)]">
+          <span className="text-xs font-mono text-[var(--color-text-variant)]">
             {Math.round(progress.percentage)}%
           </span>
         </CellCenter>
@@ -398,7 +398,7 @@ export default function KnowledgeItemsTable({
     }
     return (
       <CellCenter>
-        <span className="text-xs font-mono text-[var(--color-text-secondary)]">
+        <span className="text-xs font-mono text-[var(--color-text-variant)]">
           {knowledge_item.chunkCount ?? '—'}
         </span>
       </CellCenter>
@@ -413,7 +413,7 @@ export default function KnowledgeItemsTable({
             <KnowledgeFileIcon name={knowledge_item.name} size={18} />
             <a
               href={`/knowledge-items/${knowledge_item.id}`}
-              className="truncate text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:underline hover:text-[var(--color-accent)]"
+              className="truncate text-sm font-medium text-[var(--color-text)] cursor-pointer hover:underline hover:text-[var(--color-accent)]"
               title={t('knowledgeItems.detail.openDetail')}
               onClick={(e) => e.stopPropagation()}
             >
@@ -442,7 +442,7 @@ export default function KnowledgeItemsTable({
       case 'size':
         return (
           <CellCenter>
-            <span className="text-xs font-mono text-[var(--color-text-secondary)]">
+            <span className="text-xs font-mono text-[var(--color-text-variant)]">
               {formatSize(knowledge_item.sizeBytes)}
             </span>
           </CellCenter>
@@ -465,7 +465,7 @@ export default function KnowledgeItemsTable({
       case 'updated':
         return (
           <CellCenter>
-            <span className="text-xs font-mono text-[var(--color-text-secondary)]">
+            <span className="text-xs font-mono text-[var(--color-text-variant)]">
               {formatUpdatedAt(knowledge_item.updatedAt)}
             </span>
           </CellCenter>

@@ -323,7 +323,7 @@ export default function KnowledgeBasePage() {
                     className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors ${
                       batchMode
                         ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                        : 'border-[var(--color-accent-soft)] bg-[var(--kb-card-bg)] text-[var(--color-accent)] hover:bg-[var(--color-surface-hover)]'
+                        : 'border-[var(--color-accent-soft)] bg-[var(--kb-card-bg)] text-[var(--color-accent)] hover:bg-[var(--color-surface-high)]'
                     }`}
                   >
                     <CheckSquare size={16} />
@@ -398,7 +398,7 @@ export default function KnowledgeBasePage() {
                         <UiButton
                           type="button"
                           onClick={() => setQuery('')}
-                          className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                          className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 text-sm font-medium text-[var(--color-text-variant)] transition-colors hover:text-[var(--color-text)]"
                         >
                           {t('common.clearFilters', {
                             defaultValue: '清除筛选',

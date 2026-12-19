@@ -51,7 +51,7 @@ export default function RoleEditDialog({
           <div className="text-xs font-medium text-[var(--color-text-muted)]">
             {t('admin.users.user')}
           </div>
-          <div className="mt-1 break-all text-sm font-medium text-[var(--color-text-primary)]">
+          <div className="mt-1 break-all text-sm font-medium text-[var(--color-text)]">
             {user.name || user.email}
           </div>
           <div className="mt-0.5 break-all font-mono text-xs text-[var(--color-text-muted)]">
@@ -62,7 +62,7 @@ export default function RoleEditDialog({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="role-edit-select"
-            className="text-xs font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-variant)]"
           >
             {t('admin.users.role')}
           </label>
@@ -71,7 +71,7 @@ export default function RoleEditDialog({
             value={role}
             onChange={(event) => setRole(normalizeRole(event.target.value))}
             aria-label={t('admin.users.roleSelect')}
-            className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 pr-8 text-sm text-[var(--color-text-primary)] outline-none transition-colors focus:border-[var(--accent-45)] focus:shadow-[var(--focus-ring)]"
+            className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 pr-8 text-sm text-[var(--color-text)] outline-none transition-colors focus:border-[var(--accent-45)] focus:shadow-[var(--focus-ring)]"
           >
             {ROLE_OPTIONS.map((option) => (
               <option key={option} value={option}>

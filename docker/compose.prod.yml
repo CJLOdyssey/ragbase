@@ -82,7 +82,7 @@ services:
     <<: *restart-policy
     logging: *default-logging
     environment:
-      # 迁移只由 backend 执行（P13）；celery 跳过，避免并发 alembic 竞争
+      # 迁移只由 backend 执行；celery 跳过，避免并发 alembic 竞争
       SKIP_MIGRATIONS: "1"
       PYTHONFAULTHANDLER: "1"
       PYTHONFAULTHANDLER_ALL_THREADS: "1"

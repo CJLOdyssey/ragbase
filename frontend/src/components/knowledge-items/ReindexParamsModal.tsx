@@ -200,7 +200,7 @@ export default function ReindexParamsModal({
                     ? 'bg-[var(--color-accent)] text-white'
                     : step > index
                       ? 'bg-[var(--color-accent-tint)] text-[var(--color-accent)]'
-                      : 'bg-[var(--color-surface-hover)] text-[var(--color-text-muted)]'
+                      : 'bg-[var(--color-surface-high)] text-[var(--color-text-muted)]'
                 }`}
               >
                 {index + 1}
@@ -208,7 +208,7 @@ export default function ReindexParamsModal({
               <span
                 className={
                   step === index
-                    ? 'text-[var(--color-text-primary)]'
+                    ? 'text-[var(--color-text)]'
                     : 'text-[var(--color-text-muted)]'
                 }
               >
@@ -257,7 +257,7 @@ export default function ReindexParamsModal({
                   </span>
                   {preview.parseEngine && (
                     <span
-                      className="rounded-full bg-[var(--color-surface-hover)] px-2 py-0.5 text-[11px]"
+                      className="rounded-full bg-[var(--color-surface-high)] px-2 py-0.5 text-[11px]"
                       data-testid="reindex-preview-engine"
                     >
                       {formatParseEngine(preview.parseEngine)}
@@ -278,7 +278,7 @@ export default function ReindexParamsModal({
                           <span>#{chunk.index}</span>
                         )}
                       </div>
-                      <p className="m-0 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--color-text-primary)]">
+                      <p className="m-0 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--color-text)]">
                         {chunk.text}
                       </p>
                     </div>
@@ -298,7 +298,7 @@ export default function ReindexParamsModal({
                 <span>{t('knowledgeItems.wizard.confirm.action', { defaultValue: '操作' })}</span>
               </div>
               <div className="grid grid-cols-[1fr_120px_100px] items-center px-4 py-3 text-sm">
-                <span className="truncate text-[var(--color-text-primary)]">{item.name}</span>
+                <span className="truncate text-[var(--color-text)]">{item.name}</span>
                 <span className="text-xs text-[var(--color-text-muted)]">
                   {t('knowledgeItems.wizard.confirm.waiting', { defaultValue: '等待中' })}
                 </span>

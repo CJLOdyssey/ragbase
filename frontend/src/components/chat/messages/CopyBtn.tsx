@@ -20,7 +20,7 @@ export function CopyBtn({
   const copied = isCopied(key);
   return (
     <UiButton
-      className={`${className || 'min-w-[32px] min-h-[32px] px-1.5 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center justify-center transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]'}${copied ? ' !text-[var(--color-accent)] hover:!text-[var(--color-accent)] hover:!bg-[var(--color-surface-hover)]' : ''}`}
+      className={`${className || 'min-w-[32px] min-h-[32px] px-1.5 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center justify-center transition-colors duration-150 hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)]'}${copied ? ' !text-[var(--color-accent)] hover:!text-[var(--color-accent)] hover:!bg-[var(--color-surface-high)]' : ''}`}
       onClick={async () => {
         const ok = await copy(text, key);
         // 复制失败不静默：execCommand/权限拒绝等路径给出可见反馈。

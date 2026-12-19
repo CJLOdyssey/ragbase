@@ -74,7 +74,7 @@ function FeedbackSourceBlock({
                 key={key}
                 type="button"
                 onClick={() => onToggleSource(key)}
-                className="rounded border border-[var(--color-border)] bg-transparent px-1.5 py-0.5 text-2xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                className="rounded border border-[var(--color-border)] bg-transparent px-1.5 py-0.5 text-2xs text-[var(--color-text-variant)] hover:text-[var(--color-text)]"
                 data-testid={`review-source-${item.feedback_id}-${index}`}
               >
                 {label}
@@ -93,7 +93,7 @@ function FeedbackSourceBlock({
         openSource === sourceKey(item.feedback_id, index) && src.text ? (
           <pre
             key={`text-${index}`}
-            className="m-0 max-h-32 overflow-y-auto whitespace-pre-wrap rounded bg-[var(--color-surface)] p-2 font-mono text-2xs leading-relaxed text-[var(--color-text-secondary)]"
+            className="m-0 max-h-32 overflow-y-auto whitespace-pre-wrap rounded bg-[var(--color-surface)] p-2 font-mono text-2xs leading-relaxed text-[var(--color-text-variant)]"
           >
             {src.text}
           </pre>
@@ -148,7 +148,7 @@ function ReviewActionBar({
         }
         disabled={dismissed}
         aria-label={t('monitoring.review.selectCause')}
-        className="h-7 px-1.5 rounded-md border border-[var(--color-border)] bg-transparent text-2xs text-[var(--color-text-secondary)] cursor-pointer disabled:opacity-50"
+        className="h-7 px-1.5 rounded-md border border-[var(--color-border)] bg-transparent text-2xs text-[var(--color-text-variant)] cursor-pointer disabled:opacity-50"
       >
         <option value="" disabled>
           {t('monitoring.review.selectCause')}
@@ -164,7 +164,7 @@ function ReviewActionBar({
           <UiButton
             type="button"
             onClick={() => onResolve(item)}
-            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--color-border)] bg-transparent text-2xs text-[var(--color-success)] cursor-pointer hover:bg-[var(--color-surface-hover)]"
+            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--color-border)] bg-transparent text-2xs text-[var(--color-success)] cursor-pointer hover:bg-[var(--color-surface-high)]"
           >
             <CheckCheck size={11} />
             {t('monitoring.review.resolve')}
@@ -172,7 +172,7 @@ function ReviewActionBar({
           <UiButton
             type="button"
             onClick={() => onDismiss(item)}
-            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border-none bg-transparent text-2xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-secondary)]"
+            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border-none bg-transparent text-2xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-variant)]"
           >
             <X size={11} />
             {t('monitoring.review.dismiss')}
@@ -233,7 +233,7 @@ function BadFeedbackRow({
       data-testid={`review-item-${item.feedback_id}`}
     >
       <div className="flex items-start justify-between gap-3 mb-1.5">
-        <span className="text-xs text-[var(--color-text-secondary)] line-clamp-1">
+        <span className="text-xs text-[var(--color-text-variant)] line-clamp-1">
           {item.query || '—'}
         </span>
         <span className="shrink-0 font-mono text-2xs text-[var(--color-text-muted)]">
@@ -293,7 +293,7 @@ function BadFeedbackRow({
           defaultValue: '复核备注',
         })}
         onChange={(event) => onNote(item.feedback_id, event.target.value)}
-        className="mt-1.5 h-7 w-full rounded-md border border-[var(--color-border)] bg-transparent px-2 text-2xs text-[var(--color-text-secondary)]"
+        className="mt-1.5 h-7 w-full rounded-md border border-[var(--color-border)] bg-transparent px-2 text-2xs text-[var(--color-text-variant)]"
         data-testid={`review-note-input-${item.feedback_id}`}
       />
       {causeFilter ? (
@@ -414,7 +414,7 @@ export default function BadFeedbackPanel({
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 m-0 text-sm font-medium text-[var(--color-text-primary)]">
+        <h2 className="flex items-center gap-2 m-0 text-sm font-medium text-[var(--color-text)]">
           <MessageSquareWarning
             size={16}
             className="text-[var(--color-warning)]"

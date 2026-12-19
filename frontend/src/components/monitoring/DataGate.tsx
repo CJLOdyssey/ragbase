@@ -29,12 +29,12 @@ export default function DataGate({
           size={24}
           className="text-[var(--color-warning)]"
         />
-        <span className="text-sm text-[var(--color-text-secondary)]">
+        <span className="text-sm text-[var(--color-text-variant)]">
           {t('monitoring.loadFailed')}
         </span>
         <UiButton
           type="button"
-          className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-high)] text-[var(--color-text-variant)] hover:text-[var(--color-text)]"
           onClick={onRetry}
           data-testid="monitoring-retry"
         >

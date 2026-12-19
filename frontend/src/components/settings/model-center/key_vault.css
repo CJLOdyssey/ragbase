@@ -33,7 +33,7 @@
   min-width: 0;
   font-size: 12px;
   letter-spacing: 0.04em;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -42,7 +42,7 @@
 
 .mc7-root .kv-count-num {
   font-size: var(--text-sm);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -85,11 +85,11 @@
   margin: 8px 0 14px;
   font-size: var(--text-xs);
   line-height: 1.7;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 
 .mc7-root .kv-modal-desc b {
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 
 .mc7-root .kv-input {
@@ -100,7 +100,7 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: 8px;
   font-size: var(--text-sm);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   outline: none;
 }
 
@@ -137,8 +137,8 @@
 }
 
 .mc7-root .kv-btn.is-quiet {
-  background: var(--color-surface-hover);
-  color: var(--color-text-secondary);
+  background: var(--color-surface-high);
+  color: var(--color-text-variant);
   border: 1px solid var(--color-border-subtle);
 }
 

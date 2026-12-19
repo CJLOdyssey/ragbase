@@ -188,7 +188,7 @@ export default function InsertIndexModal({
       width={900}
       footer={
         <UiButton
-          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-low)] text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)]"
           onClick={onClose}
         >
           {t('common.close')}
@@ -219,7 +219,7 @@ export default function InsertIndexModal({
       {isEdit || tab === 'normal' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[var(--color-text-secondary)]">
+            <label className="text-xs font-medium text-[var(--color-text-variant)]">
               {isEdit ? t('knowledgeItems.detail.chunkContent') : t('knowledgeItems.detail.content')}
             </label>
             <UiTextarea
@@ -227,19 +227,19 @@ export default function InsertIndexModal({
               onChange={(e) => setContent(e.target.value)}
               rows={14}
               placeholder={t('knowledgeItems.detail.contentPlaceholder')}
-              className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
+              className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
             />
           </div>
           {!isEdit && (
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-[var(--color-text-secondary)]">
+                <label className="text-xs font-medium text-[var(--color-text-variant)]">
                   {t('knowledgeItems.detail.dataIndex', { count: indexes.length })}
                 </label>
                 <UiButton
                   type="button"
                   onClick={() => setIndexes((rows) => [...rows, { key: nextKey(), text: '' }])}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-secondary)] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-variant)] cursor-pointer"
                 >
                   <Plus size={12} />
                   {t('knowledgeItems.detail.addIndex')}
@@ -260,7 +260,7 @@ export default function InsertIndexModal({
                       }
                       rows={4}
                       placeholder={t('knowledgeItems.detail.indexPlaceholder')}
-                      className="flex-1 px-2 py-1.5 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
+                      className="flex-1 px-2 py-1.5 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
                     />
                     <UiButton
                       type="button"
@@ -281,7 +281,7 @@ export default function InsertIndexModal({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-[var(--color-text-secondary)]">
+              <label className="text-xs font-medium text-[var(--color-text-variant)]">
                 {t('knowledgeItems.chunks.qa.questionPlaceholder').replace('，如：支持哪些部署方式？', '') || '问题'}
               </label>
               <AppInput
@@ -292,18 +292,18 @@ export default function InsertIndexModal({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-[var(--color-text-secondary)]">答案</label>
+              <label className="text-xs font-medium text-[var(--color-text-variant)]">答案</label>
               <UiTextarea
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
                 rows={8}
                 placeholder={t('knowledgeItems.chunks.qa.answerPlaceholder')}
-                className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
+                className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
               />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[var(--color-text-secondary)]">
+            <label className="text-xs font-medium text-[var(--color-text-variant)]">
               {t('knowledgeItems.detail.customIndex')}
             </label>
             <UiTextarea
@@ -311,7 +311,7 @@ export default function InsertIndexModal({
               onChange={(e) => setCustomIndex(e.target.value)}
               rows={10}
               placeholder={t('knowledgeItems.detail.indexPlaceholder')}
-              className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
+              className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
             />
           </div>
         </div>

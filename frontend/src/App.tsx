@@ -89,8 +89,8 @@ function RouteFallback() {
     <div className="h-dvh w-full" aria-busy="true" role="status">
       <div className="h-14 border-b border-[var(--color-border)]" />
       <div className="p-6 space-y-4">
-        <div className="h-10 w-2/5 rounded-md bg-[var(--color-surface-hover)]" />
-        <div className="h-64 w-full rounded-md bg-[var(--color-surface-hover)]" />
+        <div className="h-10 w-2/5 rounded-md bg-[var(--color-surface-high)]" />
+        <div className="h-64 w-full rounded-md bg-[var(--color-surface-high)]" />
       </div>
     </div>
   );
@@ -112,7 +112,7 @@ function Fallback({ error, resetErrorBoundary }: FallbackProps) {
       <p>{message}</p>
       <div className="flex items-center justify-center gap-3">
         <button
-          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-hover)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]"
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-high)] text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
           onClick={resetErrorBoundary}
         >
           {t('common.retry')}

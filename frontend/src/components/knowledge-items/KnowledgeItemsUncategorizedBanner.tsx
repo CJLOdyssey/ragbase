@@ -28,7 +28,7 @@ export default function KnowledgeItemsUncategorizedBanner({
         className="shrink-0"
         style={{ color: 'var(--color-warning)' }}
       />
-      <span className="text-sm text-[var(--color-text-secondary)]">
+      <span className="text-sm text-[var(--color-text-variant)]">
         {t('knowledgeItems.uncategorized.banner', { count })}
       </span>
       <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--color-accent)]">

@@ -191,7 +191,8 @@
     "thinkingPending": "Thinking...",
     "thinkingStopped": "Thinking stopped",
     "sources": "Sources ({{count}})",
-    "sourceKnowledgeItem": "Knowledge item"
+    "sourceKnowledgeItem": "Knowledge item",
+    "thinking": "Thinking..."
   },
   "fileAttach": {
     "attach": "Attach files",
@@ -231,7 +232,8 @@
     "emptyDesc": "Memories generated during conversations will appear here",
     "exportJson": "Export JSON",
     "deleteTitle": "Delete Memory",
-    "deleteConfirm": "Delete this memory?"
+    "deleteConfirm": "Delete this memory?",
+    "itemLabel": "Memory"
   },
   "retrievalPanel": {
     "title": "Retrieval Sources ({{count}})",
@@ -332,9 +334,5 @@
       "p95_latency_high": "High P95 latency: current {{current}}, threshold {{threshold}}",
       "good_ratio_low": "Low approval rate: current {{current}}, threshold {{threshold}}"
     }
-  },
-  "assistant": {
-    "label": "Memory",
-    "thinking": "Thinking..."
   }
 }

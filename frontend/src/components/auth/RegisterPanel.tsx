@@ -182,7 +182,7 @@ export default function RegisterPanel() {
           showToggle={false}
           error={errors.password}
         />
-        <p className="text-xs leading-[1.5] text-[var(--color-text-secondary)]">
+        <p className="text-xs leading-[1.5] text-[var(--color-text-variant)]">
           {t('auth.passwordRuleHint')}
         </p>
         <PasswordField
@@ -235,7 +235,7 @@ export default function RegisterPanel() {
           <a
             href="#"
             onClick={(event) => event.preventDefault()}
-            className="whitespace-nowrap text-[var(--color-text-secondary)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
+            className="whitespace-nowrap text-[var(--color-text-variant)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
           >
             {t('auth.termsOfService')}
           </a>{' '}
@@ -243,7 +243,7 @@ export default function RegisterPanel() {
           <a
             href="#"
             onClick={(event) => event.preventDefault()}
-            className="whitespace-nowrap text-[var(--color-text-secondary)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
+            className="whitespace-nowrap text-[var(--color-text-variant)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
           >
             {t('auth.privacyPolicy')}
           </a>

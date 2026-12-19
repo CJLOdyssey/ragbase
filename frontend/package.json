@@ -32,7 +32,6 @@
     "test:e2e": "playwright test --headed --debug",
     "test:e2e:run": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:visual": "node scripts/check_visual_baseline.mjs",
     "prepare": "husky",
     "dev:e2e": "VITE_DEV_PORT=5175 VITE_API_BASE_URL=http://localhost:8082 vite"
   },

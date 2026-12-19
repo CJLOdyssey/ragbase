@@ -69,7 +69,7 @@ export default function HomeScreen({
             onKBChange={onKBChange}
           />
           <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-2">
-            <span className="text-xs text-[var(--color-text-tertiary)]">
+            <span className="text-xs text-[var(--color-text-subtle)]">
               {t('home.tryAsking', { defaultValue: '试试这样问' })}
             </span>
             {[
@@ -87,7 +87,7 @@ export default function HomeScreen({
                 key={question}
                 type="button"
                 onClick={() => onSend(question, [])}
-                className="inline-flex h-8 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text-primary)]"
+                className="inline-flex h-8 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-low)] px-3 text-xs text-[var(--color-text-variant)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text)]"
               >
                 {question}
               </UiButton>

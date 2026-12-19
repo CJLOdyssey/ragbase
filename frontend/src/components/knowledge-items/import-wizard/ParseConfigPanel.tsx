@@ -34,7 +34,7 @@ const DELIM_PRESETS: [WizardParserConfig['delimiterPreset'], string][] = [
 ];
 const INDEX_SIZES = [64, 128, 256, 512, 768, 1024, 1536, 2048, 3072, 4096];
 const INPUT_CLS =
-  'h-9 w-full rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]';
+  'h-9 w-full rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]';
 
 function Tip({ text }: { text: string }) {
   return (
@@ -65,7 +65,7 @@ function Select({ value, label, options, onSelect, testId }: SelectProps) {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 w-full items-center gap-2 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-left text-sm text-[var(--color-text-primary)] cursor-pointer"
+        className="flex h-9 w-full items-center gap-2 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 text-left text-sm text-[var(--color-text)] cursor-pointer"
       >
         <span className="flex-1 truncate">{label}</span>
         <ChevronDown size={13} className="shrink-0 text-[var(--color-text-muted)]" />
@@ -85,9 +85,9 @@ function Select({ value, label, options, onSelect, testId }: SelectProps) {
                 onSelect(opt.value);
                 setOpen(false);
               }}
-              className="flex w-full flex-col gap-0.5 rounded-md border-none bg-transparent px-2.5 py-2 text-left cursor-pointer hover:bg-[var(--color-surface-hover)]"
+              className="flex w-full flex-col gap-0.5 rounded-md border-none bg-transparent px-2.5 py-2 text-left cursor-pointer hover:bg-[var(--color-surface-high)]"
             >
-              <span className="text-sm text-[var(--color-text-primary)]">{opt.label}</span>
+              <span className="text-sm text-[var(--color-text)]">{opt.label}</span>
               {opt.desc && (
                 <span className="text-xs text-[var(--color-text-muted)]">{opt.desc}</span>
               )}
@@ -119,7 +119,7 @@ function NumberField({
   const [error, setError] = useState('');
   return (
     <div className="flex flex-col gap-2">
-      <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)]">
+      <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-variant)]">
         <span>{label}</span>
         {tip && <Tip text={tip} />}
       </span>
@@ -164,7 +164,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
         className="flex w-full items-center gap-2 bg-transparent border-none px-0 py-4 text-left cursor-pointer"
       >
         <span aria-hidden="true" className="h-3.5 w-[3px] rounded-sm bg-[var(--color-accent)]" />
-        <span className="text-sm font-semibold text-[var(--color-text-primary)]">{title}</span>
+        <span className="text-sm font-semibold text-[var(--color-text)]">{title}</span>
         <ChevronDown
           size={14}
           aria-hidden="true"
@@ -192,8 +192,8 @@ export default function ParseConfigPanel({
   const modeCls = (active: boolean) =>
     `flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-left text-sm cursor-pointer transition-colors ${
       active
-        ? 'border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[var(--color-text-primary)]'
-        : 'border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text-primary)]'
+        ? 'border-[var(--color-accent)] bg-[var(--color-accent-tint)] text-[var(--color-text)]'
+        : 'border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)]'
     }`;
 
   return (
@@ -205,7 +205,7 @@ export default function ParseConfigPanel({
             data-testid={tid('pdfEnhanced')}
             onChange={(event) => onChange({ pdfEnhancedParsing: event.target.checked })}
           />
-          <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-primary)]">
+          <span className="flex items-center gap-1.5 text-sm text-[var(--color-text)]">
             PDF 增强解析
             <Tip text="调用 PDF 识别模型解析文档，转为 Markdown 并保留文档内图片；支持扫描件识别，耗时更长。" />
           </span>
@@ -216,7 +216,7 @@ export default function ParseConfigPanel({
       <Block title="数据处理方式设置">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <span className="text-sm text-[var(--color-text-secondary)]">处理方式</span>
+            <span className="text-sm text-[var(--color-text-variant)]">处理方式</span>
             <div className="grid grid-cols-2 gap-5" role="radiogroup" aria-label="处理方式">
               {(
                 [
@@ -252,7 +252,7 @@ export default function ParseConfigPanel({
 
           {isChunk && (
             <div className="flex flex-col gap-2">
-              <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)]">
+              <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-variant)]">
                 分块条件
                 <Tip text="满足该条件才触发分块；不满足时不做切分，整篇原文直接保存为一个分块。" />
               </span>
@@ -284,7 +284,7 @@ export default function ParseConfigPanel({
           )}
 
           <div className="flex flex-col gap-2">
-            <span className="text-sm text-[var(--color-text-secondary)]">索引增强</span>
+            <span className="text-sm text-[var(--color-text-variant)]">索引增强</span>
             <div className="grid grid-cols-2 gap-x-6 gap-y-3">
               {(
                 [
@@ -301,7 +301,7 @@ export default function ParseConfigPanel({
                       data-testid={tid(key)}
                       onChange={(event) => onChange({ [key]: event.target.checked })}
                     />
-                    <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-primary)]">
+                    <span className="flex items-center gap-1.5 text-sm text-[var(--color-text)]">
                       {label}
                       <Tip text={tip} />
                     </span>
@@ -311,7 +311,7 @@ export default function ParseConfigPanel({
           </div>
 
           <div className="flex flex-col gap-2">
-            <span className="text-sm text-[var(--color-text-secondary)]">分块处理参数</span>
+            <span className="text-sm text-[var(--color-text-variant)]">分块处理参数</span>
             <div className="flex flex-col gap-3" role="radiogroup" aria-label="分块处理参数">
               <button
                 type="button"
@@ -325,7 +325,7 @@ export default function ParseConfigPanel({
                     : 'border-[var(--color-border-strong)]'
                 }`}
               >
-                <span className="text-sm font-medium text-[var(--color-text-primary)]">默认</span>
+                <span className="text-sm font-medium text-[var(--color-text)]">默认</span>
                 <span className="text-xs text-[var(--color-text-muted)]">
                   使用系统默认的参数和规则
                 </span>
@@ -346,7 +346,7 @@ export default function ParseConfigPanel({
                   onClick={() => onChange({ paramMode: 'custom' })}
                   className="flex w-full flex-col gap-0.5 bg-transparent border-none px-3.5 py-3 text-left cursor-pointer"
                 >
-                  <span className="text-sm font-medium text-[var(--color-text-primary)]">自定义</span>
+                  <span className="text-sm font-medium text-[var(--color-text)]">自定义</span>
                   <span className="text-xs text-[var(--color-text-muted)]">
                     自定义设置数据处理规则
                   </span>
@@ -361,7 +361,7 @@ export default function ParseConfigPanel({
                           ['delimiter', '按指定分割符分块', '允许你根据自定义的分隔符进行分块。通常用于已处理好的数据，使用特定的分隔符来精确分块。可以使用 | 符号表示多个分隔符。'],
                         ] as const
                       ).map(([value, label, tip]) => (
-                        <label key={value} className="flex items-center gap-1.5 text-sm text-[var(--color-text-primary)] cursor-pointer">
+                        <label key={value} className="flex items-center gap-1.5 text-sm text-[var(--color-text)] cursor-pointer">
                           <input
                             type="radio"
                             name={`${testIdPrefix}-cmode`}
@@ -379,7 +379,7 @@ export default function ParseConfigPanel({
                     {config.chunkMode === 'paragraph' && (
                       <div className="flex flex-col gap-4">
                         <div className="flex flex-col gap-2">
-                          <span className="text-sm text-[var(--color-text-secondary)]">模型识别段落</span>
+                          <span className="text-sm text-[var(--color-text-variant)]">模型识别段落</span>
                           <Select
                             value={config.paragraphDetect}
                             label={PARA_MODEL_OPTIONS.find(([v]) => v === config.paragraphDetect)?.[1] ?? '禁用'}
@@ -424,7 +424,7 @@ export default function ParseConfigPanel({
 
                     {config.chunkMode === 'delimiter' && (
                       <div className="flex flex-col gap-2">
-                        <span className="text-sm text-[var(--color-text-secondary)]">分隔符</span>
+                        <span className="text-sm text-[var(--color-text-variant)]">分隔符</span>
                         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
                           <Select
                             value={config.delimiterPreset}
@@ -452,7 +452,7 @@ export default function ParseConfigPanel({
 
                     {!isChunk && (
                       <div className="flex flex-col gap-2">
-                        <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)]">
+                        <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-variant)]">
                           QA 拆分引导词
                           <Tip text="用于指导模型按指定格式拆分问答内容；点击文本框可编辑完整提示词。" />
                         </span>
@@ -472,7 +472,7 @@ export default function ParseConfigPanel({
                               setPromptOpen(true);
                             }
                           }}
-                          className="h-[152px] cursor-pointer overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-xs leading-relaxed text-[var(--color-text-secondary)] [scrollbar-width:none]"
+                          className="h-[152px] cursor-pointer overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-xs leading-relaxed text-[var(--color-text-variant)] [scrollbar-width:none]"
                         >
                           {config.qaPrompt || DEFAULT_QA_PROMPT}
                         </div>
@@ -481,7 +481,7 @@ export default function ParseConfigPanel({
 
                     {isChunk && (
                       <div className="flex flex-col gap-2">
-                        <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-secondary)]">
+                        <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-variant)]">
                           索引大小
                           <Tip text="向量化时内容的长度，系统会自动按该大小对分块进行进一步的分割。范围：64~616000" />
                         </span>
@@ -512,7 +512,7 @@ export default function ParseConfigPanel({
           >
             <div className="flex items-center gap-2 border-b border-[var(--color-border)] px-5 py-4">
               <Sparkles size={16} className="text-[var(--color-accent)]" aria-hidden="true" />
-              <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+              <span className="text-sm font-semibold text-[var(--color-text)]">
                 自定义提示词
               </span>
               <button
@@ -530,7 +530,7 @@ export default function ParseConfigPanel({
                 data-testid={tid('promptText')}
                 value={promptDraft}
                 onChange={(event) => setPromptDraft(event.target.value)}
-                className="min-h-[52vh] w-full resize-y rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-3 text-[13px] leading-relaxed text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+                className="min-h-[52vh] w-full resize-y rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-3 text-[13px] leading-relaxed text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
               />
             </div>
             <div className="flex justify-end border-t border-[var(--color-border)] px-5 py-3">

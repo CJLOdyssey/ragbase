@@ -29,7 +29,7 @@ interface RetrainFormProps {
 }
 
 /**
- * 调整训练参数表单（独立页面，非弹窗）——与 FastGPT 重训流程一致：
+ * 调整训练参数表单（独立页面，非弹窗）：
  * 从分块详情页跳转到参数页，按「参数设置 → 数据预览 → 确认」三步提交。
  */
 function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFormProps) {
@@ -85,13 +85,13 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
   });
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--color-surface)] text-[var(--color-text-primary)]">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--color-surface)] text-[var(--color-text)]">
       <header className="shrink-0 border-b border-[var(--color-border-subtle)] px-6 py-4">
         <UiButton
           type="button"
           variant="unstyled"
           onClick={onBack}
-          className="inline-flex h-8 items-center gap-3 rounded-full pr-2 text-[16px] text-[var(--color-text-primary)] transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+          className="inline-flex h-8 items-center gap-3 rounded-full pr-2 text-[16px] text-[var(--color-text)] transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)]">
             <ArrowLeft size={16} />
@@ -123,7 +123,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
                       ? 'bg-[var(--color-accent)] text-white'
                       : step > index
                         ? 'bg-[var(--color-accent-tint)] text-[var(--color-accent)]'
-                        : 'bg-[var(--color-surface-hover)] text-[var(--color-text-muted)]'
+                        : 'bg-[var(--color-surface-high)] text-[var(--color-text-muted)]'
                   }`}
                 >
                   {index + 1}
@@ -131,7 +131,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
                 <span
                   className={
                     step === index
-                      ? 'text-[var(--color-text-primary)]'
+                      ? 'text-[var(--color-text)]'
                       : 'text-[var(--color-text-muted)]'
                   }
                 >
@@ -180,7 +180,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
                     </span>
                     {preview.parseEngine && (
                       <span
-                        className="rounded-full bg-[var(--color-surface-hover)] px-2 py-0.5 text-[11px]"
+                        className="rounded-full bg-[var(--color-surface-high)] px-2 py-0.5 text-[11px]"
                         data-testid="reindex-preview-engine"
                       >
                         {formatParseEngine(preview.parseEngine)}
@@ -199,7 +199,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
                           </span>
                           {chunk.index !== undefined && <span>#{chunk.index}</span>}
                         </div>
-                        <p className="m-0 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--color-text-primary)]">
+                        <p className="m-0 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[var(--color-text)]">
                           {chunk.text}
                         </p>
                       </div>
@@ -219,7 +219,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
                   <span>{t('knowledgeItems.wizard.confirm.action', { defaultValue: '操作' })}</span>
                 </div>
                 <div className="grid grid-cols-[1fr_120px_100px] items-center px-4 py-3 text-sm">
-                  <span className="truncate text-[var(--color-text-primary)]">{item.name}</span>
+                  <span className="truncate text-[var(--color-text)]">{item.name}</span>
                   <span className="text-xs text-[var(--color-text-muted)]">
                     {t('knowledgeItems.wizard.confirm.waiting', { defaultValue: '等待中' })}
                   </span>
@@ -264,7 +264,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
 
 /**
  * 调整训练参数独立页面 —— 替代原来的 ReindexParamsModal 弹窗，
- * 对齐 FastGPT 从分块详情页跳转到重训流程页的交互。
+ * 从分块详情页可跳转到重训流程页。
  */
 export default function KnowledgeItemRetrainPage() {
   const { t } = useTranslation();

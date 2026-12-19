@@ -71,7 +71,7 @@ export default function AdminUsersBatchBar({
       data-testid="admin-users-batch-bar"
     >
       <div className="pointer-events-auto flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-2 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-3 py-2 shadow-[var(--shadow-elevated)] sm:gap-3 sm:px-4">
-        <span className="whitespace-nowrap text-xs font-medium tabular-nums text-[var(--color-text-secondary)]">
+        <span className="whitespace-nowrap text-xs font-medium tabular-nums text-[var(--color-text-variant)]">
           {t('admin.users.batchSelected', { count: selectedCount })}
         </span>
         <UiButton
@@ -138,7 +138,7 @@ export default function AdminUsersBatchBar({
                     className={`tap-target flex h-8 w-full items-center gap-2 px-3 text-left text-sm transition-colors sm:min-h-0 sm:min-w-0 disabled:cursor-not-allowed disabled:opacity-40 ${
                       action.danger
                         ? 'text-[var(--color-danger-strong)] hover:bg-[var(--danger-strong-10)]'
-                        : 'text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]'
+                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface-high)]'
                     }`}
                   >
                     {action.icon}

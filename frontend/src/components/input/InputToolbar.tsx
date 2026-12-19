@@ -262,7 +262,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
         {files.length > 0 && (
           <div
             data-testid="attach-bar"
-            className="mb-2 px-4 pt-3 pb-2 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-[var(--da-input-radius)]"
+            className="mb-2 px-4 pt-3 pb-2 bg-[var(--color-surface-low)] border border-[var(--color-border)] rounded-[var(--da-input-radius)]"
           >
             <AttachmentList
               files={files}
@@ -274,10 +274,10 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
 
         <div
           data-input-wrapper
-          className="relative bg-[var(--color-surface-raised)] rounded-[var(--da-input-radius)] transition-shadow duration-200 shadow-none"
+          className="relative bg-[var(--color-surface-low)] rounded-[var(--da-input-radius)] transition-shadow duration-200 shadow-none"
         >
           <UiTextarea
-            className="w-full bg-transparent border-none px-5 py-4 md:px-6 md:py-4 min-h-[calc(var(--da-input-height)+24px)] max-h-[200px] resize-none text-base md:text-[17px] font-normal text-[var(--color-text-primary)] leading-[1.55] box-border placeholder:text-[var(--color-text-subtle)] placeholder:font-normal"
+            className="w-full bg-transparent border-none px-5 py-4 md:px-6 md:py-4 min-h-[calc(var(--da-input-height)+24px)] max-h-[200px] resize-none text-base md:text-[17px] font-normal text-[var(--color-text)] leading-[1.55] box-border placeholder:text-[var(--color-text-subtle)] placeholder:font-normal"
             style={{ outline: 'none' }}
             placeholder={placeholder ?? t('home.placeholder')}
             value={composer.value}
@@ -289,7 +289,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
             data-ai="composer.textarea"
           />
 
-          <div className="flex items-center justify-between gap-1 py-2 px-2 sm:px-4 sm:py-3 bg-[var(--color-surface-raised)] border-t-0 min-h-[var(--da-toolbar-height)] rounded-b-[var(--da-input-radius)]">
+          <div className="flex items-center justify-between gap-1 py-2 px-2 sm:px-4 sm:py-3 bg-[var(--color-surface-low)] border-t-0 min-h-[var(--da-toolbar-height)] rounded-b-[var(--da-input-radius)]">
             <div
               className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink"
               data-toolbar-group="left"
@@ -333,7 +333,7 @@ const InputToolbar = forwardRef<InputToolbarHandle, InputToolbarProps>(
                   className={`flex items-center justify-center gap-2 px-3 sm:px-4 md:px-6 py-2 rounded-xl border-none text-sm sm:text-base font-semibold cursor-pointer transition-all duration-150 min-h-10 ${
                     composer.hasContent
                       ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)] shadow-sm hover:brightness-115 hover:-translate-y-px hover:shadow-md active:translate-y-0 active:shadow-sm'
-                      : 'bg-[var(--color-surface-hover)] text-[var(--color-text-muted)] cursor-not-allowed opacity-70'
+                      : 'bg-[var(--color-surface-high)] text-[var(--color-text-muted)] cursor-not-allowed opacity-70'
                   }`}
                   aria-label={t('home.send')}
                   data-ai="composer.send"

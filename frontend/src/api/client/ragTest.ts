@@ -29,7 +29,7 @@ export interface RetrievalTestParams {
   knowledgeBaseId?: string | null;
   retrievalMethod?: RetrievalMethod;
   tags?: string[];
-  /** 相似度阈值（0~1），对应 FastGPT searchTest 的 similarity 字段。 */
+  /** 相似度阈值（0~1）。 */
   similarity?: number;
 }
 

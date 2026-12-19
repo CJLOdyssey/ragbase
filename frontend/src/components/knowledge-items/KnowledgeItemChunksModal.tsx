@@ -87,7 +87,7 @@ export default function KnowledgeItemChunksModal({
       width={680}
       footer={
         <UiButton
-          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-low)] text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)]"
           onClick={onClose}
         >
           {t('common.close')}
@@ -135,7 +135,7 @@ export default function KnowledgeItemChunksModal({
                 size={24}
                 className="mx-auto mb-2 text-[var(--color-text-muted)]"
               />
-              <p className="text-sm text-[var(--color-text-primary)] m-0">
+              <p className="text-sm text-[var(--color-text)] m-0">
                 {t('knowledgeItems.chunks.empty')}
               </p>
               <p className="text-xs text-[var(--color-text-muted)] mt-1 m-0">
@@ -162,7 +162,7 @@ export default function KnowledgeItemChunksModal({
 
           {all.length > pageSize && (
             <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border-subtle)]">
-              <span className="text-2xs font-mono text-[var(--color-text-tertiary)]">
+              <span className="text-2xs font-mono text-[var(--color-text-subtle)]">
                 {safePage * pageSize - pageSize + 1}-
                 {Math.min(safePage * pageSize, all.length)} / {all.length}
               </span>
@@ -171,7 +171,7 @@ export default function KnowledgeItemChunksModal({
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-surface-low)] disabled:opacity-50"
                 >
                   <RotateCcw size={11} />
                   {t('knowledgeItems.prevPage')}
@@ -180,7 +180,7 @@ export default function KnowledgeItemChunksModal({
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-2.5 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-surface-raised)] disabled:opacity-50"
+                  className="px-2.5 py-1 text-xs rounded border border-[var(--color-border)] bg-[var(--color-surface-low)] disabled:opacity-50"
                 >
                   {t('knowledgeItems.nextPage')}
                 </UiButton>
@@ -190,7 +190,7 @@ export default function KnowledgeItemChunksModal({
 
           {/* 手动追加分块 */}
           <div className="flex flex-col gap-2 pt-2 mt-1 border-t border-[var(--color-border)]">
-            <label className="text-xs font-medium text-[var(--color-text-secondary)] inline-flex items-center gap-1.5">
+            <label className="text-xs font-medium text-[var(--color-text-variant)] inline-flex items-center gap-1.5">
               <Plus size={12} />
               {t('knowledgeItems.chunks.addLabel')}
             </label>
@@ -199,7 +199,7 @@ export default function KnowledgeItemChunksModal({
               onChange={(e) => setDraft(e.target.value)}
               rows={3}
               placeholder={t('knowledgeItems.chunks.addPlaceholder')}
-              className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
+              className="w-full px-2.5 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)] resize-y leading-[1.6]"
             />
             <div className="flex justify-end">
               <UiButton

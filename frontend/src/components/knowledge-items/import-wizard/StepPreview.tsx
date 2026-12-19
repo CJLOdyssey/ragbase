@@ -29,7 +29,7 @@ export default function StepPreview({
     >
       <aside className="flex min-w-0 flex-col border-r border-[var(--color-border)]">
         <div className="px-6 pb-3 pt-5">
-          <h2 className="m-0 text-sm font-semibold text-[var(--color-text-primary)]">
+          <h2 className="m-0 text-sm font-semibold text-[var(--color-text)]">
             {t('knowledgeItems.wizard.preview.fileList', { defaultValue: '文件列表' })}
           </h2>
         </div>
@@ -49,11 +49,11 @@ export default function StepPreview({
                 className={`flex min-w-0 items-center gap-2 rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer ${
                   selected
                     ? 'border-[var(--color-accent)] bg-[var(--color-accent-tint)]'
-                    : 'border-transparent hover:bg-[var(--color-surface-hover)]'
+                    : 'border-transparent hover:bg-[var(--color-surface-high)]'
                 }`}
               >
                 <KnowledgeFileIcon name={entry.name} size={16} />
-                <span className="truncate text-sm text-[var(--color-text-primary)]" title={entry.name}>
+                <span className="truncate text-sm text-[var(--color-text)]" title={entry.name}>
                   {entry.name}
                 </span>
               </button>
@@ -64,12 +64,12 @@ export default function StepPreview({
 
       <section className="flex min-w-0 flex-col">
         <div className="flex items-center gap-3 px-6 pb-3 pt-5">
-          <h2 className="m-0 text-sm font-semibold text-[var(--color-text-primary)]">
+          <h2 className="m-0 text-sm font-semibold text-[var(--color-text)]">
             {t('knowledgeItems.wizard.preview.chunkPreview', { defaultValue: '分块预览' })}
           </h2>
           {active?.previewStatus === 'ready' && active.preview?.parseEngine && (
             <span
-              className="rounded-full bg-[var(--color-surface-hover)] px-2 py-0.5 text-[11px] text-[var(--color-text-muted)]"
+              className="rounded-full bg-[var(--color-surface-high)] px-2 py-0.5 text-[11px] text-[var(--color-text-muted)]"
               data-testid="wizard-preview-engine"
               title="解析引擎"
             >

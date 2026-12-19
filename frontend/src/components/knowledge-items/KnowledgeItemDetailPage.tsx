@@ -199,7 +199,7 @@ export default function KnowledgeItemDetailPage() {
       ? t('knowledgeItems.detail.assignKbFirst', { defaultValue: '请先归属知识库' })
       : undefined;
   return (
-    <div className="flex h-full min-h-0 overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-primary)]">
+    <div className="flex h-full min-h-0 overflow-hidden bg-[var(--color-surface)] text-[var(--color-text)]">
       {/* ── 左侧内容列 ───────────────────────────────────────── */}
       <main className="flex flex-1 min-w-0 flex-col pl-5 pr-6">
         {/* 顶栏：返回 / 文件名 + 操作（分隔线下沿） */}
@@ -208,7 +208,7 @@ export default function KnowledgeItemDetailPage() {
             type="button"
             variant="unstyled"
             onClick={() => navigate(-1)}
-            className="inline-flex h-8 items-center gap-3 rounded-full pr-2 text-[16px] text-[var(--color-text-primary)] transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+            className="inline-flex h-8 items-center gap-3 rounded-full pr-2 text-[16px] text-[var(--color-text)] transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)]">
               <ArrowLeft size={16} />
@@ -219,7 +219,7 @@ export default function KnowledgeItemDetailPage() {
           <div className="mt-[22px] flex items-center gap-3">
             <FileText size={21} className="shrink-0 text-[var(--color-text-muted)]" />
             <h1
-              className="m-0 min-w-0 flex-1 truncate text-[21px] font-semibold leading-[1.3] tracking-[0.2px] text-[var(--color-text-primary)]"
+              className="m-0 min-w-0 flex-1 truncate text-[21px] font-semibold leading-[1.3] tracking-[0.2px] text-[var(--color-text)]"
               title={item.name}
             >
               {item.name}
@@ -275,7 +275,7 @@ export default function KnowledgeItemDetailPage() {
             aria-hidden
             className="shrink-0 text-[var(--color-text-subtle)]"
           />
-          <span className="text-[16px] text-[var(--color-text-secondary)]">
+          <span className="text-[16px] text-[var(--color-text-variant)]">
             {t('knowledgeItems.detail.statsLine', {
               data: allChunks.length,
               index: enabledCount,
@@ -296,7 +296,7 @@ export default function KnowledgeItemDetailPage() {
               placeholder={t('knowledgeItems.detail.searchPlaceholder')}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              className="h-[42px] w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-low)] pl-10 pr-3.5 text-[16px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-subtle)] focus-visible:border-[var(--color-accent)] focus-visible:bg-[var(--color-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+              className="h-[42px] w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-low)] pl-10 pr-3.5 text-[16px] text-[var(--color-text)] placeholder:text-[var(--color-text-subtle)] focus-visible:border-[var(--color-accent)] focus-visible:bg-[var(--color-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
               aria-label={t('knowledgeItems.detail.searchPlaceholder')}
               data-testid="detail-chunk-search"
             />

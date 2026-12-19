@@ -128,9 +128,9 @@
   --accent-30: color-mix(in srgb, var(--color-accent) 38%, transparent);
   --accent-35: color-mix(in srgb, var(--color-accent) 44%, transparent);
   --accent-45: color-mix(in srgb, var(--color-accent) 55%, transparent);
-  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-raised));
+  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-low));
   --accent-8-on-overlay: color-mix(in srgb, var(--color-accent) 8%, var(--color-overlay));
-  --text-primary-12: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  --text-primary-12: color-mix(in srgb, var(--color-text) 12%, transparent);
   --accent-soft-15: color-mix(in srgb, var(--color-accent-soft) 15%, transparent);
   --danger-10: color-mix(in srgb, var(--color-danger) 10%, transparent);
   --danger-15: color-mix(in srgb, var(--color-danger) 15%, transparent);
@@ -224,9 +224,9 @@
   --accent-30: color-mix(in srgb, var(--color-accent) 30%, transparent);
   --accent-35: color-mix(in srgb, var(--color-accent) 35%, transparent);
   --accent-45: color-mix(in srgb, var(--color-accent) 45%, transparent);
-  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-raised));
+  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-low));
   --accent-8-on-overlay: color-mix(in srgb, var(--color-accent) 8%, var(--color-overlay));
-  --text-primary-12: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  --text-primary-12: color-mix(in srgb, var(--color-text) 12%, transparent);
   --accent-soft-15: color-mix(in srgb, var(--color-accent-soft) 15%, transparent);
   --danger-10: color-mix(in srgb, var(--color-danger) 10%, transparent);
   --danger-15: color-mix(in srgb, var(--color-danger) 15%, transparent);
@@ -266,8 +266,8 @@
  * Chromium 弹层不再继承 color-scheme，option 回退白底。
  * 统一在此处用语义 token 着色 option，全站下拉一处生效。 */
 select option {
-  background-color: var(--color-surface-raised);
-  color: var(--color-text-primary);
+  background-color: var(--color-surface-low);
+  color: var(--color-text);
 }
 /* ── 移动端（<768px，Tailwind md 断点）──────────────────────────────
  * contain：阻止 overscroll 传播到浏览器（iOS 回退手势/下拉刷新），

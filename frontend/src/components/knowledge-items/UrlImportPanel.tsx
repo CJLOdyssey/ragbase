@@ -116,7 +116,7 @@ export default function UrlImportPanel({ kbId, onFinished }: UrlImportPanelProps
           </p>
           <div className="flex flex-col gap-1.5">
             <label
-              className="text-sm font-medium text-[var(--color-text-primary)]"
+              className="text-sm font-medium text-[var(--color-text)]"
               htmlFor="kb-url-import-input"
             >
               {t('knowledgeItems.urlImport.urlLabel', {
@@ -126,7 +126,7 @@ export default function UrlImportPanel({ kbId, onFinished }: UrlImportPanelProps
             <UiInput
               id="kb-url-import-input"
               type="url"
-              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
               placeholder="https://example.com/document.pdf"
               value={urlValue}
               onChange={(event) => setUrlValue(event.target.value)}
@@ -135,7 +135,7 @@ export default function UrlImportPanel({ kbId, onFinished }: UrlImportPanelProps
           </div>
           <div className="flex flex-col gap-1.5">
             <label
-              className="text-sm font-medium text-[var(--color-text-primary)]"
+              className="text-sm font-medium text-[var(--color-text)]"
               htmlFor="kb-url-import-name"
             >
               {t('knowledgeItems.urlImport.nameLabel', {
@@ -145,7 +145,7 @@ export default function UrlImportPanel({ kbId, onFinished }: UrlImportPanelProps
             <UiInput
               id="kb-url-import-name"
               type="text"
-              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
               placeholder={t('knowledgeItems.urlImport.namePlaceholder', {
                 defaultValue: '自动从 URL 推断',
               })}

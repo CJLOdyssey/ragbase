@@ -71,11 +71,11 @@ const RetrievalPanel = memo(function RetrievalPanel({
         data-testid="retrieval-panel"
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)] shrink-0">
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] m-0">
+          <h2 className="text-sm font-semibold text-[var(--color-text)] m-0">
             {t('retrievalPanel.title', { count: sources.length })}
           </h2>
           <UiButton
-            className="flex items-center justify-center h-9 w-9 bg-transparent border-none rounded-md text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+            className="flex items-center justify-center h-9 w-9 bg-transparent border-none rounded-md text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)]"
             onClick={onClose}
             aria-label={t('common.close')}
           >
@@ -93,7 +93,7 @@ const RetrievalPanel = memo(function RetrievalPanel({
               {sortedSources.map((s, i) => (
                 <li
                   key={`${s.knowledge_item_id ?? s.knowledge_item_name ?? 'src'}-${i}`}
-                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3"
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-3"
                   data-testid="retrieval-source-card"
                 >
                   <div className="flex items-center gap-2 mb-2">
@@ -101,7 +101,7 @@ const RetrievalPanel = memo(function RetrievalPanel({
                       size={14}
                       className="text-[var(--color-text-muted)] shrink-0"
                     />
-                    <span className="flex-1 min-w-0 text-sm font-medium text-[var(--color-text-primary)] truncate">
+                    <span className="flex-1 min-w-0 text-sm font-medium text-[var(--color-text)] truncate">
                       {s.knowledge_item_name || t('chatMessage.sourceKnowledgeItem')}
                     </span>
                     {typeof s.similarity === 'number' && (
@@ -117,7 +117,7 @@ const RetrievalPanel = memo(function RetrievalPanel({
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-[var(--color-text-secondary)] leading-relaxed whitespace-pre-wrap">
+                  <div className="text-xs text-[var(--color-text-variant)] leading-relaxed whitespace-pre-wrap">
                     {highlightFirst(s.text)}
                   </div>
                 </li>

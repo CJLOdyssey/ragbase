@@ -9,7 +9,7 @@ export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }
   const { t } = useTranslation();
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
-      <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text-primary)]">
+      <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text)]">
         <AlertTriangle
           size={16}
           className="text-[var(--color-warning)]"
@@ -30,7 +30,7 @@ export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }
             size={16}
             className="text-[var(--color-accent)]"
           />
-          <span className="text-xs text-[var(--color-text-secondary)]">
+          <span className="text-xs text-[var(--color-text-variant)]">
             {t('monitoring.alerts.none')}
           </span>
         </div>
@@ -45,7 +45,7 @@ export default function AlertsSummaryCard({ alerts }: { alerts: QualityAlert[] }
               className="flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--color-surface-elevated)] border border-[var(--color-border)]"
               data-testid={`alert-${alert.code}`}
             >
-              <span className="text-xs text-[var(--color-text-secondary)]">
+              <span className="text-xs text-[var(--color-text-variant)]">
                 {t(`monitoring.alerts.${alert.code}`, {
                   current: formatAlertValue(alert.code, alert.current),
                   threshold: formatAlertValue(alert.code, alert.threshold),

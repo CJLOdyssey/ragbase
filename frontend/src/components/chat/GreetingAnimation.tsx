@@ -42,7 +42,7 @@ export default function GreetingAnimation({
   }, [greeting, reduceMotion]);
 
   return (
-    <h1 className="text-3xl leading-[1.2] font-bold tracking-tight text-[var(--color-text-primary)] m-0 mb-2 inline-flex items-center text-balance">
+    <h1 className="text-3xl leading-[1.2] font-bold tracking-tight text-[var(--color-text)] m-0 mb-2 inline-flex items-center text-balance">
       {reduceMotion ? greeting : displayedText}
       {!reduceMotion &&
         displayedText.length > 0 &&

@@ -1,4 +1,4 @@
-"""分块导出：不依赖第三方库，生成最小可用 XLSX（q / a 两列，对齐 FastGPT）。"""
+"""分块导出：不依赖第三方库，生成最小可用 XLSX（q / a 两列）。"""
 
 from __future__ import annotations
 

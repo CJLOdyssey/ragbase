@@ -51,7 +51,7 @@ describe('KnowledgeItemChunksModal', () => {
     expect(screen.getByText('knowledgeItems.chunks.title · 产品手册.pdf')).toBeTruthy();
   });
 
-  it('shows FastGPT-aligned chunk cards without CHUNK label or chunk tags', async () => {
+  it('shows chunk cards without CHUNK label or chunk tags', async () => {
     vi.mocked(listKnowledgeItemChunks).mockResolvedValue([
       { id: 'c1', text: '支持三种部署模式', tags: ['spec'], metadata: {} },
       { id: 'c2', text: '私有化部署需 4 核 8G', tags: [], metadata: {} },

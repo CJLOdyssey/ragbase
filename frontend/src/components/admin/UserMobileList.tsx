@@ -48,7 +48,7 @@ function SortChip({
       className={`inline-flex h-7 items-center gap-1 rounded-md border-none px-2.5 text-xs transition-colors ${
         active
           ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-          : 'bg-transparent text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]'
+          : 'bg-transparent text-[var(--color-text-muted)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]'
       }`}
     >
       {label}
@@ -131,7 +131,7 @@ export default function UserMobileList({
               className={`flex items-start gap-2.5 px-3.5 py-2.5 transition-colors ${
                 selected
                   ? 'bg-[var(--accent-6-on-raised)]'
-                  : 'bg-[var(--color-surface-raised)]'
+                  : 'bg-[var(--color-surface-low)]'
               }`}
             >
               <Checkbox
@@ -147,9 +147,9 @@ export default function UserMobileList({
                 size={30}
                 className="mt-0.5 shrink-0"
                 style={{
-                  background: 'var(--color-surface-hover)',
+                  background: 'var(--color-surface-high)',
                   border: '1px solid var(--color-border-subtle)',
-                  color: 'var(--color-text-primary)',
+                  color: 'var(--color-text)',
                   fontWeight: 700,
                   fontSize: 13,
                 }}
@@ -161,7 +161,7 @@ export default function UserMobileList({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0" title={user.email}>
                     <div
-                      className={`truncate text-sm font-medium leading-5 text-[var(--color-text-primary)] ${
+                      className={`truncate text-sm font-medium leading-5 text-[var(--color-text)] ${
                         identity.derived ? 'font-mono text-xs' : ''
                       }`}
                     >
@@ -173,7 +173,7 @@ export default function UserMobileList({
                   </div>
                   <UiButton
                     type="button"
-                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]"
                     aria-label={t('admin.users.moreActions')}
                     onClick={(event) =>
                       setActionTarget({

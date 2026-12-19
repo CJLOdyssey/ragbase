@@ -2,9 +2,9 @@
 .kb-list-page {
   --kb-card-bg: var(--color-surface-card);
   --kb-card-border: var(--color-border);
-  --kb-text: var(--color-text-primary);
+  --kb-text: var(--color-text);
   --kb-muted: var(--color-text-muted);
-  --kb-tag-bg: var(--color-surface-hover);
+  --kb-tag-bg: var(--color-surface-high);
   /* 底色交给 PageShell（灰框 + 白面板），这里不再自绘背景，
      否则面板圆角处会透出一层白色，灰框看上去缺角。 */
 }

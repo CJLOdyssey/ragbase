@@ -41,12 +41,12 @@ function isActive(status: string): boolean {
 export function ExportStatusBadge({ status }: { status: string }) {
   const { t } = useTranslation();
   const tone: Record<string, string> = {
-    queued: 'bg-[var(--color-surface-hover)] text-[var(--kb-muted)]',
+    queued: 'bg-[var(--color-surface-high)] text-[var(--kb-muted)]',
     running: 'bg-[var(--color-accent-soft)] text-[var(--color-accent)]',
     ready: 'bg-[var(--color-success-soft,#e8f5e9)] text-[var(--color-success,#2e7d32)]',
-    expired: 'bg-[var(--color-surface-hover)] text-[var(--kb-muted)]',
+    expired: 'bg-[var(--color-surface-high)] text-[var(--kb-muted)]',
     failed: 'bg-[var(--danger-10)] text-[var(--color-danger)]',
-    cancelled: 'bg-[var(--color-surface-hover)] text-[var(--kb-muted)]',
+    cancelled: 'bg-[var(--color-surface-high)] text-[var(--kb-muted)]',
     completed: 'bg-[var(--color-success-soft,#e8f5e9)] text-[var(--color-success,#2e7d32)]',
     partial_failed: 'bg-[var(--color-warning-soft,#fff4e5)] text-[var(--color-warning,#b26a00)]',
   };
@@ -61,7 +61,7 @@ export function ExportStatusBadge({ status }: { status: string }) {
 export function ExportProgressBar({ percentage }: { percentage: number }) {
   const width = Math.max(0, Math.min(100, Math.round(percentage || 0)));
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-high)]">
       <div
         className="h-full rounded-full bg-[var(--color-accent)] transition-[width] duration-300"
         style={{ width: `${width}%` }}

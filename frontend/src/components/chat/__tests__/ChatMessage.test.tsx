@@ -61,12 +61,12 @@ describe('ChatMessage', () => {
 
   it('shows unknown-assistant fallback name in typing indicator', () => {
     renderChatMessage(makeMsg({ isTyping: true }));
-    expect(screen.getByText('assistant.thinking')).toBeInTheDocument();
+    expect(screen.getByText('chatMessage.thinking')).toBeInTheDocument();
   });
 
   it('renders isTyping state with spinner text', () => {
     renderChatMessage(makeMsg({ isTyping: true }));
-    expect(screen.getByText('assistant.thinking')).toBeInTheDocument();
+    expect(screen.getByText('chatMessage.thinking')).toBeInTheDocument();
   });
 
   it('renders and collapses sources block', () => {

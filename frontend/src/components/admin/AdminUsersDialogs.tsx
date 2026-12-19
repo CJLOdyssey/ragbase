@@ -206,9 +206,9 @@ function UserDetailModal({
           <Avatar
             size={44}
             style={{
-              background: 'var(--color-surface-hover)',
+              background: 'var(--color-surface-high)',
               border: '1px solid var(--color-border-subtle)',
-              color: 'var(--color-text-primary)',
+              color: 'var(--color-text)',
               fontWeight: 700,
               flexShrink: 0,
             }}
@@ -217,7 +217,7 @@ function UserDetailModal({
           </Avatar>
           <div className="min-w-0 flex-1" title={user.email}>
             <div
-              className={`truncate text-sm font-semibold text-[var(--color-text-primary)] ${
+              className={`truncate text-sm font-semibold text-[var(--color-text)] ${
                 identity.derived ? 'font-mono text-xs' : ''
               }`}
             >
@@ -242,7 +242,7 @@ function UserDetailModal({
               <dt className="text-xs font-medium text-[var(--color-text-muted)]">
                 {row.label}
               </dt>
-              <dd className="m-0 mt-1 font-mono text-xs text-[var(--color-text-primary)]">
+              <dd className="m-0 mt-1 font-mono text-xs text-[var(--color-text)]">
                 {row.value}
               </dd>
             </div>

@@ -127,7 +127,7 @@ beforeEach(() => {
 });
 
 describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
-  it('shows failed status and three FastGPT-aligned actions', async () => {
+  it('shows failed status and three recovery actions', async () => {
     renderPage();
     expect(await screen.findByTestId('detail-status-failed')).toBeTruthy();
     expect(screen.getByText('first chunk')).toBeTruthy();

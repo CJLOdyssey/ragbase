@@ -37,7 +37,7 @@ export default function KnowledgeItemsUrlModal({
       footer={
         <>
           <UiButton
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"
+            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-low)] text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)]"
             onClick={onClose}
           >
             {t('confirm.cancel')}
@@ -56,24 +56,24 @@ export default function KnowledgeItemsUrlModal({
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-[var(--color-text-primary)]">
+          <label className="text-sm font-medium text-[var(--color-text)]">
             {t('knowledgeItems.urlImport.urlLabel')}
           </label>
           <UiInput
             type="url"
-            className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+            className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
             placeholder="https://example.com/document.pdf"
             value={urlValue}
             onChange={(e) => onUrlChange(e.target.value)}
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-[var(--color-text-primary)]">
+          <label className="text-sm font-medium text-[var(--color-text)]">
             {t('knowledgeItems.urlImport.nameLabel')}
           </label>
           <UiInput
             type="text"
-            className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+            className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
             placeholder={t('knowledgeItems.urlImport.namePlaceholder')}
             value={urlName}
             onChange={(e) => onNameChange(e.target.value)}

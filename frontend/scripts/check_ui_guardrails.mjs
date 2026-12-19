@@ -151,18 +151,6 @@ const report = {
   },
 };
 
-fs.writeFileSync(
-  path.resolve(
-    '..',
-    '..',
-    'docs',
-    'test-evidence',
-    'ui_audit_after',
-    'ui_guardrails.json',
-  ),
-  JSON.stringify(report, null, 2),
-);
-
 const violations = [];
 const rawTotal = Object.values(rawTags).reduce((sum, count) => sum + count, 0);
 if (rawTotal > 0) violations.push(`raw HTML controls: ${rawTotal}`);

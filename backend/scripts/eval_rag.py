@@ -13,9 +13,8 @@ docs.ragas.io, implemented locally with zero new dependencies.
 
 Embedding/rerank endpoints: EMBEDDING_API_KEY / RERANK_API_KEY (+ *_BASE_URL)
 env wins, else the configured DB key; --embedding-model / --rerank-model override
-the model (the ambient EMBEDDING_MODEL env is deliberately ignored — backend/.env
-sets text-embedding-v3 for the DashScope endpoint, which would silently
-break the SiliconFlow CI gate). CI passes env keys — no seeded row needed.
+the model (the ambient EMBEDDING_MODEL env is deliberately ignored so local
+provider settings cannot silently override the evaluation model). CI passes env keys — no seeded row needed.
 
 Usage (needs embedding key + live pgvector):
     DATABASE_URL=... PYTHONPATH=backend/src \
@@ -159,9 +158,8 @@ async def _resolve_embedding_config(args: argparse.Namespace) -> dict | None:
     """
     env_key = os.environ.get("EMBEDDING_API_KEY")
     if env_key:
-        # 绝不继承环境中已有的 EMBEDDING_MODEL（例如 backend/.env 为 DashScope
-        # 模型只取命令行覆盖项或内置默认值，
-        # 不接受其他来源。
+        # 绝不继承环境中已有的 EMBEDDING_MODEL：
+        # 模型只取命令行覆盖项或内置默认值，不接受其他来源。
         return {
             "api_key": env_key,
             "base_url": os.environ.get("EMBEDDING_BASE_URL", "https://api.siliconflow.cn/v1"),

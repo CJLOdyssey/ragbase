@@ -225,7 +225,7 @@ class TestIndexKnowledgeItem:
     async def test_disallowed_source_rejected(self, tmp_path):
         """OWASP LLM08 来源白名单：未知渠道永不索引。"""
         repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
-        knowledge_item.source = "sharepoint"
+        knowledge_item.source = "external"
         kb = MagicMock()
         kb.embed_model = "BAAI/bge-m3"
         with (
@@ -241,7 +241,7 @@ class TestIndexKnowledgeItem:
 
         store.add.assert_not_awaited()
         repo["set_knowledge_item_index_result"].assert_awaited_once_with(
-            "a1", False, "knowledge_item source 'sharepoint' not allowed for indexing"
+            "a1", False, "knowledge_item source 'external' not allowed for indexing"
         )
 
     @pytest.mark.asyncio

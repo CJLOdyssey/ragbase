@@ -15,7 +15,7 @@ export default function MonitoringTabs({ tab, onChange }: Props) {
   return (
     <div
       role="tablist"
-      className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1"
+      className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1"
       data-testid="monitoring-tabs"
     >
       {MONITORING_TABS.map(({ key, labelKey }) => {
@@ -29,7 +29,7 @@ export default function MonitoringTabs({ tab, onChange }: Props) {
             className={`px-3 py-1.5 rounded-md text-sm cursor-pointer border-none transition-colors duration-150 ${
               active
                 ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-                : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                : 'bg-transparent text-[var(--color-text-variant)] hover:text-[var(--color-text)]'
             }`}
             onClick={() => onChange(key)}
             data-testid={`monitoring-tab-${key}`}

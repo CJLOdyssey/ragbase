@@ -133,7 +133,7 @@ describe('MemoryPanel', () => {
     
     await waitFor(() => {
       expect(screen.getByText('Test memory summary')).toBeInTheDocument();
-      expect(screen.getByText('assistant.label')).toBeInTheDocument();
+      expect(screen.getByText('memory.itemLabel')).toBeInTheDocument();
     });
   });
 

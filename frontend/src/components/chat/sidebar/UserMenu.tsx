@@ -35,7 +35,7 @@ function PopoverItem({
   const { t } = useTranslation();
   return (
     <UiButton
-      className={`flex items-center gap-3 w-full px-3 py-2.5 bg-transparent border-none rounded-md text-[var(--color-text-primary)] text-base cursor-pointer transition-[color,background] duration-150 text-left hover:bg-[var(--color-surface-hover)]${disabled ? ' opacity-40 cursor-not-allowed hover:bg-transparent' : ''}`}
+      className={`flex items-center gap-3 w-full px-3 py-2.5 bg-transparent border-none rounded-md text-[var(--color-text)] text-base cursor-pointer transition-[color,background] duration-150 text-left hover:bg-[var(--color-surface-high)]${disabled ? ' opacity-40 cursor-not-allowed hover:bg-transparent' : ''}`}
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
       data-ai={aiId}
@@ -58,7 +58,7 @@ function UserAvatar({
 }) {
   if (authLoading) {
     return (
-      <div className="w-5 h-5 rounded-full bg-[var(--color-surface-hover)] animate-pulse" />
+      <div className="w-5 h-5 rounded-full bg-[var(--color-surface-high)] animate-pulse" />
     );
   }
   if (isAuthenticated && user?.username) {
@@ -68,7 +68,7 @@ function UserAvatar({
       </span>
     );
   }
-  return <User size={18} className="text-[var(--color-text-primary)]" />;
+  return <User size={18} className="text-[var(--color-text)]" />;
 }
 
 function UserRowLabel({
@@ -83,7 +83,7 @@ function UserRowLabel({
   const { t } = useTranslation();
   if (authLoading) {
     return (
-      <span className="inline-block h-4 w-16 rounded bg-[var(--color-surface-hover)] animate-pulse align-middle" />
+      <span className="inline-block h-4 w-16 rounded bg-[var(--color-surface-high)] animate-pulse align-middle" />
     );
   }
   if (isAuthenticated) {
@@ -230,7 +230,7 @@ export default function UserMenu({
       )}
 
       <UiButton
-        className="flex items-center justify-between w-full p-2.5 bg-transparent border border-transparent rounded-lg text-[var(--color-text-primary)] cursor-pointer transition-[color,background] duration-150 hover:bg-[var(--color-surface-hover)]"
+        className="flex items-center justify-between w-full p-2.5 bg-transparent border border-transparent rounded-lg text-[var(--color-text)] cursor-pointer transition-[color,background] duration-150 hover:bg-[var(--color-surface-high)]"
         onClick={() => {
           if (authLoading) return;
           if (!isAuthenticated) {
@@ -274,7 +274,7 @@ export default function UserMenu({
                 user={user}
               />
             </div>
-            <div className="min-w-0 truncate text-left text-base font-semibold text-[var(--color-text-primary)]">
+            <div className="min-w-0 truncate text-left text-base font-semibold text-[var(--color-text)]">
               <UserRowLabel
                 authLoading={authLoading}
                 isAuthenticated={isAuthenticated}

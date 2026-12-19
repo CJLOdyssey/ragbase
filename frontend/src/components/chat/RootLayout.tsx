@@ -53,7 +53,7 @@ export default function RootLayout() {
   );
 
   return (
-    <div className="h-dvh w-full flex flex-col overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-secondary)]">
+    <div className="h-dvh w-full flex flex-col overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-variant)]">
       <SidebarToggleProvider
         value={{ isSidebarOpen: s.isSidebarOpen, onToggle: handleToggleSidebar }}
       >

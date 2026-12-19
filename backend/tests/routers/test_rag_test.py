@@ -107,7 +107,7 @@ class TestRagTestRetrieval:
 
 
     async def test_similarity_threshold_forwarded_to_retrieval(self, client):
-        """similarity 与 FastGPT 字段对齐并传给检索层作为 min_score。"""
+        """similarity 字段随检索请求传给检索层作为 min_score。"""
         with patch(
             "routers.rag_test.retrieve_sources",
             new=AsyncMock(return_value=[]),

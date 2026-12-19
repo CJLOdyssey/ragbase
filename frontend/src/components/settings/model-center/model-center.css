@@ -16,7 +16,7 @@
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
   font-size: 13px;
   line-height: 1.35;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   animation: v6-toast-in 0.18s ease-out;
 }
 .mc7-root .v6-toast-icon {
@@ -145,7 +145,7 @@
     align-items: stretch;
     gap: 8px;
     padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-    background: var(--color-surface-raised);
+    background: var(--color-surface-low);
   }
   .mc7-root .v6-foot-ops {
     display: grid;
@@ -181,7 +181,7 @@
 }
 .mc7-root .v7-stat-item b {
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-stat-item.is-ok svg,
 .mc7-root .v7-stage.is-ok .v7-stage-ico {
@@ -265,7 +265,7 @@
   height: 30px;
   border-radius: 6px;
   font-size: 12.5px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   transition:
     background 0.15s,
     color 0.15s;
@@ -312,12 +312,12 @@
   padding: 0 8px;
   border-radius: 6px;
   font-size: 12.5px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   text-align: left;
 }
 .mc7-root .v7-mopt:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-mopt.is-on {
   color: #fff;
@@ -358,7 +358,7 @@
   border: 0;
   background: transparent;
   font-size: 13px;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   text-align: right;
 }
 .mc7-root .v7-money-pre,
@@ -384,7 +384,7 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.02);
   font-size: 12.5px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .v7-adv:hover {
   border-color: var(--color-border-strong);
@@ -415,7 +415,7 @@
 }
 .mc7-root .v7-pfield-label {
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .v7-adv,
 .mc7-root .v7-adv-sub {
@@ -466,7 +466,7 @@
 .mc7-root .v7-stage-label {
   flex: none;
   min-width: 62px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .v7-stage-detail {
   font-variant-numeric: tabular-nums;
@@ -539,7 +539,7 @@
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.02em;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-surface-card);
 }
@@ -557,7 +557,7 @@
   min-width: 0;
   padding-left: 2px;
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .v6-row-key-name {
   min-width: 0;
@@ -569,7 +569,7 @@
   min-width: 0;
   padding-left: 2px;
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -629,7 +629,7 @@
 .mc7-root .v6-status-tag.is-off {
   color: var(--color-text-muted);
   border-color: var(--color-border-subtle);
-  background: var(--color-surface-hover);
+  background: var(--color-surface-high);
 }
 .mc7-root .v6-status-dot {
   width: 5px;
@@ -707,7 +707,7 @@
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
   font-size: 12.5px;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   outline: none;
   transition:
     border-color 0.15s,
@@ -735,19 +735,19 @@
   background: rgba(255, 255, 255, 0.04);
   font-size: 12.5px;
   font-weight: 400;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   transition:
     border-color 0.15s,
     color 0.15s;
 }
 .mc7-root .v7-filter-btn:hover {
   border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-filter-btn.is-active {
   border-color: var(--color-accent);
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root.is-light .v7-filter-btn.is-active {
   border-color: var(--color-accent);
@@ -756,13 +756,13 @@
 }
 .mc7-root .v7-filter-label,
 .mc7-root .v7-filter-value {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-weight: 400;
 }
 .mc7-root .v7-filter-ico {
   width: 12px;
   height: 12px;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-filter-pop {
   position: absolute;
@@ -789,15 +789,15 @@
   border-radius: 6px;
   font-size: 12.5px;
   font-weight: 400;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   text-align: left;
 }
 .mc7-root .v7-filter-item:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-filter-item.is-on {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-weight: 400;
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
 }
@@ -964,15 +964,15 @@
   background: transparent;
   font-size: 13px;
   font-weight: 400;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   cursor: pointer;
   transition: color 0.12s ease;
 }
 .mc7-root .v7-tab:hover {
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-tab.is-on {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-weight: 400;
 }
 .mc7-root .v7-tab.is-on::after {
@@ -1000,7 +1000,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 12px;
   cursor: pointer;
 }
@@ -1020,7 +1020,7 @@
 .mc7-root .v7-usetitle {
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-usetabs {
   display: flex;
@@ -1038,7 +1038,7 @@
   cursor: pointer;
 }
 .mc7-root .v7-usetab.is-on {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-weight: 500;
 }
 .mc7-root .v7-usecard {
@@ -1069,7 +1069,7 @@
   font-size: 30px;
   font-weight: 600;
   line-height: 1;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 .mc7-root .v7-useminis {
@@ -1089,7 +1089,7 @@
 .mc7-root .v7-usemini b {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 .mc7-root .v7-usespark {
@@ -1162,7 +1162,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-weight: 500;
 }
 .mc7-root .v7-uprov,
@@ -1171,12 +1171,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 12px;
 }
 .mc7-root .v7-unum {
   text-align: right;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-variant-numeric: tabular-nums;
 }
 .mc7-root .v7-unum.is-bad {
@@ -1258,7 +1258,7 @@
   padding: 0 8px;
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.06);
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 11.5px;
 }
 .mc7-root .v7-usespark-area {
@@ -1328,7 +1328,7 @@
 .mc7-root .v7-ua-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-tabs {
   display: flex;
@@ -1345,7 +1345,7 @@
   cursor: pointer;
 }
 .mc7-root .v7-ua-tab.is-on {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-weight: 600;
 }
 .mc7-root .v7-ua-card {
@@ -1389,7 +1389,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 12px;
   cursor: pointer;
 }
@@ -1418,7 +1418,7 @@
   font-weight: 400;
   line-height: 1;
   letter-spacing: -0.01em;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 .mc7-root .v7-ua-chart {
@@ -1449,7 +1449,7 @@
   flex-wrap: wrap;
   gap: 12px;
   font-size: 11px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .v7-ua-lg {
   display: inline-flex;
@@ -1542,7 +1542,7 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -1585,14 +1585,14 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 12px;
   text-align: left;
   cursor: pointer;
 }
 .mc7-root .v7-ua-quickbtn:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-calwrap {
   display: flex;
@@ -1620,7 +1620,7 @@
   line-height: 28px;
   text-align: center;
   font-size: 12.5px;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-week {
   display: grid;
@@ -1643,14 +1643,14 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 .mc7-root .v7-ua-day:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-day.is-out {
   color: var(--color-text-muted);
@@ -1658,7 +1658,7 @@
 }
 .mc7-root .v7-ua-day.is-in {
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   border-radius: 0;
 }
 .mc7-root .v7-ua-day.is-sel {
@@ -1787,7 +1787,7 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-size: 12.5px;
   cursor: pointer;
   transition:
@@ -1828,14 +1828,14 @@
   padding: 0 6px;
   border: 0;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 12.5px;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 .mc7-root .v7-ua-clear:hover {
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-datepop {
   left: 0;
@@ -1882,7 +1882,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-size: 12.5px;
 }
 .mc7-root .v7-ua-fsearch input::placeholder {
@@ -1908,7 +1908,7 @@
   cursor: pointer;
 }
 .mc7-root .v7-ua-frow:hover {
-  background: var(--color-surface-hover);
+  background: var(--color-surface-high);
 }
 .mc7-root .v7-ua-fnm {
   flex: none;
@@ -1920,7 +1920,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 12.5px;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-fsub {
   flex: 1;
@@ -1958,7 +1958,7 @@
 .mc7-root .v7-ua-chead-v {
   font-size: 15px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 .mc7-root .v7-ua-card.is-col {
@@ -2023,19 +2023,19 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 12.5px;
   text-align: left;
   cursor: pointer;
 }
 .mc7-root .v7-ua-dmi:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-dmi.is-on,
 .mc7-root .v7-ua-dqbtn.is-on {
   background: rgba(255, 255, 255, 0.06);
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-dck {
   flex: none;
@@ -2064,15 +2064,15 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 12.5px;
   white-space: nowrap;
   text-align: left;
   cursor: pointer;
 }
 .mc7-root .v7-ua-dqbtn:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-dcals {
   display: flex;
@@ -2089,7 +2089,7 @@
 }
 .mc7-root .v7-ua-day.is-in {
   background: rgba(255, 255, 255, 0.075);
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-day.is-in.row-s,
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-in.row-s {
@@ -2174,7 +2174,7 @@
 .mc7-root .v7-ua-tip-d {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 .mc7-root .v7-ua-tip-r {
@@ -2187,7 +2187,7 @@
   color: var(--color-text-muted);
 }
 .mc7-root .v7-ua-tip-r b {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -2250,7 +2250,7 @@
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .mc7-date-custom label span {
   width: 28px;
@@ -2264,7 +2264,7 @@
   border: 1px solid var(--color-border);
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.04);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-size: 12px;
   color-scheme: dark;
 }
@@ -2284,7 +2284,7 @@
   border-radius: 8px !important;
   background: rgba(255, 255, 255, 0.04) !important;
   box-shadow: none !important;
-  color: var(--color-text-primary) !important;
+  color: var(--color-text) !important;
   font-size: var(--text-sm);
 }
 .mc7-root .mc7-model-select:hover {
@@ -2303,7 +2303,7 @@
   font-size: var(--text-sm);
 }
 .mc7-root .mc7-model-select .ant-select-input {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-size: var(--text-sm);
 }
 .mc7-root .mc7-model-select .ant-select-selection-item {
@@ -2312,8 +2312,8 @@
   padding-inline: 7px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  background: var(--color-surface-hover) !important;
-  color: var(--color-text-primary);
+  background: var(--color-surface-high) !important;
+  color: var(--color-text);
   font-size: var(--text-sm);
   font-weight: 400;
   line-height: 22px;
@@ -2337,7 +2337,7 @@
   height: 12px;
 }
 .mc7-root .mc7-model-select .ant-select-selection-item-remove:hover {
-  color: var(--color-text-primary);
+  color: var(--color-text);
   background: var(--color-surface-pressed);
 }
 .mc7-root .mc7-model-select .ant-select-suffix {
@@ -2431,7 +2431,7 @@
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   line-height: 1.5;
-  color: var(--color-text-primary);
+  color: var(--color-text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -2630,7 +2630,7 @@
   line-height: 28px;
   font-size: 12.5px;
   text-align: center;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-week {
   height: 22px;
@@ -2644,15 +2644,15 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   text-align: center;
   cursor: pointer;
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-blank {
   visibility: hidden;
@@ -2670,7 +2670,7 @@
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-in {
   border-radius: 0;
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-sel,
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-day.is-sel:hover {
@@ -2690,10 +2690,10 @@
   background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 .mc7-root.is-light .v7-ua-datepop.is-menu .v7-ua-dqbtn.is-on {
-  background: var(--color-surface-hover);
+  background: var(--color-surface-high);
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-dck {
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-calnav {
   display: grid;
@@ -2703,12 +2703,12 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   cursor: pointer;
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-calnav:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-calnav:disabled {
   opacity: 0.3;
@@ -2716,7 +2716,7 @@
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-calnav:disabled:hover {
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 .mc7-root .v7-ua-datepop.is-menu .v7-ua-calnav.is-right svg {
   transform: rotate(180deg);
@@ -2783,7 +2783,7 @@
 .mc7-root .v7-filter-name .v6-mark[class*='v6-mark-'] {
   border-color: transparent;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v6-mark .v7-brand {
   display: block;
@@ -2815,7 +2815,7 @@
 .mc7-root .v7-filter-mark .v6-mark[class*='v6-mark-'] {
   border-color: transparent;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--color-text);
 }
 .mc7-root .v7-filter-mark .v6-mark .v7-brand {
   width: 12px;

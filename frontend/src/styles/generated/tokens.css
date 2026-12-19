@@ -111,13 +111,6 @@
   --color-border-light: var(--color-border-light);
   --color-overlay: var(--color-overlay);
   --color-scrim-drawer: var(--color-scrim-drawer);
-  --color-canvas: var(--color-canvas);
-  --color-surface-raised: var(--color-surface-raised);
-  --color-surface-hover: var(--color-surface-hover);
-  --color-text-primary: var(--color-text-primary);
-  --color-text-secondary: var(--color-text-secondary);
-  --color-text-tertiary: var(--color-text-tertiary);
-  --color-text-dim: var(--color-text-dim);
 }
 
 :root {
@@ -160,15 +153,6 @@
   --color-scrim-drawer: rgba(0, 0, 0, 0.32);
   --scrollbar-thumb: rgba(255, 255, 255, 0.2);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
-
-  /* 过渡别名：别名 → 角色，新代码禁用，2027-Q1 移除 */
-  --color-canvas: var(--color-bg);
-  --color-surface-raised: var(--color-surface-low);
-  --color-surface-hover: var(--color-surface-high);
-  --color-text-primary: var(--color-text);
-  --color-text-secondary: var(--color-text-variant);
-  --color-text-tertiary: var(--color-text-subtle);
-  --color-text-dim: var(--color-text-subtle);
 }
 
 :root:not(.dark) {
@@ -211,13 +195,4 @@
   --color-scrim-drawer: rgba(0, 0, 0, 0.32);
   --scrollbar-thumb: rgba(0, 0, 0, 0.2);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
-
-  /* 过渡别名：别名 → 角色，新代码禁用，2027-Q1 移除 */
-  --color-canvas: var(--color-bg);
-  --color-surface-raised: var(--color-surface-low);
-  --color-surface-hover: var(--color-surface-high);
-  --color-text-primary: var(--color-text);
-  --color-text-secondary: var(--color-text-variant);
-  --color-text-tertiary: var(--color-text-subtle);
-  --color-text-dim: var(--color-text-subtle);
 }

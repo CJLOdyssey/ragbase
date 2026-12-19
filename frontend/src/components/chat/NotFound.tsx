@@ -22,7 +22,7 @@ export default function NotFound() {
       className="flex-1 flex flex-col items-center justify-center gap-4 overflow-hidden bg-[var(--color-surface)]"
       role="alert"
     >
-      <h1 className="text-2xl font-semibold text-[var(--color-text-primary)]">
+      <h1 className="text-2xl font-semibold text-[var(--color-text)]">
         {t('common.notFound.title')}
       </h1>
       <p className="text-sm text-[var(--color-text-muted)]">

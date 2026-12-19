@@ -67,9 +67,9 @@ export default function UserMessage({
   if (isEditing) {
     return (
       <div className="flex justify-end w-full">
-        <div className="flex items-center gap-2 w-full px-4 py-3 border border-[var(--color-border)] rounded-xl bg-[var(--color-surface-raised)]">
+        <div className="flex items-center gap-2 w-full px-4 py-3 border border-[var(--color-border)] rounded-xl bg-[var(--color-surface-low)]">
           <UiTextarea
-            className="flex-1 border-none bg-transparent text-[var(--color-text-primary)] text-base font-[inherit] leading-[1.5] resize-none outline-none min-h-6 max-h-[120px] placeholder:text-[var(--color-text-subtle)]"
+            className="flex-1 border-none bg-transparent text-[var(--color-text)] text-base font-[inherit] leading-[1.5] resize-none outline-none min-h-6 max-h-[120px] placeholder:text-[var(--color-text-subtle)]"
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -78,13 +78,13 @@ export default function UserMessage({
           />
           <div className="flex gap-2 flex-shrink-0">
             <UiButton
-              className="px-4 py-1.5 border border-[var(--color-border)] rounded-lg bg-transparent text-[var(--color-text-secondary)] text-sm cursor-pointer transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+              className="px-4 py-1.5 border border-[var(--color-border)] rounded-lg bg-transparent text-[var(--color-text-variant)] text-sm cursor-pointer transition-colors duration-150 hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)]"
               onClick={cancelEdit}
             >
               {t('common.cancel')}
             </UiButton>
             <UiButton
-              className="px-4 py-1.5 border border-[var(--color-border)] rounded-lg bg-transparent text-[var(--color-text-secondary)] text-sm cursor-pointer transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-1.5 border border-[var(--color-border)] rounded-lg bg-transparent text-[var(--color-text-variant)] text-sm cursor-pointer transition-colors duration-150 hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)] disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={saveEdit}
             >
               {t('common.send')}
@@ -100,7 +100,7 @@ export default function UserMessage({
       <div className="flex flex-col gap-1 items-end max-w-[85%] md:max-w-[80%]">
         <div className="flex flex-col items-end w-fit max-w-full">
           <div
-            className="px-5 py-2.5 rounded-full bg-[var(--color-surface-raised)] text-[var(--color-text-primary)]"
+            className="px-5 py-2.5 rounded-full bg-[var(--color-surface-low)] text-[var(--color-text)]"
             // sanitize 白名单过滤后按 HTML 渲染；React 字符串渲染会转义，
             // 导致 <b>/<img> 等以字面量显示（XSS 由 DOMPurify 白名单兜底）。
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.content) }}
@@ -111,7 +111,7 @@ export default function UserMessage({
           <div className="flex items-center gap-2 mt-1 w-full justify-end">
             <CopyBtn text={msg.content} label={t('chatMessage.copy')} />
             <UiButton
-              className="px-1.5 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+              className="px-1.5 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center transition-colors duration-150 hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)]"
               onClick={startEditing}
               title={t('chatMessage.edit')}
               aria-label={t('chatMessage.edit')}

@@ -40,7 +40,7 @@ interface RagBaseSidebarProps {
 }
 
 const NAV_BTN =
-  'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-sm text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] transition-colors duration-150 cursor-pointer border-none bg-transparent text-left';
+  'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-sm text-[var(--color-text)] hover:bg-[var(--color-surface-high)] transition-colors duration-150 cursor-pointer border-none bg-transparent text-left';
 
 /* 选中态：品牌容器底（--color-accent-container，亮色 tone 96 / 暗色 tone 26）+ on-tint 蓝字。
  * 不用左侧色条：色条会和「悬停」抢视觉，蓝底 + 蓝字已足够定位当前页。
@@ -239,12 +239,12 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
             <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0">
               <AppLogo size={40} />
             </div>
-            <span className="font-semibold text-lg text-[var(--color-text-primary)] tracking-[-0.02em] truncate">
+            <span className="font-semibold text-lg text-[var(--color-text)] tracking-[-0.02em] truncate">
               RagBase
             </span>
           </div>
           <UiButton
-            className="flex items-center justify-center w-10 h-10 bg-transparent border-none rounded-lg text-[var(--color-text-primary)] cursor-pointer transition-[color,background] duration-150 hover:bg-[var(--color-surface-hover)] shrink-0"
+            className="flex items-center justify-center w-10 h-10 bg-transparent border-none rounded-lg text-[var(--color-text)] cursor-pointer transition-[color,background] duration-150 hover:bg-[var(--color-surface-high)] shrink-0"
             onClick={isMobile ? onCloseSidebar : onToggleSidebar}
             aria-label={isMobile ? 'Close sidebar' : 'Collapse sidebar'}
           >
@@ -255,14 +255,14 @@ const RagBaseSidebar = memo(function RagBaseSidebar({
         {/* 新建聊天 —— 主要操作 */}
         <div className="px-4 shrink-0">
           <UiButton
-            className="w-full flex items-center justify-center gap-2 h-10 px-4 bg-[var(--color-surface-control)] border border-[var(--color-border)] rounded-full text-sm font-medium text-[var(--color-text-primary)] cursor-pointer hover:bg-[var(--color-surface-hover)] active:scale-[0.98] transition-[transform,background] duration-150"
+            className="w-full flex items-center justify-center gap-2 h-10 px-4 bg-[var(--color-surface-control)] border border-[var(--color-border)] rounded-full text-sm font-medium text-[var(--color-text)] cursor-pointer hover:bg-[var(--color-surface-high)] active:scale-[0.98] transition-[transform,background] duration-150"
             onClick={onNewChat}
             data-ai="sidebar.newChat"
           >
             <ModuleIcon
               icon={MessageCircle}
               size="button"
-              className="text-[var(--color-text-primary)]"
+              className="text-[var(--color-text)]"
             />
             <span>{t('sidebar.newChat')}</span>
           </UiButton>

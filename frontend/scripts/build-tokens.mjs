@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 从 design/tokens.json 生成：
-//   src/styles/generated/tokens.css    —— 中性色阶 + 系统角色 + 过渡别名
+//   src/styles/generated/tokens.css    —— 中性色阶 + 系统角色
 //   src/theme/palette.generated.ts     —— antd ConfigProvider 的 6 个令牌
 //
 // 生成前先自校验（单调性 / 引用完整性 / 对比度），失败即不落盘。
@@ -41,7 +41,7 @@ const BADGE_ALPHA = 0.12;
 
 export function generate({ write = false } = {}) {
   const tokens = JSON.parse(readFileSync(TOKENS_PATH, 'utf8'));
-  const { version, neutral, brand, semanticStops, system, alias, antd } = tokens;
+  const { version, neutral, brand, semanticStops, system, antd } = tokens;
 
   const errors = [];
   const fail = (msg) => errors.push(msg);
@@ -159,14 +159,6 @@ export function generate({ write = false } = {}) {
       if (!resolveRef(ref) && !isAlphaColor(ref)) {
         fail(`${theme}: ${varName} 的值既不是 n<tone> 也不是颜色：${ref}`);
       }
-    }
-  }
-
-  const aliasNames = Object.keys(alias).filter((k) => !k.startsWith('$'));
-  for (const oldName of aliasNames) {
-    const target = alias[oldName].startsWith('--') ? alias[oldName] : `--${alias[oldName]}`;
-    if (!(target in system.dark) || !(target in system.light)) {
-      fail(`别名 ${oldName} 指向不存在的角色：${alias[oldName]}`);
     }
   }
 
@@ -296,7 +288,7 @@ export function generate({ write = false } = {}) {
   // 角色在 @theme 里注册成"变量自引用"，实际值由 :root 覆盖 ——
   // Tailwind v4 让 utility 与运行时主题共存的标准写法（与改造前一致）。
   const roleNames = Object.keys(system.dark);
-  const themeMapping = [...roleNames, ...aliasNames]
+  const themeMapping = roleNames
     .filter((name) => name.startsWith('--color-'))
     .map((name) => `${IND}${name}: var(${name});`)
     .join('\n');
@@ -313,19 +305,12 @@ export function generate({ write = false } = {}) {
       if (b) return `${IND}${name}: var(--color-${b[1]});`;
       return `${IND}${name}: ${ref};`;
     });
-    const aliasLines = aliasNames.map((name) => {
-      const target = alias[name].startsWith('--') ? alias[name] : `--${alias[name]}`;
-      return `${IND}${name}: var(${target});`;
-    });
     return [
       theme === 'dark' ? ':root {' : ':root:not(.dark) {',
       `  color-scheme: ${theme};`,
       '',
       '  /* 系统角色（引用色阶） */',
       ...lines,
-      '',
-      '  /* 过渡别名：别名 → 角色，新代码禁用，2027-Q1 移除 */',
-      ...aliasLines,
       '}',
     ].join('\n');
   };
@@ -426,7 +411,6 @@ export const palette: Record<ThemeMode, ThemePalette> = ${JSON.stringify(
       intentStops: semanticStopCount,
       intents: intentStops.size,
       roles: roleNames.length,
-      aliases: aliasNames.length,
     },
   };
 }
@@ -440,8 +424,8 @@ if (isMain) {
     for (const e of result.errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  const { version, stops, intentStops, intents, roles, aliases } = result.summary;
-  console.log(`✓ tokens v${version} → ${stops} 档中性色阶 + ${intentStops} 档语义色阶（${intents} 意图），${roles} 个角色，${aliases} 个别名`);
+  const { version, stops, intentStops, intents, roles } = result.summary;
+  console.log(`✓ tokens v${version} → ${stops} 档中性色阶 + ${intentStops} 档语义色阶（${intents} 意图），${roles} 个角色`);
   console.log('\n对比度矩阵（文字 × 表面，门槛 4.5:1）');
   console.log('theme  pair                                        ratio');
   for (const row of [...result.contrastRows].sort((a, b) => a.r - b.r).slice(0, 6)) {

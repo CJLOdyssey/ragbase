@@ -592,7 +592,7 @@ async def import_knowledge_item_from_url(req: UrlImportIn, request: Request) -> 
     """多来源 A：从 URL 导入公开文档，然后按常规建立索引。
 
     SSRF 防护：仅允许 http/https，绝不访问 RFC1918/回环/链路本地目标。
-    B/C（SharePoint/S3/DB/目录连接器）通过 source 字段扩展此能力。
+    其他来源可通过 source 字段扩展。
     """
     user_id = get_user_id(request)
 
@@ -1060,7 +1060,7 @@ async def get_knowledge_item_progress(knowledge_item_id: str, request: Request) 
 
 @router.get("/api/knowledge-items/{knowledge_item_id}/export")
 async def export_knowledge_item_chunks(knowledge_item_id: str, request: Request) -> Any:
-    """导出全部分块为 XLSX（q/a 两列，对齐 FastGPT 的导出分块按钮）。"""
+    """导出全部分块为 XLSX（q/a 两列）。"""
     user_id = get_user_id(request)
     knowledge_item = await get_knowledge_item_for_user(knowledge_item_id, user_id)
     if knowledge_item is None:

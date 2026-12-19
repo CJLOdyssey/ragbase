@@ -74,7 +74,7 @@ export default function StepSelectFiles({
         <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent-tint)] text-[var(--color-accent)]">
           <Upload size={20} aria-hidden="true" />
         </span>
-        <p className="m-0 text-sm text-[var(--color-text-primary)]">
+        <p className="m-0 text-sm text-[var(--color-text)]">
           {t('knowledgeItems.wizard.select.dropTitle', {
             defaultValue: '点击或拖动文件到此处上传',
           })}
@@ -146,7 +146,7 @@ export default function StepSelectFiles({
                   <span className="flex min-w-0 items-center gap-2">
                     <KnowledgeFileIcon name={entry.name} size={16} />
                     <span
-                      className="truncate text-sm text-[var(--color-text-primary)]"
+                      className="truncate text-sm text-[var(--color-text)]"
                       title={entry.name}
                     >
                       {entry.name}
@@ -172,7 +172,7 @@ export default function StepSelectFiles({
                     </span>
                   ) : (
                     <span className="flex items-center gap-2.5">
-                      <span className="h-1.5 max-w-[280px] flex-1 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
+                      <span className="h-1.5 max-w-[280px] flex-1 overflow-hidden rounded-full bg-[var(--color-surface-high)]">
                         <span
                           className="block h-full rounded-full bg-[var(--color-success)] transition-[width]"
                           style={{ width: `${entry.uploadProgress}%` }}

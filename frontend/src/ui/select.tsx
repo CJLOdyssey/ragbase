@@ -19,7 +19,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
   ref,
 ) {
   const sizeClass = uiSize
-    ? `w-full appearance-none rounded-lg border bg-[var(--color-surface)] text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${SIZE[uiSize]}`
+    ? `w-full appearance-none rounded-lg border bg-[var(--color-surface)] text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${SIZE[uiSize]}`
     : '';
   const invalidClass = invalid
     ? 'border-[var(--color-danger)] focus-visible:ring-[var(--color-danger)]'

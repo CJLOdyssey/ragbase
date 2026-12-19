@@ -29,9 +29,9 @@
       ]
     },
     {
-      "query": "RAG 向量化用什么模型",
+      "query": "RAG 向量化用什么嵌入",
       "expected_snippets": [
-        "DashScope text-embedding-v3"
+        "用户配置的嵌入模型"
       ],
       "category": "lexical",
       "negative_snippets": [
@@ -329,9 +329,9 @@
       "expected_answer": "数据库名为 ragbase。"
     },
     {
-      "query": "embedding 用什么服务商",
+      "query": "embedding 走什么接入协议",
       "expected_snippets": [
-        "DashScope"
+        "OpenAI 兼容嵌入接口"
       ],
       "category": "lexical"
     },

@@ -92,7 +92,7 @@ export default function RetrievalTable({
             >
               <div
                 onClick={() => onToggle(item.id)}
-                className={`${grid} px-4 h-[52px] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] ${expanded ? 'bg-[var(--color-surface-hover)]' : ''}`}
+                className={`${grid} px-4 h-[52px] cursor-pointer transition-colors hover:bg-[var(--color-surface-high)] ${expanded ? 'bg-[var(--color-surface-high)]' : ''}`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {item.hitCount === 0 && (
@@ -102,7 +102,7 @@ export default function RetrievalTable({
                     />
                   )}
                   <span
-                    className="truncate text-sm text-[var(--color-text-primary)]"
+                    className="truncate text-sm text-[var(--color-text)]"
                     title={item.query}
                   >
                     {item.query}
@@ -110,7 +110,7 @@ export default function RetrievalTable({
                 </div>
                 <div className="min-w-0">
                   <div
-                    className="truncate text-xs text-[var(--color-text-secondary)]"
+                    className="truncate text-xs text-[var(--color-text-variant)]"
                     title={kbLabel}
                   >
                     {kbLabel}
@@ -125,7 +125,7 @@ export default function RetrievalTable({
                 </div>
                 {scope === 'all' && (
                   <span
-                    className="truncate text-xs text-[var(--color-text-secondary)]"
+                    className="truncate text-xs text-[var(--color-text-variant)]"
                     title={item.userName ?? item.userId}
                   >
                     {item.userName ?? item.userId}
@@ -220,7 +220,7 @@ function ExpandedDetail({
             <div className="text-2xs text-[var(--color-text-muted)] mb-1 font-mono">
               {k}
             </div>
-            <div className="text-sm text-[var(--color-text-secondary)] break-words">
+            <div className="text-sm text-[var(--color-text-variant)] break-words">
               {v}
             </div>
           </div>
@@ -248,7 +248,7 @@ function ExpandedDetail({
           {sources.length > 3 && (
             <div className="mt-2 flex justify-center">
               <UiButton
-                className="px-2.5 py-1 rounded-md text-xs bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] border-none cursor-pointer"
+                className="px-2.5 py-1 rounded-md text-xs bg-[var(--color-surface-high)] text-[var(--color-text-variant)] border-none cursor-pointer"
                 onClick={() => setShowAll((value) => !value)}
               >
                 {showAll
@@ -281,7 +281,7 @@ function RelevanceSummary({ item }: { item: RetrievalLogItem }) {
         background: lowRelevance ? `${LATENCY_AMBER}12` : 'transparent',
       }}
     >
-      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-text-secondary)]">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-text-variant)]">
         <span className="font-medium">{t('retrievalLogs.relevance')}</span>
         <span>
           {t('retrievalLogs.maxSimilarity')} {percent(top)}
@@ -314,7 +314,7 @@ function EmptyRecallHint({ item }: { item: RetrievalLogItem }) {
   const { t } = useTranslation();
   return (
     <div className="mb-4 rounded-lg border border-dashed border-[var(--color-border)] px-3 py-2.5">
-      <div className="text-2xs font-medium text-[var(--color-text-secondary)] mb-1">
+      <div className="text-2xs font-medium text-[var(--color-text-variant)] mb-1">
         {t('retrievalLogs.emptyReasonTitle')}
       </div>
       <div className="text-xs leading-relaxed text-[var(--color-text-muted)]">
@@ -353,7 +353,7 @@ function ChunkRow({
     source.similarity < minScore;
 
   return (
-    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 py-2 text-xs text-[var(--color-text-secondary)] leading-relaxed">
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] px-3 py-2 text-xs text-[var(--color-text-variant)] leading-relaxed">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[var(--color-text-muted)]">
           {t('retrievalLogs.chunkIndex', { index: index + 1 })}
@@ -362,7 +362,7 @@ function ChunkRow({
           {source.knowledge_item_name || '—'}
         </span>
         {source.knowledge_base_name && (
-          <span className="rounded px-1.5 py-0.5 text-2xs bg-[var(--color-surface-hover)] text-[var(--color-text-muted)]">
+          <span className="rounded px-1.5 py-0.5 text-2xs bg-[var(--color-surface-high)] text-[var(--color-text-muted)]">
             {source.knowledge_base_name}
           </span>
         )}

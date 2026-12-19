@@ -52,7 +52,7 @@ export default function FeedbackPanel({ timeQuery }: Props) {
             className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5"
             data-testid="feedback-section"
           >
-            <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text-primary)]">
+            <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text)]">
               <MessageSquare
                 size={16}
                 className="text-[var(--color-accent)]"

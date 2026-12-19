@@ -3,14 +3,14 @@
 流水线阶段：
   1.  分析并预处理会话内容
   2.  语义分块
-  3.  文本向量化（DashScope text-embedding-v3）
+  3.  文本向量化（用户配置的嵌入模型）
   4.  存入 pgvector
   5.  新输入到来时：向量化查询
   6.  混合检索（标签匹配 + 通过 pgvector 计算余弦相似度）
   7.  将结果注入 LLM 上下文
 
 生产环境技术栈：
-  - 嵌入：Alibaba DashScope（text-embedding-v3）
+  - 嵌入：用户配置的 OpenAI 兼容嵌入模型
   - 向量数据库：PostgreSQL + pgvector 扩展
 """
 
@@ -114,7 +114,7 @@ async def ingest_session_messages(
 
     1. 拼接消息 → 文本
     2. 语义分块
-    3. 用 DashScope 嵌入
+    3. 用配置的嵌入模型向量化
     4. 存入 pgvector（标记所属用户）
 
     ``provider`` 缺省时按 ``user_id`` 就地解析一次；调用方传同一个实例

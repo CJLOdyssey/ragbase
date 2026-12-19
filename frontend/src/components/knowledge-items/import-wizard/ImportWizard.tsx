@@ -120,7 +120,7 @@ export default function ImportWizard({ wizard }: ImportWizardProps) {
                 <span
                   className={`text-xs whitespace-nowrap ${
                     active || done
-                      ? 'text-[var(--color-text-primary)]'
+                      ? 'text-[var(--color-text)]'
                       : 'text-[var(--color-text-muted)]'
                   }`}
                 >

@@ -26,8 +26,8 @@
 }
 
 .sidebar-toggle:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+  background: var(--color-surface-high);
+  color: var(--color-text);
 }
 
 .sidebar-toggle:focus-visible {

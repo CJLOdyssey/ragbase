@@ -142,7 +142,7 @@ useEffect(() => {
         aria-label={t('fileAttach.attach')}
       />
       <UiButton
-        className="w-[30px] h-[30px] shrink-0 p-0 bg-transparent border-none rounded-lg text-[var(--color-text-muted)] cursor-pointer transition-colors duration-150 flex items-center justify-center hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] relative"
+        className="w-[30px] h-[30px] shrink-0 p-0 bg-transparent border-none rounded-lg text-[var(--color-text-muted)] cursor-pointer transition-colors duration-150 flex items-center justify-center hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)] relative"
         data-ai="composer.attach"
         onClick={handleClick}
         type="button"

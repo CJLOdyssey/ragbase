@@ -40,7 +40,7 @@ function readLocalConversations(): Conversation[] | null {
 
 // 菜单项统一 40 高，保证触控热区与行高同尺度
 const MENU_ITEM =
-  'flex items-center gap-2 w-full min-h-10 px-2.5 text-sm text-[var(--color-text-primary)] bg-transparent border-none rounded-md cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)]';
+  'flex items-center gap-2 w-full min-h-10 px-2.5 text-sm text-[var(--color-text)] bg-transparent border-none rounded-md cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-high)]';
 
 const ConversationsList = memo(function ConversationsList({
   conversations: conversationsProp,
@@ -190,14 +190,14 @@ const ConversationsList = memo(function ConversationsList({
     return (
       <>
         {!isEditing && (
-          <span className="shrink-0 flex items-center text-[var(--color-text-primary)]">
+          <span className="shrink-0 flex items-center text-[var(--color-text)]">
             <MessageCircleMore size={15} />
           </span>
         )}
         {isEditing ? (
           <UiInput
             ref={editInputRef}
-            className="flex-1 min-w-0 w-full h-7 px-2 bg-[var(--color-surface-raised)] border border-[var(--color-accent)] rounded-md text-sm text-[var(--color-text-primary)] outline-none"
+            className="flex-1 min-w-0 w-full h-7 px-2 bg-[var(--color-surface-low)] border border-[var(--color-accent)] rounded-md text-sm text-[var(--color-text)] outline-none"
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
             onClick={(e) => e.stopPropagation()}
@@ -215,7 +215,7 @@ const ConversationsList = memo(function ConversationsList({
               if (el) titleEls.current.set(conv.id, el);
               else titleEls.current.delete(conv.id);
             }}
-            className="min-w-0 flex-1 truncate text-sm leading-5 text-[var(--color-text-primary)]"
+            className="min-w-0 flex-1 truncate text-sm leading-5 text-[var(--color-text)]"
           >
             {conv.title}
           </span>
@@ -256,7 +256,7 @@ const ConversationsList = memo(function ConversationsList({
         className={`group relative flex items-center mb-0.5 rounded-md transition-colors duration-150 ${
           isActive
             ? 'bg-[var(--color-accent)]/10'
-            : 'hover:bg-[var(--color-surface-hover)]'
+            : 'hover:bg-[var(--color-surface-high)]'
         }`}
       >
         {isEditing ? (
@@ -292,7 +292,7 @@ const ConversationsList = memo(function ConversationsList({
         <UiButton
           type="button"
           data-ai="session.more"
-          className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 bg-transparent border-none rounded-full text-[var(--color-text-primary)] cursor-pointer transition-[color,opacity] duration-150 before:content-[''] before:absolute before:left-1/2 before:top-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:w-7 before:h-7 before:rounded-full before:bg-transparent before:transition-colors hover:before:bg-[var(--color-surface-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-[var(--color-accent)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 aria-expanded:opacity-100"
+          className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 bg-transparent border-none rounded-full text-[var(--color-text)] cursor-pointer transition-[color,opacity] duration-150 before:content-[''] before:absolute before:left-1/2 before:top-1/2 before:-translate-x-1/2 before:-translate-y-1/2 before:w-7 before:h-7 before:rounded-full before:bg-transparent before:transition-colors hover:before:bg-[var(--color-surface-high)] focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-[var(--color-accent)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 aria-expanded:opacity-100"
           onClick={(e) => {
             setTipConvId(null);
             if (openMenuConvId === conv.id) {
@@ -390,9 +390,9 @@ const ConversationsList = memo(function ConversationsList({
       <div className="flex flex-col items-center justify-center gap-3 px-3 py-10 text-center">
         <MessageCircle
           size={26}
-          className="text-[var(--color-text-tertiary)] opacity-60"
+          className="text-[var(--color-text-subtle)] opacity-60"
         />
-        <p className="m-0 text-sm leading-relaxed text-[var(--color-text-tertiary)]">
+        <p className="m-0 text-sm leading-relaxed text-[var(--color-text-subtle)]">
           {t('sidebar.empty')}
         </p>
         {onNewChat && (
@@ -400,7 +400,7 @@ const ConversationsList = memo(function ConversationsList({
             type="button"
             onClick={onNewChat}
             data-ai="sidebar.emptyNewChat"
-            className="inline-flex items-center gap-1.5 h-8 px-3 bg-transparent border border-[var(--color-border)] rounded-full text-xs text-[var(--color-text-secondary)] cursor-pointer transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+            className="inline-flex items-center gap-1.5 h-8 px-3 bg-transparent border border-[var(--color-border)] rounded-full text-xs text-[var(--color-text-variant)] cursor-pointer transition-colors duration-150 hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)]"
           >
             <MessageCircle size={13} />
             {t('sidebar.newChat')}

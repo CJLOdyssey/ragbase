@@ -33,10 +33,10 @@ function SourcesBlock({
   const [isExpanded, setIsExpanded] = useState(true);
   if (sources.length === 0) return null;
   return (
-    <div className="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] overflow-hidden">
+    <div className="mt-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2">
         <UiButton
-          className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)] cursor-pointer bg-transparent border-none hover:text-[var(--color-text-primary)] transition-colors duration-150"
+          className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-variant)] cursor-pointer bg-transparent border-none hover:text-[var(--color-text)] transition-colors duration-150"
           onClick={() => setIsExpanded((v) => !v)}
           aria-expanded={isExpanded}
         >
@@ -59,7 +59,7 @@ function SourcesBlock({
           {sources.map((s, i) => (
             <li
               key={`${s.knowledge_item_id ?? s.knowledge_item_name ?? 'src'}-${i}`}
-              className="text-xs text-[var(--color-text-secondary)] leading-relaxed"
+              className="text-xs text-[var(--color-text-variant)] leading-relaxed"
             >
               <span className="text-[var(--color-accent)]">
                 {s.knowledge_item_name || t('chatMessage.sourceKnowledgeItem')}
@@ -97,7 +97,7 @@ function ThumbButton({
     value === 'up' ? t('chatMessage.thumbsUp') : t('chatMessage.thumbsDown');
   return (
     <UiButton
-      className={`flex items-center justify-center min-w-[32px] min-h-[32px] bg-transparent border border-[var(--color-border)] rounded text-[var(--color-text-muted)] cursor-pointer transition-colors duration-150 p-1 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]${active ? ' bg-[var(--color-accent)] !text-[var(--color-text-on-accent)] !border-[var(--color-accent)]' : ''}`}
+      className={`flex items-center justify-center min-w-[32px] min-h-[32px] bg-transparent border border-[var(--color-border)] rounded text-[var(--color-text-muted)] cursor-pointer transition-colors duration-150 p-1 hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]${active ? ' bg-[var(--color-accent)] !text-[var(--color-text-on-accent)] !border-[var(--color-accent)]' : ''}`}
       onClick={() => onThumbsFeedback?.(msg.id, active ? null : value)}
       title={active ? t('chatMessage.removeFeedback') : baseLabel}
       aria-label={active ? t('chatMessage.removeFeedback') : baseLabel}
@@ -133,7 +133,7 @@ function MessageActionBar({
     <div className="flex items-center gap-2 mt-1 w-full">
       <CopyBtn text={msg.content} label={t('chatMessage.copy')} />
       <UiButton
-        className="px-1 py-0.5 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+        className="px-1 py-0.5 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center transition-colors duration-150 hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)]"
         onClick={() => onRegenerate?.(msg.id)}
         title={t('chatMessage.regenerate')}
         aria-label={t('chatMessage.regenerate')}
@@ -250,14 +250,14 @@ const ChatMessage = memo(function ChatMessage({
       <div className="flex gap-3">
         <div className="flex flex-col gap-1 items-start max-w-full bg-[var(--color-surface)]/30 px-5 py-3 rounded-full">
           {msg.isTyping ? (
-            <div className="flex items-center gap-3 px-5 py-2.5 bg-[var(--color-surface-raised)] rounded-full w-fit">
+            <div className="flex items-center gap-3 px-5 py-2.5 bg-[var(--color-surface-low)] rounded-full w-fit">
               <Loader2 size={14} className={`${assistantColor} animate-spin`} />
-              <span>{t('assistant.thinking')}</span>
+              <span>{t('chatMessage.thinking')}</span>
             </div>
           ) : (
             <div style={{ animation: 'fadeInUp 0.15s ease-out' }}>
               <div className="flex flex-row items-start gap-2 w-full">
-                <div className="flex-1 min-w-0 bg-transparent text-[var(--color-text-primary)] rounded-none p-0 text-base leading-[1.7]">
+                <div className="flex-1 min-w-0 bg-transparent text-[var(--color-text)] rounded-none p-0 text-base leading-[1.7]">
                   <ThinkingSection
                     msg={msg}
                     color={assistantColor}

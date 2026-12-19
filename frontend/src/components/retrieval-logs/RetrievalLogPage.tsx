@@ -89,14 +89,14 @@ function TimeControls({
         data-testid="logs-custom-range"
       />
       <div className="hidden md:block flex-1" />
-      <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0">
+      <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1 shrink-0">
         {HOUR_OPTIONS.map((w) => (
           <UiButton
             key={w.hours}
             className={`px-2 py-1.5 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 sm:px-3 sm:text-sm ${
               !range && sinceHours === w.hours
                 ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-                : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                : 'bg-transparent text-[var(--color-text-variant)] hover:text-[var(--color-text)]'
             }`}
             onClick={() =>
               writeParams((next) => {
@@ -125,14 +125,14 @@ function ScopeSwitch({ scope }: { scope: RetrievalScope }) {
     { value: 'mine', key: 'retrievalLogs.scopeMine' },
   ];
   return (
-    <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0">
+    <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1 shrink-0">
       {options.map((option) => (
         <UiButton
           key={option.value}
           className={`px-2.5 py-1.5 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 ${
             scope === option.value
               ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-              : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+              : 'bg-transparent text-[var(--color-text-variant)] hover:text-[var(--color-text)]'
           }`}
           onClick={() =>
             writeParams((next) => {
@@ -283,7 +283,7 @@ function LogsToolbar({
         </Checkbox>
         <div className="hidden sm:block w-px h-4 bg-[var(--color-border)]" />
         <div className="flex items-center gap-2">
-          <span className="text-sm text-[var(--color-text-secondary)]">
+          <span className="text-sm text-[var(--color-text-variant)]">
             {t('retrievalLogs.maxLatency')}
           </span>
           <InputNumber
@@ -309,7 +309,7 @@ function LogsToolbar({
             </span>
           )}
           <UiButton
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs cursor-pointer border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs cursor-pointer border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-variant)] hover:text-[var(--color-text)] disabled:opacity-40 disabled:cursor-not-allowed"
             onClick={handleExport}
             disabled={total === 0 || exportState === 'loading'}
             data-testid="logs-export"

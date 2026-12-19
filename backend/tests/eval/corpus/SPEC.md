@@ -2,7 +2,7 @@
 
 > **规范驱动开发**：所有开发（新增/修改/裁剪）必须遵循本文档。规范与代码冲突时以本文档为准并先更新本文档。
 
-**产品定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立仓库（`projects/ragbase`），技术底座（auth/keys/sessions/runs/streaming/rag）为自研裁剪体系，业务领域为文档知识库问答。
+**产品定位**：RAG 知识库问答平台——上传私有文档构建知识库，基于检索增强生成（RAG）提供带来源引用的问答。独立仓库，技术底座（auth/keys/sessions/runs/streaming/rag）为自研裁剪体系，业务领域为文档知识库问答。
 
 ---
 
@@ -18,7 +18,7 @@
 | 前端 | React + Vite + TypeScript | Node 22，沿用既有 |
 | 前端 UI | Ant Design + Tailwind（对话问答）+ 自研组件 | 沿用 |
 | 数据库 | PostgreSQL + pgvector | 沿用 |
-| 向量/embedding | DashScope text-embedding-v3（RAG） | 沿用 rag 五件套 |
+| 向量/embedding | OpenAI 兼容嵌入接口（用户配置的嵌入模型） | 沿用现有 RAG 管线 |
 
 ### 1.2 代码规范
 
@@ -41,9 +41,9 @@
 ### 1.4 依赖约束
 
 - 只允许引入既有已验证依赖（声明在 `pyproject.toml` `[project].dependencies`，锁定于 `uv.lock`，单一来源）
-- 新增依赖必须评审（LLM 直连 SDK 用 openai/anthropic/dashscope）
+- 新增依赖必须评审（LLM 调用统一走 OpenAI 兼容 HTTP 协议）
 - LLM 调用统一走 streaming/chat_completion.py 的 OpenAI 兼容协议，仅保留直接流式补全
-- RAG 用 DashScope text-embedding-v3，不新增向量库替代方案（pgvector 已锁定）
+- RAG 嵌入走用户配置的 OpenAI 兼容嵌入接口，不新增向量库替代方案（pgvector 已锁定）
 
 ### 1.5 安全
 
@@ -131,7 +131,7 @@ backend/src/
   ├─ 校验类型/大小（pdf/txt/md ≤20MB）
   ├─ 存储文件（uploads/knowledge-items/）
   ├─ 语义切块（rag_chunking.semantic_chunk）
-  ├─ embedding（DashScope text-embedding-v3，halfvec(4000)）
+  ├─ embedding（用户配置的嵌入模型，halfvec(4000)）
   ├─ pgvector 存储（rag_store.PgVectorStore，HNSW）
   └─ knowledge_items.indexed = true
 

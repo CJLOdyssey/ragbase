@@ -28,7 +28,7 @@ export default function LogsPagination({
   }
 
   const btn =
-    'px-3 py-1.5 rounded-md text-sm bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] border-none cursor-pointer disabled:opacity-40';
+    'px-3 py-1.5 rounded-md text-sm bg-[var(--color-surface-high)] text-[var(--color-text-variant)] border-none cursor-pointer disabled:opacity-40';
 
   return (
     <div className="flex items-center justify-center gap-3 mt-6">

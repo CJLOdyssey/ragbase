@@ -10,7 +10,7 @@ export interface KbParserConfig {
   text_model?: string | null;
   /** 图片理解模型；空值表示未配置。 */
   image_model?: string | null;
-  /** 向量化时将文档标题前置到索引文本（对齐 FastGPT indexPrefixTitle）。 */
+  /** 向量化时将文档标题前置到索引文本（indexPrefixTitle）。 */
   title_index?: boolean;
   /** 识别 OOXML 内嵌图片文字并并入索引。 */
   image_index?: boolean;

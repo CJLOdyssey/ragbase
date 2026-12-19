@@ -103,7 +103,7 @@ export function ThinkingSection({
   if (state === 'stopped') {
     return (
       <div className="mb-3">
-        <div className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-default text-xs font-medium text-[var(--color-text-subtle)] transition-colors duration-150 hover:text-[var(--color-text-primary)]">
+        <div className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-default text-xs font-medium text-[var(--color-text-subtle)] transition-colors duration-150 hover:text-[var(--color-text)]">
           <StateIcon size={14} className={color} />
           <span>{t(labelKey)}</span>
         </div>
@@ -115,7 +115,7 @@ export function ThinkingSection({
   return (
     <div className="mb-3">
       <UiButton
-        className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-pointer text-xs font-medium text-[var(--color-text-subtle)] transition-colors duration-150 hover:text-[var(--color-text-primary)]"
+        className="inline-flex items-center gap-1.5 p-0 bg-none border-none cursor-pointer text-xs font-medium text-[var(--color-text-subtle)] transition-colors duration-150 hover:text-[var(--color-text)]"
         onClick={toggle}
         aria-expanded={isExpanded}
       >

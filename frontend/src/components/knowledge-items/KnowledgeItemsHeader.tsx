@@ -75,7 +75,7 @@ export default function KnowledgeItemsHeader({
                   onClick={() => setImportMenuOpen(false)}
                 />
                 <div
-                  className="absolute right-0 top-full z-30 mt-1 min-w-[160px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shadow-[var(--shadow-md)]"
+                  className="absolute right-0 top-full z-30 mt-1 min-w-[160px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1 shadow-[var(--shadow-md)]"
                   role="menu"
                 >
                   <UiButton
@@ -101,7 +101,7 @@ export default function KnowledgeItemsHeader({
             )}
           </div>
 
-          <div className="flex items-center p-0.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
+          <div className="flex items-center p-0.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)]">
             {(['table', 'grid'] as const).map((v) => (
               <UiButton
                 key={v}
@@ -112,7 +112,7 @@ export default function KnowledgeItemsHeader({
                     ? t('knowledgeItems.viewTable')
                     : t('knowledgeItems.viewGrid')
                 }
-                className={`min-w-[44px] min-h-[44px] rounded-md border-none cursor-pointer inline-flex items-center justify-center transition-colors ${view === v ? 'bg-[var(--color-surface-overlay)] text-[var(--color-text-primary)] shadow-sm' : 'bg-transparent text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]'}`}
+                className={`min-w-[44px] min-h-[44px] rounded-md border-none cursor-pointer inline-flex items-center justify-center transition-colors ${view === v ? 'bg-[var(--color-surface-overlay)] text-[var(--color-text)] shadow-sm' : 'bg-transparent text-[var(--color-text-subtle)] hover:text-[var(--color-text-variant)]'}`}
               >
                 {v === 'table' ? (
                   <Table2 size={14} />

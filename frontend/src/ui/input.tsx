@@ -21,7 +21,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { uiSize, invalid, className = '', ...rest },
   ref,
 ) {
-  const sizeClass = uiSize ? `w-full rounded-lg border bg-[var(--color-surface)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${SIZE[uiSize]}` : '';
+  const sizeClass = uiSize ? `w-full rounded-lg border bg-[var(--color-surface)] text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${SIZE[uiSize]}` : '';
   const invalidClass = invalid
     ? 'border-[var(--color-danger)] focus-visible:ring-[var(--color-danger)]'
     : uiSize

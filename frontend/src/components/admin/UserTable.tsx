@@ -164,9 +164,9 @@ export default function UserTable(props: UserTableProps) {
             <Avatar
               size={32}
               style={{
-                background: 'var(--color-surface-hover)',
+                background: 'var(--color-surface-high)',
                 border: '1px solid var(--color-border-subtle)',
-                color: 'var(--color-text-primary)',
+                color: 'var(--color-text)',
                 fontWeight: 700,
                 flexShrink: 0,
               }}
@@ -175,7 +175,7 @@ export default function UserTable(props: UserTableProps) {
             </Avatar>
             <div className="min-w-0" title={user.email}>
               <div
-                className={`truncate text-sm font-medium text-[var(--color-text-primary)] ${
+                className={`truncate text-sm font-medium text-[var(--color-text)] ${
                   identity.derived ? 'font-mono text-xs' : ''
                 }`}
               >
@@ -195,7 +195,7 @@ export default function UserTable(props: UserTableProps) {
       case 'lastActive':
         return user.lastActiveAt ? (
           <span
-            className="font-mono text-xs text-[var(--color-text-secondary)]"
+            className="font-mono text-xs text-[var(--color-text-variant)]"
             title={formatUserTimestamp(user.lastActiveAt, locale)}
           >
             {formatUserActivity(user.lastActiveAt, locale)}
@@ -207,7 +207,7 @@ export default function UserTable(props: UserTableProps) {
         );
       case 'createdAt':
         return (
-          <span className="font-mono text-xs text-[var(--color-text-secondary)]">
+          <span className="font-mono text-xs text-[var(--color-text-variant)]">
             {formatUserDate(user.createdAt, locale)}
           </span>
         );
@@ -216,7 +216,7 @@ export default function UserTable(props: UserTableProps) {
           <div className="flex justify-end">
             <UiButton
               type="button"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]"
               aria-label={t('admin.users.moreActions')}
               onClick={(event) =>
                 setActionTarget({

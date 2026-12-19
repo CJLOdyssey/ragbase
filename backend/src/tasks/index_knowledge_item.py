@@ -495,7 +495,7 @@ async def _index_knowledge_item_locked(
             model=cfg["model"],
             base_url=cfg["base_url"],
         )
-        # 对齐 FastGPT「索引前缀标题」：仅向量化输入前置 `# 文档标题`，
+        # 索引前缀标题：仅向量化输入前置 `# 文档标题`，
         # 保留分块展示文本与检索摘要为原文，不污染引用内容。
         embed_inputs = [c.text for c in chunks]
         title_prefix = (getattr(knowledge_item, "name", "") or "").strip()

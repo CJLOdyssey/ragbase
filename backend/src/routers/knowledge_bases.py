@@ -34,7 +34,7 @@ class KBParserConfig(BaseModel):
     overlap: int = Field(default=64, ge=0, le=500)
     contextual_retrieval: bool = Field(default=False)
     # 会改变解析/向量结果的索引增强开关：
-    # title_index: 向量化输入前置 `# 文档标题`（对齐 FastGPT indexPrefixTitle）；
+    # title_index: 向量化输入前置 `# 文档标题`（indexPrefixTitle）；
     # image_index: 识别 OOXML 文档内嵌图片并并入正文（OCR）。
     title_index: bool = Field(default=False)
     image_index: bool = Field(default=False)

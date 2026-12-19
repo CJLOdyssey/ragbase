@@ -113,7 +113,7 @@ function RowActionMenu({
         right: pos.right,
         width: MENU_WIDTH,
       }}
-      className="z-50 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shadow-xl outline-none"
+      className="z-50 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1 shadow-xl outline-none"
     >
       {showTitle ? (
         <div className="mb-0.5 mt-1 truncate px-2.5 text-2xs leading-4 text-[var(--color-text-muted)]">
@@ -139,7 +139,7 @@ function RowActionMenu({
             className={`flex h-8 w-full items-center gap-2.5 rounded-md border-none bg-transparent px-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
               item.danger
                 ? 'text-[var(--color-danger)] hover:bg-[var(--danger-10)]'
-                : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]'
+                : 'text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]'
             }`}
           >
             {item.icon ? <span className="shrink-0">{item.icon}</span> : null}

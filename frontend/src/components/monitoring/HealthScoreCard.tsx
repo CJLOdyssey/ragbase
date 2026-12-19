@@ -118,7 +118,7 @@ export default function HealthScoreCard({ health, thresholds, scope = 'me' }: Pr
                   width: `${f.score ?? 0}%`,
                   background:
                     f.score == null
-                      ? 'var(--color-surface-hover)'
+                      ? 'var(--color-surface-high)'
                       : gradeColor(f.score),
                 }}
               />

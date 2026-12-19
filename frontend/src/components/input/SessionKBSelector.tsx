@@ -82,7 +82,7 @@ export default function SessionKBSelector({
       <UiButton
         type="button"
         onClick={() => setOpen(!open)}
-        className="inline-flex items-center gap-1.5 h-[30px] max-w-[160px] px-2 rounded-lg bg-transparent border-none text-sm font-[inherit] text-[var(--color-text-secondary)] cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+        className="inline-flex items-center gap-1.5 h-[30px] max-w-[160px] px-2 rounded-lg bg-transparent border-none text-sm font-[inherit] text-[var(--color-text-variant)] cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]"
         aria-label={t('kb.chatSelector', '知识库')}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -101,11 +101,11 @@ export default function SessionKBSelector({
       {open && (
         <div
           data-ai="composer.kbMenu"
-          className="absolute bottom-[calc(100%+8px)] left-0 flex w-[260px] flex-col bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] rounded-xl shadow-[var(--shadow-elevated)] z-50 overflow-hidden"
+          className="absolute bottom-[calc(100%+8px)] left-0 flex w-[260px] flex-col bg-[var(--color-surface-low)] border border-[var(--color-border-subtle)] rounded-xl shadow-[var(--shadow-elevated)] z-50 overflow-hidden"
           role="listbox"
           aria-multiselectable
         >
-          <div className="px-3 pt-2.5 pb-1 text-xs text-[var(--color-text-tertiary)]">
+          <div className="px-3 pt-2.5 pb-1 text-xs text-[var(--color-text-subtle)]">
             {t('home.kbMenuHead', '选择知识库')}
           </div>
 
@@ -126,7 +126,7 @@ export default function SessionKBSelector({
                     key={kb.id}
                     type="button"
                     onClick={() => toggle(kb.id)}
-                    className={`flex items-center gap-2 w-full px-2.5 py-2 border-none rounded-lg bg-transparent text-[var(--color-text-primary)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-hover)] ${selected ? 'bg-[var(--accent-12)]' : ''}`}
+                    className={`flex items-center gap-2 w-full px-2.5 py-2 border-none rounded-lg bg-transparent text-[var(--color-text)] text-sm cursor-pointer transition-colors duration-100 text-left hover:bg-[var(--color-surface-high)] ${selected ? 'bg-[var(--accent-12)]' : ''}`}
                     role="option"
                     aria-selected={selected}
                   >
@@ -143,7 +143,7 @@ export default function SessionKBSelector({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[var(--color-border-subtle)] text-xs text-[var(--color-text-tertiary)]">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[var(--color-border-subtle)] text-xs text-[var(--color-text-subtle)]">
             <span>
               {t('home.kbMenuFoot', {
                 selected: selectedCount,

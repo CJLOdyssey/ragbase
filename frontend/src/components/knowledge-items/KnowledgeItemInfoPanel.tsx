@@ -40,7 +40,7 @@ function formatDate(v?: string | null): string {
 }
 
 /**
- * 资源详情页右侧元数据面板 —— 字段口径与 FastGPT MetaDataCard 对齐。
+ * 资源详情页右侧元数据面板。
  *
  * 有效解析配置 = 知识库默认 parserConfig 叠加条目自身 parseConfig 快照：
  * 文件在导入/重训时提交过参数后，详情页必须展示这份真实生效的快照，
@@ -109,7 +109,7 @@ export default function KnowledgeItemInfoPanel({
 
   // 值域排版：16px→17px 行高 24，与参考稿的字段节奏一致。
   const valueCls =
-    'm-0 text-[17px] leading-6 text-[var(--color-text-primary)]';
+    'm-0 text-[17px] leading-6 text-[var(--color-text)]';
 
   return (
     <aside
@@ -117,7 +117,7 @@ export default function KnowledgeItemInfoPanel({
       data-testid="ki-info-panel"
     >
       <div className="min-h-0 flex-1 overflow-y-auto pb-4 pr-[55px] pt-[23px]">
-        <h2 className="m-0 text-[22px] font-bold leading-[30px] tracking-[0.2px] text-[var(--color-text-primary)]">
+        <h2 className="m-0 text-[22px] font-bold leading-[30px] tracking-[0.2px] text-[var(--color-text)]">
           {t('knowledgeItems.detail.metaTitle')}
         </h2>
 

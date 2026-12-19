@@ -59,7 +59,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
   if (!children) return box;
 
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--color-text-primary)]">
+    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--color-text)]">
       {box}
       <span>{children}</span>
     </label>

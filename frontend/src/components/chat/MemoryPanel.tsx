@@ -69,19 +69,19 @@ export default function MemoryPanel({ sessionId, onClose }: Props) {
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)]">
-        <h2 className="text-sm font-semibold text-[var(--color-text-primary)] m-0">
+        <h2 className="text-sm font-semibold text-[var(--color-text)] m-0">
           {t('memory.title')}
         </h2>
         <div className="flex items-center gap-1">
           <UiButton
-            className="p-1.5 rounded bg-transparent border-none cursor-pointer text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors duration-150"
+            className="p-1.5 rounded bg-transparent border-none cursor-pointer text-[var(--color-text-muted)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)] transition-colors duration-150"
             onClick={() => handleExport('json')}
             title={t('memory.exportJson')}
           >
             <Download size={14} />
           </UiButton>
           <UiButton
-            className="p-1.5 rounded bg-transparent border-none cursor-pointer text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors duration-150"
+            className="p-1.5 rounded bg-transparent border-none cursor-pointer text-[var(--color-text-muted)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)] transition-colors duration-150"
             onClick={onClose}
             title={t('common.close')}
           >
@@ -106,15 +106,15 @@ export default function MemoryPanel({ sessionId, onClose }: Props) {
             {memories.map((m) => (
               <div
                 key={m.id}
-                className="flex items-start gap-2 p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)]"
+                className="flex items-start gap-2 p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)]"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs font-medium text-[var(--color-accent)]">
-                      {t('assistant.label')}
+                      {t('memory.itemLabel')}
                     </span>
                   </div>
-                  <p className="text-sm text-[var(--color-text-primary)] m-0 leading-relaxed">
+                  <p className="text-sm text-[var(--color-text)] m-0 leading-relaxed">
                     {m.summary}
                   </p>
                   {m.created_at && (

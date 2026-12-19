@@ -89,7 +89,7 @@ export default function MetricPanel({
   const header = (
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <h3 className="m-0 text-sm font-medium text-[var(--color-text-primary)] truncate">
+        <h3 className="m-0 text-sm font-medium text-[var(--color-text)] truncate">
           {title}
         </h3>
         {substat && <Substat text={substat} danger={substatDanger} />}
@@ -104,7 +104,7 @@ export default function MetricPanel({
           className={`text-2xl font-semibold leading-none tracking-[-0.02em] tabular-nums ${
             value === '—'
               ? 'text-[var(--color-text-muted)]'
-              : 'text-[var(--color-text-primary)]'
+              : 'text-[var(--color-text)]'
           }`}
         >
           {value}

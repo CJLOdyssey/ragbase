@@ -17,7 +17,7 @@ export default function ChatHeader({
       {!isSidebarOpen && (
         <UiButton
           type="button"
-          className="flex items-center justify-center w-10 h-10 bg-transparent border-none rounded-lg text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] mr-3"
+          className="flex items-center justify-center w-10 h-10 bg-transparent border-none rounded-lg text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)] mr-3"
           onClick={onToggleSidebar}
           aria-label="Open sidebar"
         >

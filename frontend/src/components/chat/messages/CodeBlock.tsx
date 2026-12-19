@@ -17,14 +17,14 @@ export function CodeBlock({
   if (match) {
     return (
       <div className="my-3 rounded-lg overflow-hidden bg-[var(--color-surface-elevated)]">
-        <div className="flex items-center justify-between px-3 py-2 bg-[var(--color-surface-raised)]">
+        <div className="flex items-center justify-between px-3 py-2 bg-[var(--color-surface-low)]">
           <span className="text-xs text-[var(--color-text-muted)] font-[var(--font-mono)]">
             {match[1]}
           </span>
           <CopyBtn
             text={codeString}
             label={t('chatMessage.copy')}
-            className="flex items-center gap-1 px-2 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer text-xs transition-all duration-150 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+            className="flex items-center gap-1 px-2 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer text-xs transition-all duration-150 hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]"
           />
         </div>
         <SyntaxHighlighter

@@ -191,7 +191,8 @@
     "thinkingPending": "思考中",
     "thinkingStopped": "思考已停止",
     "sources": "引用来源 ({{count}})",
-    "sourceKnowledgeItem": "知识条目"
+    "sourceKnowledgeItem": "知识条目",
+    "thinking": "正在思考..."
   },
   "fileAttach": {
     "attach": "附加文件",
@@ -231,7 +232,8 @@
     "emptyDesc": "对话过程中产生的记忆会在完成后显示",
     "exportJson": "导出 JSON",
     "deleteTitle": "删除记忆",
-    "deleteConfirm": "确认删除该记忆？"
+    "deleteConfirm": "确认删除该记忆？",
+    "itemLabel": "记忆"
   },
   "retrievalPanel": {
     "title": "检索来源 ({{count}} 条)",
@@ -332,9 +334,5 @@
       "p95_latency_high": "P95延迟过高：当前 {{current}}，阈值 {{threshold}}",
       "good_ratio_low": "好评率过低：当前 {{current}}，阈值 {{threshold}}"
     }
-  },
-  "assistant": {
-    "label": "记忆",
-    "thinking": "正在思考..."
   }
 }
