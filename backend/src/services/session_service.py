@@ -10,7 +10,7 @@ from .text_utils import parse_json_list
 
 def with_requirement_message(run: Any, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """当 run 没有持久化的用户消息时，将 run 的需求作为一条合成用户消息
-    前置插入。chat_messages 只存储 assistant 的轮次；
+    前置插入。chat_messages 存储 user/assistant 消息；
     用户提示词保存在 run 的 ``requirement`` 字段中。"""
     if any(m.get("role") == "user" for m in messages):
         return messages

@@ -68,13 +68,13 @@ async def _complete_pipeline(
         await update_run_status(run_id, "error")
         await publish_run_message(
             run_id,
-            {"type": "error", "detail": f"LLM 服务错误（HTTP {e.response.status_code}），请检查模型配置或余额"},
+            {"type": "error", "message": f"LLM 服务错误（HTTP {e.response.status_code}），请检查模型配置或余额"},
         )
         return None
     except Exception as e:
         logger.error("[complete] Stream failed for run %s: %s", run_id, e, exc_info=True)
         await update_run_status(run_id, "error")
-        await publish_run_message(run_id, {"type": "error", "detail": "续写失败，请稍后重试"})
+        await publish_run_message(run_id, {"type": "error", "message": "续写失败，请稍后重试"})
         return None
 
     if thinking_chunks:
@@ -106,7 +106,7 @@ async def _complete_pipeline(
     except Exception as e:
         logger.error("[complete] Save failed for run %s: %s", run_id, e, exc_info=True)
         await update_run_status(run_id, "error")
-        await publish_run_message(run_id, {"type": "error", "detail": "结果保存失败，请稍后重试"})
+        await publish_run_message(run_id, {"type": "error", "message": "结果保存失败，请稍后重试"})
     finally:
         # run 结束即释放 buffer pubsub 连接（continue_run 里 buffer_run_messages
         # 订阅；不释放则每次续写泄漏一个 Redis 连接，池耗尽 → MaxConnectionsError）

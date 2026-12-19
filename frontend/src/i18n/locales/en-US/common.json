@@ -228,7 +228,6 @@
     "thinkingComplete": "Thought",
     "thinkingPending": "Thinking...",
     "thinkingStopped": "Thinking stopped",
-    "executeTask": "Execute {{count}} steps",
     "sources": "Sources ({{count}})",
     "sourceKnowledgeItem": "Knowledge item",
     "unknownAssistant": "Unknown assistant"
@@ -237,9 +236,7 @@
     "attach": "Attach files",
     "dropHere": "Drop files to attach"
   },
-  "history": {
-    "loading": "Loading…"
-  },
+
   "attachment": {
     "truncated": "…(content too long, truncated)",
     "imageLoadFailed": "Failed to load image",
@@ -268,85 +265,6 @@
     "nameInvalidChars": "Name contains invalid characters (< > & \" ' /)",
     "nameReserved": "\"{{name}}\" is a reserved name",
     "nameDuplicate": "Name already exists, please use another one"
-  },
-  "prompts": {
-    "title": "Prompts",
-    "subtitle": "Manage and version-control your AI prompt templates",
-    "searchPlaceholder": "Search prompts…",
-    "noDescription": "No description",
-    "noData": "No {{label}} data",
-    "statusEnabled": "Enabled",
-    "statusDraft": "Draft",
-    "tabAll": "All",
-    "tab": {
-      "list": "List",
-      "version": "Version"
-    },
-    "table": {
-      "name": "Name",
-      "desc": "Description",
-      "category": "Category",
-      "status": "Status",
-      "version": "Version",
-      "uses": "Uses",
-      "actions": "Actions"
-    },
-    "list": {
-      "empty": "No prompts yet",
-      "emptyDesc": "Click the button above to create a prompt",
-      "secureNote": "System = security knowledge item; admin only",
-      "edit": "Edit",
-      "delete": "Delete",
-      "history": "History"
-    },
-    "editor": {
-      "new": "New prompt",
-      "edit": "Edit prompt",
-      "name": "Name",
-      "description": "Description",
-      "category": "Category",
-      "status": "Status",
-      "content": "Content",
-      "namePlaceholder": "e.g. Product Q&A assistant",
-      "descPlaceholder": "Briefly describe the purpose of this prompt",
-      "contentPlaceholder": "You are a…{{context}}…{{question}}",
-      "updatedAt": "Updated At",
-      "actions": "Actions",
-      "saveHint": "Saving creates a new version",
-      "save": "Save",
-      "saving": "Saving…",
-      "saveFailed": "Save failed",
-      "retry": "Retry"
-    },
-    "history": {
-      "title": "Version History",
-      "empty": "No history available",
-      "version": "Version {{num}}",
-      "view": "View"
-    },
-    "version": {
-      "title": "Version History",
-      "backToList": "Back to list",
-      "rollback": "Rollback",
-      "view": "View",
-      "current": "Current version",
-      "createdAt": "Created at",
-      "createdBy": "Created by",
-      "rollbackTitle": "Roll back to {{version}}",
-      "rollbackMsg": "Overwrite current with this version; history is preserved",
-      "rollbackConfirm": "Confirm rollback",
-      "rollbackSuccess": "Rolled back (new version created)"
-    },
-    "deleteTitle": "Delete Prompt",
-    "deleteConfirm": "Delete \"{{name}}\"?",
-    "detail": {
-      "basicInfo": "Basic Info",
-      "content": "Prompt Content",
-      "uses": "Uses",
-      "copy": "Copy content",
-      "copied": "Copied",
-      "emptyContent": "No content yet"
-    }
   },
   "memory": {
     "title": "Session Memory",

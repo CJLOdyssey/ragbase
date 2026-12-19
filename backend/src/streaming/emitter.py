@@ -99,19 +99,6 @@ class StreamEmitter:
         elif kind == "on_node_end":
             await self._flush_buffers()
 
-        elif kind == "on_chat_model_stream":
-            chunk = data.get("chunk")
-            if chunk and hasattr(chunk, "content") and chunk.content:
-                self._checked_append(self._stream_buffer, chunk.content, "stream")
-
-        elif kind == "on_chat_model_end":
-            await self._flush_buffers()
-
-        elif kind == "on_chain_end":
-            name = event.get("name", "")
-            if name == "LangGraph":
-                await self._flush_buffers()
-
     async def emit_balance_warning(self, message: str = "") -> None:
         try:
             await publish_run_message(
@@ -215,15 +202,15 @@ class StreamEmitter:
                 self._pending_thinking = thinking_text
 
     async def emit_message(
-        self, content: str, msg_type: str = "message", thinking: str | None = None
+        self, content: str, thinking: str | None = None
     ) -> None:
         """为 run 发布并持久化一条聊天消息（公开入口）。"""
-        payload = {
-            "type": msg_type,
+        payload: dict[str, Any] = {
+            "type": "message",
             "role": "assistant",
             "content": content,
         }
-        if msg_type == "message" and self._sources:
+        if self._sources:
             payload["sources"] = self._sources
         if not thinking and self._pending_thinking:
             thinking = self._pending_thinking
@@ -234,17 +221,16 @@ class StreamEmitter:
             await publish_run_message(self._run_id, payload)
         except Exception:
             logger.exception("Stream publish failed for run %s", self._run_id)
-        if msg_type == "message":
-            # 发布与保存相互独立：发布失败不得导致消息
-            # 从历史中丢失（反之亦然）——与
-            # _flush_buffers 的约定一致。
-            try:
-                await save_message(
-                    run_id=self._run_id,
-                    role="assistant",
-                    content=content,
-                    thinking=thinking,
-                    sources=self._sources or None,
-                )
-            except Exception:
-                logger.exception("Stream save failed for run %s", self._run_id)
+        # 发布与保存相互独立：发布失败不得导致消息
+        # 从历史中丢失（反之亦然）——与
+        # _flush_buffers 的约定一致。
+        try:
+            await save_message(
+                run_id=self._run_id,
+                role="assistant",
+                content=content,
+                thinking=thinking,
+                sources=self._sources or None,
+            )
+        except Exception:
+            logger.exception("Stream save failed for run %s", self._run_id)

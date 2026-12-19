@@ -11,7 +11,6 @@ from typing import Any, cast
 
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables.config import RunnableConfig
-from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -55,26 +54,12 @@ class ChatGraph(GraphNodesMixin):
         # 模型级参数优先生效；非法值回退到调用方默认。
         temperature = _as_float("temperature", temperature)
         max_tokens = _as_int("max_tokens", max_tokens)
-        timeout = _as_float("timeout", 60.0)
-        max_retries = _as_int("retry", 2)
         self.temperature = temperature
         self.max_tokens = max_tokens
         self._run_id = None
         self._last_usage: dict[str, Any] = {}
         # 最近一次 LLM 调用的 finish_reason —— 供流水线判断回答是否被输出上限截断
         self._last_finish_reason: str | None = None
-
-        llm_kwargs: dict[str, Any] = {
-            "model": model,
-            "api_key": api_key,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "timeout": timeout,
-            "max_retries": max_retries,
-        }
-        if base_url:
-            llm_kwargs["base_url"] = base_url
-        self.llm = ChatOpenAI(**llm_kwargs)
 
         if checkpointer is not None:
             self.checkpointer = checkpointer

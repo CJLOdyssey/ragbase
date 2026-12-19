@@ -47,9 +47,7 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
 }
 
 export function handleErrorEvent(set: SetFn, msg: WsErrorEvent): void {
-  // 后端 error 事件把文案放在 message 字段（历史代码读 content），
-  // 两者都兼容，避免用户看到 "Unknown error"。
-  const text = msg.content || msg.message;
+  const text = msg.message;
   Logger.error('[chat] error event:', text);
   set((_s) => ({
     status: 'error' as ChatState['status'],
@@ -68,7 +66,7 @@ export function handleBalanceWarningEvent(
   set: SetFn,
   msg: WsBalanceWarningEvent,
 ): void {
-  const text = msg.content || msg.message;
+  const text = msg.content;
   Logger.error('[chat] balance warning:', text);
   set((_s) => ({
     status: 'error' as ChatState['status'],
@@ -84,7 +82,7 @@ export function handleBalanceWarningEvent(
 
 /** 非阻断提示（如回答被输出上限截断）：只设置 notice，不改运行状态。 */
 export function handleWarningEvent(set: SetFn, msg: WsWarningEvent): void {
-  const text = msg.content || msg.message;
+  const text = msg.message;
   if (!text) return;
   Logger.warn('[chat] warning event:', text);
   set((_s) => ({ notice: text }));

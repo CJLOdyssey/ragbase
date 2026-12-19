@@ -204,14 +204,14 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       const get = vi.fn(() => makeBasicState());
 
       const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'error', content: 'Something went wrong' });
+      handler({ type: 'error', message: 'Something went wrong' });
 
       const result = getUpdater(set);
       expect(result.status).toBe('error');
       expect(result.error).toBe('Something went wrong');
     });
 
-    it('uses default error message when no content', () => {
+    it('uses default error message when message is missing', () => {
       const set = vi.fn();
       const get = vi.fn(() => makeBasicState());
 

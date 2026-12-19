@@ -267,17 +267,17 @@ async def _run_chat_pipeline(
     except Exception:
         logger.warning("Failed to load attachment context for run %s", run_id)
 
-    # ── 短期记忆：父链轮次（分支感知）──
+    # ── 短期记忆：父链历史消息（分支感知）──
     chat_history: list[BaseMessage] = []
     if session_id:
         try:
             # 分支树：只回溯当前 run 的 parent 链（编辑分叉/续聊节点），
-            # 不注入兄弟分支与选中节点之后的轮次。
+            # 不注入兄弟分支与选中节点之后的消息。
             chain = await get_run_ancestors(run_id)
             for cr in chain[:-1]:  # 不含自身（自身 requirement 由 graph.run 追加）
                 hist = await get_messages(cr.id)
                 req = (cr.requirement or "").strip()
-                # 去重：requirement 与 run 内首条 user 消息内容相同（常规轮次
+                # 去重：requirement 与 run 内首条 user 消息内容相同（常规消息
                 # 两者就是同一问题），只注入一次，省 token 不改变注入内容。
                 first_user = next(
                     (m.content for m in hist if m.role == "user"), None

@@ -196,9 +196,9 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
   if (s.currentRunId) disconnectRun(s.currentRunId);
 
   // 被编辑的用户消息带有其 run 的 parent_run_id（加载时设置）。
-  // 编辑会生成兄弟分支：新 run 的父节点是被编辑轮次的父节点，
-  // 因此结果与编辑后的轮次并列，而不是其续写。
-  // null 表示编辑了根轮次 → 新 run 是新的根节点（parent 显式为 null）。
+  // 编辑会生成兄弟分支：新 run 的父 run 是被编辑消息所在 run 的父 run，
+  // 因此结果与编辑后的消息并列，而不是其续写。
+  // null 表示编辑了根消息 → 新 run 是新的根 run（parent 显式为 null）。
   const parentRunId = old.parentRunId ?? null;
 
   // 当前编辑替换的 run（用于版本回退导航）。优先使用
@@ -230,7 +230,7 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
     pendingVersions: null,
     pendingThinkingVersions: null,
     skipThinking: false,
-    // 分支语义：编辑 = 切到新分支，分支点之后的轮次（后续 turn）从视图
+    // 分支语义：编辑 = 切到新分支，分支点之后的消息（后续 turn）从视图
     // 截断隐藏（DB 留存），只保留本 turn 供流式替换。
     messages: s.messages
       .slice(0, nextAssistantIdx >= 0 ? nextAssistantIdx + 1 : s.messages.length)

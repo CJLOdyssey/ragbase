@@ -1,6 +1,6 @@
 """backend/streaming/emitter.py 的全面测试 — 覆盖所有事件处理器与边界情况。"""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -128,107 +128,8 @@ class TestOnNodeEnd:
             await emitter({"event": "on_node_end", "data": {}})
             mock_pub.assert_not_awaited()
 
-@pytest.mark.requirement("REQ-RUN-002")
-class TestOnChatModelStream:
-    """on_chat_model_stream 事件测试。"""
 
-    @pytest.mark.asyncio
-    async def test_chunk_with_content(self):
-        from streaming.emitter import StreamEmitter
 
-        emitter = StreamEmitter("run-10")
-        chunk = MagicMock()
-        chunk.content = "hello"
-        await emitter({"event": "on_chat_model_stream", "data": {"chunk": chunk}})
-        assert emitter._stream_buffer == ["hello"]
-
-    @pytest.mark.asyncio
-    async def test_chunk_without_content_attr(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-11")
-        await emitter({"event": "on_chat_model_stream", "data": {"chunk": "string"}})
-        assert emitter._stream_buffer == []
-
-    @pytest.mark.asyncio
-    async def test_chunk_with_empty_content(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-12")
-        chunk = MagicMock()
-        chunk.content = ""
-        await emitter({"event": "on_chat_model_stream", "data": {"chunk": chunk}})
-        assert emitter._stream_buffer == []
-
-    @pytest.mark.asyncio
-    async def test_no_chunk_in_data(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-13")
-        await emitter({"event": "on_chat_model_stream", "data": {}})
-        assert emitter._stream_buffer == []
-
-    @pytest.mark.asyncio
-    async def test_chunk_is_none(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-14")
-        await emitter({"event": "on_chat_model_stream", "data": {"chunk": None}})
-        assert emitter._stream_buffer == []
-
-@pytest.mark.requirement("REQ-RUN-002")
-class TestOnChatModelEnd:
-    """on_chat_model_end 事件测试。"""
-
-    @pytest.mark.asyncio
-    async def test_flushes_buffers(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-15")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
-            patch("streaming.emitter.save_message", new_callable=AsyncMock),
-        ):
-            emitter._stream_buffer = ["final content"]
-            emitter._thinking_buffer = ["final thinking"]
-            await emitter({"event": "on_chat_model_end", "data": {}})
-            assert emitter._stream_buffer == []
-            assert emitter._thinking_buffer == []
-
-@pytest.mark.requirement("REQ-RUN-002")
-class TestOnChainEnd:
-    """on_chain_end 事件测试。"""
-
-    @pytest.mark.asyncio
-    async def test_langgraph_flushes(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-16")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
-            patch("streaming.emitter.save_message", new_callable=AsyncMock),
-        ):
-            emitter._stream_buffer = ["chain output"]
-            await emitter({"event": "on_chain_end", "name": "LangGraph", "data": {}})
-            assert emitter._stream_buffer == []
-
-    @pytest.mark.asyncio
-    async def test_non_langgraph_skips(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-17")
-        emitter._stream_buffer = ["keep"]
-        await emitter({"event": "on_chain_end", "name": "SomeOther", "data": {}})
-        assert emitter._stream_buffer == ["keep"]
-
-    @pytest.mark.asyncio
-    async def test_missing_name_skips(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-18")
-        emitter._stream_buffer = ["keep"]
-        await emitter({"event": "on_chain_end", "data": {}})
-        assert emitter._stream_buffer == ["keep"]
 
 @pytest.mark.requirement("REQ-RUN-002")
 class TestOnCustomThinkingStart:
@@ -612,18 +513,6 @@ class TestEmitMethod:
             payload = mock_pub.await_args[0][1]
             assert payload["thinking"] == "explicit"
             assert emitter._pending_thinking == "pending"
-
-    @pytest.mark.asyncio
-    async def test_non_message_type_skips_save(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-52")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
-            patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
-        ):
-            await emitter.emit_message("output", msg_type="stream")
-            mock_save.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_publish_failure_keeps_save_independent(self):

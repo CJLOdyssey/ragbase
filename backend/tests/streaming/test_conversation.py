@@ -1,6 +1,6 @@
 """chat pipeline 与 stream emitter 测试。"""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -24,14 +24,13 @@ async def test_stream_emitter_buffers_chunks():
         patch("streaming.emitter.save_message", new_callable=AsyncMock) as mock_save,
     ):
         emitter = StreamEmitter("test-run")
-        await emitter(
-            {"event": "on_chat_model_stream", "data": {"chunk": MagicMock(content="Hello")}}
-        )
-        await emitter(
-            {"event": "on_chat_model_stream", "data": {"chunk": MagicMock(content=" World")}}
-        )
-        await emitter({"event": "on_chat_model_end", "data": {}})
-        mock_pub.assert_awaited_once()
+        await emitter({"event": "on_custom_token", "data": {"content": "Hello"}})
+        await emitter({"event": "on_custom_token", "data": {"content": " World"}})
+        await emitter({"event": "on_node_end", "data": {}})
+        assert mock_pub.await_count == 3
+        final_payload = mock_pub.await_args_list[-1].args[1]
+        assert final_payload["type"] == "message"
+        assert final_payload["content"] == "Hello World"
         mock_save.assert_awaited_once()
         assert mock_save.await_args.kwargs["content"] == "Hello World"
 

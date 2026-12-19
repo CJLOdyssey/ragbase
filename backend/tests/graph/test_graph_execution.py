@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from graph.graph import ChatGraph
@@ -15,16 +15,13 @@ from langgraph.checkpoint.memory import MemorySaver
 
 @pytest.fixture
 def graph() -> ChatGraph:
-    """创建一个使用 MemorySaver 和 mock ChatOpenAI 的 ChatGraph。"""
-    with patch("graph.graph.ChatOpenAI") as MockLLM:
-        MockLLM.return_value = MagicMock()
-        g = ChatGraph(
-            model="test-model",
-            api_key="test-key",
-            base_url="http://localhost:9999",
-            checkpointer=MemorySaver(),
-        )
-    return g
+    """创建一个使用 MemorySaver 的 ChatGraph。"""
+    return ChatGraph(
+        model="test-model",
+        api_key="test-key",
+        base_url="http://localhost:9999",
+        checkpointer=MemorySaver(),
+    )
 
 
 class TestNoRagHitsRefusal:

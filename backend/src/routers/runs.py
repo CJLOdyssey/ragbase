@@ -108,7 +108,7 @@ async def get_run_detail(run_id: str, request: Request) -> Any:
     try:
         result = await run_service.get_run(run_id, get_user_id(request))
         if result is None:
-            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该次讨论")
+            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该运行")
         return result
     except HTTPException:
         raise
@@ -133,7 +133,7 @@ async def cancel_run(run_id: str, request: Request) -> Any:
     try:
         result = await run_service.cancel_run(run_id, get_user_id(request))
         if result.get("status") == "not_found":
-            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该次讨论")
+            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该运行")
         return RunResponse(**result)
     except HTTPException:
         raise

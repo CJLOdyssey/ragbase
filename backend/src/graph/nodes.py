@@ -47,7 +47,6 @@ class GraphNodesMixin:
     base_url: str | None
     temperature: float
     max_tokens: int
-    llm: Any
 
     async def _raw_llm_stream(
         self,

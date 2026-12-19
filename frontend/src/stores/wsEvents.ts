@@ -29,23 +29,17 @@ export interface WsThinkingDoneEvent {
 
 export interface WsErrorEvent {
   type: 'error';
-  content?: string;
-  /** 后端口径：错误文案放在 message 字段 */
   message?: string;
-  code?: string;
 }
 
 export interface WsWarningEvent {
   type: 'warning';
-  content?: string;
   message?: string;
-  code?: string;
 }
 
 export interface WsBalanceWarningEvent {
   type: 'balance_warning';
   content?: string;
-  message?: string;
 }
 
 export interface WsResultEvent {
@@ -53,11 +47,6 @@ export interface WsResultEvent {
   run_id?: string;
   content?: string;
   status?: string;
-  [key: string]: unknown;
-}
-
-export interface WsThumbsEvent {
-  type: 'thumbs';
   [key: string]: unknown;
 }
 
@@ -69,5 +58,4 @@ export type WsEvent =
   | WsErrorEvent
   | WsWarningEvent
   | WsBalanceWarningEvent
-  | WsResultEvent
-  | WsThumbsEvent;
+  | WsResultEvent;

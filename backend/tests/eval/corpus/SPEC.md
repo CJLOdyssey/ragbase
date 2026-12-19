@@ -42,7 +42,7 @@
 
 - 只允许引入既有已验证依赖（声明在 `pyproject.toml` `[project].dependencies`，锁定于 `uv.lock`，单一来源）
 - 新增依赖必须评审（LLM 直连 SDK 用 openai/anthropic/dashscope）
-- **禁止 langchain 高层链式抽象**；graph 引擎为自研编排，但允许基于 langgraph StateGraph 底层 + `langchain_core` Message 类型 + `langchain_openai.ChatOpenAI` 构建（见 `graph/`）
+- **禁止 langchain 高层链式抽象**；graph 引擎为自研编排，但允许基于 langgraph StateGraph 底层 + `langchain_core` Message 类型构建（见 `graph/`）
 - RAG 用 DashScope text-embedding-v3，不新增向量库替代方案（pgvector 已锁定）
 
 ### 1.5 安全
@@ -72,7 +72,7 @@
 4. **继续生成**：复用 run_continue 语义（同会话上下文续写）
 5. **编辑/分支/版本**：编辑历史消息 = 创建新分支（新 run，`parent_run_id` 指向被编辑消息所在 run）。
    分页按钮在兄弟版本间切换；切换后视图只显示选中 turn（用户消息 + 对应回答），
-   该分支点之后的后续轮次不显示但留存数据库。继续发送 = 新 run 挂在当前选中 run 下。
+   该分支点之后的后续消息不显示但留存数据库。继续发送 = 新 run 挂在当前选中 run 下。
    RAG 上下文入口 = 当前选中 turn 的用户消息（沿 parent 链回溯注入上下文）。
 
 ### 2.3 知识库细节

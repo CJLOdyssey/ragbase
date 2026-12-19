@@ -84,11 +84,10 @@ def _report_run_error(run_id: str, exc: Exception) -> None:
             publish_run_message(
                 run_id,
                 {
-                    "type": "status",
-                    "status": "error",
+                    "type": "error",
                     # 原始异常文本可能来自第三方库（多为英文），只写日志、
                     # 不透传给客户端；客户端拿到的是稳定的中文文案。
-                    "error": "任务执行失败，请查看日志了解详情",
+                    "message": "任务执行失败，请查看日志了解详情",
                 },
             )
         )

@@ -101,7 +101,7 @@ describe('handleErrorEvent', { tags: ['unit'] }, () => {
 
     handleErrorEvent(set as never, {
       type: 'error',
-      content: 'Something broke',
+      message: 'Something broke',
     });
 
     const result = set.mock.results[0].value as {
@@ -119,7 +119,7 @@ describe('handleErrorEvent', { tags: ['unit'] }, () => {
 
     handleErrorEvent(set as never, {
       type: 'error',
-      content: 'boom',
+      message: 'boom',
     });
 
     const result = set.mock.results[0].value as Record<string, unknown>;
@@ -130,7 +130,7 @@ describe('handleErrorEvent', { tags: ['unit'] }, () => {
     expect(result.streamingId).toBeNull();
   });
 
-  it('defaults error message when content is missing', () => {
+  it('defaults error message when message is missing', () => {
     const set = vi.fn((fn: (s: ReturnType<typeof makeState>) => unknown) =>
       fn(makeState()),
     );

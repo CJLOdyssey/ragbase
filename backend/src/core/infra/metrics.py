@@ -1,5 +1,5 @@
 """Prometheus RED 指标，用于 HTTP 端点可观测性和应用级监控
-（LLM 调用与图执行）。"""
+（LLM 调用与对话执行）。"""
 
 from prometheus_client import Counter, Gauge, Histogram, generate_latest
 from starlette.responses import Response

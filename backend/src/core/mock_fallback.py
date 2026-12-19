@@ -21,7 +21,7 @@ _MESSAGES = [
 
 @dataclass
 class MockOutput:
-    """模拟的 pipeline 输出 —— 镜像真实 graph 结果的结构。"""
+    """模拟的 pipeline 输出 —— 镜像真实对话流水线结果的结构。"""
 
     response: str = ""
     status: str = "completed"

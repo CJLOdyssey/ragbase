@@ -100,48 +100,6 @@ class TestStreamingEdgeCases:
             assert emitter._stream_buffer == []
             assert emitter._thinking_buffer == []
 
-    @pytest.mark.asyncio
-    async def test_on_chat_model_stream_no_chunk(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-nostream")
-        await emitter({"event": "on_chat_model_stream", "data": {}})
-        assert emitter._stream_buffer == []
-
-    @pytest.mark.asyncio
-    async def test_on_chat_model_end_flushes(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-chatend")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
-            patch("streaming.emitter.save_message", new_callable=AsyncMock),
-        ):
-            emitter._stream_buffer = ["final"]
-            await emitter({"event": "on_chat_model_end", "data": {}})
-            assert emitter._stream_buffer == []
-
-    @pytest.mark.asyncio
-    async def test_on_chain_end_langgraph_flushes(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-chain")
-        with (
-            patch("streaming.emitter.publish_run_message", new_callable=AsyncMock),
-            patch("streaming.emitter.save_message", new_callable=AsyncMock),
-        ):
-            emitter._stream_buffer = ["chain-output"]
-            await emitter({"event": "on_chain_end", "name": "LangGraph", "data": {}})
-            assert emitter._stream_buffer == []
-
-    @pytest.mark.asyncio
-    async def test_on_chain_end_non_langgraph_skips(self):
-        from streaming.emitter import StreamEmitter
-
-        emitter = StreamEmitter("run-chain-skip")
-        emitter._stream_buffer = ["no-flush"]
-        await emitter({"event": "on_chain_end", "name": "OtherGraph", "data": {}})
-        assert emitter._stream_buffer == ["no-flush"]
 
     @pytest.mark.asyncio
     async def test_emit_balance_warning_default_message(self):

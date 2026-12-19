@@ -7,7 +7,6 @@ import type {
   WsStreamEvent,
   WsThinkingDoneEvent,
   WsThinkingStreamEvent,
-  WsThumbsEvent,
 } from '../wsEvents';
 import { describe, expect, it } from 'vitest';
 
@@ -68,12 +67,6 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
     expect(event.status).toBe('done');
   });
 
-  it('creates a WsThumbsEvent', () => {
-    const event: WsThumbsEvent = { type: 'thumbs', rating: 5 };
-    expect(event.type).toBe('thumbs');
-    expect(event.rating).toBe(5);
-  });
-
   it('assigns WsEvent union type correctly', () => {
     const events: WsEvent[] = [
       { type: 'stream' },
@@ -83,8 +76,7 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
       { type: 'error' },
       { type: 'balance_warning' },
       { type: 'result' },
-      { type: 'thumbs' },
     ];
-    expect(events).toHaveLength(8);
+    expect(events).toHaveLength(7);
   });
 });

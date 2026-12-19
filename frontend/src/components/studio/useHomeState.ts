@@ -341,7 +341,7 @@ export function useHomeState() {
       setSessionKBIds(detail.knowledge_base_ids ?? []);
       const { path, active } = buildRunPath(detail.runs ?? []);
       const loaded = buildPathTurns(path, detail.runs ?? []);
-      // 已持久化的消息是完成的轮次 —— 将助手 thinking 标记为已完成
+      // 已持久化的消息 —— 将助手 thinking 标记为已完成
       // 使 ThinkingSection 显示“已思考”，而不是一直转圈。
       for (const m of loaded) {
         if (m.role !== 'user' && m.thinkingDone === undefined) {
@@ -391,7 +391,7 @@ export function useHomeState() {
   // 消费级的 localStorage 自动恢复已移除。
 
   // 分支语义：切版本 = 切分支，视图整体切到目标 run 所在分支的全部消息
-  // （父链 + 子孙链，后续轮次跟随目标分支；不在该分支的轮次仅视图隐藏，DB 留存）。
+  // （父链 + 子孙链，后续消息跟随目标分支；不在该分支的消息仅视图隐藏，DB 留存）。
   const handleSwitchBranch = useCallback(async (runId: string) => {
     // currentSessionId 是当前会话 id 的唯一来源。
     const convId = useChatStore.getState().currentSessionId;

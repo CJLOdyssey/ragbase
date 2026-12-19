@@ -6,7 +6,6 @@ import { uid } from './uid';
 import type {
   WsResultEvent,
   WsThinkingDoneEvent,
-  WsThumbsEvent,
 } from './wsEvents';
 
 function makeRunResult(content: string): RunResult {
@@ -114,7 +113,7 @@ export function handleResultEvent(
       });
     }
     // 重新生成完成：给新模型消息挂答案分页（同 requirement 答案组 =
-    // 旧 run 列表 + 新 run），切换走分支加载（父链 + 子孙链）。
+    // 既有 run 列表 + 新 run），切换走分支加载（父链 + 子孙链）。
     let pendingRegenerate = _s.pendingRegenerate;
     const done = msgs.find((m) => m.id === _s.streamingId);
     if (done && pendingRegenerate && runId) {
@@ -155,12 +154,4 @@ export function handleResultEvent(
   // run 已结束：停止 WebSocket 流。否则 onclose 会自动重连，且
   // 后端 drain_buffer 重放会重复已完成的会话。
   if (runId) disconnectRun(runId);
-}
-
-export function handleThumbsEvent(set: SetFn, msg: WsThumbsEvent): void {
-  set((s) => ({
-    messages: s.messages.map((m) =>
-      m.id === msg.msgId ? { ...m, thumbs: msg.value } : m,
-    ),
-  }));
 }

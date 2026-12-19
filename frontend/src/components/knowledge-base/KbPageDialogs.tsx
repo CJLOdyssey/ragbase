@@ -36,7 +36,7 @@ interface KbPageDialogsProps {
   onDeleteConfirm: () => void;
 }
 
-/** 知识库页弹窗编排层 — 对齐 prompts 页 DialogLayer 模式。 */
+/** 知识库页弹窗编排层。 */
 export default function KbPageDialogs({
   form,
   infoTarget,

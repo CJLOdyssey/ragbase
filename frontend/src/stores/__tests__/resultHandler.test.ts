@@ -2,7 +2,6 @@ import {
   handleResultEvent,
   handleThinkingDone,
   handleThinkingDoneEvent,
-  handleThumbsEvent,
 } from '../resultHandler';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -246,25 +245,5 @@ describe('handleResultEvent', { tags: ['unit'] }, () => {
     };
     expect(result.continuingId).toBeNull();
     expect(result.pendingRegenerate).toBeNull();
-  });
-});
-
-describe('handleThumbsEvent', { tags: ['unit'] }, () => {
-  it('sets thumbs value on matching message', () => {
-    const s = makeState({
-      messages: [makeMsg('msg-1'), makeMsg('msg-2')],
-    });
-    const set = vi.fn((fn: (state: typeof s) => Partial<typeof s>) => fn(s));
-
-    handleThumbsEvent(set as never, {
-      type: 'thumbs',
-      msgId: 'msg-1',
-      value: 'up',
-    });
-
-    const updateFn = set.mock.calls[0][0];
-    const result = updateFn(s) as { messages: Array<{ thumbs?: string }> };
-    expect(result.messages![0].thumbs).toBe('up');
-    expect(result.messages![1].thumbs).toBeUndefined();
   });
 });
