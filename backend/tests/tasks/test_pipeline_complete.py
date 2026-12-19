@@ -13,11 +13,11 @@ class TestBuildSessionContext:
 
     def test_merges_memories(self):
         m1 = MagicMock()
-        m1.content_type = "code"
+        m1.content_type = "content"
         m1.role = "assistant"
         m1.summary = "wrote hello world"
         m2 = MagicMock()
-        m2.content_type = "review"
+        m2.content_type = "decision"
         m2.role = "assistant"
         m2.summary = "checked style"
 

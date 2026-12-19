@@ -404,7 +404,7 @@ docker compose exec backend python -m alembic upgrade head
 
 ### 正面反馈
 > "RAG 检索效果比竞品好很多，召回率很高" — 某科技公司 CTO
-> "界面简洁，上手很快" — 某创业公司 PM
+> "界面简洁，上手很快" — 某创业公司产品负责人
 
 ### 改进建议
 > "希望支持 Excel 和 PPT 上传" — 某金融公司分析师

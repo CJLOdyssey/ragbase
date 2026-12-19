@@ -411,7 +411,7 @@ class TestRunService:
             mock_get_runs.assert_called_once_with(limit=100)
 
     @pytest.mark.asyncio
-    async def test_create_run_dispatches_agent_to_celery_when_enabled(self, monkeypatch):
+    async def test_create_run_dispatches_chat_to_celery_when_enabled(self, monkeypatch):
         """RUN_DISPATCH=celery — 使用 run_chat.delay，不在进程内 create_task。"""
         from services import run_service as rs
         from tasks import registry as _reg

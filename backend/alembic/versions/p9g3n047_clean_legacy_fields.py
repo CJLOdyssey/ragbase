@@ -17,7 +17,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # 1) project_runs：删除旧多角色产物字段，回答快照 code -> answer
+    # 1) project_runs：删除旧角色产物字段，回答快照 code -> answer
     with op.batch_alter_table("project_runs") as batch_op:
         batch_op.drop_column("pm_document")
         batch_op.drop_column("review")

@@ -56,7 +56,7 @@ class TestCreateFeedback:
 
 class TestSnapshotForRun:
     @pytest.mark.asyncio
-    async def test_captures_latest_agent_answer_and_sources(self):
+    async def test_captures_latest_assistant_answer_and_sources(self):
         from repository.feedback import _snapshot_for_run
 
         run = MagicMock()

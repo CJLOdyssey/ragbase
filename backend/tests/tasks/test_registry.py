@@ -72,7 +72,7 @@ class TestRunChatTask:
         mock_report.assert_called_once()
 
     @patch("tasks.registry._run_async")
-    def test_no_session_no_agent(self, mock_run_async):
+    def test_no_session_id_dispatch(self, mock_run_async):
         mock_run_async.return_value = {"run_id": "run-1", "status": "completed"}
         from tasks.registry import run_chat
 

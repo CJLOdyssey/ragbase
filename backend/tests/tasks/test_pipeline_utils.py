@@ -168,7 +168,7 @@ class TestBuildSessionContext:
     def test_with_memories(self):
         from tasks.pipeline_utils import _build_session_context
         m = MagicMock()
-        m.content_type = "code"
+        m.content_type = "content"
         m.role = "assistant"
         m.summary = "wrote code"
         result = _build_session_context([m])
