@@ -37,7 +37,7 @@ export function handleMessageEvent(set: SetFn, msg: WsMessageEvent): void {
     Logger.warn('[chat] message event with no streamingId — creating new msg');
     const m = {
       id: crypto.randomUUID?.() || uid(),
-      role: msg.role!,
+      role: msg.role === 'user' ? ('user' as const) : ('assistant' as const),
       agent_name: msg.agent_name!,
       content: msg.content!,
       thinking: msg.thinking,

@@ -96,7 +96,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
     function makeMsg(overrides: Record<string, unknown>) {
       return {
         id: 'm1',
-        role: 'agent',
+        role: 'assistant',
         agent_name: 'Agent',
         content: 'c',
         round_number: 0,

@@ -6,9 +6,9 @@ import { groupThinkingNodes, ThinkingNodeItem } from './thinking';
 import UiButton from '@/ui/button';
 
 const THINKING_STATE_META = {
-  done: { icon: Sparkles, labelKey: 'teamMessage.thinkingComplete' },
-  stopped: { icon: Sparkles, labelKey: 'teamMessage.thinkingStopped' },
-  pending: { icon: Loader2, labelKey: 'teamMessage.thinkingPending' },
+  done: { icon: Sparkles, labelKey: 'chatMessage.thinkingComplete' },
+  stopped: { icon: Sparkles, labelKey: 'chatMessage.thinkingStopped' },
+  pending: { icon: Loader2, labelKey: 'chatMessage.thinkingPending' },
 } as const;
 
 type ThinkingState = keyof typeof THINKING_STATE_META;
@@ -116,11 +116,11 @@ export function ThinkingSection({
         {state === 'done' && (
           <span className="text-xs text-[var(--color-text-subtle)] ml-1">
             {Math.max(1, Math.round(thinking.length / 50))}
-            {t('teamMessage.seconds')}
+            {t('chatMessage.seconds')}
           </span>
         )}
         <span className="text-xs text-[var(--color-text-subtle)]">
-          {isExpanded ? t('teamMessage.collapse') : t('teamMessage.expand')}
+          {isExpanded ? t('chatMessage.collapse') : t('chatMessage.expand')}
         </span>
         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </UiButton>

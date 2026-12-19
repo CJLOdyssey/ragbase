@@ -19,7 +19,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       messages: [
         {
           id: 'stream-1',
-          role: 'agent' as const,
+          role: 'assistant' as const,
           content: 'Hello',
           thinking: 'thinking...',
           agent_name: 'Agent',
@@ -86,7 +86,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'stream-1',
-            role: 'agent',
+            role: 'assistant',
             content: 'Hello',
             thinking: '',
             agent_name: 'Agent',
@@ -114,7 +114,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           messages: [
             {
               id: 'stream-1',
-              role: 'agent',
+              role: 'assistant',
               content: 'Hello',
               thinking: '',
               agent_name: 'Agent',
@@ -141,7 +141,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         type: 'message',
         content: 'Updated',
         thinking: 'new thinking',
-        role: 'agent',
+        role: 'assistant',
       });
 
       const updater = set.mock.calls[0]?.[0];
@@ -154,7 +154,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           thinking: string;
         }>;
         expect(msgs.find((m) => m.id === 'stream-1')?.content).toBe('Updated');
-        expect(result.currentRole).toBe('agent');
+        expect(result.currentRole).toBe('assistant');
         expect(result.wsStatus).toBe('connected');
       }
     });

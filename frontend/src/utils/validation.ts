@@ -4,14 +4,8 @@ const MAX_INPUT_LENGTH = 10000;
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
 
-/** 团队名 / Agent 名最大长度 */
+/** 名称最大长度 */
 const MAX_NAME_LENGTH = 64;
-
-/** 团队数量上限 */
-const MAX_TEAMS = 50;
-
-/** 每团队 Agent 数量上限 */
-const MAX_AGENTS_PER_TEAM = 20;
 
 /** 系统保留名称（不允许用户手动使用） */
 const RESERVED_NAMES = ['新建', '默认', 'new', 'default'];
@@ -44,7 +38,7 @@ export function validateInput(input: string): {
 }
 
 /**
- * 验证团队或 Agent 名称
+ * 验证通用名称
  * @param t - i18n 翻译函数（依赖注入）
  * @param name - 输入的名称
  * @param existingNames - 同级已存在的名称列表（用于查重）
@@ -96,32 +90,6 @@ export function validateName(
     return { valid: false, error: t('validation.nameDuplicate') };
   }
 
-  return { valid: true };
-}
-
-export function checkTeamLimit(
-  t: TranslateFn,
-  teamCount: number,
-): { valid: boolean; error?: string } {
-  if (teamCount >= MAX_TEAMS) {
-    return {
-      valid: false,
-      error: t('validation.teamLimit', { max: MAX_TEAMS }),
-    };
-  }
-  return { valid: true };
-}
-
-export function checkAgentLimit(
-  t: TranslateFn,
-  agentCount: number,
-): { valid: boolean; error?: string } {
-  if (agentCount >= MAX_AGENTS_PER_TEAM) {
-    return {
-      valid: false,
-      error: t('validation.agentLimit', { max: MAX_AGENTS_PER_TEAM }),
-    };
-  }
   return { valid: true };
 }
 

@@ -33,7 +33,7 @@ function makeRun(
       },
       {
         id: `agent-${id}`,
-        role: 'agent',
+        role: 'assistant',
         agent_name: 'Agent',
         content: `回答:${requirement}`,
         thinking: `思考:${requirement}`,

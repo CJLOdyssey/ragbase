@@ -29,9 +29,9 @@ const USER_MSG: Message = {
   role: 'user',
   content: '我的问题',
 };
-const AGENT_MSG: Message = {
+const ASSISTANT_MSG: Message = {
   id: 'a1',
-  role: 'agent',
+  role: 'assistant',
   content: '我的回答',
   thinking: '推理',
   thinkingDone: true,
@@ -41,7 +41,7 @@ const baseProps = {
   showAgentChat: true,
   hasMessages: true,
   allAgents: [] as never[],
-  displayMessages: [USER_MSG, AGENT_MSG] as Message[],
+  displayMessages: [USER_MSG, ASSISTANT_MSG] as Message[],
   messagesEndRef: { current: null },
   onSwitchBranch: vi.fn(),
 };
@@ -87,7 +87,7 @@ describe('MessagesPanel', () => {
   it('shows continue button for interrupted message and fires onContinue', () => {
     useChatStore.setState({ interruptedMessageId: 'a1' });
     renderPanel();
-    const btn = screen.getByRole('button', { name: 'teamMessage.continue' });
+    const btn = screen.getByRole('button', { name: 'chatMessage.continue' });
     fireEvent.click(btn);
     expect(chatActionsMock.continueGeneration).toHaveBeenCalled();
   });
@@ -95,7 +95,7 @@ describe('MessagesPanel', () => {
   it('regenerates via regenerate button', () => {
     renderPanel();
     fireEvent.click(
-      screen.getByRole('button', { name: 'teamMessage.regenerate' }),
+      screen.getByRole('button', { name: 'chatMessage.regenerate' }),
     );
     expect(chatActionsMock.regenerateMessage).toHaveBeenCalledWith(1);
   });
@@ -103,12 +103,12 @@ describe('MessagesPanel', () => {
   it('records thumbs feedback through the store', () => {
     useChatStore.setState({
       messages: [
-        { id: 'a1', role: 'agent', content: '我的回答', thumbsFeedback: null },
+        { id: 'a1', role: 'assistant', content: '我的回答', thumbsFeedback: null },
       ],
     });
     renderPanel();
     fireEvent.click(
-      screen.getByRole('button', { name: 'teamMessage.thumbsUp' }),
+      screen.getByRole('button', { name: 'chatMessage.thumbsUp' }),
     );
     const { messages } = useChatStore.getState();
     const agent = messages.find((m) => m.id === 'a1');
@@ -120,7 +120,7 @@ describe('MessagesPanel', () => {
     const withVersions: Message[] = [
       {
         id: 'a2',
-        role: 'agent',
+        role: 'assistant',
         content: 'v1 回答',
         answerVersions: ['v1 回答', 'v2 回答'],
         answerRunIds: ['r1', 'r2'],
@@ -131,7 +131,7 @@ describe('MessagesPanel', () => {
       messages: [
         {
           id: 'a2',
-          role: 'agent',
+          role: 'assistant',
           content: 'v1 回答',
           answerVersions: ['v1 回答', 'v2 回答'],
           answerRunIds: ['r1', 'r2'],
@@ -177,7 +177,7 @@ describe('MessagesPanel', () => {
 
   it('edits a user message via the edit flow', () => {
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: 'teamMessage.edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chatMessage.edit' }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: '改后问题' },
     });

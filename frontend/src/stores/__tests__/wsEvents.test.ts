@@ -7,7 +7,6 @@ import type {
   WsOpenUrlEvent,
   WsResultEvent,
   WsStreamEvent,
-  WsTeamResultEvent,
   WsThinkingDoneEvent,
   WsThinkingStreamEvent,
   WsThumbsEvent,
@@ -106,12 +105,6 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
     expect(event.status).toBe('done');
   });
 
-  it('creates a WsTeamResultEvent with dynamic keys', () => {
-    const event: WsTeamResultEvent = { type: 'team_result', team_id: 't1' };
-    expect(event.type).toBe('team_result');
-    expect(event.team_id).toBe('t1');
-  });
-
   it('creates a WsThumbsEvent', () => {
     const event: WsThumbsEvent = { type: 'thumbs', rating: 5 };
     expect(event.type).toBe('thumbs');
@@ -129,9 +122,8 @@ describe('wsEvents types', { tags: ['unit'] }, () => {
       { type: 'balance_warning' },
       { type: 'open_url' },
       { type: 'result' },
-      { type: 'team_result' },
       { type: 'thumbs' },
     ];
-    expect(events).toHaveLength(11);
+    expect(events).toHaveLength(10);
   });
 });

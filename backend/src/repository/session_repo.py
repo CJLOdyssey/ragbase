@@ -20,7 +20,7 @@ async def create_session(
     Args:
         title: 会话的显示标题。
         user_id: 所有者用户 ID。
-        kind: 会话类型——normal、agent 或 team。
+        kind: 会话类型——normal。
 
     Returns:
         新创建的 SessionDB 实例。

@@ -51,7 +51,7 @@ describe('retry', { tags: ['unit'] }, () => {
   it('re-submits the last user message', async () => {
     const { connectRun } = await import('../../api/websocket');
     const msg1 = makeMsg({ id: 'u1', role: 'user', content: 'question' });
-    const msg2 = makeMsg({ id: 'a1', role: 'agent', content: 'answer' });
+    const msg2 = makeMsg({ id: 'a1', role: 'assistant', content: 'answer' });
     const msg3 = makeMsg({ id: 'u2', role: 'user', content: 'follow-up' });
     useChatStore.setState({
       messages: [msg1, msg2, msg3],
@@ -94,7 +94,7 @@ describe('retry', { tags: ['unit'] }, () => {
     ]);
     localStorage.setItem('ragbase-selected-model', 'THUDM/GLM-Z1-9B-0414');
     const msg1 = makeMsg({ id: 'u1', role: 'user', content: 'question' });
-    const msg2 = makeMsg({ id: 'a1', role: 'agent', content: 'answer' });
+    const msg2 = makeMsg({ id: 'a1', role: 'assistant', content: 'answer' });
     useChatStore.setState({
       messages: [msg1, msg2],
       currentSessionId: 'sess-1',
@@ -116,7 +116,7 @@ describe('retry', { tags: ['unit'] }, () => {
   it('handles retry API failure', async () => {
     mockSubmitReq.mockRejectedValueOnce(new Error('API Error'));
     const msg1 = makeMsg({ id: 'u1', role: 'user', content: 'question' });
-    const msg2 = makeMsg({ id: 'a1', role: 'agent', content: 'answer' });
+    const msg2 = makeMsg({ id: 'a1', role: 'assistant', content: 'answer' });
     useChatStore.setState({
       messages: [msg1, msg2],
       currentSessionId: 'sess-1',
@@ -156,7 +156,7 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
     const { connectRun } = await import('../../api/websocket');
     const interrupted = makeMsg({
       id: 'int-1',
-      role: 'agent',
+      role: 'assistant',
       content: 'partial response',
       thinking: 'some thinking',
     });
@@ -190,7 +190,7 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
     });
     const interrupted = makeMsg({
       id: 'int-1b',
-      role: 'agent',
+      role: 'assistant',
       content: '\u534a\u622a\u56de\u7b54',
       thinking: '\u601d\u8003',
     });
@@ -214,7 +214,7 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
   it('aborts when interrupted message has neither content nor thinking', async () => {
     const interrupted = makeMsg({
       id: 'int-4',
-      role: 'agent',
+      role: 'assistant',
       content: '',
       thinking: '',
     });
@@ -237,7 +237,7 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
   it('resumes with thinking as material when content was interrupted mid-reasoning', async () => {
     const interrupted = makeMsg({
       id: 'int-5',
-      role: 'agent',
+      role: 'assistant',
       content: '',
       thinking: 'half-built reasoning chain',
     });
@@ -266,7 +266,7 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
     // 不写入 pendingVersions（该字段已废弃，不再使用）。
     const interrupted = makeMsg({
       id: 'int-2',
-      role: 'agent',
+      role: 'assistant',
       content: 'v2 content',
       thinking: undefined,
       versions: ['v1', 'v2'],
@@ -288,7 +288,7 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
     mockResumeRun.mockRejectedValueOnce(new Error('Resume failed'));
     const interrupted = makeMsg({
       id: 'int-3',
-      role: 'agent',
+      role: 'assistant',
       content: 'partial',
     });
     useChatStore.setState({
@@ -308,7 +308,7 @@ describe('continueGeneration', { tags: ['unit'] }, () => {
     mockResumeRun.mockRejectedValueOnce('string error');
     const interrupted = makeMsg({
       id: 'int-4',
-      role: 'agent',
+      role: 'assistant',
       content: 'partial',
     });
     useChatStore.setState({

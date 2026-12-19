@@ -210,7 +210,7 @@
   "modelCenterPage": {
     "description": "管理你接入的模型、连接状态与调用用量"
   },
-  "teamMessage": {
+  "chatMessage": {
     "copy": "复制",
     "copied": "已复制",
     "copyFailed": "复制失败，请重试",
@@ -226,18 +226,13 @@
     "collapse": "收起",
     "expand": "展开",
     "seconds": "秒",
-    "unknownAgent": "未知助手",
     "thinkingComplete": "已思考",
     "thinkingPending": "思考中",
     "thinkingStopped": "思考已停止",
     "executeTask": "执行 {{count}} 个步骤",
     "sources": "引用来源 ({{count}})",
-    "sourceKnowledgeItem": "知识条目"
-  },
-  "agent": {
-    "welcome": "你好！我可以帮你解答知识库问题。",
-    "startChat": "与 {{name}} 开始对话",
-    "thinking": "{{name}} 正在思考..."
+    "sourceKnowledgeItem": "知识条目",
+    "unknownAssistant": "未知助手"
   },
   "fileAttach": {
     "attach": "附加文件",
@@ -274,9 +269,7 @@
     "nameTooShort": "名称至少需要 1 个字符",
     "nameInvalidChars": "名称包含非法字符 (< > & \" ' /)",
     "nameReserved": "\"{{name}}\" 是系统保留名称",
-    "nameDuplicate": "名称已存在，请使用其他名称",
-    "teamLimit": "最多只能创建 {{max}} 个团队",
-    "agentLimit": "每个团队最多 {{max}} 个 Agent"
+    "nameDuplicate": "名称已存在，请使用其他名称"
   },
   "prompts": {
     "title": "提示词",
@@ -484,5 +477,10 @@
       "p95_latency_high": "P95延迟过高：当前 {{current}}，阈值 {{threshold}}",
       "good_ratio_low": "好评率过低：当前 {{current}}，阈值 {{threshold}}"
     }
+  },
+  "assistant": {
+    "welcome": "你好！我可以帮你解答知识库问题。",
+    "startChat": "与 {{name}} 开始对话",
+    "thinking": "{{name}} 正在思考..."
   }
 }

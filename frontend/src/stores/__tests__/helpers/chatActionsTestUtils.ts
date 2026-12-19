@@ -58,8 +58,6 @@ export const initialState = {
   pendingThinkingVersions: null as string[] | null,
   wsStatus: 'disconnected' as const,
   submissionConvId: null as string | null,
-  activeTeamId: null as string | null,
-  selectedAgentId: null as string | null,
 };
 
 // chatActions 测试文件共用的 beforeEach 逻辑。chatStore 采用动态导入，

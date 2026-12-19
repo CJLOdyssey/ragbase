@@ -8,7 +8,7 @@ import {
 } from '../../stores/chatActions';
 import { useChatStore } from '../../stores/chatStore';
 import BrowserFrame from './BrowserFrame';
-import TeamMessage from './TeamMessage';
+import ChatMessage from './ChatMessage';
 import { useMessageFeedback } from '../../hooks/useMessageFeedback';
 
 interface Props {
@@ -111,7 +111,7 @@ export default function MessagesPanel({
             const msg = displayMessages[index];
             return (
               <div className="max-w-[min(900px,100vw)] mx-auto w-full mb-4 md:mb-6 px-4 py-2 md:px-6">
-                <TeamMessage
+                <ChatMessage
                   msg={msg}
                   onEditMessage={handleEditMessage}
                   onRegenerate={handleRegenerate}

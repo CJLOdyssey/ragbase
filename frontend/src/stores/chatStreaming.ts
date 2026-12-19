@@ -10,14 +10,12 @@ import {
 } from './messageHandler';
 import {
   handleResultEvent,
-  handleTeamResultEvent,
   handleThinkingDoneEvent,
   handleThumbsEvent,
 } from './resultHandler';
 import {
   handleApprovalRequest,
   handleStreamEvent,
-  handleTeamResultMeta,
   handleThinkingStreamEvent,
 } from './streamHandler';
 import type { WsEvent } from './wsEvents';
@@ -106,12 +104,6 @@ export function createStreamHandler(set: SetFn, get: GetFn) {
 
     if (msg.type === 'result') {
       handleResultEvent(set, get, _activeStreamMsgIds, msg);
-      return;
-    }
-
-    if (msg.type === 'team_result') {
-      handleTeamResultEvent(set, get, _activeStreamMsgIds, msg);
-      handleTeamResultMeta(set, msg);
       return;
     }
 

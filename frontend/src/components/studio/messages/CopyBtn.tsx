@@ -24,10 +24,10 @@ export function CopyBtn({
       onClick={async () => {
         const ok = await copy(text, key);
         // 复制失败不静默：execCommand/权限拒绝等路径给出可见反馈。
-        if (!ok) toast(t('teamMessage.copyFailed'), 'error');
+        if (!ok) toast(t('chatMessage.copyFailed'), 'error');
       }}
-      title={copied ? t('teamMessage.copied') : label}
-      aria-label={copied ? t('teamMessage.copied') : label}
+      title={copied ? t('chatMessage.copied') : label}
+      aria-label={copied ? t('chatMessage.copied') : label}
     >
       {copied ? <Check size={12} /> : <Copy size={12} />}
     </UiButton>

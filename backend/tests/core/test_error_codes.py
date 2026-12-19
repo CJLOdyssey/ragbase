@@ -10,7 +10,7 @@ class TestErrorCode:
     def test_enum_values_are_strings(self):
         from core.error_codes import ErrorCode
 
-        assert ErrorCode.AGENT_NOT_FOUND.value == "AGENT_001"
+        assert ErrorCode.SESSION_NOT_FOUND.value == "SESSION_001"
         assert ErrorCode.AUTH_TOKEN_EXPIRED.value == "AUTH_003"
         assert ErrorCode.RATE_LIMITED.value == "RATE_001"
         assert ErrorCode.INTERNAL_ERROR.value == "GENERAL_001"
@@ -34,7 +34,7 @@ class TestErrorResponse:
     def test_returns_http_exception(self):
         from core.error_codes import ErrorCode, error_response
 
-        exc = error_response(ErrorCode.TEAM_NOT_FOUND, detail="Team missing")
+        exc = error_response(ErrorCode.SESSION_NOT_FOUND, detail="Session missing")
         assert isinstance(exc, HTTPException)
         assert exc.status_code == 404
 
@@ -64,10 +64,10 @@ class TestErrorResponse:
     @pytest.mark.parametrize(
         "code,expected_status",
         [
-            ("AGENT_NOT_FOUND", 404),
+            ("SESSION_NOT_FOUND", 404),
             ("AUTH_UNAUTHORIZED", 401),
             ("AUTH_INSUFFICIENT_ROLE", 403),
-            ("TEAM_CONFLICT", 409),
+            ("PROMPT_DUPLICATE", 409),
             ("RATE_LIMITED", 429),
             ("ATTACHMENT_TOO_LARGE", 413),
             ("ATTACHMENT_TYPE_INVALID", 415),
@@ -86,7 +86,7 @@ class TestErrorResponse:
     def test_unknown_code_falls_back_to_500(self):
         from core.error_codes import _STATUS_MAP, ErrorCode, error_response
 
-        code = ErrorCode.AGENT_NOT_FOUND
+        code = ErrorCode.SESSION_NOT_FOUND
         with patch.dict(_STATUS_MAP, clear=True):
             exc = error_response(code)
         assert exc.status_code == 500

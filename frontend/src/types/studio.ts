@@ -1,4 +1,4 @@
-// RagBase 类型定义（不含 Team 树相关类型）
+// RagBase 对话消息视图类型定义
 
 // 消息类型
 import type { RagSource } from '../types';
@@ -18,7 +18,7 @@ export interface Conversation {
 
 export interface Message {
   id: string;
-  role: 'user' | 'agent';
+  role: 'user' | 'assistant';
   content: string;
   thinking?: string;
   answer?: string;

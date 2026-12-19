@@ -1,7 +1,7 @@
 export function makeMsg(id: string, overrides: Record<string, unknown> = {}) {
   return {
     id,
-    role: 'agent' as const,
+    role: 'assistant' as const,
     content: 'content' + id,
     thinking: 'think' + id,
     agent_name: 'Agent',

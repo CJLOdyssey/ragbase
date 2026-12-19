@@ -205,7 +205,7 @@
   "modelCenterPage": {
     "description": "Manage the models you connected, their status and usage"
   },
-  "teamMessage": {
+  "chatMessage": {
     "copy": "Copy",
     "copied": "Copied",
     "copyFailed": "Copy failed, please retry",
@@ -221,18 +221,13 @@
     "collapse": "Collapse",
     "expand": "Expand",
     "seconds": "s",
-    "unknownAgent": "Unknown agent",
     "thinkingComplete": "Thought",
     "thinkingPending": "Thinking...",
     "thinkingStopped": "Thinking stopped",
     "executeTask": "Execute {{count}} steps",
     "sources": "Sources ({{count}})",
-    "sourceKnowledge item": "Knowledge item"
-  },
-  "agent": {
-    "welcome": "Hi! I can help answer questions from your knowledge base.",
-    "startChat": "Start a chat with {{name}}",
-    "thinking": "{{name}} is thinking..."
+    "sourceKnowledgeItem": "Knowledge item",
+    "unknownAssistant": "Unknown assistant"
   },
   "fileAttach": {
     "attach": "Attach files",
@@ -269,9 +264,7 @@
     "nameTooShort": "Name must be at least 1 character",
     "nameInvalidChars": "Name contains invalid characters (< > & \" ' /)",
     "nameReserved": "\"{{name}}\" is a reserved name",
-    "nameDuplicate": "Name already exists, please use another one",
-    "teamLimit": "You can create at most {{max}} teams",
-    "agentLimit": "Each team can have at most {{max}} agents"
+    "nameDuplicate": "Name already exists, please use another one"
   },
   "prompts": {
     "title": "Prompts",
@@ -479,5 +472,10 @@
       "p95_latency_high": "High P95 latency: current {{current}}, threshold {{threshold}}",
       "good_ratio_low": "Low approval rate: current {{current}}, threshold {{threshold}}"
     }
+  },
+  "assistant": {
+    "welcome": "Hi! I can help answer questions from your knowledge base.",
+    "startChat": "Start a chat with {{name}}",
+    "thinking": "{{name}} is thinking..."
   }
 }

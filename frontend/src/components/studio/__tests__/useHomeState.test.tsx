@@ -50,7 +50,7 @@ const RUN = {
     },
     {
       id: 'm2',
-      role: 'agent',
+      role: 'assistant',
       content: 'RAG 是检索增强生成',
       agent_name: 'Agent',
       round_number: 1,

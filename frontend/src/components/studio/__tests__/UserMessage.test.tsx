@@ -54,7 +54,7 @@ describe('UserMessage', () => {
   it('starts editing via edit button and saves trimmed content', () => {
     const onEditMessage = vi.fn();
     renderUser(makeMsg({}), { onEditMessage });
-    fireEvent.click(screen.getByRole('button', { name: 'teamMessage.edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chatMessage.edit' }));
     const textarea = screen.getByRole('textbox');
     fireEvent.change(textarea, { target: { value: ' 修改后的问题 ' } });
     fireEvent.click(screen.getByText('common.send'));
@@ -65,7 +65,7 @@ describe('UserMessage', () => {
   it('cancels editing without saving', () => {
     const onEditMessage = vi.fn();
     renderUser(makeMsg({}), { onEditMessage });
-    fireEvent.click(screen.getByRole('button', { name: 'teamMessage.edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chatMessage.edit' }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: '改了一半' },
     });
@@ -77,7 +77,7 @@ describe('UserMessage', () => {
   it('saves on Enter without shift', () => {
     const onEditMessage = vi.fn();
     renderUser(makeMsg({}), { onEditMessage });
-    fireEvent.click(screen.getByRole('button', { name: 'teamMessage.edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chatMessage.edit' }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'enter 保存' },
     });
@@ -87,7 +87,7 @@ describe('UserMessage', () => {
 
   it('cancels on Escape', () => {
     renderUser(makeMsg({}));
-    fireEvent.click(screen.getByRole('button', { name: 'teamMessage.edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chatMessage.edit' }));
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
@@ -95,7 +95,7 @@ describe('UserMessage', () => {
   it('does not save empty edits', () => {
     const onEditMessage = vi.fn();
     renderUser(makeMsg({}), { onEditMessage });
-    fireEvent.click(screen.getByRole('button', { name: 'teamMessage.edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'chatMessage.edit' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '   ' } });
     fireEvent.click(screen.getByText('common.send'));
     expect(onEditMessage).not.toHaveBeenCalled();

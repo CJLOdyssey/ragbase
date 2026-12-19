@@ -20,7 +20,7 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
       messages: [
         {
           id: 'stream-1',
-          role: 'agent' as const,
+          role: 'assistant' as const,
           content: 'Hello',
           thinking: 'thinking...',
           agent_name: 'Agent',
@@ -95,7 +95,7 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
           messages: [
             {
               id: 'stream-1',
-              role: 'agent' as const,
+              role: 'assistant' as const,
               content: 'Hello',
               thinking: '',
               agent_name: 'Agent',
@@ -111,49 +111,6 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
         expect(result.status).toBe('idle');
         expect(result.streamingId).toBeNull();
         expect(result.result).toBeDefined();
-      }
-    });
-  });
-
-  describe('team_result event', () => {
-    it('sets status to idle', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => ({
-        ...makeBasicState(),
-        currentRunId: 'run-1',
-        streamingId: 'stream-1',
-        continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
-      }));
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'team_result' });
-
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = {
-          ...makeBasicState(),
-          streamingId: 'stream-1',
-          currentRunId: 'run-1',
-          messages: [
-            {
-              id: 'stream-1',
-              role: 'agent' as const,
-              content: 'Hello',
-              thinking: '',
-              agent_name: 'Agent',
-              round_number: 0,
-              created_at: new Date().toISOString(),
-            },
-          ],
-          continuingId: null,
-          pendingVersions: null,
-          pendingThinkingVersions: null,
-        };
-        const result = updater(s);
-        expect(result.status).toBe('idle');
-        expect(result.streamingId).toBeNull();
       }
     });
   });
@@ -182,7 +139,7 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'other-msg',
-            role: 'agent' as const,
+            role: 'assistant' as const,
             content: 'Other',
             thinking: '',
             agent_name: 'Agent',
@@ -191,7 +148,7 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
           },
           {
             id: 'stream-1',
-            role: 'agent' as const,
+            role: 'assistant' as const,
             content: 'Hello',
             thinking: 'thinking...',
             agent_name: 'Agent',
@@ -211,13 +168,13 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
           messages: [
             {
               id: 'other-msg',
-              role: 'agent',
+              role: 'assistant',
               content: 'Other',
               agent_name: 'Agent',
             },
             {
               id: 'stream-1',
-              role: 'agent',
+              role: 'assistant',
               content: 'Hello',
               agent_name: 'Agent',
             },
@@ -241,69 +198,6 @@ describe('chatStreaming terminal events', { tags: ['unit'] }, () => {
             ?.thumbs,
         ).toBe('down');
       }
-    });
-  });
-
-  describe('team_result verdicts', () => {
-    it('attaches verdicts and total rounds to messages', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => ({
-        ...makeBasicState(),
-        currentRunId: 'run-1',
-        streamingId: 'stream-1',
-        continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
-      }));
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({
-        type: 'team_result',
-        display: 'done',
-        verdicts: { writer: { role: 'writer', approved: true, rounds: 2 } },
-        rounds: 2,
-      });
-
-      const updater = set.mock.calls[1]?.[0];
-      if (typeof updater === 'function') {
-        const s = {
-          ...makeBasicState(),
-          streamingId: null,
-          messages: [
-            {
-              id: 'stream-1',
-              role: 'agent' as const,
-              content: 'done',
-              agent_name: 'writer',
-              round_number: 0,
-              created_at: new Date().toISOString(),
-            },
-          ],
-        };
-        const result = updater(s);
-        const msgs = result.messages as Array<{
-          id: string;
-          verdicts?: Record<
-            string,
-            { role: string; approved: boolean; rounds: number }
-          >;
-          round?: number;
-        }>;
-        expect(msgs.find((m) => m.id === 'stream-1')?.verdicts?.writer).toEqual(
-          { role: 'writer', approved: true, rounds: 2 },
-        );
-        expect(msgs.find((m) => m.id === 'stream-1')?.round).toBe(2);
-      }
-    });
-
-    it('does not attach when verdicts missing', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'team_result', display: 'done' });
-
-      expect(set).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -122,23 +122,23 @@ describe('chatStore', { tags: ['unit'] }, () => {
       const { useChatStore } = await import('../chatStore');
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'pm',
-        agent_name: 'PM',
+        role: 'assistant',
+        agent_name: '助手',
         content: '测试',
       });
       const state = useChatStore.getState();
       expect(state.messages).toHaveLength(1);
-      expect(state.messages[0].role).toBe('pm');
+      expect(state.messages[0].role).toBe('assistant');
       expect(state.messages[0].content).toBe('测试');
-      expect(state.currentRole).toBe('pm');
+      expect(state.currentRole).toBe('assistant');
     });
 
     it('添加多条消息递增列表', async () => {
       const { useChatStore } = await import('../chatStore');
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'pm',
-        agent_name: 'PM',
+        role: 'assistant',
+        agent_name: '助手',
         content: 'msg1',
       });
       useChatStore.getState().addMessage({
@@ -172,7 +172,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'm1',
-            role: 'agent',
+            role: 'assistant',
             agent_name: 'Agent',
             content: 'test',
             thinking: '',
@@ -181,7 +181,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
           },
           {
             id: 'm2',
-            role: 'agent',
+            role: 'assistant',
             agent_name: 'Agent',
             content: 'other',
             thinking: '',
@@ -203,7 +203,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'm1',
-            role: 'agent',
+            role: 'assistant',
             agent_name: 'Agent',
             content: 'test',
             thinking: '',

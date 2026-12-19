@@ -1,45 +1,9 @@
 """全应用共享的 Pydantic 数据模型。"""
 
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import Any
-from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator
-
-
-class Role(StrEnum):
-    """团队对话中的 agent 角色。"""
-
-    PM = "pm"
-    PROGRAMMER = "programmer"
-    TESTER = "tester"
-
-    @property
-    def display_name(self) -> str:
-        """角色的中文显示名称。"""
-        mapping = {
-            Role.PM: "产品经理",
-            Role.PROGRAMMER: "资深程序员",
-            Role.TESTER: "测试工程师",
-        }
-        return mapping[self]
-
-
-class AgentConfig(BaseModel):
-    """Agent 配置 —— 名称、模型、温度、提示词。"""
-
-    id: str = Field(default_factory=lambda: str(uuid4()))
-    name: str = Field(..., min_length=1, max_length=64)
-    role_identifier: str = Field(..., min_length=1, max_length=32, pattern=r"^[a-z_]+$")
-    system_prompt: str = Field(..., min_length=1)
-    model: str | None = Field(default=None)
-    temperature: float | None = Field(default=None, ge=0.0, le=1.0)
-    order: int = Field(default=0, ge=0)
-    is_active: bool = Field(default=True)
-    is_approver: bool = Field(default=False)
-    icon: str = Field(default="🤖", max_length=8)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Message(BaseModel):
@@ -58,22 +22,6 @@ class Message(BaseModel):
         if not stripped:
             raise ValueError("content must not be empty")
         return stripped
-
-
-class ConversationStatus(StrEnum):
-    """团队对话的可能状态。"""
-
-    IN_PROGRESS = "in_progress"
-    CONVERGED = "converged"
-    MAX_ROUNDS_REACHED = "max_rounds_reached"
-    ERROR = "error"
-
-
-class ConversationRound(BaseModel):
-    """团队对话中的单轮及其消息。"""
-
-    round_number: int = Field(ge=1)
-    messages: list[Message] = Field(min_length=1)
 
 
 class MemoryEntryItem(BaseModel):

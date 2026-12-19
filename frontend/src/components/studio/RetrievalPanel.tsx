@@ -102,7 +102,7 @@ const RetrievalPanel = memo(function RetrievalPanel({
                       className="text-[var(--color-text-muted)] shrink-0"
                     />
                     <span className="flex-1 min-w-0 text-sm font-medium text-[var(--color-text-primary)] truncate">
-                      {s.knowledge_item_name || t('teamMessage.sourceKnowledgeItem')}
+                      {s.knowledge_item_name || t('chatMessage.sourceKnowledgeItem')}
                     </span>
                     {typeof s.similarity === 'number' && (
                       <span

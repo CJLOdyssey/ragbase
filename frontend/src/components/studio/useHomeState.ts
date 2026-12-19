@@ -232,7 +232,7 @@ export function useHomeState() {
     () =>
       messages.map((m) => ({
         id: m.id,
-        role: m.role === 'user' ? 'user' : 'agent',
+        role: m.role === 'user' ? 'user' : 'assistant',
         content: m.content,
         thinking: m.thinking,
         answer: m.content,
@@ -245,7 +245,7 @@ export function useHomeState() {
         runId: m.runId,
         attachments: m.attachments,
         // 保留渲染所需元数据：RAG 引用、点赞态、时间戳、中断标记——
-        // 裁剪会导致 TeamMessage/UserMessage 拿到 undefined 而永久不显示。
+        // 裁剪会导致 ChatMessage/UserMessage 拿到 undefined 而永久不显示。
         sources: m.sources,
         thumbsFeedback: m.thumbsFeedback,
         timestamp: m.created_at

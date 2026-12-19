@@ -1,14 +1,13 @@
 """结构化错误码体系。
 
-格式：``{MODULE}_{3_DIGIT_NUMBER}``（例如 ``TEAM_001``、``AGENT_002``）。
+格式：``{MODULE}_{3_DIGIT_NUMBER}``（例如 ``SESSION_001``、``PROMPT_002``）。
 
 用法::
 
     from core.error_codes import ErrorCode, error_response
 
     # 抛出带结构化 JSON 内容的 HTTPException：
-    raise error_response(ErrorCode.TEAM_001, detail="「MyTeam」已存在")
-    raise error_response(ErrorCode.AGENT_NOT_FOUND, detail="智能体不存在")
+    raise error_response(ErrorCode.SESSION_NOT_FOUND, detail="会话不存在")
 """
 
 from enum import StrEnum
@@ -39,13 +38,6 @@ class ErrorCode(StrEnum):
     ``_004`` = 禁止，``_005`` = 创建失败，``_006`` = 生成失败。
     """
 
-    # ── 智能体 ──────────────────────────────────────────────────────────
-    AGENT_NOT_FOUND = "AGENT_001"
-    AGENT_DUPLICATE = "AGENT_002"
-    AGENT_LAST_APPROVER = "AGENT_003"
-    AGENT_LAST_ACTIVE = "AGENT_004"
-    AGENT_CREATE_FAILED = "AGENT_005"
-
     # ── 提示词 ─────────────────────────────────────────────────────────
     PROMPT_NOT_FOUND = "PROMPT_001"
     PROMPT_DUPLICATE = "PROMPT_002"
@@ -60,11 +52,6 @@ class ErrorCode(StrEnum):
     # ── 技能 ───────────────────────────────────────────────────────────
     SKILL_NOT_FOUND = "SKILL_001"
     SKILL_GENERATE_FAILED = "SKILL_002"
-
-    # ── 团队 ───────────────────────────────────────────────────────────
-    TEAM_CONFLICT = "TEAM_001"
-    TEAM_NOT_FOUND = "TEAM_002"
-    TEAM_MEMBER_NOT_FOUND = "TEAM_003"
 
     # ── 密钥 ───────────────────────────────────────────────────────────
     KEY_NOT_FOUND = "KEY_001"
@@ -98,9 +85,6 @@ class ErrorCode(StrEnum):
 
     # ── 工作流 ─────────────────────────────────────────────────────────
     WORKFLOW_NOT_FOUND = "WORKFLOW_001"
-
-    # ── 系统团队 ─────────────────────────────────────────────────
-    SYSTEM_TEAM_NOT_FOUND = "SYSTEM_TEAM_001"
 
     # ── 认证 ───────────────────────────────────────────────────────────
     AUTH_UNAUTHORIZED = "AUTH_001"
@@ -155,8 +139,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     # 400
     ErrorCode.INVALID_REQUEST: HTTP_400_BAD_REQUEST,
     ErrorCode.AUDIO_MODEL_TYPE_INVALID: HTTP_400_BAD_REQUEST,
-    ErrorCode.AGENT_LAST_APPROVER: HTTP_400_BAD_REQUEST,
-    ErrorCode.AGENT_LAST_ACTIVE: HTTP_400_BAD_REQUEST,
     ErrorCode.KEY_INVALID: HTTP_400_BAD_REQUEST,
     ErrorCode.AUTH_PASSWORD_POLICY: HTTP_400_BAD_REQUEST,
     ErrorCode.USER_LAST_ADMIN: HTTP_400_BAD_REQUEST,
@@ -171,13 +153,10 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.SESSION_FORBIDDEN: HTTP_403_FORBIDDEN,
     # 404
     ErrorCode.CHUNK_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.AGENT_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.PROMPT_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.TOOL_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.MCP_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.SKILL_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.TEAM_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.TEAM_MEMBER_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.AUDIO_KEY_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.SESSION_NOT_FOUND: HTTP_404_NOT_FOUND,
@@ -185,7 +164,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.VERSION_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.COMMAND_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.WORKFLOW_NOT_FOUND: HTTP_404_NOT_FOUND,
-    ErrorCode.SYSTEM_TEAM_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.RUN_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.REVIEW_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.MEMORY_NOT_FOUND: HTTP_404_NOT_FOUND,
@@ -195,8 +173,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.KNOWLEDGE_ITEM_NOT_FOUND: HTTP_404_NOT_FOUND,
     ErrorCode.TEMPLATE_NOT_FOUND: HTTP_404_NOT_FOUND,
     # 409
-    ErrorCode.TEAM_CONFLICT: HTTP_409_CONFLICT,
-    ErrorCode.AGENT_DUPLICATE: HTTP_409_CONFLICT,
     ErrorCode.PROMPT_DUPLICATE: HTTP_409_CONFLICT,
     ErrorCode.AUTH_EMAIL_EXISTS: HTTP_409_CONFLICT,
     ErrorCode.USER_DELETE_BLOCKED: HTTP_409_CONFLICT,
@@ -218,7 +194,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
     ErrorCode.RATE_LIMITED: HTTP_429_TOO_MANY_REQUESTS,
     # 500
     ErrorCode.INTERNAL_ERROR: HTTP_500_INTERNAL_SERVER_ERROR,
-    ErrorCode.AGENT_CREATE_FAILED: HTTP_500_INTERNAL_SERVER_ERROR,
     ErrorCode.TOOL_GENERATE_FAILED: HTTP_500_INTERNAL_SERVER_ERROR,
     ErrorCode.SKILL_GENERATE_FAILED: HTTP_500_INTERNAL_SERVER_ERROR,
     # 503
@@ -227,11 +202,6 @@ _STATUS_MAP: dict[ErrorCode, int] = {
 
 
 _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
-    ErrorCode.AGENT_NOT_FOUND: "智能体不存在",
-    ErrorCode.AGENT_DUPLICATE: "智能体名称已存在",
-    ErrorCode.AGENT_LAST_APPROVER: "智能体缺少审批人",
-    ErrorCode.AGENT_LAST_ACTIVE: "智能体缺少可用成员",
-    ErrorCode.AGENT_CREATE_FAILED: "智能体创建失败",
     ErrorCode.PROMPT_NOT_FOUND: "提示词不存在",
     ErrorCode.PROMPT_DUPLICATE: "提示词名称已存在",
     ErrorCode.TOOL_NOT_FOUND: "工具不存在",
@@ -239,9 +209,6 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.MCP_NOT_FOUND: "MCP 服务不存在",
     ErrorCode.SKILL_NOT_FOUND: "技能不存在",
     ErrorCode.SKILL_GENERATE_FAILED: "技能生成失败",
-    ErrorCode.TEAM_CONFLICT: "同名团队已存在",
-    ErrorCode.TEAM_NOT_FOUND: "团队不存在",
-    ErrorCode.TEAM_MEMBER_NOT_FOUND: "团队成员不存在",
     ErrorCode.KEY_NOT_FOUND: "密钥不存在或无权访问",
     ErrorCode.KEY_INVALID: "密钥无效",
     ErrorCode.KEY_MODEL_DUPLICATE: "该供应商下模型已存在",
@@ -262,7 +229,6 @@ _DEFAULT_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.VERSION_NOT_FOUND: "版本不存在",
     ErrorCode.COMMAND_NOT_FOUND: "命令不存在",
     ErrorCode.WORKFLOW_NOT_FOUND: "工作流不存在",
-    ErrorCode.SYSTEM_TEAM_NOT_FOUND: "系统团队不存在",
     ErrorCode.AUTH_UNAUTHORIZED: "未登录或登录已失效",
     ErrorCode.AUTH_INSUFFICIENT_ROLE: "权限不足",
     ErrorCode.AUTH_TOKEN_EXPIRED: "登录已过期，请重新登录",
@@ -297,7 +263,7 @@ def error_response(code: ErrorCode, detail: str | None = None) -> HTTPException:
 
     Usage::
 
-        raise error_response(ErrorCode.TEAM_CONFLICT, detail="「MyTeam」已存在")
+        raise error_response(ErrorCode.SESSION_NOT_FOUND, detail="会话不存在")
     """
     status = _STATUS_MAP.get(code, HTTP_500_INTERNAL_SERVER_ERROR)
     message = detail or _DEFAULT_MESSAGES.get(code, _FALLBACK_MESSAGE)

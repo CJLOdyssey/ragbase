@@ -5,7 +5,6 @@ import type { ChatState } from './chatTypes';
 import { uid } from './uid';
 import type {
   WsResultEvent,
-  WsTeamResultEvent,
   WsThinkingDoneEvent,
   WsThumbsEvent,
 } from './wsEvents';
@@ -32,7 +31,7 @@ function buildReplacementMessage(
 ): ChatMessage {
   return {
     id: newId,
-    role: 'agent',
+    role: 'assistant',
     agent_name: agentName,
     content,
     thinking,
@@ -171,53 +170,6 @@ export function handleResultEvent(
   activeStreamMsgIds.delete(runId || '');
   // run 已结束：停止 WebSocket 流。否则 onclose 会自动重连，且
   // 后端 drain_buffer 重放会重复已完成的会话。
-  if (runId) disconnectRun(runId);
-}
-
-export function handleTeamResultEvent(
-  set: SetFn,
-  get: GetFn,
-  activeStreamMsgIds: Set<string>,
-  msg: WsTeamResultEvent,
-): void {
-  const runId = get().currentRunId;
-  const display =
-    typeof msg.display === 'string' && msg.display.trim() ? msg.display : '';
-  const artifactCount =
-    msg.artifacts &&
-    typeof msg.artifacts === 'object' &&
-    !Array.isArray(msg.artifacts)
-      ? Object.keys(msg.artifacts).length
-      : 0;
-  set((_s) => {
-    let msgs = _s.messages;
-    if (_s.streamingId) {
-      msgs = _s.messages.map((m) => {
-        if (m.id !== _s.streamingId) return m;
-        // 用按节点组合的产物块替换无标签的拼接流式输出，
-        // 使每个节点的结果分别展示。
-        const updated: Record<string, unknown> = { thinkingDone: true };
-        if (display) updated.content = display;
-        return { ...m, ...updated } as ChatMessage;
-      });
-    }
-    return {
-      messages: msgs,
-      status: 'idle' as ChatState['status'],
-      streamingId: null,
-      // 终态统一清理挂起状态（与 error/result 路径对称）。
-      continuingId: null,
-      pendingRegenerate: null,
-      pendingVersions: null,
-      pendingThinkingVersions: null,
-      skipThinking: false,
-    };
-  });
-  Logger.info(
-    '[chat] team_result received — surfaced %d node artifacts, status set to idle',
-    artifactCount,
-  );
-  activeStreamMsgIds.delete(runId || '');
   if (runId) disconnectRun(runId);
 }
 

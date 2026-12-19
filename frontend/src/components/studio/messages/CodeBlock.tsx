@@ -23,7 +23,7 @@ export function CodeBlock({
           </span>
           <CopyBtn
             text={codeString}
-            label={t('teamMessage.copy')}
+            label={t('chatMessage.copy')}
             className="flex items-center gap-1 px-2 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer text-xs transition-all duration-150 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
           />
         </div>

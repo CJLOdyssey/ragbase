@@ -1,6 +1,4 @@
 import {
-  checkAgentLimit,
-  checkTeamLimit,
   sanitizeMessageContent,
   validateInput,
   validateName,
@@ -17,8 +15,6 @@ const t: TranslateFn = (key, options) => {
     'validation.nameInvalidChars': '名称包含非法字符 (< > & " \' /)',
     'validation.nameReserved': `"${options?.name}" 是系统保留名称`,
     'validation.nameDuplicate': '名称已存在，请使用其他名称',
-    'validation.teamLimit': `最多只能创建 ${options?.max} 个团队`,
-    'validation.agentLimit': `每个团队最多 ${options?.max} 个 Agent`,
   };
   return messages[key] ?? key;
 };
@@ -122,29 +118,5 @@ describe('validateName', { tags: ['unit'] }, () => {
   it('allows when editing and only one duplicate exists', () => {
     const r = validateName(t, 'Test', ['test', 'other'], 'some-id');
     expect(r.valid).toBe(true);
-  });
-});
-
-describe('checkTeamLimit', { tags: ['unit'] }, () => {
-  it('allows when under limit', () => {
-    expect(checkTeamLimit(t, 49).valid).toBe(true);
-  });
-
-  it('rejects when at limit', () => {
-    const r = checkTeamLimit(t, 50);
-    expect(r.valid).toBe(false);
-    expect(r.error).toContain('最多只能创建');
-  });
-});
-
-describe('checkAgentLimit', { tags: ['unit'] }, () => {
-  it('allows when under limit', () => {
-    expect(checkAgentLimit(t, 19).valid).toBe(true);
-  });
-
-  it('rejects when at limit', () => {
-    const r = checkAgentLimit(t, 20);
-    expect(r.valid).toBe(false);
-    expect(r.error).toContain('最多');
   });
 });

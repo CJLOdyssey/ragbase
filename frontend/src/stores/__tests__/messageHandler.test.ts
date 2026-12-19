@@ -24,7 +24,7 @@ function makeState(overrides: Record<string, unknown> = {}) {
     messages: [
       {
         id: 'msg-1',
-        role: 'agent',
+        role: 'assistant',
         content: 'Hello',
         thinking: 'thinking...',
         agent_name: 'Agent',
@@ -53,7 +53,7 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       type: 'message',
       content: 'Updated',
       thinking: 'new thinking',
-      role: 'agent',
+      role: 'assistant',
     });
 
     const updateFn = set.mock.calls[0][0];
@@ -92,7 +92,7 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       type: 'message',
       content: 'Replayed',
       thinking: '',
-      role: 'agent',
+      role: 'assistant',
       agent_name: 'Agent',
     });
 

@@ -42,11 +42,11 @@ describe('CopyBtn', () => {
       value: { writeText },
       configurable: true,
     });
-    render(<CopyBtn text="secret" label="teamMessage.copy" />);
-    fireEvent.click(screen.getByRole('button', { name: 'teamMessage.copy' }));
+    render(<CopyBtn text="secret" label="chatMessage.copy" />);
+    fireEvent.click(screen.getByRole('button', { name: 'chatMessage.copy' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('secret'));
     expect(
-      screen.getByRole('button', { name: 'teamMessage.copied' }),
+      screen.getByRole('button', { name: 'chatMessage.copied' }),
     ).toBeInTheDocument();
   });
 });

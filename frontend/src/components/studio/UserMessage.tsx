@@ -100,7 +100,7 @@ export default function UserMessage({
       <div className="flex flex-col gap-1 items-end max-w-[85%] md:max-w-[80%]">
         <div className="flex flex-col items-end w-fit max-w-full">
           <div
-            className="px-4 py-3 rounded-[12px_12px_4px_12px] bg-[var(--color-surface-raised)] text-[var(--color-text-primary)]"
+            className="px-5 py-2.5 rounded-full bg-[var(--color-surface-raised)] text-[var(--color-text-primary)]"
             // sanitize 白名单过滤后按 HTML 渲染；React 字符串渲染会转义，
             // 导致 <b>/<img> 等以字面量显示（XSS 由 DOMPurify 白名单兜底）。
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.content) }}
@@ -109,12 +109,12 @@ export default function UserMessage({
             <MessageAttachments attachments={msg.attachments} />
           )}
           <div className="flex items-center gap-2 mt-1 w-full justify-end">
-            <CopyBtn text={msg.content} label={t('teamMessage.copy')} />
+            <CopyBtn text={msg.content} label={t('chatMessage.copy')} />
             <UiButton
               className="px-1.5 py-1 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center transition-colors duration-150 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
               onClick={startEditing}
-              title={t('teamMessage.edit')}
-              aria-label={t('teamMessage.edit')}
+              title={t('chatMessage.edit')}
+              aria-label={t('chatMessage.edit')}
             >
               <Pencil size={12} />
             </UiButton>

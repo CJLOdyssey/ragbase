@@ -4,10 +4,8 @@ import { create } from 'zustand';
 import type { ChatState } from './chatTypes';
 import { uid } from './uid';
 import type {
-  TeamVerdict,
   WsApprovalRequestEvent,
   WsStreamEvent,
-  WsTeamResultEvent,
   WsThinkingStreamEvent,
 } from './wsEvents';
 
@@ -29,28 +27,9 @@ export const useApprovalStore = create<ApprovalStoreState>((set) => ({
   setRequest: (request) => set({ request }),
 }));
 
-type TeamMessageMeta = ChatMessage & {
-  verdicts?: Record<string, TeamVerdict>;
-  round?: number;
+type ChatMessageMeta = ChatMessage & {
   approvalRequest?: ApprovalRequest;
 };
-
-export function handleTeamResultMeta(set: SetFn, msg: WsTeamResultEvent): void {
-  const verdicts = msg.verdicts;
-  const rounds = msg.rounds;
-  if (!verdicts || typeof verdicts !== 'object' || Array.isArray(verdicts))
-    return;
-  set((s) => ({
-    messages: s.messages.map(
-      (m) =>
-        ({
-          ...m,
-          verdicts,
-          ...(rounds !== undefined ? { round: rounds } : {}),
-        }) as TeamMessageMeta,
-    ),
-  }));
-}
 
 export function handleApprovalRequest(
   set: SetFn,
@@ -66,7 +45,7 @@ export function handleApprovalRequest(
     return {
       messages: s.messages.map((m) =>
         m.id === targetId
-          ? ({ ...m, approvalRequest: { runId, node } } as TeamMessageMeta)
+          ? ({ ...m, approvalRequest: { runId, node } } as ChatMessageMeta)
           : m,
       ),
     };
@@ -129,7 +108,7 @@ function startContinueBranch(
       ...base,
       {
         id: newId,
-        role: 'agent',
+        role: 'assistant',
         agent_name: agentName,
         content: chunkInContent ? oldContent + chunk : oldContent,
         thinking: chunkInContent ? oldThinking : oldThinking + chunk,
@@ -157,7 +136,7 @@ function startFreshStream(
       ...s.messages,
       {
         id: newId,
-        role: 'agent',
+        role: 'assistant',
         agent_name: msg.agent_name || 'Agent',
         content: chunk,
         thinking: '',
@@ -186,7 +165,7 @@ function startFreshThinking(
       ...s.messages,
       {
         id: newId,
-        role: 'agent',
+        role: 'assistant',
         agent_name: msg.agent_name || 'Agent',
         content: '',
         thinking: chunk,

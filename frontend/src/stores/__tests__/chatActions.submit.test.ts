@@ -80,7 +80,7 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
   it('disconnects current run, truncates messages, and re-submits', async () => {
     const { disconnectRun } = await import('../../api/websocket');
     const userMsg = makeMsg({ id: 'u1', role: 'user', content: 'original' });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
       messages: [userMsg, agentMsg],
       currentSessionId: 'sess-1',
@@ -132,7 +132,7 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
     localStorage.setItem('ragbase-selected-model', 'Qwen/Qwen3-8B');
 
     const userMsg = makeMsg({ id: 'u1', role: 'user', content: 'original' });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
       messages: [userMsg, agentMsg],
       currentSessionId: 'sess-1',
@@ -158,7 +158,7 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
       content: 'original',
       parentRunId: 'run-2',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
       messages: [userMsg, agentMsg],
       currentSessionId: 'sess-1',
@@ -184,7 +184,7 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
       content: 'original',
       parentRunId: 'run-1',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
       messages: [userMsg, agentMsg],
       currentSessionId: 'sess-1',
@@ -211,7 +211,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
       role: 'user',
       content: 'old question',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'pm', content: 'old answer' });
+    const agentMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'old answer' });
     useChatStore.setState({
       messages: [userMsg, agentMsg],
       currentSessionId: 'sess-1',
@@ -343,7 +343,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
 describe('submitRequirement user-message binding', { tags: ['unit'] }, () => {
   it('rewrites the added user message id to run-{run_id}-requirement for edit routing', async () => {
     useChatStore.setState({
-      messages: [makeMsg({ id: 'existing', role: 'agent', content: 'prev' })],
+      messages: [makeMsg({ id: 'existing', role: 'assistant', content: 'prev' })],
       currentSessionId: 'sess-1',
     });
     mockSubmitReq.mockResolvedValue({

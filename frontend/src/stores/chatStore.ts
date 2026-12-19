@@ -149,7 +149,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         ...s.messages,
         {
           id: msg.id || uid(),
-          role: msg.role!,
+          role: msg.role === 'user' ? 'user' : 'assistant',
           agent_name: msg.agent_name || 'Agent',
           content: msg.content || '',
           thinking: msg.thinking,

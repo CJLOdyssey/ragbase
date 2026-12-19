@@ -1,22 +1,4 @@
-type AgentRole = string;
-
-export interface AgentConfig {
-  id: string;
-  name: string;
-  role_identifier: string;
-  system_prompt: string;
-  output_constraints?: string | null;
-  tools?: string | null;
-  mcp?: string | null;
-  skills?: string | null;
-  model: string | null;
-  temperature: number | null;
-  order: number;
-  is_active: boolean;
-  is_approver: boolean;
-  icon: string;
-  created_at?: string | null;
-}
+export type MessageRole = 'user' | 'assistant';
 
 export interface WsMessage {
   type:
@@ -28,7 +10,7 @@ export interface WsMessage {
     | 'result'
     | 'error'
     | 'client_action';
-  role?: AgentRole;
+  role?: string;
   agent_name?: string;
   content?: string;
   thinking?: string;
@@ -54,7 +36,7 @@ export interface RunResult {
 
 export interface ChatMessage {
   id: string;
-  role: AgentRole;
+  role: MessageRole;
   agent_name: string;
   content: string;
   thinking?: string;
@@ -146,36 +128,3 @@ export interface SessionDetail extends SessionItem {
 
 export type AppStatus = 'idle' | 'loading' | 'running' | 'completed' | 'error';
 
-// 智能体信息现在来自 API 动态获取
-export function getAgentInfo(
-  agents: AgentConfig[],
-  role: string,
-): { icon: string; label: string; color: string } {
-  const found = agents.find((a) => a.role_identifier === role);
-  if (found) {
-    return {
-      icon: found.icon || '◆',
-      label: found.name,
-      color: getColorForRole(role),
-    };
-  }
-  return { icon: '◆', label: role, color: '#666' };
-}
-
-const ROLE_COLORS = [
-  '#4A90D9',
-  '#00C853',
-  '#FF6D00',
-  '#9C27B0',
-  '#00BCD4',
-  '#FF5722',
-  '#607D8B',
-  '#E91E63',
-];
-function getColorForRole(role: string): string {
-  let hash = 0;
-  for (let i = 0; i < role.length; i++) {
-    hash = role.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return ROLE_COLORS[Math.abs(hash) % ROLE_COLORS.length];
-}
