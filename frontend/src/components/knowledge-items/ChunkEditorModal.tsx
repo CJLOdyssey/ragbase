@@ -304,7 +304,7 @@ export default function ChunkEditorModal({
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-[var(--color-text-variant)]">
-              {t('knowledgeItems.detail.extraAnswer')}
+              {t('knowledgeItems.detail.qaSupplement')}
             </label>
             <UiTextarea
               value={extraAnswer}

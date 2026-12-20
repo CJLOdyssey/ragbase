@@ -61,7 +61,7 @@
 | 页面 | 路由 | 职责 |
 |---|---|---|
 | 对话问答 | `/`、`/chat/:sessionId` | 主流程（提问 → RAG 检索 → 流式回答），会话列表在左栏 |
-| 知识库条目 | `/knowledge-items`、`/knowledge-items/:id`、`/knowledge-items/:id/retrain` | 文档上传/列表/重命名/删除/索引（RAG 输入侧） |
+| 知识库条目 | `/knowledge-items`、`/knowledge-items/:id`、`/knowledge-items/:id/reindex` | 文档上传/列表/重命名/删除/索引（RAG 输入侧） |
 | 知识库 | `/knowledge-bases`、`/knowledge-bases/:kbId`、`/knowledge-bases/:kbId/import` | 知识库分组、解析/召回配置、检索测试、归档导入导出 |
 | 模型中心 | `/models` | API Key、供应商与模型能力管理、用量 |
 | 质量监控 | `/monitoring`、`/retrieval-logs` | 质量指标、反馈复核、检索日志与统计 |

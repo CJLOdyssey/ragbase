@@ -189,7 +189,7 @@ export function getKnowledgeItemStatus(
   ) {
     return 'noIndex';
   }
-  // 持久化的进行中状态优先于历史 indexed：重训提交后后端先清 indexed 并标 queued，
+  // 持久化的进行中状态优先于历史 indexed：重建索引提交后后端先清 indexed 并标 queued，
   // 即使列表缓存短暂保留旧 indexed=true，也不能把正在处理的任务显示成已完成。
   // 正在进行的重试同时覆盖缓存里尚未清掉的旧 indexError。
   if (hasActiveIndexStatus(knowledge_item) || isLiveIndexing(knowledge_item, indexing)) {

@@ -77,7 +77,7 @@ export async function submitQuestion(
   });
 
   // 查询改写：使用最近 4 条消息构建历史
-  const effectiveRequirement = await rewriteQueryWithContext(
+  const effectiveQuestion = await rewriteQueryWithContext(
     question,
     useChatStore.getState().messages,
     effectiveSessionId,
@@ -86,7 +86,7 @@ export async function submitQuestion(
   try {
     Logger.info('[chat] submitQuestion — session_id=%s', effectiveSessionId);
     const submitArgs: Parameters<typeof submitQuestionExternal> = [
-      effectiveRequirement,
+      effectiveQuestion,
       effectiveSessionId,
       keyId,
       model,

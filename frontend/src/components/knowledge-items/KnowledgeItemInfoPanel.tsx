@@ -43,7 +43,7 @@ function formatDate(v?: string | null): string {
  * 资源详情页右侧元数据面板。
  *
  * 有效解析配置 = 知识库默认 parserConfig 叠加条目自身 parseConfig 快照：
- * 文件在导入/重训时提交过参数后，详情页必须展示这份真实生效的快照，
+ * 文件在导入/重建索引时提交过参数后，详情页必须展示这份真实生效的快照，
  * 否则知识库默认值后续变更会造成展示与实际索引参数不一致。
  */
 export default function KnowledgeItemInfoPanel({

@@ -119,7 +119,26 @@
       "resultFilterHint": "仅过滤搜索结果展示，不会改变后端实际召回范围；相似度低于该值的片段会被隐藏",
       "rewriteUnavailable": "当前检索测试接口不接收对话历史，问题优化在这里不会生效；接入多轮对话后再启用。",
       "searchPermissionDenied": "无检索测试权限。",
-      "noIndexedHint": "没有命中：请确认该库已有已索引条目，再尝试调整检索方式或结果过滤"
+      "noIndexedHint": "没有命中：请确认该库已有已索引条目，再尝试调整检索方式或结果过滤",
+      "changeAvatar": "设置知识库头像",
+      "infoPanel": "知识库信息",
+      "optimizeDesc": "开启后，知识库搜索会结合对话记录补全问题缺失的信息，提高连续对话的检索精度。",
+      "quoteLimit": "引用上限",
+      "quoteLimitHint": "单次检索注入到上下文中的最大 token 数",
+      "rerank": "结果重排",
+      "rerankHint": "开启后使用重排模型对召回结果重新排序，可提升准确率但会增加耗时",
+      "searchConfigTitle": "知识库搜索配置",
+      "searchModeFullText": "全文检索",
+      "searchModeFullTextDesc": "使用传统的全文检索，适合查找关键词和主谓语特殊的数据",
+      "searchModeHybrid": "混合检索",
+      "searchModeHybridDesc": "使用向量检索与全文检索的综合结果返回，使用 RRF 算法排序",
+      "searchModeSemantic": "语义检索",
+      "searchModeSemanticDesc": "使用向量进行文本相关性查询",
+      "searchTabFilter": "搜索过滤",
+      "searchTabMode": "搜索方式",
+      "searchTabOptimize": "问题优化",
+      "tagFilterHint": "只召回包含这些标签的知识条目，多个标签用逗号分隔",
+      "useOptimize": "使用问题优化"
     },
     "transfer": {
       "exportEntry": "导出知识库归档",
@@ -243,6 +262,8 @@
         "failed": "失败条目",
         "total": "总条目"
       }
-    }
+    },
+    "chatSelector": "知识库",
+    "noKnowledgeBases": "暂无知识库"
   }
 }

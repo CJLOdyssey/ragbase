@@ -69,7 +69,8 @@
       "documentsOnly": "Only document-type knowledge items can be indexed",
       "retry": "Retry",
       "retrySuccess": "Re-indexed successfully",
-      "retryFailed": "Re-index failed"
+      "retryFailed": "Re-index failed",
+      "indexFailed": "Indexing failed"
     },
     "uncategorized": {
       "banner": "{{count}} knowledge items are uncategorized and unreachable by per-KB retrieval",
@@ -119,7 +120,8 @@
         "limitLine": "Up to {{max}} files, {{size}} MB each",
         "colName": "File name",
         "colProgress": "Upload progress",
-        "colSize": "File size"
+        "colSize": "File size",
+        "imageHint": "Images (≤ {{max}} MB each) are stored as files and are not indexed"
       },
       "config": {
         "pdfEnhanced": "Enhanced PDF parsing",
@@ -279,7 +281,7 @@
       "textLength": "Text Length",
       "processMode": "Process Mode",
       "exportChunks": "Export Chunks",
-      "trainParams": "Adjust Training Params",
+      "indexParams": "Adjust Indexing Parameters",
       "insert": "Insert Chunks",
       "normalMode": "Regular Mode",
       "qaMode": "QA Mode",
@@ -331,7 +333,9 @@
       "sourceUrl": "Web Link",
       "sourceApi": "API",
       "chars": "{{count}} chars",
-      "startRetrain": "Start Reindexing"
+      "startReindex": "Start Reindexing",
+      "reindexHint": "Defaults come from the settings used for the previous import; changes apply only to this indexing run and do not modify knowledge base defaults.",
+      "hint": "Tags are written to chunks on reindexing and can be used for tag filtering in retrieval tests"
     },
     "importPage": {
       "sourceTabsLabel": "Import source",

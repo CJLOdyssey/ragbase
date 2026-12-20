@@ -69,7 +69,8 @@
       "documentsOnly": "仅支持为文档类型知识条目建立索引",
       "retry": "重试",
       "retrySuccess": "已重新索引",
-      "retryFailed": "重新索引失败"
+      "retryFailed": "重新索引失败",
+      "indexFailed": "索引失败"
     },
     "uncategorized": {
       "banner": "有 {{count}} 个知识条目未分类，无法被按库召回",
@@ -119,7 +120,8 @@
         "limitLine": "单次可上传 {{max}} 个 {{size}} MB 的文件",
         "colName": "文件名",
         "colProgress": "文件上传进度",
-        "colSize": "文件大小"
+        "colSize": "文件大小",
+        "imageHint": "图片（单张 ≤ {{max}} MB）仅作为文件存储，不参与索引"
       },
       "config": {
         "pdfEnhanced": "PDF 增强解析",
@@ -181,15 +183,15 @@
       "count": "共 {{count}} 个分块",
       "truncated": "仅显示前 {{count}} 个分块",
       "toggle": "启用/停用",
-      "edit": "编辑 chunk",
+      "edit": "编辑分块",
       "save": "保存",
       "saving": "保存中…",
-      "addLabel": "手动追加 chunk",
+      "addLabel": "手动追加分块",
       "addPlaceholder": "输入要追加的文本，保存后自动嵌入…",
       "addButton": "追加",
-      "deleteTitle": "删除 chunk",
-      "deleteConfirm": "确认删除该 chunk？该操作不可恢复。",
-      "tabChunks": "文档 chunks",
+      "deleteTitle": "删除分块",
+      "deleteConfirm": "确认删除该分块？该操作不可恢复。",
+      "tabChunks": "文档分块",
       "tabQa": "QA 导入",
       "qa": {
         "hint": "每行一对问答，保存后按知识库绑定的嵌入模型自动向量化；问答对不依赖文档解析。",
@@ -279,7 +281,7 @@
       "textLength": "原文长度",
       "processMode": "处理模式",
       "exportChunks": "导出分块",
-      "trainParams": "调整训练参数",
+      "indexParams": "调整索引参数",
       "insert": "插入分块",
       "normalMode": "常规模式",
       "qaMode": "QA 模式",
@@ -331,7 +333,9 @@
       "sourceUrl": "网页链接",
       "sourceApi": "API",
       "chars": "{{count}} 字符",
-      "startRetrain": "开始重建索引"
+      "startReindex": "开始重建索引",
+      "reindexHint": "参数默认取该文件上次导入时的设置；改动只作用于本次索引，不会修改知识库默认值。",
+      "hint": "标签在重新索引时写入分块，并可用于检索测试的标签过滤"
     },
     "importPage": {
       "sourceTabsLabel": "导入来源",

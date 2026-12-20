@@ -41,7 +41,7 @@ function errorText(err: unknown, fallback: string): string {
  *
  * 布局（对照参考稿）：
  *   第一行：返回
- *   第二行：文件名 + 分隔线以上操作区（导出分块 / 调整训练参数 / 插入）
+ *   第二行：文件名 + 分隔线以上操作区（导出分块 / 调整索引参数 / 插入）
  *   第三行：数据统计 + 状态徽标 │ 搜索
  *   主体：左侧分块列表 + 底部「已加载全部」；右侧元数据面板
  *
@@ -85,7 +85,7 @@ export default function KnowledgeItemDetailPage() {
   const progressQuery = useQuery({
     queryKey: ['knowledge-item-progress', id],
     queryFn: () => getIndexProgress(id!),
-    // 不再用 !item.indexed 做互斥：重训时后端会先把条目置为 queued，
+    // 不再用 !item.indexed 做互斥：重建索引时后端会先把条目置为 queued，
     // 即使缓存里仍有旧 indexed=true，也必须继续拉进度。
     enabled:
       Boolean(id) &&
@@ -96,8 +96,8 @@ export default function KnowledgeItemDetailPage() {
       const stage = query.state.data?.stage;
       if (stage === 'done' || stage === 'failed') return false;
       if (backendIndexActive || stage) return 2000;
-      // 重训刚提交时进度 key 或列表缓存可能尚未刷新：只要条目未标记完成且未报错，
-      // 就持续轮询，避免从重训页返回详情页后停在初始态不刷新。
+      // 重建索引刚提交时进度 key 或列表缓存可能尚未刷新：只要条目未标记完成且未报错，
+      // 就持续轮询，避免从重建索引页返回详情页后停在初始态不刷新。
       return item && !item.indexed && !item.indexError ? 2000 : false;
     },
   });
@@ -239,11 +239,11 @@ export default function KnowledgeItemDetailPage() {
                   variant="secondary"
                   disabled={!canIndex}
                   title={indexDisabledReason}
-                  onClick={() => navigate(`/knowledge-items/${item.id}/retrain`)}
-                  data-testid="detail-retrain-action"
+                  onClick={() => navigate(`/knowledge-items/${item.id}/reindex`)}
+                  data-testid="detail-reindex-action"
                   className="h-10 px-5 text-[16px] font-normal"
                 >
-                  {t('knowledgeItems.detail.trainParams')}
+                  {t('knowledgeItems.detail.indexParams')}
                 </UiButton>
               ) : null}
               <UiButton

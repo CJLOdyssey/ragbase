@@ -22,7 +22,13 @@
       "backHome": "Back to home"
     },
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "back": "Back",
+    "clearFilters": "Clear filters",
+    "confirm": "Done",
+    "downloadFailed": "Download failed",
+    "downloadSuccess": "Download started",
+    "noResults": "No matching settings"
   },
   "confirm": {
     "cancel": "Cancel",
@@ -31,7 +37,8 @@
     "delete": "Delete",
     "danger": "Dangerous Action",
     "info": "Confirmation",
-    "title": "Confirm Delete"
+    "title": "Confirm Delete",
+    "loading": "Loading…"
   },
   "toast": {
     "saveSuccess": "Saved successfully",
@@ -65,7 +72,9 @@
     "fileTooLarge": "\"{{name}}\" exceeds the 50MB limit",
     "fileTypeDenied": "File type not supported: \"{{name}}\"",
     "greeting": "Hi, how can I help?",
-    "subtitle": "Get accurate answers from your knowledge base"
+    "subtitle": "Get accurate answers from your knowledge base",
+    "uploadFailed": "Some files failed to upload — remove and retry",
+    "uploading": "Uploading files, please wait"
   },
   "model": {
     "loadingText": "Loading",
@@ -239,100 +248,15 @@
     "title": "Retrieval Sources ({{count}})",
     "viewDetails": "View Details"
   },
-  "retrievalLogs": {
-    "title": "Retrieval Logs",
-    "emptyOnly": "Empty Recall Only",
-    "maxLatency": "Max Latency",
-    "query": "Query",
-    "hitCount": "Hit Count",
-    "latency": "Latency",
-    "sources": "Sources",
-    "time": "Time",
-    "noLogs": "No Retrieval Logs",
-    "noLogsDesc": "Records will appear here after retrieval",
-    "loadFailed": "Failed to load retrieval logs",
-    "loadFailedDesc": "Network or service issue, please retry later",
-    "detail": "Log Details",
-    "timeRange": "Time range",
-    "last72h": "Last 72h"
-  },
-  "admin": {
-    "users": {
-      "title": "User Management",
-      "search": "Search users...",
-      "name": "Name",
-      "email": "Email",
-      "role": "Role",
-      "status": "Status",
-      "active": "Active",
-      "inactive": "Inactive",
-      "createdAt": "Created At",
-      "noUsers": "No Users",
-      "noUsersDesc": "Users will appear here after registration",
-      "confirmStatusChange": "Confirm changing this user's status?",
-      "viewDetails": "View Details",
-      "userDetails": "User Details",
-      "resetPassword": "Reset Password",
-      "resetPasswordConfirm": "Confirm resetting password for {{name}}?",
-      "resetPasswordSuccess": "Password reset successfully"
-    }
-  },
-  "kb": {
-    "title": "Knowledge Base",
-    "create": "New Knowledge Base",
-    "name": "Name",
-    "description": "Description",
-    "knowledgeItemCount": "Knowledge item count",
-    "noKbs": "No knowledge bases yet",
-    "createDesc": "Create a knowledge base to organize your knowledge items",
-    "deleteConfirm": "Delete this knowledge base? Knowledge items in it will become uncategorized.",
-    "editTitle": "Edit Knowledge Base"
-  },
   "ragTest": {
-    "button": "Test Retrieval",
-    "title": "Retrieval Test",
-    "topK": "Top K",
-    "rewrite": "Rewrite query first",
-    "run": "Run",
     "running": "Running…",
-    "hits": "{{count}} hits",
     "noHits": "No hits",
     "embeddingNotConfigured": "Embedding not configured",
-    "similarity": "Similarity",
     "source": "Source",
-    "method": "Retrieval method",
     "tagFilter": "Tag filter",
     "tagFilterPlaceholder": "comma separated, e.g. api, deploy"
   },
   "feedback": {
     "feedbackNotice": "Thanks for your feedback — it will help optimize future retrievals"
-  },
-  "monitoring": {
-    "title": "Quality Report",
-    "windowDay": "Last 24h",
-    "windowWeek": "Last 7 days",
-    "windowMonth": "Last 30 days",
-    "windowAll": "All time",
-    "loadFailed": "Failed to load monitoring data",
-    "retrieval": {
-      "title": "Retrieval Quality",
-      "requests": "Retrieval Requests",
-      "emptyRecall": "Empty Recall Rate",
-      "p50": "P50 Latency",
-      "p95": "P95 Latency"
-    },
-    "feedback": {
-      "title": "Answer Approval Rate",
-      "good": "Positive",
-      "bad": "Negative",
-      "description": "Based on user thumbs up/down on answers"
-    },
-    "alerts": {
-      "title": "Alerts",
-      "none": "No alerts",
-      "empty_recall_high": "High empty recall rate: current {{current}}, threshold {{threshold}}",
-      "p95_latency_high": "High P95 latency: current {{current}}, threshold {{threshold}}",
-      "good_ratio_low": "Low approval rate: current {{current}}, threshold {{threshold}}"
-    }
   }
 }

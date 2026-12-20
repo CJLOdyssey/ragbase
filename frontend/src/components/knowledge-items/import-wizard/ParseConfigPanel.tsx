@@ -176,7 +176,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** 解析参数面板 —— 导入向导「参数设置」与详情页「调整训练参数」共用，字段对齐后端 IndexPlan。 */
+/** 解析参数面板 —— 导入向导「参数设置」与详情页「调整索引参数」共用，字段对齐后端 IndexPlan。 */
 export default function ParseConfigPanel({
   config,
   onChange,

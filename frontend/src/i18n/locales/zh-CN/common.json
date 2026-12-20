@@ -22,7 +22,13 @@
       "backHome": "返回首页"
     },
     "prev": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "back": "返回",
+    "clearFilters": "清除筛选",
+    "confirm": "完成",
+    "downloadFailed": "下载失败",
+    "downloadSuccess": "下载已开始",
+    "noResults": "没有匹配的设置项"
   },
   "confirm": {
     "cancel": "取消",
@@ -31,7 +37,8 @@
     "delete": "删除",
     "danger": "危险操作",
     "info": "确认操作",
-    "title": "确认删除"
+    "title": "确认删除",
+    "loading": "加载中…"
   },
   "toast": {
     "saveSuccess": "保存成功",
@@ -65,7 +72,9 @@
     "fileTooLarge": "\"{{name}}\" 超过 50MB 限制",
     "fileTypeDenied": "\"{{name}}\" 格式不支持",
     "greeting": "你好，有什么可以帮你？",
-    "subtitle": "从知识库中获取准确答案"
+    "subtitle": "从知识库中获取准确答案",
+    "uploadFailed": "部分文件上传失败，请移除后重试",
+    "uploading": "正在上传文件，请稍候"
   },
   "model": {
     "loadingText": "加载中",
@@ -239,100 +248,15 @@
     "title": "检索来源 ({{count}} 条)",
     "viewDetails": "查看详情"
   },
-  "retrievalLogs": {
-    "title": "检索记录",
-    "emptyOnly": "仅显示空召回",
-    "maxLatency": "最大延迟",
-    "query": "查询内容",
-    "hitCount": "命中数",
-    "latency": "延迟",
-    "sources": "来源",
-    "time": "时间",
-    "noLogs": "暂无检索日志",
-    "noLogsDesc": "发起检索后将在此显示记录",
-    "loadFailed": "检索日志加载失败",
-    "loadFailedDesc": "网络或服务异常，请稍后重试",
-    "detail": "日志详情",
-    "timeRange": "时间范围",
-    "last72h": "近 72 小时"
-  },
-  "admin": {
-    "users": {
-      "title": "用户管理",
-      "search": "搜索用户...",
-      "name": "姓名",
-      "email": "邮箱",
-      "role": "角色",
-      "status": "状态",
-      "active": "活跃",
-      "inactive": "停用",
-      "createdAt": "创建时间",
-      "noUsers": "暂无用户",
-      "noUsersDesc": "注册用户后将在此显示",
-      "confirmStatusChange": "确认修改该用户的状态？",
-      "viewDetails": "查看详情",
-      "userDetails": "用户详情",
-      "resetPassword": "重置密码",
-      "resetPasswordConfirm": "确认重置 {{name}} 的密码？",
-      "resetPasswordSuccess": "密码重置成功"
-    }
-  },
-  "kb": {
-    "title": "知识库",
-    "create": "新建知识库",
-    "name": "名称",
-    "description": "描述",
-    "knowledgeItemCount": "知识条目数量",
-    "noKbs": "暂无知识库",
-    "createDesc": "创建知识库来组织你的知识条目",
-    "deleteConfirm": "确认删除该知识库？其中的知识条目将变为未分类。",
-    "editTitle": "编辑知识库"
-  },
   "ragTest": {
-    "button": "召回测试",
-    "title": "召回测试",
-    "topK": "返回条数",
-    "rewrite": "先改写查询",
-    "run": "开始测试",
     "running": "测试中...",
-    "hits": "命中 {{count}} 条",
     "noHits": "无命中",
     "embeddingNotConfigured": "未配置 Embedding，无法检索",
-    "similarity": "相似度",
     "source": "来源",
-    "method": "检索方式",
     "tagFilter": "标签过滤",
     "tagFilterPlaceholder": "逗号分隔，如: api, 部署"
   },
   "feedback": {
     "feedbackNotice": "感谢反馈，这将帮助优化后续检索"
-  },
-  "monitoring": {
-    "title": "质量报告",
-    "windowDay": "近24小时",
-    "windowWeek": "近7天",
-    "windowMonth": "近30天",
-    "windowAll": "全部时间",
-    "loadFailed": "加载监控数据失败",
-    "retrieval": {
-      "title": "检索质量",
-      "requests": "检索请求数",
-      "emptyRecall": "空召回率",
-      "p50": "P50延迟",
-      "p95": "P95延迟"
-    },
-    "feedback": {
-      "title": "答案好评率",
-      "good": "好评数",
-      "bad": "差评数",
-      "description": "基于用户对答案的点赞/点踩统计"
-    },
-    "alerts": {
-      "title": "告警",
-      "none": "当前无告警",
-      "empty_recall_high": "空召回率过高：当前 {{current}}，阈值 {{threshold}}",
-      "p95_latency_high": "P95延迟过高：当前 {{current}}，阈值 {{threshold}}",
-      "good_ratio_low": "好评率过低：当前 {{current}}，阈值 {{threshold}}"
-    }
   }
 }

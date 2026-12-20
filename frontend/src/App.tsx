@@ -63,8 +63,8 @@ const KnowledgeItemsPage = lazy(
 const KnowledgeItemDetailPage = lazy(
   () => import('./components/knowledge-items/KnowledgeItemDetailPage'),
 );
-const KnowledgeItemRetrainPage = lazy(
-  () => import('./components/knowledge-items/KnowledgeItemRetrainPage'),
+const KnowledgeItemReindexPage = lazy(
+  () => import('./components/knowledge-items/KnowledgeItemReindexPage'),
 );
 const KnowledgeImportPage = lazy(
   () => import('./components/knowledge-items/import-page/KnowledgeImportPage'),
@@ -284,8 +284,8 @@ function ThemedApp() {
                             element={<KnowledgeItemDetailPage />}
                           />
                           <Route
-                            path="knowledge-items/:id/retrain"
-                            element={<KnowledgeItemRetrainPage />}
+                            path="knowledge-items/:id/reindex"
+                            element={<KnowledgeItemReindexPage />}
                           />
                           <Route
                             path="knowledge-bases"

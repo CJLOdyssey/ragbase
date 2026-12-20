@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestProviders } from '../../../test/setup';
 import type { KnowledgeItem } from '../../../types/knowledgeItems';
-import KnowledgeItemRetrainPage from '../KnowledgeItemRetrainPage';
+import KnowledgeItemReindexPage from '../KnowledgeItemReindexPage';
 
 const { dataMocks, navMock, toastMock, kbState } = vi.hoisted(() => ({
   dataMocks: {
@@ -76,7 +76,7 @@ const ITEM: KnowledgeItem = {
 function renderPage() {
   return render(
     <TestProviders>
-      <KnowledgeItemRetrainPage />
+      <KnowledgeItemReindexPage />
     </TestProviders>,
   );
 }
@@ -86,7 +86,7 @@ beforeEach(() => {
   dataMocks.getKnowledgeItem.mockResolvedValue(ITEM);
 });
 
-describe('KnowledgeItemRetrainPage', { tags: ['unit'] }, () => {
+describe('KnowledgeItemReindexPage', { tags: ['unit'] }, () => {
   it('renders a standalone page (not a modal) prefilled from the saved snapshot', async () => {
     renderPage();
     expect(await screen.findByTestId('reindex-params')).toBeTruthy();

@@ -14,13 +14,13 @@ import {
   toWizardParseOptions,
   type WizardParserConfig,
 } from './import-wizard/import_wizard_types';
-import { toReindexFormConfig } from './ReindexParamsModal';
+import { toReindexFormConfig } from './reindex_form_config';
 import UiButton from '@/ui/button';
 import LoadingState from '../shared/LoadingState';
 import EmptyState from '../shared/EmptyState';
 import { useToast } from '../../utils/useToast';
 
-interface RetrainFormProps {
+interface ReindexFormProps {
   item: KnowledgeItem;
   fallback: WizardParserConfig;
   submitting: boolean;
@@ -29,10 +29,10 @@ interface RetrainFormProps {
 }
 
 /**
- * 调整训练参数表单（独立页面，非弹窗）：
+ * 调整索引参数表单（独立页面，非弹窗）：
  * 从分块详情页跳转到参数页，按「参数设置 → 数据预览 → 确认」三步提交。
  */
-function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFormProps) {
+function ReindexForm({ item, fallback, submitting, onBack, onSubmit }: ReindexFormProps) {
   const { t } = useTranslation();
   const [config, setConfig] = useState<WizardParserConfig>(() =>
     toReindexFormConfig(item, fallback),
@@ -101,7 +101,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
         <div className="mt-4 flex items-center gap-3">
           <FileText size={21} className="shrink-0 text-[var(--color-text-muted)]" />
           <h1 className="m-0 text-[21px] font-semibold leading-[1.3]">
-            {t('knowledgeItems.detail.trainParams', { defaultValue: '调整训练参数' })}
+            {t('knowledgeItems.detail.indexParams', { defaultValue: '调整索引参数' })}
           </h1>
           <span className="truncate text-sm text-[var(--color-text-muted)]" title={item.name}>
             {item.name}
@@ -252,7 +252,7 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
               >
                 {submitting
                   ? t('knowledgeItems.list.indexing', { defaultValue: '索引中…' })
-                  : t('knowledgeItems.detail.startRetrain', { defaultValue: '开始重建索引' })}
+                  : t('knowledgeItems.detail.startReindex', { defaultValue: '开始重建索引' })}
               </UiButton>
             )}
           </div>
@@ -263,9 +263,9 @@ function RetrainForm({ item, fallback, submitting, onBack, onSubmit }: RetrainFo
 }
 
 /**
- * 调整训练参数独立页面：从分块详情页可跳转到重训流程页。
+ * 调整索引参数独立页面：从分块详情页可跳转到重建索引流程页。
  */
-export default function KnowledgeItemRetrainPage() {
+export default function KnowledgeItemReindexPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -330,7 +330,7 @@ export default function KnowledgeItemRetrainPage() {
   }
 
   return (
-    <RetrainForm
+    <ReindexForm
       key={item.id}
       item={item}
       fallback={toWizardConfig(kb?.parserConfig)}

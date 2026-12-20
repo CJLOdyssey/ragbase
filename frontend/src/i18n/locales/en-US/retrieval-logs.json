@@ -66,6 +66,21 @@
       "hitHint": "With hits / total",
       "avgLatency": "Avg latency",
       "avgLatencyHint": "Weighted by volume"
-    }
+    },
+    "title": "Retrieval Logs",
+    "emptyOnly": "Empty Recall Only",
+    "maxLatency": "Max Latency",
+    "query": "Query",
+    "hitCount": "Hit Count",
+    "latency": "Latency",
+    "sources": "Sources",
+    "time": "Time",
+    "noLogs": "No Retrieval Logs",
+    "noLogsDesc": "Records will appear here after retrieval",
+    "loadFailed": "Failed to load retrieval logs",
+    "loadFailedDesc": "Network or service issue, please retry later",
+    "detail": "Log Details",
+    "timeRange": "Time range",
+    "last72h": "Last 72h"
   }
 }

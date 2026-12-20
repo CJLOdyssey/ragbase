@@ -360,7 +360,7 @@ async def prepare_knowledge_item_index_retry(
             "index_retry_count": int(knowledge_item.index_retry_count or 0),
             "index_next_retry_at": knowledge_item.index_next_retry_at,
         }
-        # 重建/重训也视为一次新的索引入队：清除历史失败并离开 indexed 终态，
+        # 重建索引也视为一次新的索引入队：清除历史失败并离开 indexed 终态，
         # 否则已索引条目重建期间仍会被判定为“已完成”，前端不会展示处理中进度。
         knowledge_item.indexed = False
         knowledge_item.index_status = INDEX_STATUS_QUEUED

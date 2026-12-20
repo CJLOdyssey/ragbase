@@ -134,7 +134,7 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     expect(screen.getByText('second chunk')).toBeTruthy();
     expect(mocks.listAllKnowledgeItemChunks).toHaveBeenCalledWith('a1');
     expect(screen.getByTestId('detail-export-action')).toHaveTextContent('导出分块');
-    expect(screen.getByTestId('detail-retrain-action')).toHaveTextContent('调整训练参数');
+    expect(screen.getByTestId('detail-reindex-action')).toHaveTextContent('调整索引参数');
     expect(screen.getByTestId('detail-insert-action')).toHaveTextContent('插入分块');
     expect(screen.queryByTestId('detail-index-action')).toBeNull();
     expect(screen.queryByText('CHUNK')).toBeNull();
@@ -152,15 +152,15 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     await waitFor(() => expect(mocks.getIndexProgress).toHaveBeenCalledWith('a1'));
   });
 
-  it('navigates to the retrain page instead of opening a modal', async () => {
+  it('navigates to the reindex page instead of opening a modal', async () => {
     mocks.getKnowledgeItem.mockResolvedValue({
       ...DOC,
       parseConfig: { chunk_size: 800, overlap: 80, index_size: 1024 },
     });
     renderPage();
-    const retrain = await screen.findByTestId('detail-retrain-action');
-    fireEvent.click(retrain);
-    expect(navMock).toHaveBeenCalledWith('/knowledge-items/a1/retrain');
+    const reindex = await screen.findByTestId('detail-reindex-action');
+    fireEvent.click(reindex);
+    expect(navMock).toHaveBeenCalledWith('/knowledge-items/a1/reindex');
     expect(screen.queryByTestId('reindex-params')).toBeNull();
   });
 

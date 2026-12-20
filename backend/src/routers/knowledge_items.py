@@ -130,7 +130,7 @@ class KnowledgeItem(BaseModel):
     created_at: Any | None = None
     updated_at: Any | None = None
     chunk_count: int | None = None
-    # 该条目上次导入/重训时使用的解析参数快照（可空 = 尚未提交过参数）
+    # 该条目上次导入/重建索引时使用的解析参数快照（可空 = 尚未提交过参数）
     parse_config: dict[str, Any] | None = None
     raw_text_length: int | None = None
 
