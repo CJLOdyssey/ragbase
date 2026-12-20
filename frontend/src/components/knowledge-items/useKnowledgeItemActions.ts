@@ -52,7 +52,7 @@ export function useKnowledgeItemActions(
   setUrlName: (v: string) => void,
   urlValue: string,
   urlName: string,
-  /** 详情页数据集视图：新上传/URL 导入的条目自动归入当前知识库。 */
+  /** 详情页列表视图：新上传/URL 导入的条目自动归入当前知识库。 */
   defaultKbId?: string,
 ) {
   const { t } = useTranslation();
@@ -60,7 +60,7 @@ export function useKnowledgeItemActions(
   const queryClient = useQueryClient();
 
   const uploadMutation = useMutation({
-    // 数据集页内上传：knowledge_base_id 随上传请求一并提交（后端原子归属），
+    // 列表页内上传：knowledge_base_id 随上传请求一并提交（后端原子归属），
     // 不再有「上传成功但归属失败 → 条目遗落为未分类」的中间态。
     mutationFn: (file: File) =>
       defaultKbId
@@ -78,7 +78,7 @@ export function useKnowledgeItemActions(
         return;
       }
 
-      // 数据集页（已归属当前知识库）上传后自动排队索引；独立页上传的
+      // 列表页（已归属当前知识库）上传后自动排队索引；独立页上传的
       // 条目尚未归属任何知识库，不能直接索引。
       if (defaultKbId && assigned && created.knowledgeItemType === 'document') {
         try {

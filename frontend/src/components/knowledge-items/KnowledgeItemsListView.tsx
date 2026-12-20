@@ -11,7 +11,7 @@ import KnowledgeItemsTable from './KnowledgeItemsTable';
 import type { IndexingEntry } from './knowledgeItemUtils';
 import { ALL_ACCEPT_WITH_EXTENSIONS } from './knowledge_item_formats';
 
-interface KnowledgeItemsDatasetViewProps {
+interface KnowledgeItemsListViewProps {
   knowledgeItems: KnowledgeItem[];
   scopeKbName?: string;
   scopeKbId?: string;
@@ -23,7 +23,7 @@ interface KnowledgeItemsDatasetViewProps {
   onDrop: (event: DragEvent) => void;
   isLoading: boolean;
   visibleItems: KnowledgeItem[];
-  datasetEmptyMessage: string;
+  listEmptyMessage: string;
   indexing: IndexingEntry[];
   progressMap: Record<string, IndexProgress>;
   sortField?: string | null;
@@ -44,7 +44,7 @@ interface KnowledgeItemsDatasetViewProps {
   dialogs: ReactNode;
 }
 
-export default function KnowledgeItemsDatasetView({
+export default function KnowledgeItemsListView({
   knowledgeItems,
   scopeKbName,
   scopeKbId,
@@ -56,7 +56,7 @@ export default function KnowledgeItemsDatasetView({
   onDrop,
   isLoading,
   visibleItems,
-  datasetEmptyMessage,
+  listEmptyMessage,
   indexing,
   progressMap,
   sortField,
@@ -74,7 +74,7 @@ export default function KnowledgeItemsDatasetView({
   validateAndUpload,
   onImport,
   dialogs,
-}: KnowledgeItemsDatasetViewProps) {
+}: KnowledgeItemsListViewProps) {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -90,47 +90,47 @@ export default function KnowledgeItemsDatasetView({
 
   return (
     <div
-      className="kb-ds-panel"
+      className="kb-items-panel"
       data-scope-kb={scopeKbName || scopeKbId || undefined}
     >
-      <div className="kb-ds-toolbar">
-        <div className="kb-ds-count">
+      <div className="kb-items-toolbar">
+        <div className="kb-items-count">
           <List size={20} aria-hidden="true" />
           <span>
-            {t('knowledgeItems.dataset.fileCount', {
+            {t('knowledgeItems.list.fileCount', {
               count: knowledgeItems.length,
               defaultValue: '文件 ({{count}})',
             })}
           </span>
         </div>
 
-        <div className="kb-ds-search">
+        <div className="kb-items-search">
           <Search size={16} aria-hidden="true" />
           <UiInput
             value={search}
             onChange={(event) => onSearch(event.target.value)}
-            placeholder={t('knowledgeItems.dataset.searchPlaceholder', {
+            placeholder={t('knowledgeItems.list.searchPlaceholder', {
               defaultValue: '搜索',
             })}
-            aria-label={t('knowledgeItems.dataset.searchPlaceholder', {
+            aria-label={t('knowledgeItems.list.searchPlaceholder', {
               defaultValue: '搜索',
             })}
             data-testid="knowledgeItems-search"
           />
         </div>
 
-        <div className="kb-ds-spacer" />
+        <div className="kb-items-spacer" />
 
-        <div className="kb-ds-new">
+        <div className="kb-items-new">
           <UiButton
             type="button"
             onClick={handleImport}
             disabled={uploadPending}
-            className="kb-ds-btn kb-ds-btn--primary"
+            className="kb-items-btn kb-items-btn--primary"
             data-testid="knowledgeItems-import-btn"
           >
             <FolderPlus size={18} aria-hidden="true" />
-            {t('knowledgeItems.dataset.import', {
+            {t('knowledgeItems.list.import', {
               defaultValue: '导入',
             })}
           </UiButton>
@@ -151,7 +151,7 @@ export default function KnowledgeItemsDatasetView({
       </div>
 
       <div
-        className="kb-ds-table-wrap relative"
+        className="kb-items-table-wrap relative"
         onDragOver={(e) => {
           e.preventDefault();
           onDragging(true);
@@ -172,8 +172,8 @@ export default function KnowledgeItemsDatasetView({
         ) : (
           <KnowledgeItemsTable
             knowledgeItems={visibleItems}
-            variant="dataset"
-            emptyMessage={datasetEmptyMessage}
+            variant="flat"
+            emptyMessage={listEmptyMessage}
             indexing={indexing}
             progressMap={progressMap}
             sortField={sortField}

@@ -51,7 +51,7 @@ export default function KnowledgeItemsHeader({
               <FileUp size={15} />
               {uploadPending
                 ? t('knowledgeItems.upload.uploading')
-                : t('knowledgeItems.dataset.import', { defaultValue: '导入' })}
+                : t('knowledgeItems.list.import', { defaultValue: '导入' })}
             </UiButton>
             <UiButton
               className="inline-flex items-center justify-center min-h-[44px] min-w-[36px] rounded-r-full rounded-l-none border-none border-l border-white/25 text-white text-sm cursor-pointer bg-[linear-gradient(135deg,var(--color-accent),var(--color-accent-hover))] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all disabled:opacity-60 disabled:cursor-not-allowed"

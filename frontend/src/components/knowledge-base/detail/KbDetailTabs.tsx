@@ -14,7 +14,7 @@ const TABS: Array<{
   labelKey: string;
   fallback: string;
 }> = [
-  { id: 'dataset', labelKey: 'kb.detail.tabDataset', fallback: '数据集' },
+  { id: 'items', labelKey: 'kb.detail.tabItems', fallback: '知识条目' },
   { id: 'search', labelKey: 'kb.detail.tabSearch', fallback: '搜索测试' },
 ];
 

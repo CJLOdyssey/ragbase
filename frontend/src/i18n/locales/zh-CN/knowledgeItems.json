@@ -2,37 +2,6 @@
   "knowledgeItems": {
     "title": "知识条目",
     "subtitle": "管理知识库中的知识条目与原始文件",
-    "dataset": {
-      "fileCount": "文件 ({{count}})",
-      "searchPlaceholder": "搜索",
-      "tag": "标签",
-      "tagFilter": "标签筛选",
-      "name": "名称",
-      "importUrl": "从 URL 导入",
-      "import": "导入",
-      "mode": "处理模式",
-      "modeChunk": "分块存储",
-      "modeQa": "QA 拆分",
-      "modeStored": "仅存储",
-      "volume": "分块数",
-      "updated": "创建/更新时间",
-      "statusReady": "可检索",
-      "statusTraining": "处理中",
-      "statusWaiting": "排队中",
-      "statusError": "索引失败",
-      "statusNoIndex": "无需索引",
-      "stage": {
-        "queue": "排队中",
-        "parsing": "解析中",
-        "chunking": "分块中",
-        "embedding": "索引向量化",
-        "storing": "写入索引",
-        "done": "可检索",
-        "failed": "索引失败"
-      },
-      "empty": "数据集空空如也",
-      "emptySearch": "没有匹配的文件"
-    },
     "viewTable": "表格视图",
     "viewGrid": "卡片视图",
     "dropHint": "拖拽文件到此处上传",
@@ -70,7 +39,32 @@
       "retry": "重试",
       "retrySuccess": "已重新索引",
       "retryFailed": "重新索引失败",
-      "indexFailed": "索引失败"
+      "indexFailed": "索引失败",
+      "emptySearch": "没有匹配的文件",
+      "fileCount": "文件 ({{count}})",
+      "import": "导入",
+      "mode": "处理模式",
+      "modeChunk": "分块存储",
+      "modeQa": "QA 拆分",
+      "modeStored": "仅存储",
+      "name": "名称",
+      "searchPlaceholder": "搜索",
+      "stage": {
+        "queue": "排队中",
+        "parsing": "解析中",
+        "chunking": "分块中",
+        "embedding": "索引向量化",
+        "storing": "写入索引",
+        "done": "可检索",
+        "failed": "索引失败"
+      },
+      "statusError": "索引失败",
+      "statusNoIndex": "无需索引",
+      "statusReady": "可检索",
+      "statusProcessing": "处理中",
+      "statusWaiting": "排队中",
+      "updated": "创建/更新时间",
+      "volume": "分块数"
     },
     "uncategorized": {
       "banner": "有 {{count}} 个知识条目未分类，无法被按库召回",
@@ -170,8 +164,8 @@
       "page": {
         "breadcrumbLabel": "当前位置",
         "current": "文件导入",
-        "backToDataset": "返回数据集",
-        "expired": "上次导入的文件已不存在，请重新选择文件。"
+        "expired": "上次导入的文件已不存在，请重新选择文件。",
+        "backToItems": "返回知识条目"
       }
     },
     "chunks": {

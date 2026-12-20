@@ -90,7 +90,6 @@
       "breadcrumbLabel": "知识库路径",
       "open": "打开知识库 {{name}}",
       "tabsLabel": "知识库视图",
-      "tabDataset": "数据集",
       "tabSearch": "搜索测试",
       "notFound": "知识库不存在或无权访问",
       "notFoundDesc": "它可能已被删除，或不属于当前账号。",
@@ -138,7 +137,8 @@
       "searchTabMode": "搜索方式",
       "searchTabOptimize": "问题优化",
       "tagFilterHint": "只召回包含这些标签的知识条目，多个标签用逗号分隔",
-      "useOptimize": "使用问题优化"
+      "useOptimize": "使用问题优化",
+      "tabItems": "知识条目"
     },
     "transfer": {
       "exportEntry": "导出知识库归档",

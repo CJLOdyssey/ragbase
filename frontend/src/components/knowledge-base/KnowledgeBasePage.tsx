@@ -416,7 +416,7 @@ export default function KnowledgeBasePage() {
                   batchMode={batchMode}
                   selected={selected}
                   onOpen={(kb) =>
-                    navigate(`/knowledge-bases/${kb.id}?tab=dataset`)
+                    navigate(`/knowledge-bases/${kb.id}?tab=items`)
                   }
                   onEdit={(kb) => setInfoTarget(kb)}
                   onExport={(kb) => void handleExport(kb)}

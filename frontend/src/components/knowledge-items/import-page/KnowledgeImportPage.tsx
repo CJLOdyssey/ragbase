@@ -14,7 +14,7 @@ import '../../../styles/knowledge-base-detail.css';
  * 文件导入独立页（/knowledge-bases/:kbId/import）。
  *
  * 对应参考稿的页面式四步导入：面包屑 + 返回 + 全宽内容区，
- * 不再是压在数据集列表上的弹窗——多文件、长分块预览都能横向铺开。
+ * 不再是压在条目列表上的弹窗——多文件、长分块预览都能横向铺开。
  * 参数设置作用于整个知识库（parser_config 是库级单一事实源）。
  */
 export default function KnowledgeImportPage() {
@@ -25,8 +25,8 @@ export default function KnowledgeImportPage() {
   const { data: kb, isLoading, isError } = useKbDetail(kbId);
   const [source, setSource] = useState<'local' | 'url'>('local');
 
-  const backToDataset = useCallback(() => {
-    navigate(`/knowledge-bases/${kbId}?tab=dataset`);
+  const backToItems = useCallback(() => {
+    navigate(`/knowledge-bases/${kbId}?tab=items`);
   }, [kbId, navigate]);
 
   const backToList = useCallback(() => navigate('/knowledge-bases'), [navigate]);
@@ -35,8 +35,8 @@ export default function KnowledgeImportPage() {
     // 导入完成后列表要立刻能看到新文件与索引状态。
     void queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
     void queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
-    backToDataset();
-  }, [backToDataset, queryClient]);
+    backToItems();
+  }, [backToItems, queryClient]);
 
   if (isLoading) {
     return (
@@ -110,7 +110,7 @@ export default function KnowledgeImportPage() {
             <ImportWizardHost
               kbId={kb.id}
               initialConfig={kb.parserConfig}
-              onClose={backToDataset}
+              onClose={backToItems}
               onFinished={handleFinished}
             />
           ) : (

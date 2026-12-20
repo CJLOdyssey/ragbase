@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsDefaultView from './KnowledgeItemsDefaultView';
 import KnowledgeItemsDialogs from './KnowledgeItemsDialogs';
-import KnowledgeItemsDatasetView from './KnowledgeItemsDatasetView';
+import KnowledgeItemsListView from './KnowledgeItemsListView';
 import type { ViewMode } from './KnowledgeItemsHeader';
 import { isIndexInFlight, type IndexingEntry } from './knowledgeItemUtils';
 import { useKnowledgeItemActions } from './useKnowledgeItemActions';
@@ -30,21 +30,21 @@ import { useIsMobile } from '../../hooks/useMediaQuery';
 const INDEX_POLL_MS = 3000;
 
 export interface KnowledgeItemsPanelProps {
-  /** 详情页数据集视图：只展示该知识库下的条目，并锁定归属。 */
+  /** 详情页列表视图：只展示该知识库下的条目，并锁定归属。 */
   scopeKbId?: string;
   /** 嵌入详情页时隐藏页级标题，避免与详情页头部重复。 */
   embedded?: boolean;
   /** 详情页传来的知识库名，用于空态与上传归属提示。 */
   scopeKbName?: string;
-  /** 数据集视图：扁平文件表 + 顶部文件数/搜索/标签。 */
-  datasetView?: boolean;
+  /** 列表视图：扁平文件表 + 顶部文件数/搜索/标签。 */
+  listView?: boolean;
 }
 
 export function KnowledgeItemsPanel({
   scopeKbId,
   embedded = false,
   scopeKbName,
-  datasetView = false,
+  listView = false,
 }: KnowledgeItemsPanelProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
@@ -254,13 +254,13 @@ export function KnowledgeItemsPanel({
   const showFilteredEmpty =
     !isLoading && knowledgeItems.length > 0 && visibleItems.length === 0;
 
-  const datasetEmptyMessage = isLoading
+  const listEmptyMessage = isLoading
     ? ''
     : knowledgeItems.length === 0
-      ? t('knowledgeItems.dataset.empty', {
-          defaultValue: '数据集空空如也',
+      ? t('knowledgeItems.list.empty', {
+          defaultValue: '暂无知识条目',
         })
-      : t('knowledgeItems.dataset.emptySearch', {
+      : t('knowledgeItems.list.emptySearch', {
           defaultValue: '没有匹配的文件',
         });
 
@@ -299,15 +299,15 @@ export function KnowledgeItemsPanel({
   );
 
   // 向导已改为独立页面（/knowledge-bases/:kbId/import）：
-  // 参数设置是库级配置，只有已归属知识库的数据集视图才有入口。
+  // 参数设置是库级配置，只有已归属知识库的列表视图才有入口。
   // 导入是一次性任务：每次进入都是全新流程，不存在跨会话的残留步骤。
   const openImportPage = scopeKbId
     ? () => navigate(`/knowledge-bases/${scopeKbId}/import`)
     : undefined;
 
-  if (datasetView) {
+  if (listView) {
     return (
-      <KnowledgeItemsDatasetView
+      <KnowledgeItemsListView
         knowledgeItems={knowledgeItems}
         scopeKbName={scopeKbName}
         scopeKbId={scopeKbId}
@@ -319,7 +319,7 @@ export function KnowledgeItemsPanel({
         onDrop={handleDrop}
         isLoading={isLoading}
         visibleItems={visibleItems}
-        datasetEmptyMessage={datasetEmptyMessage}
+        listEmptyMessage={listEmptyMessage}
         indexing={indexing}
         progressMap={progressMap}
         sortField={sortField}

@@ -81,7 +81,7 @@ function renderScopedPage() {
   );
 }
 
-function renderScopedDatasetPage() {
+function renderScopedListView() {
   return render(
     <TestProviders initialEntries={['/knowledge-bases/kb-1']}>
       <Routes>
@@ -91,7 +91,7 @@ function renderScopedDatasetPage() {
             <KnowledgeItemsPanel
               scopeKbId="kb-1"
               scopeKbName="产品知识库"
-              datasetView
+              listView
             />
           }
         />
@@ -196,14 +196,14 @@ describe('KnowledgeItemsPage', { tags: ['unit'] }, () => {
     expect(await screen.findByPlaceholderText('https://example.com/document.pdf')).toBeInTheDocument();
   });
 
-  it('单知识库数据集页只保留一个导入按钮，点击默认进入本地导入页', async () => {
-    renderScopedDatasetPage();
+  it('单知识库列表页只保留一个导入按钮，点击默认进入本地导入页', async () => {
+    renderScopedListView();
     const importButton = await screen.findByTestId('knowledgeItems-import-btn');
 
     expect(importButton).toHaveTextContent('导入');
     expect(screen.queryByText('新建/导入')).toBeNull();
-    expect(screen.queryByText('文本数据集')).toBeNull();
-    expect(screen.queryByText('图片数据集')).toBeNull();
+    expect(screen.queryByText('文本知识条目')).toBeNull();
+    expect(screen.queryByText('图片知识条目')).toBeNull();
     expect(screen.queryByText('从 URL 导入')).toBeNull();
 
     fireEvent.click(importButton);

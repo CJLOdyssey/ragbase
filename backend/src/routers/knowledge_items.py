@@ -68,7 +68,7 @@ _DOC_TYPES = {
     "text/plain",
     "text/markdown",
     "text/html",
-    # CSV / XLSX / XLS 是常见数据集格式：rag_parsing 能抽取文本，按 document
+    # CSV / XLSX / XLS 是常见表格数据文件格式：rag_parsing 能抽取文本，按 document
     # 入库才能走 解析 → 分块 → 嵌入 → 检索 的完整闭环。
     "text/csv",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -356,7 +356,7 @@ async def list_knowledge_items(
 
     默认按点击排序（点击次数 + 最近一次点击 均 desc，见 repository）。
     支持 ?sort_by=usage_count|updated_at|name|size&order=asc|desc
-    支持 ?knowledge_base_id=... 按知识库过滤（详情页数据集视图使用）。
+    支持 ?knowledge_base_id=... 按知识库过滤（详情页知识条目视图使用）。
     """
     user_id = get_user_id(request)
     knowledge_items, total = await list_knowledge_items_page_by_user(

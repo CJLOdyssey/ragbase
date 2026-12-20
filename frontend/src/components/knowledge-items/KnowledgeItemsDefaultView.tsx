@@ -168,7 +168,7 @@ export default function KnowledgeItemsDefaultView({
           {isLoading ? (
             <LoadingState centered />
           ) : showEmpty ? (
-            <div className="kb-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+            <div className="kb-items__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
               <EmptyState
                 icon={<FileText size={24} />}
                 title={t('knowledgeItems.list.empty')}
@@ -233,7 +233,7 @@ export default function KnowledgeItemsDefaultView({
               />
 
               {showFilteredEmpty ? (
-                <div className="kb-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+                <div className="kb-items__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
                   <EmptyState
                     icon={<FileText size={24} />}
                     title={t('knowledgeItems.noMatch')}

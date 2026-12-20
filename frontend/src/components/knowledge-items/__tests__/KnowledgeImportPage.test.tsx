@@ -52,7 +52,7 @@ function renderPage(path = '/knowledge-bases/kb-1/import') {
         />
         <Route
           path="/knowledge-bases/:kbId"
-          element={<div>数据集页面</div>}
+          element={<div>知识条目页面</div>}
         />
         <Route path="/knowledge-bases" element={<div>知识库列表</div>} />
       </Routes>
@@ -76,22 +76,22 @@ beforeEach(() => {
 });
 
 describe('文件导入独立页', () => {
-  it('不渲染面包屑与「返回数据集」，直接展示四步向导主体', async () => {
+  it('不渲染面包屑与「返回知识条目」，直接展示四步向导主体', async () => {
     renderPage();
 
     expect(await screen.findByTestId('kb-import-page')).toBeInTheDocument();
     expect(screen.queryByText('文件导入')).toBeNull();
-    expect(screen.queryByRole('button', { name: '返回数据集' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '返回知识条目' })).toBeNull();
     expect(screen.getByTestId('wizard-page')).toBeInTheDocument();
     expect(screen.getByTestId('wizard-steps')).toBeInTheDocument();
   });
 
-  it('点「退出」回到该知识库的数据集页', async () => {
+  it('点「退出」回到该知识库的列表页', async () => {
     renderPage();
     await screen.findByTestId('kb-import-page');
 
     fireEvent.click(screen.getByRole('button', { name: /退出/ }));
-    expect(await screen.findByText('数据集页面')).toBeInTheDocument();
+    expect(await screen.findByText('知识条目页面')).toBeInTheDocument();
   });
 
   it('默认进入本地文件来源，并可切换到 URL 导入', async () => {
@@ -116,7 +116,7 @@ describe('文件导入独立页', () => {
     expect(screen.getByTestId('wizard-page')).toBeInTheDocument();
   });
 
-  it('URL 导入提交到当前知识库并启动索引，完成后回到数据集页', async () => {
+  it('URL 导入提交到当前知识库并启动索引，完成后回到列表页', async () => {
     renderPage();
     await screen.findByTestId('kb-import-page');
     fireEvent.click(screen.getByTestId('import-source-url'));
@@ -139,7 +139,7 @@ describe('文件导入独立页', () => {
     await waitFor(() =>
       expect(apiMocks.indexKnowledgeItem).toHaveBeenCalledWith('ki-url'),
     );
-    expect(await screen.findByText('数据集页面')).toBeInTheDocument();
+    expect(await screen.findByText('知识条目页面')).toBeInTheDocument();
   });
 
   it('URL 导入拒绝非 http/https 链接且不发起请求', async () => {

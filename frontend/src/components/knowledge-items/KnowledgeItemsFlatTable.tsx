@@ -25,7 +25,7 @@ function formatUpdatedAt(v?: string | null): string {
   }
 }
 
-interface KnowledgeItemsDatasetTableProps {
+interface KnowledgeItemsFlatTableProps {
   knowledgeItems: KnowledgeItem[];
   indexing: IndexingEntry[];
   progressMap: Record<string, IndexProgress>;
@@ -35,7 +35,7 @@ interface KnowledgeItemsDatasetTableProps {
   renderActionsCell: (item: KnowledgeItem) => ReactNode;
 }
 
-export default function KnowledgeItemsDatasetTable({
+export default function KnowledgeItemsFlatTable({
   knowledgeItems,
   indexing,
   progressMap,
@@ -43,12 +43,12 @@ export default function KnowledgeItemsDatasetTable({
   onPreview,
   emptyMessage,
   renderActionsCell,
-}: KnowledgeItemsDatasetTableProps) {
+}: KnowledgeItemsFlatTableProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="kb-ds-table-block">
-      <table className="kb-ds-table">
+    <div className="kb-items-table-block">
+      <table className="kb-items-table">
         <colgroup>
           <col />
           <col style={{ width: '84px' }} />
@@ -60,30 +60,30 @@ export default function KnowledgeItemsDatasetTable({
         <thead>
           <tr>
             <th>
-              <div className="kb-ds-name-cell">
+              <div className="kb-items-name-cell">
                 <UiButton
                   type="button"
-                  className="kb-ds-sort"
+                  className="kb-items-sort"
                   onClick={() => onSort?.('name')}
                 >
-                  {t('knowledgeItems.dataset.name', { defaultValue: '名称' })}
+                  {t('knowledgeItems.list.name', { defaultValue: '名称' })}
                   <ChevronDown size={12} aria-hidden="true" />
                 </UiButton>
               </div>
             </th>
             <th>
-              {t('knowledgeItems.dataset.mode', { defaultValue: '处理模式' })}
+              {t('knowledgeItems.list.mode', { defaultValue: '处理模式' })}
             </th>
             <th>
-              {t('knowledgeItems.dataset.volume', { defaultValue: '数据量' })}
+              {t('knowledgeItems.list.volume', { defaultValue: '数据量' })}
             </th>
             <th>
               <UiButton
                 type="button"
-                className="kb-ds-sort"
+                className="kb-items-sort"
                 onClick={() => onSort?.('updated')}
               >
-                {t('knowledgeItems.dataset.updated', {
+                {t('knowledgeItems.list.updated', {
                   defaultValue: '创建/更新时间',
                 })}
                 <ChevronDown size={12} aria-hidden="true" />
@@ -109,48 +109,48 @@ export default function KnowledgeItemsDatasetTable({
             const mode =
               knowledge_item.knowledgeItemType === 'data' ||
               knowledge_item.knowledgeItemType === 'image'
-                ? t('knowledgeItems.dataset.modeStored', {
+                ? t('knowledgeItems.list.modeStored', {
                     defaultValue: '仅存储',
                   })
                 : knowledge_item.knowledgeItemType === 'qa'
-                  ? t('knowledgeItems.dataset.modeQa', {
+                  ? t('knowledgeItems.list.modeQa', {
                       defaultValue: 'QA 拆分',
                     })
-                  : t('knowledgeItems.dataset.modeChunk', {
+                  : t('knowledgeItems.list.modeChunk', {
                       defaultValue: '分块存储',
                     });
             const progress = progressMap[knowledge_item.id];
             const stageLabel =
               status === 'processing' && progress?.stage
-                ? t(`knowledgeItems.dataset.stage.${progress.stage}`, {
+                ? t(`knowledgeItems.list.stage.${progress.stage}`, {
                     defaultValue: '',
                   })
                 : '';
             const statusLabel =
               status === 'indexed'
-                ? t('knowledgeItems.dataset.statusReady', {
+                ? t('knowledgeItems.list.statusReady', {
                     defaultValue: '可检索',
                   })
                 : status === 'processing'
-                  ? t('knowledgeItems.dataset.statusTraining', {
+                  ? t('knowledgeItems.list.statusProcessing', {
                       defaultValue: '处理中',
                     })
                   : status === 'failed'
-                    ? t('knowledgeItems.dataset.statusError', {
+                    ? t('knowledgeItems.list.statusError', {
                         defaultValue: '索引失败',
                       })
                     : status === 'noIndex'
-                      ? t('knowledgeItems.dataset.statusNoIndex', {
+                      ? t('knowledgeItems.list.statusNoIndex', {
                           defaultValue: '无需索引',
                         })
-                      : t('knowledgeItems.dataset.statusWaiting', {
+                      : t('knowledgeItems.list.statusWaiting', {
                           defaultValue: '排队中',
                         });
             const statusTone =
               status === 'indexed'
                 ? 'ready'
                 : status === 'processing'
-                  ? 'training'
+                  ? 'processing'
                   : status === 'failed'
                     ? 'error'
                     : 'waiting';
@@ -178,11 +178,11 @@ export default function KnowledgeItemsDatasetTable({
                 data-testid={`knowledge_item-item-${knowledge_item.id}`}
               >
                 <td>
-                  <div className="kb-ds-name-cell">
+                  <div className="kb-items-name-cell">
                     <KnowledgeFileIcon name={knowledge_item.name} size={18} />
-                    <div className="kb-ds-file-main">
+                    <div className="kb-items-file-main">
                       <span
-                        className="kb-ds-file-name"
+                        className="kb-items-file-name"
                         title={knowledge_item.name}
                       >
                         {knowledge_item.name}
@@ -193,33 +193,33 @@ export default function KnowledgeItemsDatasetTable({
                 <td>{mode}</td>
                 <td>{amount}</td>
                 <td>
-                  <span className="kb-ds-time">
-                    <span className="kb-ds-time__created">
+                  <span className="kb-items-time">
+                    <span className="kb-items-time__created">
                       {formatUpdatedAt(knowledge_item.createdAt)}
                     </span>
-                    <span className="kb-ds-time__updated">
+                    <span className="kb-items-time__updated">
                       {formatUpdatedAt(knowledge_item.updatedAt)}
                     </span>
                   </span>
                 </td>
                 <td>
                   <span
-                    className={`kb-ds-status kb-ds-status--${statusTone}`}
+                    className={`kb-items-status kb-items-status--${statusTone}`}
                     title={
                       status === 'failed'
                         ? (knowledge_item.indexError ?? undefined)
                         : undefined
                     }
                   >
-                    <span className="kb-ds-status__dot" aria-hidden="true" />
+                    <span className="kb-items-status__dot" aria-hidden="true" />
                     {statusLabel}
                     {stageLabel && (
-                      <span className="kb-ds-status__stage">· {stageLabel}</span>
+                      <span className="kb-items-status__stage">· {stageLabel}</span>
                     )}
                   </span>
                 </td>
                 <td>
-                  <div className="kb-ds-more">
+                  <div className="kb-items-more">
                     {renderActionsCell(knowledge_item)}
                   </div>
                 </td>
@@ -230,8 +230,8 @@ export default function KnowledgeItemsDatasetTable({
       </table>
 
       {knowledgeItems.length === 0 && (
-        <div className="kb-ds-empty" data-testid="knowledgeItems-empty">
-          <div className="kb-ds-empty__circle" aria-hidden="true">
+        <div className="kb-items-empty" data-testid="knowledgeItems-empty">
+          <div className="kb-items-empty__circle" aria-hidden="true">
             <svg
               width="28"
               height="28"
@@ -248,8 +248,8 @@ export default function KnowledgeItemsDatasetTable({
           </div>
           <p>
             {emptyMessage ||
-              t('knowledgeItems.dataset.empty', {
-                defaultValue: '数据集空空如也',
+              t('knowledgeItems.list.empty', {
+                defaultValue: '暂无知识条目',
               })}
           </p>
         </div>

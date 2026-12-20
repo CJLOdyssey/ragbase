@@ -43,7 +43,7 @@ export default function KnowledgeFileIcon({
 
   return (
     <span
-      className="kb-ds-file-icon"
+      className="kb-items-file-icon"
       style={{ color }}
       title={label}
       aria-hidden="true"

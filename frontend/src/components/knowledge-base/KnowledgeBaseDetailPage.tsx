@@ -6,7 +6,7 @@ import { listModels } from '@/data/models';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import KbDatasetTab from './detail/KbDatasetTab';
+import KbItemsTab from './detail/KbItemsTab';
 import KbDetailTopBar from './detail/KbDetailTopBar';
 import { isKbDetailTab, type KbDetailTab } from './detail/kbDetailTypes';
 import KbInfoPanel, { type KbModelField } from './detail/KbInfoPanel';
@@ -31,8 +31,8 @@ function resolveActiveTab(
   requestedTab: string | null,
   canSearch: boolean,
 ): KbDetailTab {
-  if (requestedTab === 'search' && !canSearch) return 'dataset';
-  return isKbDetailTab(requestedTab) ? requestedTab : 'dataset';
+  if (requestedTab === 'search' && !canSearch) return 'items';
+  return isKbDetailTab(requestedTab) ? requestedTab : 'items';
 }
 
 /** 保留已有的分块/头像/文本模型配置，只覆盖本次改动的字段。 */
@@ -175,7 +175,7 @@ export default function KnowledgeBaseDetailPage() {
         />
 
         <div className="kb-view-main__body">
-          {activeTab === 'dataset' && <KbDatasetTab kb={kb} />}
+          {activeTab === 'items' && <KbItemsTab kb={kb} />}
           {activeTab === 'search' && (
             <KbSearchTestTab
               kb={kb}

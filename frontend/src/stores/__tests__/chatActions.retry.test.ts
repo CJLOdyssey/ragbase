@@ -1,5 +1,5 @@
 // 注意：vi.mock 会被提升到所有导入之前——工厂函数不得引用
-// 顶层绑定；异步工厂需重新导入共享助手。
+// 顶层绑定；异步工厂需重新导入共享辅助模块。
 import { continueGeneration, retry } from '../chatActions';
 import { useChatStore } from '../chatStore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

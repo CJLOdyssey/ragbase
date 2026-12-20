@@ -46,7 +46,7 @@ _SUPPORTED_EXT = {".pptx", ".docx", ".doc", ".ipynb", ".pdf", ".md", ".txt", ".c
 # 明显是「获取方式说明」而非正文的文件，跳过（书名+关键词）
 _SKIP_NAME_MARKERS = ("获取方式", "下载", "扫码看视频", "教师服务", "解压请用")
 
-# 例题源码目录下的纯数据文件（数据集/停用词/语料），是 notebook 的输入而非知识正文
+# 例题源码目录下的纯数据文件（数据文件/停用词/语料），是 notebook 的输入而非知识正文
 _SKIP_DATA_NAMES = {
     "new.txt",
     "test_signle.txt",

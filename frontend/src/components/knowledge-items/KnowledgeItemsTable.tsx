@@ -13,7 +13,7 @@ import type { KnowledgeBase } from '@/data/knowledge_bases';
 import type { IndexProgress } from '@/data/knowledge_items';
 import KnowledgeFileIcon from './KnowledgeFileIcon';
 import KnowledgeItemActionsMenu from './KnowledgeItemActionsMenu';
-import KnowledgeItemsDatasetTable from './KnowledgeItemsDatasetTable';
+import KnowledgeItemsFlatTable from './KnowledgeItemsFlatTable';
 import { ActionButton, ExtBadge, StatusPill } from './KnowledgeItemBadges';
 import {
   getExt,
@@ -23,8 +23,8 @@ import {
 } from './knowledgeItemUtils';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 
-/** 数据集视图行菜单的可用动作；独立函数避免把多个条件堆进渲染闭包。 */
-function getDatasetMenuCapabilities(
+/** 列表视图行菜单的可用动作；独立函数避免把多个条件堆进渲染闭包。 */
+function getFlatMenuCapabilities(
   knowledge_item: KnowledgeItem,
   status: KnowledgeItemStatus,
   isIndexingActive: boolean,
@@ -62,9 +62,9 @@ interface KnowledgeItemsTableProps {
   /** 知识库清单 + 归属动作 — 行菜单「分配知识库」子模式使用 */
   kbs?: KnowledgeBase[];
   onAssign?: (knowledgeItemId: string, kbId: string) => void;
-  /** dataset：数据集视图的扁平文件表（处理模式/分块数/状态）。 */
-  variant?: 'default' | 'dataset';
-  /** dataset 视图空态文案（保留表头，表格区域显示虚线圆空态）。 */
+  /** flat：列表视图的扁平文件表（处理模式/分块数/状态）。 */
+  variant?: 'default' | 'flat';
+  /** flat 视图空态文案（保留表头，表格区域显示虚线圆空态）。 */
   emptyMessage?: string;
 }
 
@@ -176,18 +176,18 @@ export default function KnowledgeItemsTable({
     {
       key: 'name',
       header:
-        variant === 'dataset'
-          ? t('knowledgeItems.dataset.name', { defaultValue: '名称' })
+        variant === 'flat'
+          ? t('knowledgeItems.list.name', { defaultValue: '名称' })
           : t('knowledgeItems.table.fileName'),
       width:
-        variant === 'dataset' ? 'minmax(180px,1.8fr)' : 'minmax(160px,1.5fr)',
+        variant === 'flat' ? 'minmax(180px,1.8fr)' : 'minmax(160px,1.5fr)',
       sortable: true,
     },
-    ...(variant === 'dataset'
+    ...(variant === 'flat'
       ? ([
           {
             key: 'mode',
-            header: t('knowledgeItems.dataset.mode', {
+            header: t('knowledgeItems.list.mode', {
               defaultValue: '处理模式',
             }),
             width: 'minmax(76px,0.6fr)',
@@ -195,7 +195,7 @@ export default function KnowledgeItemsTable({
           },
           {
             key: 'chunks',
-            header: t('knowledgeItems.dataset.volume', {
+            header: t('knowledgeItems.list.volume', {
               defaultValue: '数据量',
             }),
             width: 'minmax(72px,0.55fr)',
@@ -204,7 +204,7 @@ export default function KnowledgeItemsTable({
           },
           {
             key: 'updated',
-            header: t('knowledgeItems.dataset.updated', {
+            header: t('knowledgeItems.list.updated', {
               defaultValue: '创建/更新时间',
             }),
             width: 'minmax(128px,1fr)',
@@ -264,8 +264,8 @@ export default function KnowledgeItemsTable({
         ] as DataTableColumn[])),
     {
       key: 'actions',
-      header: variant === 'dataset' ? '' : t('knowledgeItems.table.actions'),
-      width: variant === 'dataset' ? '36px' : 'minmax(96px,1fr)',
+      header: variant === 'flat' ? '' : t('knowledgeItems.table.actions'),
+      width: variant === 'flat' ? '36px' : 'minmax(96px,1fr)',
       center: true,
     },
   );
@@ -281,13 +281,13 @@ export default function KnowledgeItemsTable({
     const isIndexingActive = indexing.some(
       (i) => i.id === knowledge_item.id && i.deadline > Date.now(),
     );
-    const menuCaps = getDatasetMenuCapabilities(
+    const menuCaps = getFlatMenuCapabilities(
       knowledge_item,
       status,
       isIndexingActive,
     );
-    const datasetCaps =
-      variant === 'dataset'
+    const flatCaps =
+      variant === 'flat'
         ? menuCaps
         : { showIndex: false, showRetry: false, showChunks: false };
     return (
@@ -295,7 +295,7 @@ export default function KnowledgeItemsTable({
         className="flex items-center gap-1 justify-center relative"
         onClick={(e) => e.stopPropagation()}
       >
-        {variant !== 'dataset' &&
+        {variant !== 'flat' &&
           knowledge_item.knowledgeItemType === 'document' &&
           !knowledge_item.indexed && (
             <ActionButton
@@ -308,7 +308,7 @@ export default function KnowledgeItemsTable({
               <Search size={12} />
             </ActionButton>
           )}
-        {variant !== 'dataset' &&
+        {variant !== 'flat' &&
           knowledge_item.knowledgeItemType === 'document' &&
           status === 'failed' && (
             <ActionButton
@@ -320,7 +320,7 @@ export default function KnowledgeItemsTable({
               <RotateCcw size={12} />
             </ActionButton>
           )}
-        {variant !== 'dataset' &&
+        {variant !== 'flat' &&
           knowledge_item.knowledgeItemType === 'document' && (
             <ActionButton
               title={t('knowledgeItems.action.chunks')}
@@ -341,7 +341,7 @@ export default function KnowledgeItemsTable({
             }}
             data-testid={`more-${knowledge_item.id}`}
           >
-            <MoreHorizontal size={variant === 'dataset' ? 16 : 12} />
+            <MoreHorizontal size={variant === 'flat' ? 16 : 12} />
           </ActionButton>
           <KnowledgeItemActionsMenu
             open={openId === knowledge_item.id}
@@ -359,9 +359,9 @@ export default function KnowledgeItemsTable({
             onChunks={onChunks}
             onIndex={onIndex}
             onRetry={onRetry}
-            showIndex={datasetCaps.showIndex}
-            showRetry={datasetCaps.showRetry}
-            showChunks={datasetCaps.showChunks}
+            showIndex={flatCaps.showIndex}
+            showRetry={flatCaps.showRetry}
+            showChunks={flatCaps.showChunks}
             onAssign={onAssign}
             onBack={resetMenuMode}
             onAssignMode={setAssignModeId}
@@ -371,9 +371,9 @@ export default function KnowledgeItemsTable({
     );
   };
 
-  if (variant === 'dataset') {
+  if (variant === 'flat') {
     return (
-      <KnowledgeItemsDatasetTable
+      <KnowledgeItemsFlatTable
         knowledgeItems={knowledgeItems}
         indexing={indexing}
         progressMap={progressMap}

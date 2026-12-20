@@ -90,7 +90,6 @@
       "breadcrumbLabel": "Knowledge base path",
       "open": "Open knowledge base {{name}}",
       "tabsLabel": "Knowledge base views",
-      "tabDataset": "Dataset",
       "tabSearch": "Search test",
       "notFound": "Knowledge base not found or inaccessible",
       "notFoundDesc": "It may have been deleted or belong to another account.",
@@ -138,7 +137,8 @@
       "searchTabMode": "Search mode",
       "searchTabOptimize": "Query rewriting",
       "tagFilterHint": "Only retrieve knowledge items with these tags; separate multiple tags with commas",
-      "useOptimize": "Enable query rewriting"
+      "useOptimize": "Enable query rewriting",
+      "tabItems": "Knowledge Items"
     },
     "transfer": {
       "exportEntry": "Export knowledge archive",

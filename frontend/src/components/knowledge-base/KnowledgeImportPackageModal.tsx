@@ -292,7 +292,7 @@ export default function KnowledgeImportPackageModal({ open, onClose }: Knowledge
     const kbId = (job?.summary?.targetKbId as string | undefined) || job?.targetKbId;
     if (!kbId) return;
     onClose();
-    navigate(`/knowledge-bases/${kbId}?tab=dataset`);
+    navigate(`/knowledge-bases/${kbId}?tab=items`);
   };
 
   const summary = job?.summary ?? {};

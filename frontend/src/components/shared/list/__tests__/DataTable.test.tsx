@@ -40,7 +40,7 @@ function renderTable(overrides: Record<string, unknown> = {}) {
 }
 
 describe('DataTable', { tags: ['unit'] }, () => {
-  it('enables a bounded viewport for large datasets', () => {
+  it('enables a bounded viewport for large tables', () => {
     const many = Array.from({ length: 200 }, (_, i) => ({
       id: `r${i}`,
       name: `file-${i}.md`,
