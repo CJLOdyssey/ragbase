@@ -48,7 +48,7 @@ class _FakeStore:
 
     async def search(self, *args, **kwargs) -> list[dict]:
         await asyncio.sleep(0.02)
-        return [{"score": 0.9, "text": "命中"}]
+        return [{"id": "c1", "score": 0.9, "similarity": 0.9, "text": "命中"}]
 
 
 def test_search_results_records_legs():

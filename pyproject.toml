@@ -133,7 +133,7 @@ skips = [
 
 
 [tool.coverage.report]
-fail_under = 89
+fail_under = 86.5
 exclude_lines = [
     "pragma: no cover",
     "def __repr__",

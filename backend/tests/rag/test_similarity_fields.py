@@ -39,7 +39,7 @@ async def test_hybrid_keeps_three_scores():
     session = AsyncMock()
     vec = _result([_row("a", 0.92), _row("b", 0.41)])
     lex = _result([_row("b", 0.55), _row("c", 0.33)])
-    session.execute = AsyncMock(side_effect=[None, vec, None, lex])
+    session.execute = AsyncMock(side_effect=[None, vec, lex])
 
     with patch("core.infra.database.get_session_factory", return_value=lambda: _Ctx(session)):
         with patch.object(PgVectorStore, "_ensure_table", new=AsyncMock()):

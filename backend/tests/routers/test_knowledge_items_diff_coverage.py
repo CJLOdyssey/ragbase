@@ -184,7 +184,7 @@ class TestContentOcrFallback:
         assert resp.status_code == 200
         assert resp.json()["content"] == "OCR 识别文本"
 
-    def test_ocr_failure_falls_back_to_extracted_text(self, client):
+    def test_ocr_failure_on_garbled_text_returns_error(self, client):
         with (
             patch(
                 "routers.knowledge_items.get_knowledge_item_for_user",
@@ -196,8 +196,7 @@ class TestContentOcrFallback:
             patch("rag.rag_ocr.ocr_pdf", AsyncMock(side_effect=RuntimeError("no model"))),
         ):
             resp = client.get("/api/knowledge-items/a1/content")
-        assert resp.status_code == 200
-        assert resp.json()["content"] == "原文片段"
+        assert resp.status_code == 500
 
 
 # ── 知识库：名称必填 ────────────────────────────────────────
