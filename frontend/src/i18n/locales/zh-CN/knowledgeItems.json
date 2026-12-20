@@ -220,7 +220,7 @@
       "title": "编辑标签",
       "settingsTitle": "标签设置",
       "placeholder": "输入后回车添加标签",
-      "hint": "标签在重新索引时写入 chunk，并可用于检索测试的标签过滤"
+      "hint": "标签在重新索引时写入分块，并可用于检索测试的标签过滤"
     },
     "detail": {
       "fileSize": "文件大小",
@@ -264,8 +264,8 @@
       "viewParsedText": "查看解析文本",
       "originalTitle": "原始内容",
       "contentTruncated": "内容过长，仅展示前 20000 字符",
-      "yes": "Yes",
-      "no": "No",
+      "yes": "是",
+      "no": "否",
       "chunkIndexed": "已索引",
       "chunkDisabled": "已禁用",
       "openChunkEditor": "查看并编辑分块",

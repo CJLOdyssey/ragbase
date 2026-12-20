@@ -10,10 +10,10 @@ interface Props {
 }
 
 /**
- * 反馈漏斗：回答 run → 已评价 run → 好评 run。
+ * 反馈漏斗：回答 → 已评价回答 → 好评回答。
  *
- * 三级统一按 run 去重，保证单调收窄；原始评价条数单独在脚注呈现，
- * 用来解释“评价条数可以多于回答 run 数”的口径差异。
+ * 三级统一按回答去重，保证单调收窄；原始评价条数单独在脚注呈现，
+ * 用来解释“评价条数可以多于回答数”的口径差异。
  */
 export default function FeedbackFunnel({ summary }: Props) {
   const { t } = useTranslation();
@@ -54,7 +54,7 @@ export default function FeedbackFunnel({ summary }: Props) {
           title={t('monitoring.noData')}
           description={t('monitoring.funnel.noAnsweredDesc', {
             defaultValue:
-              '窗口内没有成功完成的回答 run；若评价条数不为 0，说明这些评价来自窗口外的回答。',
+              '窗口内没有成功完成的回答；若评价条数不为 0，说明这些评价来自窗口外的回答。',
           })}
           centered
         />
@@ -68,13 +68,13 @@ export default function FeedbackFunnel({ summary }: Props) {
           />
           <p className="m-0 mt-1 font-mono text-2xs leading-relaxed text-[var(--color-text-muted)]">
             {t('monitoring.funnel.feedbackUnit', {
-              defaultValue: '单位：回答 run（按 run 去重）',
+              defaultValue: '单位：回答记录（按回答去重）',
             })}
             {feedback.total > funnel.feedback.rated_runs
               ? ` · ${t('monitoring.funnel.feedbackDelta', {
                   defaultValue: `另有 ${
                     feedback.total - funnel.feedback.rated_runs
-                  } 条评价来自窗口外回答或同一 run 的重复评价`,
+                  } 条评价来自窗口外回答或同一回答的重复评价`,
                   count: feedback.total - funnel.feedback.rated_runs,
                 })}`
               : ''}

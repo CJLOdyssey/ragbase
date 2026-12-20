@@ -16,13 +16,13 @@ export interface FeedbackMetrics {
   good_count: number;
   bad_count: number;
   good_ratio: number | null;
-  /** 窗口内成功完成的回答 run 数 —— 好评率的覆盖分母。 */
+  /** 窗口内成功完成的回答数 —— 好评率的覆盖分母。 */
   answered_runs: number;
-  /** 其中至少有一条评价的 run（按 run 去重，避免评价行数 > 回答数）。 */
+  /** 其中至少有一条评价的回答（按回答去重，避免评价行数 > 回答数）。 */
   rated_answered_runs: number;
-  /** 其中至少有一条好评的 run。 */
+  /** 其中至少有一条好评的回答。 */
   good_rated_runs: number;
-  /** 已评价 run / 回答 run；无回答样本时为 null。 */
+  /** 已评价回答 / 回答；无回答样本时为 null。 */
   coverage_rate: number | null;
 }
 
@@ -55,7 +55,7 @@ export interface MonitoringFunnel {
     answered_runs: number;
     rated_runs: number;
     good_runs: number;
-    /** 原始评价条数（可多于 run 数，用于解释口径差异）。 */
+    /** 原始评价条数（可多于回答数，用于解释口径差异）。 */
     rated_feedback_total: number;
     unit: 'runs';
   };

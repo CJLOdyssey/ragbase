@@ -64,18 +64,18 @@
     },
     "funnel": {
       "retrievalTitle": "Retrieval funnel (counts)",
-      "feedbackTitle": "Feedback funnel (answer runs)",
+      "feedbackTitle": "Feedback funnel (answers)",
       "queries": "Queries",
       "hit": "With hits",
-      "answered": "Answer runs",
-      "rated": "Rated runs",
+      "answered": "Answers",
+      "rated": "Rated answers",
       "good": "Good",
-      "goodRuns": "Good runs",
+      "goodRuns": "Good answers",
       "retrievalUnit": "Unit: retrieval count (denominator = all retrievals in window)",
-      "feedbackUnit": "Unit: answer runs (deduplicated by run)",
+      "feedbackUnit": "Unit: answers (deduplicated by answer)",
       "emptyDesc": "Stage conversion shows here once retrievals are logged",
-      "noAnsweredDesc": "No completed answer runs in this window; non-zero ratings would mean they belong to answers outside the window.",
-      "feedbackDelta": "{{count}} ratings come from answers outside the window or repeat ratings on the same run"
+      "noAnsweredDesc": "No completed answers in this window; non-zero ratings would mean they belong to answers outside the window.",
+      "feedbackDelta": "{{count}} ratings come from answers outside the window or repeat ratings on the same answer"
     },
     "pareto": {
       "title": "Bad-rating root causes",

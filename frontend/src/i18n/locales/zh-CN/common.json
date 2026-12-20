@@ -242,7 +242,7 @@
   "ragTest": {
     "running": "测试中...",
     "noHits": "无命中",
-    "embeddingNotConfigured": "未配置 Embedding，无法检索",
+    "embeddingNotConfigured": "未配置嵌入模型，无法检索",
     "source": "来源",
     "tagFilter": "标签过滤",
     "tagFilterPlaceholder": "逗号分隔，如: api, 部署"

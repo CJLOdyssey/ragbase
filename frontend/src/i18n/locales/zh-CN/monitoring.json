@@ -64,18 +64,18 @@
     },
     "funnel": {
       "retrievalTitle": "检索漏斗（次数）",
-      "feedbackTitle": "反馈漏斗（回答 run）",
+      "feedbackTitle": "反馈漏斗（回答记录）",
       "queries": "总检索",
       "hit": "有命中",
-      "answered": "回答 run",
-      "rated": "已评价 run",
+      "answered": "回答记录",
+      "rated": "已评价回答",
       "good": "好评",
-      "goodRuns": "好评 run",
+      "goodRuns": "好评回答",
       "retrievalUnit": "单位：检索次数（分母为窗口内全部检索）",
-      "feedbackUnit": "单位：回答 run（按 run 去重）",
+      "feedbackUnit": "单位：回答记录（按回答去重）",
       "emptyDesc": "产生检索记录后将在此显示各级转化",
-      "noAnsweredDesc": "窗口内没有成功完成的回答 run；若评价条数不为 0，说明这些评价来自窗口外的回答。",
-      "feedbackDelta": "另有 {{count}} 条评价来自窗口外回答或同一 run 的重复评价"
+      "noAnsweredDesc": "窗口内没有成功完成的回答；若评价条数不为 0，说明这些评价来自窗口外的回答。",
+      "feedbackDelta": "另有 {{count}} 条评价来自窗口外回答或同一回答的重复评价"
     },
     "pareto": {
       "title": "差评根因帕累托",
