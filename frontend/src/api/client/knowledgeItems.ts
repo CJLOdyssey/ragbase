@@ -272,7 +272,7 @@ export interface ParsePreviewResult {
   chunks: ParsePreviewChunk[];
 }
 
-/** 自定义分块与索引增强相关的可选字段（预览与索引两处共用）。 */
+/** 自定义分块与索引选项相关的可选字段（预览与索引两处共用）。 */
 export interface ParseAdvancedOptions {
   titleIndex?: boolean;
   imageIndex?: boolean;

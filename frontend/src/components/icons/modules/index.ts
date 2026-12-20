@@ -74,7 +74,6 @@ export {
   RefreshCw,
   RotateCcw,
   Search,
-  Send,
   Server,
   Settings,
   Shield,

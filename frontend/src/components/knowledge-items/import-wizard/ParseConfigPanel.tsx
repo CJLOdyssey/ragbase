@@ -284,7 +284,7 @@ export default function ParseConfigPanel({
           )}
 
           <div className="flex flex-col gap-2">
-            <span className="text-sm text-[var(--color-text-variant)]">索引增强</span>
+            <span className="text-sm text-[var(--color-text-variant)]">索引选项</span>
             <div className="grid grid-cols-2 gap-x-6 gap-y-3">
               {(
                 [
