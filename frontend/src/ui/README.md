@@ -1,11 +1,11 @@
 # UI 原子层组件目录
 
-> 所有页面优先从 `@/ui` 引入控件；`components/` 只保留业务组合组件。
-> 页面统一从 `@/ui` 引入控件；透明壳通过 `Button` 的 `variant="unstyled"` 实现。
+> 页面按组件子路径从 `@/ui/*` 引入控件；不提供聚合 barrel。`components/` 只保留业务组合组件。
+> 透明壳通过 `Button` 的 `variant="unstyled"` 实现。
 
 ## Button
 
-- 入口：`@/ui/button` / `@/ui`
+- 入口：`@/ui/button`
 - 变体：`primary`、`secondary`、`ghost`、`danger`、`link`、`unstyled`
 - 尺寸：`sm` 32px、`md` 36px、`lg` 44px
 - 能力：`loading`、`iconOnly`、`leadingIcon`、`trailingIcon`、`fullWidth`
