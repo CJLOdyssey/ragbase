@@ -21,7 +21,7 @@ interface ChunkEditorModalProps {
   onClose: () => void;
   itemId: string;
   itemName: string;
-  /** edit 时传入已有分块；insert 时不传。 */
+  /** edit 时传入已有分块；追加模式不传。 */
   chunk?: KnowledgeItemChunk | null;
   /** 保存成功后回调（刷新分块列表）。 */
   onDone?: () => void;
@@ -40,20 +40,20 @@ function errorText(err: unknown, fallback: string): string {
   return message || fallback;
 }
 
-class PartialInsertError extends Error {
+class PartialAppendError extends Error {
   constructor(
-    public readonly inserted: number,
+    public readonly appended: number,
     message: string,
   ) {
     super(message);
-    this.name = 'PartialInsertError';
+    this.name = 'PartialAppendError';
   }
 }
 
 /**
- * 分块插入/编辑弹窗 —— 双栏交互。
+ * 分块追加/编辑弹窗 —— 双栏交互。
  *
- * - 常规模式：左侧正文 + 右侧待插入分块列表；每条文本单独生成一个分块。
+ * - 常规模式：左侧正文 + 右侧待追加分块列表；每条文本单独生成一个分块。
  * - QA 模式：问题 + 答案 + 补充内容；提交为一对 QA 分块。
  * - 编辑已有分块（chunk 传入）：复用常规模式，调用 update 接口就地改写并重新嵌入。
  *
@@ -77,7 +77,7 @@ export default function ChunkEditorModal({
   const [answer, setAnswer] = useState('');
   const [extraAnswer, setExtraAnswer] = useState('');
 
-  // 打开时：编辑模式载入已有分块；插入模式重置为空。
+  // 打开时：编辑模式载入已有分块；追加模式重置为空。
   useEffect(() => {
     if (!open) return;
     if (chunk) {
@@ -111,32 +111,32 @@ export default function ChunkEditorModal({
     onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
 
-  // 每条待插入文本单独生成一个分块（含左侧正文作为首块）。
-  const insertMutation = useMutation({
+  // 每条待追加文本单独生成一个分块（含左侧正文作为首块）。
+  const appendMutation = useMutation({
     mutationFn: async () => {
       const texts = [content.trim(), ...drafts.map((r) => r.text.trim())].filter(Boolean);
-      let inserted = 0;
+      let appended = 0;
       for (const text of texts) {
         try {
           await addKnowledgeItemChunk(itemId, text);
-          inserted += 1;
+          appended += 1;
         } catch (err) {
-          throw new PartialInsertError(
-            inserted,
+          throw new PartialAppendError(
+            appended,
             errorText(err, fallbackError),
           );
         }
       }
       return texts.length;
     },
-    onSuccess: (n) => finish(t('knowledgeItems.detail.inserted', { count: n })),
+    onSuccess: (n) => finish(t('knowledgeItems.detail.appended', { count: n })),
     onError: (err) => {
-      if (err instanceof PartialInsertError && err.inserted > 0) {
+      if (err instanceof PartialAppendError && err.appended > 0) {
         toast(
-          t('knowledgeItems.detail.partialInsert', {
-            inserted: err.inserted,
+          t('knowledgeItems.detail.partialAppend', {
+            appended: err.appended,
             message: err.message,
-            defaultValue: '已插入 {{inserted}} 条，其余插入失败：{{message}}',
+            defaultValue: '已追加 {{appended}} 条，其余追加失败：{{message}}',
           }),
           'error',
         );
@@ -158,18 +158,18 @@ export default function ChunkEditorModal({
       await addQaChunks(itemId, pairs);
       return 1;
     },
-    onSuccess: (n) => finish(t('knowledgeItems.detail.inserted', { count: n })),
+    onSuccess: (n) => finish(t('knowledgeItems.detail.appended', { count: n })),
     onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
 
-  const pending = editMutation.isPending || insertMutation.isPending || qaMutation.isPending;
+  const pending = editMutation.isPending || appendMutation.isPending || qaMutation.isPending;
 
   const submit = () => {
     if (isEdit) {
       if (content.trim()) editMutation.mutate();
       return;
     }
-    if (tab === 'normal') insertMutation.mutate();
+    if (tab === 'normal') appendMutation.mutate();
     else if (question.trim() && answer.trim()) qaMutation.mutate();
   };
 

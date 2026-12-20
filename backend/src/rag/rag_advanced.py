@@ -225,7 +225,7 @@ async def retrieve_with_advanced_strategies(
     子查询检索用 ``asyncio.gather`` 一波并发；合并去重后统一重排一次。
 
     ``embed_fn``/``rerank_fn`` 缺省时保持「每条子查询各自嵌入、各自重排」的默认语义，
-    便于尚未改造的调用方按原样使用。
+    调用方只需传入检索函数即可复用拆解与 HyDE 流程。
     """
     started = time.perf_counter()
     sub_queries: list[str] = [query]

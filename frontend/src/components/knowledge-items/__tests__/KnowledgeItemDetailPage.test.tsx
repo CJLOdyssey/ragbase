@@ -135,7 +135,7 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     expect(mocks.listAllKnowledgeItemChunks).toHaveBeenCalledWith('a1');
     expect(screen.getByTestId('detail-export-action')).toHaveTextContent('导出分块');
     expect(screen.getByTestId('detail-reindex-action')).toHaveTextContent('调整索引参数');
-    expect(screen.getByTestId('detail-insert-action')).toHaveTextContent('插入分块');
+    expect(screen.getByTestId('detail-append-action')).toHaveTextContent('追加分块');
     expect(screen.queryByTestId('detail-index-action')).toBeNull();
     expect(screen.queryByText('CHUNK')).toBeNull();
   });
@@ -178,7 +178,7 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     mocks.getKnowledgeItem.mockResolvedValue(IMG);
     renderPage();
     expect(await screen.findByTestId('detail-status-noIndex')).toBeTruthy();
-    expect(screen.getByTestId('detail-insert-action')).toBeDisabled();
+    expect(screen.getByTestId('detail-append-action')).toBeDisabled();
 
     const view = screen.getByTestId('view-original-content');
     expect(view).toHaveTextContent('查看原始内容');

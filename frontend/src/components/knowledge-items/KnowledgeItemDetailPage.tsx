@@ -41,7 +41,7 @@ function errorText(err: unknown, fallback: string): string {
  *
  * 布局（对照参考稿）：
  *   第一行：返回
- *   第二行：文件名 + 分隔线以上操作区（导出分块 / 调整索引参数 / 插入）
+ *   第二行：文件名 + 分隔线以上操作区（导出分块 / 调整索引参数 / 追加）
  *   第三行：数据统计 + 状态徽标 │ 搜索
  *   主体：左侧分块列表 + 底部「已加载全部」；右侧元数据面板
  *
@@ -55,7 +55,7 @@ export default function KnowledgeItemDetailPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [keyword, setKeyword] = useState('');
-  const [insertOpen, setInsertOpen] = useState(false);
+  const [appendOpen, setAppendOpen] = useState(false);
   const [editingChunk, setEditingChunk] = useState<KnowledgeItemChunk | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KnowledgeItemChunk | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -258,11 +258,11 @@ export default function KnowledgeItemDetailPage() {
                         })
                       : undefined
                 }
-                onClick={() => setInsertOpen(true)}
-                data-testid="detail-insert-action"
+                onClick={() => setAppendOpen(true)}
+                data-testid="detail-append-action"
                 className="h-10 px-5 text-[16px] font-normal"
               >
-                {t('knowledgeItems.detail.insert')}
+                {t('knowledgeItems.detail.append')}
               </UiButton>
             </div>
           </div>
@@ -349,8 +349,8 @@ export default function KnowledgeItemDetailPage() {
       />
 
       <ChunkEditorModal
-        open={insertOpen}
-        onClose={() => setInsertOpen(false)}
+        open={appendOpen}
+        onClose={() => setAppendOpen(false)}
         itemId={item.id}
         itemName={item.name}
         onDone={refresh}
