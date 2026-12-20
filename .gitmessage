@@ -1,7 +1,7 @@
 # <type>(<scope>): <简短描述（50 字以内）>
 # 可省略 scope：<type>: <简短描述>
 #
-# ## 类型（与 ops/GIT-CONVENTIONS.md 保持一致）
+# ## 类型（feat/fix/refactor/chore/docs）
 # feat:     新功能
 # fix:      修复缺陷
 # docs:     文档变更

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 生成自签名 TLS 证书（本地/内网 TLS 验证用）—— SAN 含 localhost/127.0.0.1。
-# 公网生产请改用受信 CA（Let's Encrypt / 云证书），见 docs/deploy-tls.md。
+# 公网生产请改用受信 CA（Let's Encrypt / 云证书）签发证书。
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

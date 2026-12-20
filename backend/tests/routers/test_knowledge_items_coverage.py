@@ -121,7 +121,7 @@ class TestValidate:
     def test_doc_too_large(self):
         from fastapi import HTTPException
 
-        # 文档上限已对齐导入向导（50 MB），见 docs/knowledge_import_wizard_plan.md
+        # 文档上限已对齐导入向导（50 MB）。
         with pytest.raises(HTTPException):
             _validate("application/pdf", 51 * 1024 * 1024)
 

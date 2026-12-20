@@ -18,16 +18,16 @@
 
 ```
 backend/src/  auth(认证/RBAC) · rag(切块/嵌入/检索/重排) · routers(API) · repository(数据访问)
-              tasks(Celery) · streaming(SSE) · core(core.app:app 为 uvicorn 入口)
+              tasks(Celery) · streaming(流式补全/分片) · core(core.app:app 为 uvicorn 入口)
 frontend/src/  components(页面) · ui(原子组件) · data(API 门面) · api/client · stores · i18n · styles
-scripts/dev/   启动脚本 · docker/ · docs/ · Makefile · pyproject.toml(uv 管理)
+scripts/dev/   启动脚本 · docker/ · deploy/ · Makefile · pyproject.toml(uv 管理)
 ```
 
 ## 核心业务逻辑
 
 - RAG 管线:Contextual Retrieval / Query Decomposition / HyDE;混合检索 = 向量(HNSW)+ pg_trgm 词法 + RRF 融合;rerank 失败降级为向量原始排序。
 - 模型中心(三 Tab:模型/API 密钥/用量):多供应商 Key 管理、连通测试、用量统计;密钥生命周期集中在「API 密钥」Tab,编辑弹窗只处理模型绑定。
-- 知识库:库 → 条目 → 分块;上传/URL 导入、语义切块、向量索引、Chunk 治理;资源详情页三栏。
+- 知识库:库 → 条目 → 分块;上传/URL 导入、语义切块、向量索引、分块治理;知识条目详情页三栏。
 - 质量监控:SLO、健康分、空召回率、差评复核(根因分类 + 状态流转)。
 - 权限:member / auditor / admin;auditor 可由 admin 在界面授予;用户管理 KPI 服务端全量聚合。
 - 审计:治理链路 MUST 可追溯——写审计日志的代码注明「记录了什么、为什么」。

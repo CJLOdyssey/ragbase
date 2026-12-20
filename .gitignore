@@ -8,59 +8,56 @@ dist/
 .ruff_cache/
 *.whl
 
-# ── 本机开发/联调产物（临时脚本、日志、截图、导出结果，随时可清空）─────────
+# ── 本机开发/联调产物 ───────────────────────────────────────────────────────
 /tmp/
 /output/
 /ragbase_pytest_out.txt
 
-# ── pytest-testmon 增量测试本地缓存（机器相关，不入库）─────────────────────
+# ── pytest-testmon / mutmut 本地缓存 ────────────────────────────────────────
 .testmondata
 .testmondata-*
 .testmondata-shm
-
-# ── mutmut 运行时临时 symlink（src → backend/src，勿入库，会让 ruff 误报 I001）──
+.mutmut-cache
 /src
 
-# ── Node / Frontend ───────────────────────────────────────────────────────
+# ── Node / Frontend ─────────────────────────────────────────────────────────
 node_modules/
 frontend/dist/
 frontend/tsconfig.tsbuildinfo
 
-# ── IDE / Editor ──────────────────────────────────────────────────────────
+# ── IDE / Editor ────────────────────────────────────────────────────────────
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
-.obsidian/
-.trae-html-share-packages/
-
-# ── OS ─────────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# ── Secrets / Env ──────────────────────────────────────────────────────────
+# ── Secrets / Env ───────────────────────────────────────────────────────────
 .env
 .env.*
 !.env.example
+.secrets.baseline
 
-# ── Databases ──────────────────────────────────────────────────────────────
+# ── Databases ───────────────────────────────────────────────────────────────
 *.db
 *.db-shm
 *.db-wal
 *.sqlite3
 
-# ── Runtime / Logs ─────────────────────────────────────────────────────────
+# ── Runtime / Logs ──────────────────────────────────────────────────────────
 *.log
 *.log.*
 /logs/
+uploads/
+.dev/
+celerybeat-schedule*
+backups/
+tls/
 
-# 本机浏览器快照与实时复现页面（含临时 ID/令牌，不入库）
-/s1.yaml
-/frontend/public/verify.html
-
-# ── Coverage ───────────────────────────────────────────────────────────────
+# ── Coverage ────────────────────────────────────────────────────────────────
 .coverage
 .coverage.*
 coverage.xml
@@ -68,102 +65,23 @@ coverage.json
 coverage/
 frontend/coverage/
 
-# ── Virtual Env ────────────────────────────────────────────────────────────
+# ── Virtual Env / Docker ────────────────────────────────────────────────────
 .venv/
 .venv-*/
-
-# ── Docker ──────────────────────────────────────────────────────────────────
 .docker/
 
-# ── 运维类非核心文件（说明文档、配置模板、本机启动脚本，不入库）──────────
-# 目录内容见 ops/：启动指南、Git 规范、本机脚本等，仅本地使用
-/ops/
-
-# Playwright auth state (contains credentials)
+# ── E2E ─────────────────────────────────────────────────────────────────────
 frontend/.auth/
-
-# Playwright test artifacts
 frontend/test-results/
-.playwright-cli/
+frontend/playwright-report/
+playwright-report/
+test-results/
 
-# 前端临时调试脚本/截图/本地快照（不入库）
-frontend/.*.mjs
-frontend/.*.py
-frontend/*.png
-frontend/*.rdb
-frontend/cmp/
-frontend/dist-cascade-check/
-frontend/test-picker.cjs
-frontend/icon-preview.html
-
-# ── Build Artifacts ───────────────────────────────────────────────────────
+# ── Build Artifacts ─────────────────────────────────────────────────────────
 frontend/lighthouse-report.json
-frontend/antd-migration-screenshot.png
-frontend/antd-snapshot.txt
 
-# ── Code Intelligence Caches ──────────────────────────────────────────────
-.superpowers/
-.cocoindex_code/
-
-# ── AI Tool Directories ───────────────────────────────────────────────────
-.mimocode/
-.opencode/
-# ── Claude 规范层：白名单模式 ────────────────────────────────────
-# 默认忽略 .claude/ 下一切，仅规则层入版本控制；
-# settings.local.json 等本地配置保持忽略
+# ── Claude 本地配置白名单 ───────────────────────────────────────────────────
 .claude/*
 !.claude/rules/
 !.claude/rules/**
-
-# 项目根目录的本地个人笔记，保持忽略
 CLAUDE.local.md
-
-# ── Runtime Artifacts ─────────────────────────────────────────────────────
-uploads/
-
-# ── Project-specific ───────────────────────────────────────────────────────
-.sisyphus/
-prototypes/
-scripts/deploy_prod.py
-scripts/ask_credentials.py
-.omo/
-
-# Internal (not for public repo)
-start.sh
-.secrets.baseline
-/monitoring/
-.github/workflows/deploy*.yml
-.github/workflows/rollback.yml
-.github/workflows/sync-docs.yml
-docker/compose.redis-ha.yml
-scripts/ci-debug.sh
-scripts/sync-docs.sh
-scripts/run_mutmut.sh
-
-# Web prototype leftovers (never commit) — scoped to prototypes/ so it doesn't
-# match frontend/index.html
-/prototypes/index.html
-/prototypes/script.js
-/prototypes/styles.css
-# Internal docs (not for public repo)
-docs/
-
-# Development process artifacts (never commit — source-code repos only)
-PROJECT_STATUS.md
-**/tasks/**/progress.md
-RUNBOOK.md
-.mutmut-cache
-celerybeat-schedule*
-backups/
-tls/
-
-# QA checklists (working docs, never commit)
-qa/
-
-# 本机运行时 pid 文件（本地启动脚本生成）
-.dev/
-
-# AI 工具本地审计/截图/临时验证产物（不入库）
-frontend/.workbuddy/
-frontend/shots/
-frontend/tmp/

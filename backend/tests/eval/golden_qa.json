@@ -217,7 +217,7 @@
     {
       "query": "继续生成端点",
       "expected_snippets": [
-        "/api/runs/{run_id}/continue"
+        "/api/runs/complete"
       ],
       "category": "lexical"
     },

@@ -28,4 +28,4 @@ fix(keys): 密钥编辑审计补全改名与启停
 - [ ] 后端 `make test-backend` 通过;前端 `npx vitest run` 通过
 - [ ] `make lint-backend` / `npx eslint src/` 通过,typecheck 零错误
 - [ ] 无硬编码密钥:grep 源码无明文 API Key/Token
-- [ ] 涉及 UI 的改动已对照 `docs/ui_design_audit.md` 口径(共享布局类复用、无新增全局 CSS)
+- [ ] 涉及 UI 的改动已对照 `.claude/rules/ui.md` 与 `.claude/rules/style-system.md` 规范（共享布局类复用、无新增全局 CSS）

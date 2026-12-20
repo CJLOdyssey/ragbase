@@ -7,13 +7,9 @@
 import json
 from pathlib import Path
 
-import pytest
-
 EVAL_DIR = Path(__file__).resolve().parent
-REPO_ROOT = EVAL_DIR.parents[2]
 GOLDEN = EVAL_DIR / "golden_qa.json"
-# Committed copy of docs/SPEC.md (docs/ is gitignored, so CI checkout has no
-# SPEC.md) — guarded against drift by test_corpus_copy_in_sync_with_docs_spec.
+# 评测语料规范（golden set 与召回评测共用的唯一来源）。
 CORPUS = EVAL_DIR / "corpus" / "SPEC.md"
 
 
@@ -86,18 +82,3 @@ class TestGoldenSet:
                     f"snippet both expected and negative: {snippet!r} "
                     f"(query: {case['query']})"
                 )
-
-    def test_corpus_copy_in_sync_with_docs_spec(self):
-        """已提交的评测语料必须与 docs/SPEC.md（真实来源）保持一致。
-
-        CI 在 docs/SPEC.md 不存在时跳过（docs/ 被 gitignore 且不在
-        检出内容中）；本地副本必须逐字节匹配，确保 golden set
-        不会偏离规范。
-        """
-        source = REPO_ROOT / "docs" / "SPEC.md"
-        if not source.exists():
-            pytest.skip("docs/SPEC.md absent (gitignored) — CI runs against the committed copy")
-        assert source.read_text(encoding="utf-8") == CORPUS.read_text(encoding="utf-8"), (
-            "backend/tests/eval/corpus/SPEC.md diverged from docs/SPEC.md — "
-            "copy the updated spec into the eval corpus"
-        )

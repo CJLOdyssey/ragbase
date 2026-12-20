@@ -300,7 +300,7 @@ async def test_create_knowledge_base_with_parser_config(client: TestClient):
     assert response.status_code == 201
     data = response.json()
     # 索引增强开关（title/image）默认 False，随 parserConfig 一起返回；
-    # 导入向导四项解析参数同样带默认值（见 docs/knowledge_import_wizard_plan.md）。
+    # 导入向导四项解析参数同样带默认值。
     assert data["parserConfig"] == {
         "chunk_size": 256,
         "overlap": 32,

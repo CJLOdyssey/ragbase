@@ -3,13 +3,12 @@
 // 表面色与文字色仍使用 CSS 变量（var(--color-*)）；这里只集中
 // 管理语义状态色。
 //
-// 语义三色（green/red/amber）已改为引用令牌角色，随亮暗主题翻转 ——
+// 语义三色（green/red/amber）引用令牌角色，随亮暗主题翻转——
 // 语义色通过 CSS color-mix 与主题变量共同取值，亮色主题下
 // 徽标文字最低掉到 1.96:1（见 design/tokens.json 的 semanticStops 与断言矩阵）。
 //
-// NOTE：cyan / violet 属于"分类色"而非"状态色"，暂保留硬编码原值，
-// 不要再往语义角色里硬塞 —— 它们需要一套独立的 categorical 色阶（亮暗两档），
-// 而当前 tokens.json 只有语义色分支。（TODO 格式要求 issue 号，待立项后转 TODO）
+// NOTE：cyan / violet 属于"分类色"而非"状态色"，使用独立硬编码色值，
+// 不要再往语义角色里硬塞——它们需要一套独立的 categorical 色阶（亮暗两档）。
 
 export const STATUS_COLORS = {
   green: 'var(--color-success)',
@@ -26,7 +25,7 @@ export type StatusColorName = keyof typeof STATUS_COLORS;
 /**
  * 给颜色加 alpha。
  *
- * 入参可能是 hex（历史分类色），也可能是 CSS 变量（语义角色）——
+ * 入参可能是 hex（分类色），也可能是 CSS 变量（语义角色）——
  * 后者无法在 JS 里拼 8 位 hex，改用 color-mix；12% 叠在表面上与
  * rgba(…, 12%) 视觉等价，且会跟随主题重新计算。
  */
