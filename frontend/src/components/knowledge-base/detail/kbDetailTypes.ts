@@ -7,7 +7,6 @@ export interface KbSearchConfig {
   topK: number;
   threshold: number;
   method: RetrievalMethod;
-  rewrite: boolean;
   rerank: boolean;
   /** 单次检索注入上下文的最大 token 数（100–20000）。 */
   limit: number;
@@ -18,7 +17,6 @@ export const DEFAULT_SEARCH_CONFIG: KbSearchConfig = {
   topK: 10,
   threshold: 0.75,
   method: 'hybrid',
-  rewrite: false,
   rerank: false,
   limit: 4000,
   tags: [],
@@ -57,7 +55,6 @@ export function normalizeSearchConfig(value: unknown): KbSearchConfig {
       raw.method === 'semantic' || raw.method === 'lexical'
         ? raw.method
         : 'hybrid',
-    rewrite: raw.rewrite === true,
     rerank: raw.rerank === true,
     limit:
       typeof raw.limit === 'number' &&

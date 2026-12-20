@@ -111,12 +111,10 @@
       "topKHint": "单次检索返回的最大分块数，后端上限为 20",
       "resultFilter": "结果过滤",
       "resultFilterHint": "仅过滤搜索结果展示，不会改变后端实际召回范围；相似度低于该值的片段会被隐藏",
-      "rewriteUnavailable": "当前检索测试接口不接收对话历史，问题优化在这里不会生效；接入多轮对话后再启用。",
       "searchPermissionDenied": "无检索测试权限。",
       "noIndexedHint": "没有命中：请确认该库已有已索引条目，再尝试调整检索方式或结果过滤",
       "changeAvatar": "设置知识库头像",
       "infoPanel": "知识库信息",
-      "optimizeDesc": "开启后，知识库搜索会结合对话记录补全问题缺失的信息，提高连续对话的检索精度。",
       "quoteLimit": "引用上限",
       "quoteLimitHint": "单次检索注入到上下文中的最大 token 数",
       "rerank": "结果重排",
@@ -130,9 +128,7 @@
       "searchModeSemanticDesc": "使用向量进行文本相关性查询",
       "searchTabFilter": "搜索过滤",
       "searchTabMode": "搜索方式",
-      "searchTabOptimize": "问题优化",
       "tagFilterHint": "只召回包含这些标签的知识条目，多个标签用逗号分隔",
-      "useOptimize": "使用问题优化",
       "tabItems": "知识条目"
     },
     "transfer": {

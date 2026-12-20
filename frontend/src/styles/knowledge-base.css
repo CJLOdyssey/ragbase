@@ -307,7 +307,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
-/* 搜索配置弹窗：560px 三 Tab */
+/* 搜索配置弹窗：560px 两 Tab */
 .kb-search-config-modal {
   max-width: 560px;
 }
@@ -330,7 +330,7 @@
   justify-content: flex-end;
   gap: 8px;
 }
-/* 搜索配置：560px 三 Tab（搜索方式 / 搜索过滤 / 问题优化） */
+/* 搜索配置：560px 两 Tab（搜索方式 / 搜索过滤） */
 .kb-cfg__tabs {
   display: flex;
   align-items: center;
@@ -538,24 +538,6 @@
   color: var(--color-text);
   font-size: 13px;
   outline: none;
-}
-.kb-cfg__optimize p {
-  margin: 0 0 20px;
-  color: var(--color-text-variant);
-  font-size: 13px;
-  line-height: 1.8;
-}
-.kb-cfg__optimize .kb-cfg__switch-row {
-  margin-top: 0;
-}
-.kb-cfg__hint {
-  margin: 12px 0 0;
-  border-radius: 6px;
-  background: var(--color-surface-low);
-  padding: 8px 10px;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  line-height: 1.6;
 }
 /* 窄屏：320 / 375 / 480 */
 @media (max-width: 767px) {

@@ -195,8 +195,6 @@ export default function KbSearchTestTab({
       query: trimmed,
       topK: config.topK,
       rerank: config.rerank,
-      // 检索测试接口只接收当前 query，不接收对话历史；问题优化在这里无效。
-      rewrite: false,
       limit: config.limit,
       knowledgeBaseId: kb.id,
       retrievalMethod: config.method,

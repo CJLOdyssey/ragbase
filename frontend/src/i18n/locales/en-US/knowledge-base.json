@@ -111,12 +111,10 @@
       "topKHint": "Maximum chunks returned by one retrieval; the backend caps it at 20.",
       "resultFilter": "Result filter",
       "resultFilterHint": "Only filters displayed results; it does not change backend recall. Chunks below this similarity are hidden.",
-      "rewriteUnavailable": "This retrieval test API does not accept conversation history, so query optimization has no effect here. Enable it after multi-turn context is wired in.",
       "searchPermissionDenied": "No permission to run retrieval tests.",
       "noIndexedHint": "No hits. Confirm this knowledge base has indexed items, then adjust the retrieval method or result filter.",
       "changeAvatar": "Set knowledge base avatar",
       "infoPanel": "Knowledge base info",
-      "optimizeDesc": "When enabled, searches use conversation history to fill in missing question details and improve multi-turn retrieval accuracy.",
       "quoteLimit": "Context token limit",
       "quoteLimitHint": "Maximum tokens injected into context per retrieval",
       "rerank": "Rerank results",
@@ -130,9 +128,7 @@
       "searchModeSemanticDesc": "Vector-based semantic relevance search",
       "searchTabFilter": "Filters",
       "searchTabMode": "Search mode",
-      "searchTabOptimize": "Query rewriting",
       "tagFilterHint": "Only retrieve knowledge items with these tags; separate multiple tags with commas",
-      "useOptimize": "Enable query rewriting",
       "tabItems": "Knowledge Items"
     },
     "transfer": {

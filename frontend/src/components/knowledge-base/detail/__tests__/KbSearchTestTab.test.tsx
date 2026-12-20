@@ -28,7 +28,6 @@ const CONFIG: KbSearchConfig = {
   topK: 3,
   threshold: 0.85,
   method: 'hybrid',
-  rewrite: false,
   rerank: false,
   limit: 4000,
   tags: [],

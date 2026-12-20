@@ -23,7 +23,6 @@ export interface RetrievalTestParams {
   query: string;
   topK?: number;
   rerank?: boolean;
-  rewrite?: boolean;
   /** 单次检索注入上下文的最大 token 数。 */
   limit?: number;
   knowledgeBaseId?: string | null;
