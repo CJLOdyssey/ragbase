@@ -48,8 +48,8 @@ class PronounResolutionStrategy(RewriteStrategy):
 
     Example:
         Query: "它的性能如何？"
-        History: ["这个项目的架构是什么？"]
-        Result: "这个项目的性能如何？"
+        History: ["这份文档的架构是什么？"]
+        Result: "这份文档的性能如何？"
     """
 
     _PRONOUNS = re.compile(r"(他|她|它|这个|那个|这些|那一个|这一个)")
@@ -86,8 +86,8 @@ class ContextExpansionStrategy(RewriteStrategy):
 
     Example:
         Query: "性能如何？"
-        History: ["这个项目的架构是什么？"]
-        Result: "这个项目 性能如何？"
+        History: ["这份文档的架构是什么？"]
+        Result: "这份文档 性能如何？"
     """
 
     def _extract_context_keywords(self, history: Sequence[HistoryMessage]) -> str | None:
@@ -116,7 +116,7 @@ class ContextExpansionStrategy(RewriteStrategy):
 
 
 class QueryRewriteEngine:
-    """编排多个改写策略。
+    """组合多个改写策略。
 
     遵循依赖倒置原则：依赖于抽象的 RewriteStrategy，
     而非具体实现。
@@ -159,8 +159,5 @@ _default_engine = QueryRewriteEngine()
 
 
 def rewrite_query(query: str, history: Sequence[HistoryMessage] | None) -> str:
-    """使用默认引擎的便捷函数。
-
-    用于保持与现有代码的向后兼容。
-    """
+    """使用默认引擎的便捷函数。"""
     return _default_engine.rewrite(query, history)

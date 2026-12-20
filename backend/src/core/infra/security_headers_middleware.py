@@ -15,7 +15,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 # 合理默认值：nosniff + 禁止嵌套 + 一年 HSTS（含子域）+
 # 严格 Referrer 策略 + 功能锁定（禁用摄像头/麦克风/定位等）。
 # 可通过环境变量覆盖单个响应头。设为空字符串表示禁用。
-# 注意：有意省略 X-XSS-Protection——OWASP 已将其标记为废弃
+# 注意：有意省略 X-XSS-Protection——OWASP 已停止推荐
 # 并建议不要设置（它本身就是 XSS 向量）。
 _SECURE_HEADERS: list[tuple[bytes, bytes]] = [
     (b"x-content-type-options", b"nosniff"),

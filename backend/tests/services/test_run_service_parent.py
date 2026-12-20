@@ -69,14 +69,14 @@ class TestCreateRunParentChain:
             ctx.db_create_run.return_value = "run-p"
 
             result = await svc.create_run(
-                requirement="child",
+                question="child",
                 session_id=None,
                 user_id="user-1",
                 parent_run_id="run-other",
             )
             assert result["run_id"] == "run-p"
             ctx.parent.assert_awaited_once_with("run-other", "user-1")
-            assert ctx.db_create_run.await_args.kwargs["requirement_versions"] is None
+            assert ctx.db_create_run.await_args.kwargs["question_versions"] is None
 
     @pytest.mark.asyncio
     async def test_create_run_owned_parent_inherits_versions(self):
@@ -90,18 +90,18 @@ class TestCreateRunParentChain:
             mock_sess.id = "sess-own"
             ctx.create_session.return_value = mock_sess
             owned = MagicMock()
-            owned.requirement_versions = '["v1"]'
-            owned.requirement = "v1-text"
+            owned.question_versions = '["v1"]'
+            owned.question = "v1-text"
             ctx.parent.return_value = owned
             ctx.get_model.return_value = None
             ctx.get_default.return_value = {"api_key": "sk-test", "base_url": None}
             ctx.db_create_run.return_value = "run-own"
 
             result = await svc.create_run(
-                requirement="child",
+                question="child",
                 session_id=None,
                 user_id="user-1",
                 parent_run_id="run-mine",
             )
             assert result["run_id"] == "run-own"
-            assert ctx.db_create_run.await_args.kwargs["requirement_versions"] == ["v1", "child"]
+            assert ctx.db_create_run.await_args.kwargs["question_versions"] == ["v1", "child"]

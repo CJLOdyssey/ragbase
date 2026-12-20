@@ -1,5 +1,5 @@
 /**
- * DataTable —— 带项目特定样式的 antd Table 包装器。
+ * DataTable —— 带站内特定样式的 antd Table 包装器。
  *
  * OCP：新列表页传入列配置 —— 外壳永不改动。
  * ISP：单元格通过 `renderCell` 委托渲染，因此功能特定的
@@ -17,7 +17,7 @@ export interface DataTableColumn {
   /** CSS grid track，例如 '84px' | 'minmax(160px,1.5fr)'。默认 '1fr'。 */
   width?: string;
   sortable?: boolean;
-  /** 表头和单元格内容居中（兼容旧列配置）。 */
+  /** 表头和单元格内容居中。 */
   center?: boolean;
   /** 表头和单元格对齐方式；优先级高于 center。 */
   align?: 'left' | 'center' | 'right';
@@ -100,26 +100,26 @@ export default function DataTable<T>({
           // 表体用卡片色（亮色白 / 暗色抬高一层），画布由页面自己提供浅灰。
           colorBgContainer: 'var(--color-surface-card)',
           colorBorderSecondary: 'var(--color-border-subtle)',
-          colorText: 'var(--color-text-primary)',
-          colorTextSecondary: 'var(--color-text-secondary)',
+          colorText: 'var(--color-text)',
+          colorTextSecondary: 'var(--color-text-variant)',
         },
         components: {
           Table: {
-            headerBg: 'color-mix(in srgb, var(--color-surface-hover) 40%, transparent)',
+            headerBg: 'color-mix(in srgb, var(--color-surface-high) 40%, transparent)',
             // 排序列表头/表体的底色必须显式给值：colorBgContainer 传的是 CSS 变量字符串，
             // antd 无法解析它派生 table-body-sort-bg，缺失时会退化成近黑（深色主题直接是
             // 一条黑柱）。这里用主题变量直接声明，保证浅色/深色都可读。
             headerSortActiveBg:
-              'color-mix(in srgb, var(--color-surface-hover) 55%, transparent)',
+              'color-mix(in srgb, var(--color-surface-high) 55%, transparent)',
             headerSortHoverBg:
-              'color-mix(in srgb, var(--color-surface-hover) 40%, transparent)',
+              'color-mix(in srgb, var(--color-surface-high) 40%, transparent)',
             // 排序列不再整列铺底色：143px 宽的色带会把视觉重心拉向表格一侧，
             // 排序状态由表头箭头 + 表头高亮表达即可。
             bodySortBg: 'transparent',
-            headerColor: 'var(--color-text-tertiary)',
-            // 行悬停统一使用项目默认的中性悬停色，不跟随强调色，
+            headerColor: 'var(--color-text-subtle)',
+            // 行悬停统一使用站点默认的中性悬停色，不跟随强调色，
             // 避免用户切换强调色后表格出现蓝/紫/绿等随机色块。
-            rowHoverBg: 'var(--color-surface-hover)',
+            rowHoverBg: 'var(--color-surface-high)',
             borderColor: 'var(--color-border-subtle)',
             cellPaddingBlock: 0,
             cellPaddingInline: 18,

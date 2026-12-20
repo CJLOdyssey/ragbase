@@ -1,11 +1,10 @@
-"""其余未覆盖 repository 代码的测试：attachments、memory、auth、tools、mcps、skills、keys_connectivity。"""
+"""其余未覆盖 repository 代码的测试：attachments、memory、auth、keys_connectivity。"""
 
 import os
 import unittest.mock
 import uuid
 
 os.environ.setdefault("KEY_VAULT_SECRET", "0123456789abcdef0123456789abcdef")
-os.environ.setdefault("CHECKPOINTER_BACKEND", "memory")
 os.environ.setdefault("DATABASE_POOL_SIZE", "0")
 
 
@@ -114,14 +113,11 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            agent_role="developer",
-            content_type="decision",
             summary="Use FastAPI",
             details="Chose FastAPI over Flask",
         )
         assert mem.id is not None
         assert mem.summary == "Use FastAPI"
-        assert mem.agent_role == "developer"
         assert mem.details == "Chose FastAPI over Flask"
 
     async def test_create_memory_entry_default_details(self, db_engine):
@@ -132,9 +128,7 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            agent_role="pm",
-            content_type="context",
-            summary="Sprint planning done",
+            summary="Sprint notes done",
         )
         assert mem.details == ""
 
@@ -145,11 +139,11 @@ class TestMemoryRepo:
         sess = await create_session(title="Mem Get")
         await create_memory_entry(
             session_id=sess.id, run_id=str(uuid.uuid4()),
-            agent_role="dev", content_type="decision", summary="First",
+            summary="First",
         )
         await create_memory_entry(
             session_id=sess.id, run_id=str(uuid.uuid4()),
-            agent_role="dev", content_type="decision", summary="Second",
+            summary="Second",
         )
         memories = await get_session_memories(sess.id)
         assert len(memories) == 2
@@ -171,7 +165,7 @@ class TestMemoryRepo:
         for i in range(3):
             await create_memory_entry(
                 session_id=sess.id, run_id=str(uuid.uuid4()),
-                agent_role="dev", content_type="bug", summary=f"Bug {i}",
+                summary=f"Bug {i}",
             )
         await clear_session_memories(sess.id)
         memories = await get_session_memories(sess.id)
@@ -188,7 +182,7 @@ class TestMemoryRepo:
         sess = await create_session(title="Mem Del")
         mem = await create_memory_entry(
             session_id=sess.id, run_id=str(uuid.uuid4()),
-            agent_role="dev", content_type="decision", summary="To Delete",
+            summary="To Delete",
         )
         result = await delete_memory_entry(mem.id)
         assert result is True
@@ -228,8 +222,6 @@ class TestAuthRevokeTokenFamily:
         consumed2, _, _ = await consume_refresh_token(token2)
         assert consumed2 is None
 
-
-# ── 工具/MCP/技能：to_dict 与 list_tool_plugins ────────────────────
 
 
 class TestKeysConnectivityV1Slash:

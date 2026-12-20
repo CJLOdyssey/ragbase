@@ -35,29 +35,24 @@ export interface WizardFileEntry {
 
 /** 向导里可编辑的解析参数（camelCase，与 ParserConfigForm 对齐）。 */
 export const DEFAULT_QA_PROMPT = [
-  '<Context></Context> 标记中是一段文本，学习和分析它，并整理学习成果：',
-  '- 提出问题并给出每个问题的答案。',
-  '- 答案需详细完整，尽可能保留原文描述，可以适当扩展答案描述。',
-  '- 答案可以包含普通文字、链接、代码、表格、公示、媒体链接等 Markdown 元素。',
-  '- 最多提出 50 个问题。',
-  '- 生成的问题和答案和源文本语言相同。',
+  '你是知识库问答对生成助手。请依据下方文本生成可独立检索的问答对：',
+  '- 每个问题要清晰、具体，能够脱离原文被理解；',
+  '- 每个答案要完整准确，尽量保留原文描述，可适当补充必要背景；',
+  '- 仅依据给定文本生成，不得编造文本之外的信息；',
+  '- 每批最多生成 50 个问题；',
+  '- 问题与答案使用与原文相同的语言；',
+  '- 答案可以包含普通文本、链接、代码、表格、公式、媒体链接等 Markdown 元素。',
   '',
-  '请按以下格式整理学习成果：',
-  '<Context>',
-  '文本',
-  '</Context>',
-  'Q1: 问题。',
-  'A1: 答案。',
-  'Q2:',
-  'A2:',
+  '请严格按以下格式输出：',
+  'Q1: 问题',
+  'A1: 答案',
+  'Q2: 问题',
+  'A2: 答案',
   '',
   '------',
   '',
-  '我们开始吧！',
-  '',
-  '<Context>',
+  '待处理文本：',
   '{{text}}',
-  '</Context>',
 ].join('\n');
 
 export type WizardParserConfig = Required<
@@ -71,7 +66,6 @@ export type WizardParserConfig = Required<
     | 'chunkLengthThreshold'
     | 'titleIndex'
     | 'imageIndex'
-    | 'autoSuppIndex'
   >
 > & {
   contextualRetrieval: boolean;
@@ -104,7 +98,6 @@ export const DEFAULT_WIZARD_CONFIG: WizardParserConfig = {
   chunkLengthThreshold: 1000,
   titleIndex: false,
   imageIndex: false,
-  autoSuppIndex: false,
   contextualRetrieval: false,
   paramMode: 'default',
   chunkMode: 'paragraph',
@@ -138,7 +131,6 @@ export function toWizardConfig(
       raw.chunk_length_threshold ?? DEFAULT_WIZARD_CONFIG.chunkLengthThreshold,
     titleIndex: raw.title_index ?? DEFAULT_WIZARD_CONFIG.titleIndex,
     imageIndex: raw.image_index ?? DEFAULT_WIZARD_CONFIG.imageIndex,
-    autoSuppIndex: raw.auto_supp_index ?? DEFAULT_WIZARD_CONFIG.autoSuppIndex,
     contextualRetrieval:
       raw.contextual_retrieval ?? DEFAULT_WIZARD_CONFIG.contextualRetrieval,
     paramMode: raw.param_mode ?? DEFAULT_WIZARD_CONFIG.paramMode,
@@ -174,7 +166,6 @@ export function toWizardParseOptions(
     processingMode: config.processingMode,
     pdfEnhancedParsing: config.pdfEnhancedParsing,
     titleIndex: config.titleIndex,
-    autoSuppIndex: config.processingMode === 'chunk' ? config.autoSuppIndex : false,
     imageIndex: config.processingMode === 'chunk' ? config.imageIndex : false,
     paramMode: config.paramMode,
     chunkMode: config.chunkMode,
@@ -186,4 +177,26 @@ export function toWizardParseOptions(
     indexSize: config.indexSize,
     qaPrompt: config.processingMode === 'qa' ? config.qaPrompt : '',
   };
+}
+
+const PARSE_ENGINE_LABELS: Record<string, string> = {
+  'pdf-text': 'PDF 文本层',
+  'pdf-ocr': 'PDF OCR',
+  docx: 'DOCX 结构化',
+  xlsx: 'XLSX 表格',
+  pptx: 'PPTX 结构化',
+  'binary-office': '传统 Office（.doc/.xls/.ppt）',
+  html: 'HTML 文本',
+  ipynb: 'Notebook',
+  text: '文本提取',
+};
+
+/** 将后端 parseEngine 标签格式化为可读文案。 */
+export function formatParseEngine(engine?: string): string {
+  if (!engine) return '';
+  const suffix = '+image-ocr';
+  const hasImageOcr = engine.endsWith(suffix);
+  const base = hasImageOcr ? engine.slice(0, -suffix.length) : engine;
+  const label = PARSE_ENGINE_LABELS[base] ?? base;
+  return hasImageOcr ? `${label} + 图片 OCR` : label;
 }

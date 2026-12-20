@@ -1,7 +1,7 @@
 """并发请求必须各用各的嵌入模型，不得跨用户复用配置。
 
 离线运行：不连数据库、不调用外部模型。只替换「密钥解析」与「HTTP 外呼」，
-检索编排（`retrieve_sources` → `_search_results`）与 router 入口都是真实代码。
+检索流程（`retrieve_sources` → `_search_results`）与 router 入口都是真实代码。
 
 优化前该用例不可能通过：`get_embedding_config()` 不接受 `user_id`，
 provider 只能来自进程级全局 `_embedding_provider`；两个请求交错时后写入者
@@ -106,7 +106,7 @@ def _report(records: list[tuple[str, str, str]]) -> None:
 def test_b3_concurrent_retrieval_keeps_own_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """编排层：同一时刻两个用户检索，各自用各自的模型编码。"""
+    """检索层：同一时刻两个用户检索，各自用各自的模型编码。"""
     records = _install(monkeypatch)
 
     async def _both() -> Any:
@@ -129,7 +129,7 @@ def test_b3_concurrent_retrieval_keeps_own_model(
 def test_b3_router_concurrent_requests_keep_own_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """router 边界：检索工作台并发两个用户，不互相覆盖 provider。"""
+    """router 边界：检索测试接口并发两个用户，不互相覆盖 provider。"""
     records = _install(monkeypatch)
 
     from routers import rag_test

@@ -75,7 +75,7 @@ function OverviewNoData({
               </UiButton>
               <UiButton
                 type="button"
-                className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-1.5 text-xs text-[var(--color-text-secondary)]"
+                className="rounded-lg border border-[var(--color-border)] bg-transparent px-3 py-1.5 text-xs text-[var(--color-text-variant)]"
                 onClick={() => onWindowChange(0)}
               >
                 {t('monitoring.viewAllTime', {

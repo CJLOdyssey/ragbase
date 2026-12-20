@@ -119,18 +119,18 @@ export default function UsageChart({
 
   if (loading) {
     return (
-      <div className="v7-ua-empty">
+      <div className="rb-ua-empty">
         <Icon name="i-loader" className="i-14 animate-spin" />
         <span>正在读取调用量…</span>
       </div>
     );
   }
   if (error) {
-    return <div className="v7-ua-empty">调用量读取失败，请稍后重试</div>;
+    return <div className="rb-ua-empty">调用量读取失败，请稍后重试</div>;
   }
   if (!total || !points.some((point) => point.value > 0)) {
     return (
-      <div className="v7-ua-empty">
+      <div className="rb-ua-empty">
         <span>未产生调用量</span>
       </div>
     );
@@ -148,15 +148,15 @@ export default function UsageChart({
         : (chart.px(Math.min(hover, points.length - 1)) / W) * 100;
 
   return (
-    <div className="v7-ua-chart">
-      <div className="v7-ua-plotwrap">
-        <div className="v7-ua-yaxis" aria-hidden="true">
+    <div className="rb-ua-chart">
+      <div className="rb-ua-plotwrap">
+        <div className="rb-ua-yaxis" aria-hidden="true">
           <span>{formatCount(top)}</span>
           <span>{formatCount(Math.round(top / 2))}</span>
           <span>0</span>
         </div>
         <div
-          className="v7-ua-plot"
+          className="rb-ua-plot"
           onMouseMove={handleMove}
           onMouseLeave={() => setHover(null)}
           role="img"
@@ -187,18 +187,18 @@ export default function UsageChart({
           {active && (
             <>
               <div
-                className="v7-ua-cursor"
+                className="rb-ua-cursor"
                 style={{ left: `${activeLeft}%` }}
               />
               <div
-                className="v7-ua-tip"
+                className="rb-ua-tip"
                 style={{
                   left: `${Math.max(12, Math.min(88, activeLeft))}%`,
                   top: '50%',
                 }}
               >
-                <div className="v7-ua-tip-d">{active.date}</div>
-                <div className="v7-ua-tip-r">
+                <div className="rb-ua-tip-d">{active.date}</div>
+                <div className="rb-ua-tip-r">
                   <span>调用次数</span>
                   <b>{formatCount(active.value)}</b>
                 </div>
@@ -207,7 +207,7 @@ export default function UsageChart({
           )}
         </div>
       </div>
-      <div className="v7-ua-x">
+      <div className="rb-ua-x">
         {axis.map((label, index) => (
           <span key={`${label}-${index}`}>{label}</span>
         ))}

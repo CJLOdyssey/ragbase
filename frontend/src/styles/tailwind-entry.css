@@ -25,7 +25,7 @@
 @theme {
   /* 品牌/语义色已全部下沉到 generated/tokens.css（design/tokens.json 单一事实源）。
      这里不要再写 --color-accent* / --color-danger* / --color-success* / --color-warning*：
-     旧版在此重复声明静态 hex，import 顺序使它们覆盖了生成值，语义色因此无法随主题翻转。 */
+     此处只需声明主题变量映射，语义色由 token 体系统一生成。 */
   /* ── 字号阶梯（随 --fs-scale 缩放；rem 基准固定，布局不受字号影响） ──
    * 企业后台统一 8 档：2xs(11) / xs(12) / sm(14) / base(16) / lg(18) /
    * xl(20) / 2xl(24) / 3xl(30)。禁止在组件里写 text-[Npx] 任意值，
@@ -51,22 +51,21 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;
-  /* ── 语义圆角（F §1.5 规范） ── */
+  /* ── 语义圆角 ── */
   --radius-btn: 8px; /* 按钮 */
   --radius-card: 12px; /* 卡片/弹窗 */
   --radius-sheet: 16px; /* Sheet 顶角 */
   --radius-modal: 20px; /* 弹窗与悬浮菜单：比卡片再圆一档 */
   /* ── 表面 / 文字 / 边框色 ──
-   * 已迁移到 generated/tokens.css（由 design/tokens.json 生成）。
+   * 已移至 generated/tokens.css（由 design/tokens.json 生成）。
    * 此处不再手写颜色令牌：新增颜色请在 tokens.json 的 system 中挂到既有档位。 */
   /* ── 阴影预设 ── */
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
-  /* ── Elevation 5 档阴影（F §1.3 规范） ── */
+  /* ── Elevation 5 档阴影 ── */
   --shadow-surface: none;
   --shadow-card: var(--shadow-sm);
-  --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.12);
   --shadow-elevated: 0 8px 32px rgba(0, 0, 0, 0.16);
   --shadow-top: 0 12px 40px rgba(0, 0, 0, 0.2);
   /* 焦点环：统一交互可见性，避免各处手写 ring 数值 */
@@ -83,9 +82,9 @@
   --accent-30: var(--accent-30);
   --accent-35: var(--accent-35);
   --accent-45: var(--accent-45);
-  --accent-6-on-raised: var(--accent-6-on-raised);
+  --accent-6-on-surface-low: var(--accent-6-on-surface-low);
   --accent-8-on-overlay: var(--accent-8-on-overlay);
-  --text-primary-12: var(--text-primary-12);
+  --text-12: var(--text-12);
   --accent-soft-15: var(--accent-soft-15);
   --danger-10: var(--danger-10);
   --danger-15: var(--danger-15);
@@ -96,7 +95,7 @@
   --warning-35: var(--warning-35);
   --warning-7: var(--warning-7);
 
-  /* ── 断点语义（F §1.1 规范） ── */
+  /* ── 断点语义 ── */
   --breakpoint-tablet: 1024px;
   /* ── 动效曲线（浮层/弹窗，对应 ease-out-quint / ease-spring 工具类） ── */
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
@@ -108,7 +107,7 @@
   min-height: 44px;
 }
 /* ── 主题相关颜色（运行时切换） ──
- * 表面 / 文字 / 边框 / 遮罩的取值已迁移到 generated/tokens.css。
+ * 表面 / 文字 / 边框 / 遮罩的取值已移至 generated/tokens.css。
  * 此处只保留「由基色派生的混色阶梯」，它们不是独立颜色决策，
  * 而是 accent / danger / warning 的透明度变体。 */
 /* 暗色主题（默认） */
@@ -128,9 +127,9 @@
   --accent-30: color-mix(in srgb, var(--color-accent) 38%, transparent);
   --accent-35: color-mix(in srgb, var(--color-accent) 44%, transparent);
   --accent-45: color-mix(in srgb, var(--color-accent) 55%, transparent);
-  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-raised));
+  --accent-6-on-surface-low: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface-low));
   --accent-8-on-overlay: color-mix(in srgb, var(--color-accent) 8%, var(--color-overlay));
-  --text-primary-12: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  --text-12: color-mix(in srgb, var(--color-text) 12%, transparent);
   --accent-soft-15: color-mix(in srgb, var(--color-accent-soft) 15%, transparent);
   --danger-10: color-mix(in srgb, var(--color-danger) 10%, transparent);
   --danger-15: color-mix(in srgb, var(--color-danger) 15%, transparent);
@@ -224,9 +223,9 @@
   --accent-30: color-mix(in srgb, var(--color-accent) 30%, transparent);
   --accent-35: color-mix(in srgb, var(--color-accent) 35%, transparent);
   --accent-45: color-mix(in srgb, var(--color-accent) 45%, transparent);
-  --accent-6-on-raised: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-raised));
+  --accent-6-on-surface-low: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-low));
   --accent-8-on-overlay: color-mix(in srgb, var(--color-accent) 8%, var(--color-overlay));
-  --text-primary-12: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  --text-12: color-mix(in srgb, var(--color-text) 12%, transparent);
   --accent-soft-15: color-mix(in srgb, var(--color-accent-soft) 15%, transparent);
   --danger-10: color-mix(in srgb, var(--color-danger) 10%, transparent);
   --danger-15: color-mix(in srgb, var(--color-danger) 15%, transparent);
@@ -266,8 +265,8 @@
  * Chromium 弹层不再继承 color-scheme，option 回退白底。
  * 统一在此处用语义 token 着色 option，全站下拉一处生效。 */
 select option {
-  background-color: var(--color-surface-raised);
-  color: var(--color-text-primary);
+  background-color: var(--color-surface-low);
+  color: var(--color-text);
 }
 /* ── 移动端（<768px，Tailwind md 断点）──────────────────────────────
  * contain：阻止 overscroll 传播到浏览器（iOS 回退手势/下拉刷新），

@@ -46,7 +46,8 @@ describe('FileAttach', { tags: ['unit'] }, () => {
         <FileAttach onAdd={onAdd} fileCount={0} />
       </TestProviders>,
     );
-    expect(container.querySelector('.ragbase-attach-badge')).toBeNull();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(container).toBeInTheDocument();
   });
 
   it('opens file dialog on click', () => {
@@ -193,7 +194,7 @@ describe('FileAttach', { tags: ['unit'] }, () => {
       </TestProviders>,
     );
     const wrapper = document.createElement('div');
-    wrapper.className = 'ragbase-input-wrapper';
+    wrapper.setAttribute('data-input-wrapper', '');
     const inner = document.createElement('span');
     wrapper.appendChild(inner);
     document.body.appendChild(wrapper);

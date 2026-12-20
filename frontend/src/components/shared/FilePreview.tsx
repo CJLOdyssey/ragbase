@@ -116,11 +116,11 @@ function TextBlock({
   const showNote = truncated || text.length > 64 * 1024;
   return (
     <div>
-      <pre className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-text-primary)]">
+      <pre className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--color-text)]">
         {previewTruncated}
       </pre>
       {showNote && (
-        <div className="text-2xs text-[var(--color-text-tertiary)] mt-2">
+        <div className="text-2xs text-[var(--color-text-subtle)] mt-2">
           {t('attachment.truncated')}
         </div>
       )}

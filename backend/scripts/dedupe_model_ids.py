@@ -31,8 +31,9 @@ try:  # 与运行时同源，保证 DATABASE_URL 一致
 except Exception:  # pragma: no cover
     pass
 
-from core.infra.database import KeyUsageLog, UserApiKey, get_session_factory  # noqa: E402
+from core.infra.database import get_session_factory  # noqa: E402
 from core.infra.key_vault import try_decrypt_api_key  # noqa: E402
+from orm import KeyUsageLog, UserApiKey  # noqa: E402
 from repository.keys_crud_core import _normalize_provider, _parse_models  # noqa: E402
 from sqlalchemy import func, select  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402

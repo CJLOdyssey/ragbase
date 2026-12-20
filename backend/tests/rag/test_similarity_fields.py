@@ -1,7 +1,7 @@
 """混合检索必须区分余弦相似度、词法相似度与融合分。
 
-改前三者共用一个 `similarity` 字段，0.3 的余弦和 0.3 的 pg_trgm 分数
-被当成同一把尺子展示，阈值与调参失去可比性。
+三者必须分别展示，避免 0.3 的余弦和 0.3 的 pg_trgm 分数被当成同一把尺子，
+导致阈值与调参失去可比性。
 """
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -39,7 +39,7 @@ async def test_hybrid_keeps_three_scores():
     session = AsyncMock()
     vec = _result([_row("a", 0.92), _row("b", 0.41)])
     lex = _result([_row("b", 0.55), _row("c", 0.33)])
-    session.execute = AsyncMock(side_effect=[None, vec, None, lex])
+    session.execute = AsyncMock(side_effect=[None, vec, lex])
 
     with patch("core.infra.database.get_session_factory", return_value=lambda: _Ctx(session)):
         with patch.object(PgVectorStore, "_ensure_table", new=AsyncMock()):

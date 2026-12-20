@@ -8,6 +8,7 @@ import {
   type RetrievalTestResult,
 } from '@/data/rag_test';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
+import { useAuth } from '../../auth/AuthContext';
 import type { KbSearchConfig } from './kbDetailTypes';
 import UiButton from '@/ui/button';
 import UiTextarea from '@/ui/textarea';
@@ -26,13 +27,13 @@ interface SearchHistoryEntry {
 
 const HISTORY_LIMIT = 8;
 
-function historyKey(kbId: string) {
-  return `ragbase.search-history.${kbId}`;
+function historyKey(owner: string, kbId: string) {
+  return `ragbase.search-history.${owner}.${kbId}`;
 }
 
-function readHistory(kbId: string): SearchHistoryEntry[] {
+function readHistory(owner: string, kbId: string): SearchHistoryEntry[] {
   try {
-    const raw = localStorage.getItem(historyKey(kbId));
+    const raw = localStorage.getItem(historyKey(owner, kbId));
     if (!raw) return [];
     const parsed = JSON.parse(raw) as SearchHistoryEntry[];
     return Array.isArray(parsed) ? parsed.slice(0, HISTORY_LIMIT) : [];
@@ -84,14 +85,10 @@ function EmptyResultHint({
   }
   return (
     <span className="kb-dt-empty__desc">
-      {result.sources.length > 0
-        ? t('kb.detail.filteredAllHint', {
-            defaultValue: '后端有召回，但都被结果过滤隐藏了；可适当降低过滤值',
-          })
-        : t('kb.detail.noIndexedHint', {
-            defaultValue:
-              '没有命中：请确认该库已有已索引条目，再尝试调整检索方式或结果过滤',
-          })}
+      {t('kb.detail.noIndexedHint', {
+        defaultValue:
+          '没有命中：请确认该库已有已索引条目，再尝试调低相似度阈值或调整检索方式',
+      })}
     </span>
   );
 }
@@ -149,15 +146,17 @@ export default function KbSearchTestTab({
   onOpenConfig,
 }: KbSearchTestTabProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const owner = user?.userId ?? 'anonymous';
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<RetrievalTestResult | null>(null);
   const [history, setHistory] = useState<SearchHistoryEntry[]>(() =>
-    readHistory(kb.id),
+    readHistory(owner, kb.id),
   );
 
   useEffect(() => {
-    setHistory(readHistory(kb.id));
-  }, [kb.id]);
+    setHistory(readHistory(owner, kb.id));
+  }, [owner, kb.id]);
 
   const recordHistory = (hits: number) => {
     const trimmed = query.trim();
@@ -168,7 +167,7 @@ export default function KbSearchTestTab({
         ...prev.filter((entry) => entry.query !== trimmed),
       ].slice(0, HISTORY_LIMIT);
       try {
-        localStorage.setItem(historyKey(kb.id), JSON.stringify(next));
+        localStorage.setItem(historyKey(owner, kb.id), JSON.stringify(next));
       } catch {
         // 本地历史不可写时不影响检索主流程。
       }
@@ -180,10 +179,8 @@ export default function KbSearchTestTab({
     mutationFn: testRetrieval,
     onSuccess: (data) => {
       setResult(data);
-      const hits =
-        data.sources.filter((source) => source.similarity >= config.threshold)
-          .length;
-      recordHistory(hits);
+      // 阈值已下推后端执行，返回的 sources 即最终命中结果。
+      recordHistory(data.sources.length);
     },
     onError: () => {
       // 失败也保留测试记录，便于回看当时查询。
@@ -198,18 +195,15 @@ export default function KbSearchTestTab({
       query: trimmed,
       topK: config.topK,
       rerank: config.rerank,
-      // 检索测试接口只接收当前 query，不接收对话历史；问题优化在这里无效。
-      rewrite: false,
       limit: config.limit,
       knowledgeBaseId: kb.id,
       retrievalMethod: config.method,
       tags: config.tags,
+      similarity: config.threshold,
     });
   };
 
-  const shown =
-    result?.sources.filter((source) => source.similarity >= config.threshold) ??
-    [];
+  const shown = result?.sources ?? [];
   const errorStatus = isAxiosError(testMutation.error)
     ? testMutation.error.response?.status
     : undefined;

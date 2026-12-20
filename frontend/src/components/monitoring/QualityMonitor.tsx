@@ -2,7 +2,7 @@ import { useMemo, useState, type ComponentType } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import PageHeader from '../shared/PageHeader';
 import PageShell from '../shared/PageShell';
-import SidebarToggle from '../studio/SidebarToggle';
+import SidebarToggle from '../chat/SidebarToggle';
 import { SlidersHorizontal } from '@/components/icons/modules';
 import { listKnowledgeBases } from '@/data/knowledge_bases';
 import UiButton from '@/ui/button';
@@ -125,7 +125,7 @@ export default function QualityMonitor() {
 
           {isAdmin ? (
             <div
-              className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0"
+              className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1 shrink-0"
               aria-label={t('monitoring.scopeLabel', {
                 defaultValue: '数据范围',
               })}
@@ -136,7 +136,7 @@ export default function QualityMonitor() {
                   className={`px-2 py-1.5 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 sm:px-3 sm:text-sm ${
                     scope === value
                       ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-                      : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                      : 'bg-transparent text-[var(--color-text-variant)] hover:text-[var(--color-text)]'
                   }`}
                   onClick={() => setScope(value)}
                   aria-pressed={scope === value}
@@ -175,7 +175,7 @@ export default function QualityMonitor() {
 
           <UiButton
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 py-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] sm:text-sm"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] px-2.5 py-2 text-xs text-[var(--color-text-variant)] hover:text-[var(--color-text)] sm:text-sm"
             onClick={() => setSettingsOpen(true)}
             data-testid="threshold-settings"
           >
@@ -183,14 +183,14 @@ export default function QualityMonitor() {
             {t('monitoring.thresholds', { defaultValue: '阈值' })}
           </UiButton>
 
-          <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 shrink-0">
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] p-1 shrink-0">
             {WINDOWS.map((w) => (
               <UiButton
                 key={w.hours}
                 className={`px-2 py-1.5 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 sm:px-3 sm:text-sm ${
                   !range && windowHours === w.hours
                     ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-                    : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                    : 'bg-transparent text-[var(--color-text-variant)] hover:text-[var(--color-text)]'
                 }`}
                 onClick={() => {
                   setRange(null);

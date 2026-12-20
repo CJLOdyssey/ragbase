@@ -28,7 +28,7 @@ from repository import (
     update_session_title,
 )
 from repository.attachments import list_attachments_by_session
-from services.session_service import with_requirement_message
+from services.session_service import with_question_message
 from services.text_utils import parse_json_list
 from starlette.responses import Response
 
@@ -92,8 +92,6 @@ class SessionDeleteOut(BaseModel):
 
 class SessionMemoryOut(BaseModel):
     id: str
-    agent_role: str
-    content_type: str
     summary: str
     details: str | None
     created_at: str | None
@@ -114,7 +112,6 @@ async def list_sessions(request: Request, limit: int = Query(50, ge=1, le=100)) 
                 {
                     "id": s.id,
                     "title": s.title,
-                    "kind": s.kind,
                     "run_count": len(runs),
                     "is_pinned": s.is_pinned,
                     "knowledge_base_ids": s.knowledge_base_ids or [],
@@ -192,38 +189,32 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
             messages_by_run[m.run_id].append({
                 "id": m.id,
                 "role": m.role,
-                "agent_name": m.agent_name,
                 "content": m.content,
                 "thinking": m.thinking,
-                "round_number": m.round_number,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
             })
 
         # 分支树模型：不折叠。每个 run 独立返回（parent_run_id 为树指针），
         # 前端按"根→选中 run 路径"渲染视图。
-        merged = [(r, with_requirement_message(r, messages_by_run.get(r.id, []))) for r in runs]
+        merged = [(r, with_question_message(r, messages_by_run.get(r.id, []))) for r in runs]
 
         return {
             "id": sess.id,
             "title": sess.title,
-            "kind": sess.kind,
             "knowledge_base_ids": sess.knowledge_base_ids or [],
             "created_at": sess.created_at.isoformat() if sess.created_at else None,
             "updated_at": sess.updated_at.isoformat() if sess.updated_at else None,
             "runs": [
                 {
                     "id": r.id,
-                    "requirement": r.requirement,
-                    "pm_document": r.pm_document,
-                    "code": r.code,
-                    "review": r.review,
-                    "approved": r.approved,
+                    "question": r.question,
+                    "answer": r.answer,
                     "status": r.status,
                     "parent_run_id": r.parent_run_id,
-                    "requirement_versions": parse_json_list(r.requirement_versions),
+                    "question_versions": parse_json_list(r.question_versions),
                     "created_at": r.created_at.isoformat() if r.created_at else None,
                     "updated_at": r.updated_at.isoformat() if r.updated_at else None,
-                    "messages": with_requirement_message(r, msgs),
+                    "messages": with_question_message(r, msgs),
                     "attachments": attachments_by_run.get(r.id, []),
                 }
                 for r, msgs in merged
@@ -231,8 +222,6 @@ async def get_session_detail(request: Request, session_id: str) -> Any:
             "memories": [
                 {
                     "id": m.id,
-                    "agent_role": m.agent_role,
-                    "content_type": m.content_type,
                     "summary": m.summary,
                     "details": m.details,
                     "created_at": m.created_at.isoformat() if m.created_at else None,
@@ -352,8 +341,6 @@ async def list_session_memories(request: Request, session_id: str) -> Any:
         return [
             {
                 "id": m.id,
-                "agent_role": m.agent_role,
-                "content_type": m.content_type,
                 "summary": m.summary,
                 "details": m.details,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
@@ -423,8 +410,6 @@ async def export_session_memories(request: Request, session_id: str, format: str
         items = [
             {
                 "id": m.id,
-                "agent_role": m.agent_role,
-                "content_type": m.content_type,
                 "summary": m.summary,
                 "details": m.details,
                 "created_at": m.created_at.isoformat() if m.created_at else None,
@@ -442,12 +427,9 @@ async def export_session_memories(request: Request, session_id: str, format: str
 
         md_lines = [f"# Session Memories ({session_id})\n"]
         for m in memories:
-            md_lines.append(f"## Memory: {m.content_type}")
+            md_lines.append("## Memory")
             md_lines.append(
-
-                    f"**Agent**: {m.agent_role} | "
-                    f"**Created**: {m.created_at.isoformat() if m.created_at else 'N/A'}"
-
+                f"**Created**: {m.created_at.isoformat() if m.created_at else 'N/A'}"
             )
             md_lines.append("")
             md_lines.append(f"**Summary**: {m.summary}")

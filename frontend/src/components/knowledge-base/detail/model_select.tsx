@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BrandMark } from '../../settings/model-center/Icon';
+import { ProviderIcon } from '@/components/icons/model/ProviderIcon';
 import { modelOptionIcon } from '../model_option_icon';
 import { Box, Check, ChevronDown } from '@/components/icons/modules';
 import type { ModelInfo } from '@/data/models';
@@ -226,5 +226,5 @@ export function modelGlyph(
     ? (models ?? []).find((item) => item.id === modelId)
     : undefined;
   if (!model) return fallback;
-  return <BrandMark provider={model.provider} label={model.label} />;
+  return <ProviderIcon provider={model.provider} label={model.label} />;
 }

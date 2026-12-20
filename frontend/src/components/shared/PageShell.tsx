@@ -12,7 +12,7 @@ export interface PageShellProps {
  *
  * 页头、筛选行、列表都放进同一块白板里，页面底色只在最外圈露出一条细边，
  * 不再出现「灰底 + 若干独立白卡」导致的大片裸灰。
- * 与知识库详情页的 .kb-workbench-page 同一套视觉逻辑。
+ * 与知识库详情页的 .kb-view-page 同一套视觉逻辑。
  */
 export default function PageShell({ children, className }: PageShellProps) {
   return (

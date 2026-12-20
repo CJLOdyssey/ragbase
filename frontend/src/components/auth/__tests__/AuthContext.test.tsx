@@ -16,7 +16,6 @@ vi.unmock('@/components/auth/AuthContext');
 vi.mock('@/api/client/auth', () => ({
   getAuthConfig: vi.fn(),
   getMe: vi.fn(),
-  mergeGuestData: vi.fn().mockResolvedValue(undefined),
   refreshTokens: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),
@@ -149,7 +148,7 @@ describe('AuthProvider', { tags: ['unit'] }, () => {
     });
   });
 
-  it('loading becomes false after init() completes for a guest (no token state)', async () => {
+  it('loading becomes false after init() completes without an authenticated user', async () => {
     vi.mocked(authApi.getAuthConfig).mockResolvedValue({
       enabled: true,
       mode: 'jwt',
@@ -189,7 +188,6 @@ describe('AuthProvider', { tags: ['unit'] }, () => {
       expect(screen.getByTestId('user').textContent).toBe('user@test.com');
       expect(screen.getByTestId('loading').textContent).toBe('false');
     });
-    expect(localStorage.getItem('ragbase_user_id')).toBe('u1');
   });
 
   it('getMe failure falls back to refresh-then-restore', async () => {

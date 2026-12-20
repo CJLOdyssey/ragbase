@@ -15,7 +15,7 @@ export function UserStatusPill({ isActive }: { isActive: boolean }) {
   return (
     <StatusPill
       label={t(isActive ? 'admin.users.active' : 'admin.users.inactive')}
-      color={isActive ? 'var(--color-success)' : 'var(--color-text-tertiary)'}
+      color={isActive ? 'var(--color-success)' : 'var(--color-text-subtle)'}
       dot
     />
   );

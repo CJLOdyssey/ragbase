@@ -26,17 +26,17 @@ async def test_response_records_request_and_duration():
             await send({"type": "http.response.start", "status": 200, "headers": []})
 
         await RequestLogMiddleware(app)(
-            _scope("/api/prompts/123", "/api/prompts/{id}"),
+            _scope("/api/models/123", "/api/models/{id}"),
             AsyncMock(return_value={"type": "http.request", "body": b""}),
             AsyncMock(),
         )
 
     requests.labels.assert_called_once_with(
-        method="GET", endpoint="/api/prompts/{id}", status="200"
+        method="GET", endpoint="/api/models/{id}", status="200"
     )
     requests.labels.return_value.inc.assert_called_once()
     duration.labels.assert_called_once_with(
-        method="GET", endpoint="/api/prompts/{id}"
+        method="GET", endpoint="/api/models/{id}"
     )
     duration.labels.return_value.observe.assert_called_once()
     errors.labels.assert_not_called()
@@ -53,13 +53,13 @@ async def test_error_status_records_error_counter():
             await send({"type": "http.response.start", "status": 404, "headers": []})
 
         await RequestLogMiddleware(app)(
-            _scope("/api/prompts/123", "/api/prompts/{id}"),
+            _scope("/api/models/123", "/api/models/{id}"),
             AsyncMock(return_value={"type": "http.request", "body": b""}),
             AsyncMock(),
         )
 
     errors.labels.assert_called_once_with(
-        method="GET", endpoint="/api/prompts/{id}", status="404"
+        method="GET", endpoint="/api/models/{id}", status="404"
     )
     errors.labels.return_value.inc.assert_called_once()
 

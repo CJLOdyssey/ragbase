@@ -24,16 +24,16 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 ## 2. 模型图标
 
 - 目录：`components/icons/model`
-- 统一组件：`ProviderIcon`，旧代码中的 `BrandMark` 是它的兼容别名。
+- 统一组件：`ProviderIcon`。
 - **多色品牌**：使用 `@lobehub/icons` 的 `Color` 组件，保留品牌内部 `fill`，禁止在外层给图标设置 `fill: currentColor`。
 - **天然单色品牌**：OpenAI、Moonshot 使用 `Mono`，允许跟随主题文字色。
 - **本地品牌**：华为、小米 MiMo 使用 `brands/*.svg`，通过外层 `color` 指定品牌色。
 - **兜底**：未知/自定义供应商统一使用 Lucide `Box`，不再混用其它图形。
-- 尺寸：模型列表/下拉 18px，供应商选择主字段 20px；外层 `.v6-mark` 只负责槽位。
+- 尺寸：模型列表/下拉 18px，供应商选择主字段 20px；外层 `.rb-mark` 只负责槽位。
 
-> 历史问题根因：模型中心曾统一引入 Lobe `Mono`，同时 CSS 设置了 `fill: currentColor`，导致 DeepSeek 等彩色 Logo 被压成单色。不要恢复这两条规则。
+> 不要将多色品牌统一替换为 Lobe `Mono`，也不要在外层设置 `fill: currentColor`，否则 DeepSeek 等彩色 Logo 会被压成单色。
 >
-> 本项目当前没有 SVGR 管线；未来若引入 `vite-plugin-svgr`，`model/**` 必须关闭
+> 当前没有 SVGR 管线；未来若引入 `vite-plugin-svgr`，`model/**` 必须关闭
 > `replaceAttrValues`/`removeFill` 等把品牌色替换成 `currentColor` 的规则。品牌 SVG
 > 只能通过 Color 组件或本地 `?raw` 资源进入页面，不能走 Mono 转换。
 
@@ -49,7 +49,6 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 - 目录：`components/icons/logo/AppLogo.tsx`
 - 产品品牌资产，仅用于侧边栏、首页、登录页等品牌位置。
 - 不放进按钮、表格单元格做装饰，不通过 `currentColor` 改色。
-- `components/shared/BrandLogo.tsx` 仅保留旧路径兼容转发。
 
 ## 自检
 

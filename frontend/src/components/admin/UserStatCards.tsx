@@ -73,18 +73,18 @@ function StatCell({
   return (
     <div
       data-testid={testId}
-      className="flex min-h-[92px] min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3.5"
+      className="flex min-h-[92px] min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 py-3.5"
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <StatIcon icon={icon} color={color} />
-        <span className="truncate text-sm leading-5 text-[var(--color-text-secondary)]">
+        <span className="truncate text-sm leading-5 text-[var(--color-text-variant)]">
           {label}
         </span>
       </div>
 
       <div className="flex min-w-0 items-baseline gap-2">
         <span
-          className={`font-bold leading-none tracking-[-0.02em] tabular-nums text-[var(--color-text-primary)] ${
+          className={`font-bold leading-none tracking-[-0.02em] tabular-nums text-[var(--color-text)] ${
             featured ? 'text-2xl' : 'text-2xl'
           }`}
         >
@@ -108,7 +108,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
           featured
           testId="stat-total"
           icon={<Users size={14} />}
-          color="var(--color-text-secondary)"
+          color="var(--color-text-variant)"
           value={metricValue(stats, 'total')}
           label={t('admin.stats.total')}
           hint={t('admin.users.activeRate', {
@@ -119,7 +119,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
         <StatCell
           testId="stat-admin"
           icon={<ShieldCheck size={14} />}
-          color="var(--color-text-secondary)"
+          color="var(--color-text-variant)"
           value={metricValue(stats, 'admin')}
           label={t('admin.stats.admins')}
           hint={metricRatio(stats, 'admin')}
@@ -127,7 +127,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
         <StatCell
           testId="stat-auditor"
           icon={<Shield size={14} />}
-          color="var(--color-text-secondary)"
+          color="var(--color-text-variant)"
           value={metricValue(stats, 'auditor')}
           label={t('admin.stats.auditors')}
           hint={metricRatio(stats, 'auditor')}
@@ -135,7 +135,7 @@ export default function UserStatCards({ stats }: UserStatCardsProps) {
         <StatCell
           testId="stat-member"
           icon={<UserIcon size={14} />}
-          color="var(--color-text-secondary)"
+          color="var(--color-text-variant)"
           value={metricValue(stats, 'member')}
           label={t('admin.stats.members')}
           hint={metricRatio(stats, 'member')}

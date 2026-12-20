@@ -75,7 +75,7 @@ export default function RootCausePareto({ timeQuery }: Props) {
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-medium text-[var(--color-text-primary)]">
+        <h3 className="m-0 text-sm font-medium text-[var(--color-text)]">
           {t('monitoring.pareto.title')}
         </h3>
         {data && (
@@ -95,7 +95,7 @@ export default function RootCausePareto({ timeQuery }: Props) {
           action={
             <UiButton
               type="button"
-              className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-high)] text-[var(--color-text-variant)] hover:text-[var(--color-text)]"
               onClick={() => void refetch()}
             >
               {t('common.retry')}
@@ -127,7 +127,7 @@ export default function RootCausePareto({ timeQuery }: Props) {
               <UiButton
                 key={cause.cause}
                 type="button"
-                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-2xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-1 text-2xs text-[var(--color-text-variant)] hover:text-[var(--color-text)]"
                 onClick={() => drillInto(cause.cause)}
                 title={t('monitoring.pareto.drillHint', {
                   defaultValue: '查看该根因下的差评清单',

@@ -1,7 +1,7 @@
 """问答对提取（processing_mode = "qa"）—— 把分块转写成 Q/A 形式再入库。
 
 与「上下文前缀」同源：复用同一套 OpenAI 兼容 chat completions 通道，
-按批调用、失败降级（保留原文分块），绝不让问答生成拖垮整条索引链路。
+按批调用；单批失败时降级保留原文分块，并通过 stats 暴露失败批次数，由索引层明确处理。
 """
 
 from __future__ import annotations
@@ -19,13 +19,16 @@ from core.infra.metrics import (
     llm_requests_total,
     llm_tokens_total,
 )
+from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
 from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
-_QA_LLM_TIMEOUT = int(os.environ.get("QA_LLM_TIMEOUT", "60"))
+_QA_LLM_TIMEOUT = int(os.environ.get("QA_LLM_TIMEOUT", "120"))
 _QA_BATCH_SIZE = max(1, int(os.environ.get("QA_BATCH_SIZE", "5")))
 _QA_MAX_PARALLEL_BATCHES = max(1, int(os.environ.get("QA_MAX_PARALLEL_BATCHES", "3")))
+_QA_LLM_RETRIES = max(0, int(os.environ.get("QA_LLM_RETRIES", "2")))
+_QA_RETRY_BASE_SECONDS = float(os.environ.get("QA_RETRY_BASE_SECONDS", "0.5"))
 _QA_MAX_QUESTION_CHARS = 500
 _QA_MAX_ANSWER_CHARS = 2000
 
@@ -103,17 +106,21 @@ async def generate_qa_pairs(
     model: str | None = None,
     base_url: str | None = None,
     prompt_template: str | None = None,
+    stats: dict[str, Any] | None = None,
 ) -> list[tuple[str, str]]:
-    """为一批分块生成问答对；任一批失败时该批返回空对（降级为原文分块）。"""
+    """为一批分块生成问答对；单批失败时该批返回空对，并把批次结果写入 stats。"""
     if not chunk_texts:
         return []
     if not api_key:
         logger.warning("QA extraction skipped: no API key")
         return [("", "")] * len(chunk_texts)
 
+    failures = 0
+    last_error = ""
     semaphore = asyncio.Semaphore(_QA_MAX_PARALLEL_BATCHES)
 
     async def _pairs_for_batch(batch_no: int, batch: list[str]) -> list[tuple[str, str]]:
+        nonlocal failures, last_error
         prompt = (
             build_custom_qa_prompt(prompt_template, batch)
             if prompt_template
@@ -121,10 +128,31 @@ async def generate_qa_pairs(
         )
         async with semaphore:
             try:
-                return await asyncio.to_thread(
-                    _request_pairs, prompt, api_key, model, base_url, len(batch)
-                )
-            except Exception:
+                attempts = _QA_LLM_RETRIES + 1
+                for attempt in range(attempts):
+                    try:
+                        return await asyncio.to_thread(
+                            _request_pairs, prompt, api_key, model, base_url, len(batch)
+                        )
+                    except Exception as exc:
+                        if attempt >= attempts - 1 or not is_retryable_exception(exc):
+                            raise
+                        delay = retry_delay_seconds(
+                            exc, attempt, base_seconds=_QA_RETRY_BASE_SECONDS
+                        )
+                        logger.info(
+                            "QA extraction: batch %d retry %d/%d after %.1fs: %s",
+                            batch_no,
+                            attempt + 1,
+                            attempts - 1,
+                            delay,
+                            str(exc).splitlines()[0][:160],
+                        )
+                        await asyncio.sleep(delay)
+                raise RuntimeError("QA retry loop exhausted")  # pragma: no cover
+            except Exception as exc:
+                failures += 1
+                last_error = (str(exc).strip().splitlines() or [type(exc).__name__])[0][:200]
                 logger.exception(
                     "QA extraction: batch %d failed (%d chunks) — keeping raw chunks",
                     batch_no,
@@ -139,6 +167,10 @@ async def generate_qa_pairs(
     results = await asyncio.gather(
         *(_pairs_for_batch(i + 1, batch) for i, batch in enumerate(batches))
     )
+    if stats is not None:
+        stats["total_batches"] = len(batches)
+        stats["failed_batches"] = failures
+        stats["last_error"] = last_error
     return [pair for batch_pairs in results for pair in batch_pairs]
 
 
@@ -149,13 +181,19 @@ def _request_pairs(
     base_url: str | None,
     expected_count: int,
 ) -> list[tuple[str, str]]:
-    provider_model = model or "deepseek-ai/DeepSeek-V3"
-    url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
+    if not model or not model.strip():
+        raise RuntimeError("LLM model not configured")
+    provider_model = model
+    url = base_url.rstrip("/") + "/chat/completions"
     body = {
         "model": provider_model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.2,
-        "max_tokens": 2000,
+        "max_tokens": 4096,
     }
     payload = json.dumps(body).encode("utf-8")
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}

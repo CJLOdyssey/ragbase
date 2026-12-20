@@ -1,9 +1,7 @@
 import {
   handleBalanceWarningEvent,
   handleErrorEvent,
-  handleInfoEvent,
   handleMessageEvent,
-  handleOpenUrlEvent,
 } from '../messageHandler';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -24,16 +22,13 @@ function makeState(overrides: Record<string, unknown> = {}) {
     messages: [
       {
         id: 'msg-1',
-        role: 'agent',
+        role: 'assistant',
         content: 'Hello',
         thinking: 'thinking...',
-        agent_name: 'Agent',
-        round_number: 0,
         created_at: new Date().toISOString(),
       },
     ],
     status: 'running',
-    currentRole: 'Agent',
     wsStatus: 'connected',
     skipThinking: false,
     continuingId: null,
@@ -53,7 +48,7 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       type: 'message',
       content: 'Updated',
       thinking: 'new thinking',
-      role: 'agent',
+      role: 'assistant',
     });
 
     const updateFn = set.mock.calls[0][0];
@@ -72,8 +67,6 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       content: 'New msg',
       thinking: 'think',
       role: 'assistant',
-      agent_name: 'Bot',
-      round_number: 1,
     });
 
     const result = set.mock.results[0].value as {
@@ -92,72 +85,11 @@ describe('handleMessageEvent', { tags: ['unit'] }, () => {
       type: 'message',
       content: 'Replayed',
       thinking: '',
-      role: 'agent',
-      agent_name: 'Agent',
+      role: 'assistant',
     });
 
     const result = set.mock.results[0].value;
     expect(result).toEqual({});
-  });
-});
-
-describe('handleInfoEvent', { tags: ['unit'] }, () => {
-  it('appends info to streaming message (content 优先)', () => {
-    const set = vi.fn((fn: (s: ReturnType<typeof makeState>) => unknown) =>
-      fn(makeState()),
-    );
-
-    handleInfoEvent(set as never, {
-      type: 'info',
-      content: 'Fetching data...',
-      data: 'extra',
-    });
-
-    const result = set.mock.results[0].value as {
-      messages: Array<{ content: string }>;
-    };
-    expect(result.messages[0].content).toContain('[Fetching data...]');
-  });
-
-  it('content 缺失时回退到 data，绝不追加 undefined', () => {
-    const set = vi.fn((fn: (s: ReturnType<typeof makeState>) => unknown) =>
-      fn(makeState()),
-    );
-
-    handleInfoEvent(set as never, {
-      type: 'info',
-      data: 'extra',
-    });
-
-    const result = set.mock.results[0].value as {
-      messages: Array<{ content: string }>;
-    };
-    expect(result.messages[0].content).toContain('[extra]');
-    expect(result.messages[0].content).not.toContain('undefined');
-  });
-
-  it('returns empty state when no streamingId', () => {
-    const set = vi.fn((fn: (s: ReturnType<typeof makeState>) => unknown) =>
-      fn(makeState({ streamingId: null })),
-    );
-
-    handleInfoEvent(set as never, { type: 'info', content: 'note' });
-
-    const result = set.mock.results[0].value;
-    expect(result).toEqual({});
-  });
-
-  it('uses data string when content is not set', () => {
-    const set = vi.fn((fn: (s: ReturnType<typeof makeState>) => unknown) =>
-      fn(makeState()),
-    );
-
-    handleInfoEvent(set as never, { type: 'info', data: 'raw-data' });
-
-    const result = set.mock.results[0].value as {
-      messages: Array<{ content: string }>;
-    };
-    expect(result.messages[0].content).toContain('[raw-data]');
   });
 });
 
@@ -169,7 +101,7 @@ describe('handleErrorEvent', { tags: ['unit'] }, () => {
 
     handleErrorEvent(set as never, {
       type: 'error',
-      content: 'Something broke',
+      message: 'Something broke',
     });
 
     const result = set.mock.results[0].value as {
@@ -187,18 +119,16 @@ describe('handleErrorEvent', { tags: ['unit'] }, () => {
 
     handleErrorEvent(set as never, {
       type: 'error',
-      content: 'boom',
+      message: 'boom',
     });
 
     const result = set.mock.results[0].value as Record<string, unknown>;
     expect(result.continuingId).toBeNull();
     expect(result.editTargetId).toBeNull();
-    expect(result.pendingVersions).toBeNull();
-    expect(result.pendingThinkingVersions).toBeNull();
     expect(result.streamingId).toBeNull();
   });
 
-  it('defaults error message when content is missing', () => {
+  it('defaults error message when message is missing', () => {
     const set = vi.fn((fn: (s: ReturnType<typeof makeState>) => unknown) =>
       fn(makeState()),
     );
@@ -238,31 +168,5 @@ describe('handleBalanceWarningEvent', { tags: ['unit'] }, () => {
 
     const result = set.mock.results[0].value as { error: string };
     expect(result.error).toBe('模型余额不足');
-  });
-});
-
-describe('handleOpenUrlEvent', { tags: ['unit'] }, () => {
-  it('dispatches browser-open-url event with the URL', () => {
-    const dispatched: string[] = [];
-    const listener = (e: Event) =>
-      dispatched.push((e as CustomEvent<string>).detail);
-    window.addEventListener('browser-open-url', listener);
-
-    handleOpenUrlEvent({ type: 'open_url', url: 'https://example.com' });
-
-    expect(dispatched).toEqual(['https://example.com']);
-    window.removeEventListener('browser-open-url', listener);
-  });
-
-  it('does nothing when url is empty', () => {
-    const dispatched: string[] = [];
-    const listener = (e: Event) =>
-      dispatched.push((e as CustomEvent<string>).detail);
-    window.addEventListener('browser-open-url', listener);
-
-    handleOpenUrlEvent({ type: 'open_url' });
-
-    expect(dispatched).toEqual([]);
-    window.removeEventListener('browser-open-url', listener);
   });
 });

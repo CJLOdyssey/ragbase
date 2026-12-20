@@ -6,7 +6,7 @@ import { listModels } from '@/data/models';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import KbDatasetTab from './detail/KbDatasetTab';
+import KbItemsTab from './detail/KbItemsTab';
 import KbDetailTopBar from './detail/KbDetailTopBar';
 import { isKbDetailTab, type KbDetailTab } from './detail/kbDetailTypes';
 import KbInfoPanel, { type KbModelField } from './detail/KbInfoPanel';
@@ -15,6 +15,7 @@ import KbSearchTestTab from './detail/KbSearchTestTab';
 import { useKbDetail } from './detail/useKbDetail';
 import { useKbSearchConfig } from './detail/useKbSearchConfig';
 import KbInfoModal from './KbInfoModal';
+import KnowledgeExportModal from './KnowledgeExportModal';
 import { useKbMutations } from './useKbMutations';
 import '../../styles/knowledge-base.css';
 import '../../styles/knowledge-base-detail.css';
@@ -30,8 +31,8 @@ function resolveActiveTab(
   requestedTab: string | null,
   canSearch: boolean,
 ): KbDetailTab {
-  if (requestedTab === 'search' && !canSearch) return 'dataset';
-  return isKbDetailTab(requestedTab) ? requestedTab : 'dataset';
+  if (requestedTab === 'search' && !canSearch) return 'items';
+  return isKbDetailTab(requestedTab) ? requestedTab : 'items';
 }
 
 /** 保留已有的分块/头像/文本模型配置，只覆盖本次改动的字段。 */
@@ -68,6 +69,7 @@ export default function KnowledgeBaseDetailPage() {
   const { config, setConfig } = useKbSearchConfig(kbId ?? '');
   const [searchConfigOpen, setSearchConfigOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const requestedTab = searchParams.get('tab');
   const activeTab = resolveActiveTab(requestedTab, canSearch);
@@ -127,7 +129,7 @@ export default function KnowledgeBaseDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="kb-detail-page kb-detail-page--state">
+      <div className="kb-view-page kb-detail-page--state">
         <LoadingState centered />
       </div>
     );
@@ -135,7 +137,7 @@ export default function KnowledgeBaseDetailPage() {
 
   if (isError || !kb) {
     return (
-      <div className="kb-detail-page kb-detail-page--state">
+      <div className="kb-view-page kb-detail-page--state">
         <EmptyState
           icon={<span className="text-2xl">◈</span>}
           title={t('kb.detail.notFound', {
@@ -161,18 +163,19 @@ export default function KnowledgeBaseDetailPage() {
   const openSearchConfig = () => setSearchConfigOpen(true);
 
   return (
-    <div className="kb-workbench-page">
-      <div className="kb-workbench-main">
+    <div className="kb-view-page">
+      <div className="kb-view-main">
         <KbDetailTopBar
           kb={kb}
           active={activeTab}
           onBack={backToList}
           onChange={goTab}
           canSearch={canSearch}
+          onExport={() => setExportOpen(true)}
         />
 
-        <div className="kb-workbench-main__body">
-          {activeTab === 'dataset' && <KbDatasetTab kb={kb} />}
+        <div className="kb-view-main__body">
+          {activeTab === 'items' && <KbItemsTab kb={kb} />}
           {activeTab === 'search' && (
             <KbSearchTestTab
               kb={kb}
@@ -184,7 +187,7 @@ export default function KnowledgeBaseDetailPage() {
       </div>
 
       <aside
-        className="kb-workbench-side"
+        className="kb-view-side"
         aria-label={t('kb.detail.infoPanel', { defaultValue: '知识库信息' })}
       >
         <KbInfoPanel
@@ -204,6 +207,12 @@ export default function KnowledgeBaseDetailPage() {
         config={config}
         onClose={() => setSearchConfigOpen(false)}
         onApply={setConfig}
+      />
+
+      <KnowledgeExportModal
+        open={exportOpen}
+        kb={kb}
+        onClose={() => setExportOpen(false)}
       />
 
       <KbInfoModal

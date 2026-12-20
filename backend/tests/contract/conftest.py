@@ -13,7 +13,7 @@ import httpx
 import pytest
 from tests.conftest import _USE_REAL_DB, _clear_rate_limits
 
-#: ragbase 后端实际监听端口（systemd，见 AGENTS.md 端口表）。
+#: ragbase 后端实际监听端口（systemd 部署）。
 BASE_URL = os.environ.get("E2E_BASE_URL", "http://localhost:8081")
 
 CONTRACT_EMAIL = os.environ.get("E2E_CONTRACT_EMAIL", "admin@example.com")
@@ -39,8 +39,9 @@ async def contract_user_key():
     """
     if not _USE_REAL_DB:
         pytest.skip("契约写库用例需 RAGBASE_TEST_REAL_DB=1 并连接真实数据库")
-    from core.infra.database import UserApiKey, get_session_factory
+    from core.infra.database import get_session_factory
     from core.infra.key_vault import encrypt_api_key
+    from orm import UserApiKey
     from orm.auth import UserDB
     from sqlalchemy import delete, select
 

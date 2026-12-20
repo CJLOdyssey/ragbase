@@ -3,7 +3,8 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from core.infra.database import KeyUsageLog, get_session_factory
+from core.infra.database import get_session_factory
+from orm import KeyUsageLog
 from repository.keys_crud import sum_user_tokens_since
 
 

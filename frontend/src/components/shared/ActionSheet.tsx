@@ -49,10 +49,10 @@ export default function ActionSheet({
               item.onClick();
               onClose();
             }}
-            className={`flex items-center gap-3 w-full h-12 px-4 border-none bg-transparent rounded-lg text-sm cursor-pointer transition-colors duration-100 active:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`flex items-center gap-3 w-full h-12 px-4 border-none bg-transparent rounded-lg text-sm cursor-pointer transition-colors duration-100 active:bg-[var(--color-surface-high)] disabled:cursor-not-allowed disabled:opacity-40 ${
               item.danger
                 ? 'text-[var(--color-danger)]'
-                : 'text-[var(--color-text-primary)]'
+                : 'text-[var(--color-text)]'
             }`}
           >
             {item.icon && <span className="shrink-0">{item.icon}</span>}
@@ -65,7 +65,7 @@ export default function ActionSheet({
         <UiButton
           type="button"
           onClick={onClose}
-          className="flex items-center justify-center w-full h-12 border-none bg-transparent rounded-lg text-sm font-medium text-[var(--color-text-secondary)] cursor-pointer transition-colors duration-100 active:bg-[var(--color-surface-hover)]"
+          className="flex items-center justify-center w-full h-12 border-none bg-transparent rounded-lg text-sm font-medium text-[var(--color-text-variant)] cursor-pointer transition-colors duration-100 active:bg-[var(--color-surface-high)]"
         >
           {cancelLabel ?? t('common.cancel')}
         </UiButton>

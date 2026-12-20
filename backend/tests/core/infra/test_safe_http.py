@@ -1,4 +1,4 @@
-"""S14: 连接时 pin IP、SNI/Host 保留与逐跳重定向测试。"""
+"""连接时 pin IP、SNI/Host 保留与逐跳重定向测试。"""
 
 from unittest.mock import AsyncMock, patch
 
@@ -225,3 +225,69 @@ def test_network_backend_sleep_delegates():
 
     asyncio.run(pinned.sleep(0.1))
     backend.sleep.assert_awaited_once_with(0.1)
+
+
+class _ChunkStream(httpx.AsyncByteStream):
+    def __init__(self, chunks):
+        self._chunks = chunks
+
+    async def __aiter__(self):
+        for chunk in self._chunks:
+            yield chunk
+
+    async def aclose(self):
+        pass
+
+
+@pytest.mark.asyncio
+async def test_max_bytes_aborts_when_content_length_exceeds_limit():
+    from core.infra.safe_http import ResponseTooLargeError
+
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=b"x" * 200))
+    real_client = httpx.AsyncClient
+    with patch(
+        "httpx.AsyncClient",
+        side_effect=lambda **kwargs: real_client(
+            transport=transport,
+            **{key: value for key, value in kwargs.items() if key != "transport"},
+        ),
+    ):
+        with pytest.raises(ResponseTooLargeError):
+            await safe_async_request("GET", "https://example.com/big", max_bytes=100)
+
+
+@pytest.mark.asyncio
+async def test_max_bytes_aborts_during_stream_without_content_length():
+    from core.infra.safe_http import ResponseTooLargeError
+
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, stream=_ChunkStream([b"x" * 60, b"y" * 60]))
+    )
+    real_client = httpx.AsyncClient
+    with patch(
+        "httpx.AsyncClient",
+        side_effect=lambda **kwargs: real_client(
+            transport=transport,
+            **{key: value for key, value in kwargs.items() if key != "transport"},
+        ),
+    ):
+        with pytest.raises(ResponseTooLargeError):
+            await safe_async_request("GET", "https://example.com/big", max_bytes=100)
+
+
+@pytest.mark.asyncio
+async def test_max_bytes_returns_body_within_limit():
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=b"ok"))
+    real_client = httpx.AsyncClient
+    with patch(
+        "httpx.AsyncClient",
+        side_effect=lambda **kwargs: real_client(
+            transport=transport,
+            **{key: value for key, value in kwargs.items() if key != "transport"},
+        ),
+    ):
+        response = await safe_async_request(
+            "GET", "https://example.com/small", max_bytes=100
+        )
+    assert response.content == b"ok"
+    assert response.status_code == 200

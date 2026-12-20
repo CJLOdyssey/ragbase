@@ -12,14 +12,11 @@ const scriptPath = fileURLToPath(
 
 function makeFixture(t, { baseline, files }) {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-guard-'));
-  const frontend = path.join(tempRoot, 'workspace', 'frontend');
+  const frontend = path.join(tempRoot, 'repo', 'frontend');
   const baselinePath = path.join(frontend, 'design', 'ui-guard-baseline.json');
   fs.mkdirSync(path.join(frontend, 'src', 'components'), { recursive: true });
   fs.writeFileSync(path.join(frontend, 'src', 'styles.css'), '.fixture {}\n');
   fs.mkdirSync(path.join(frontend, 'design'), { recursive: true });
-  fs.mkdirSync(path.join(tempRoot, 'docs', 'test-evidence', 'ui_audit_after'), {
-    recursive: true,
-  });
 
   for (const [file, lines] of Object.entries(files)) {
     const target = path.join(frontend, 'src', file);

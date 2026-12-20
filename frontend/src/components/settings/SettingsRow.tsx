@@ -1,5 +1,5 @@
 import { RotateCcw } from '@/components/icons/modules';
-import ToggleSwitch from '@/components/shared/ToggleSwitch';
+import UiSwitch from '@/ui/switch';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
 import UiSelect from '@/ui/select';
@@ -20,7 +20,7 @@ interface Props {
 
 const controlWrap = 'flex shrink-0 items-center gap-2';
 const selectClass =
-  'h-[34px] min-w-[140px] max-w-[46vw] cursor-pointer rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 pr-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none';
+  'h-[34px] min-w-[140px] max-w-[46vw] cursor-pointer rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface-low)] px-3 pr-2 text-sm text-[var(--color-text)] focus:border-[var(--color-accent)] focus:outline-none';
 
 export default function SettingsRow({
   field,
@@ -37,10 +37,10 @@ export default function SettingsRow({
     switch (field.type) {
       case 'toggle':
         return (
-          <ToggleSwitch
+          <UiSwitch
             checked={Boolean(value)}
             label={t(field.labelKey)}
-            onChange={(checked) => onChange(checked)}
+            onCheckedChange={(checked) => onChange(checked)}
           />
         );
 
@@ -80,7 +80,7 @@ export default function SettingsRow({
                   style={{ backgroundColor: option.color }}
                   className={`grid h-[22px] w-[22px] place-items-center rounded-full text-white transition-transform hover:scale-110 ${
                     active
-                      ? 'ring-2 ring-[var(--color-surface-raised)] ring-offset-2 ring-offset-[var(--color-text-secondary)]'
+                      ? 'ring-2 ring-[var(--color-surface-low)] ring-offset-2 ring-offset-[var(--color-text-variant)]'
                       : 'ring-1 ring-inset ring-white/15'
                   }`}
                 >
@@ -118,11 +118,11 @@ export default function SettingsRow({
               aria-labelledby={labelId}
               onChange={(event) => onChange(Number(event.target.value))}
               style={{
-                background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${percent}%, var(--color-surface-hover) ${percent}%, var(--color-surface-hover) 100%)`,
+                background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${percent}%, var(--color-surface-high) ${percent}%, var(--color-surface-high) 100%)`,
               }}
               className="h-1.5 w-[120px] cursor-pointer appearance-none rounded-sm accent-[var(--color-accent)]"
             />
-            <span className="min-w-[38px] text-right text-sm font-semibold text-[var(--color-text-secondary)]">
+            <span className="min-w-[38px] text-right text-sm font-semibold text-[var(--color-text-variant)]">
               {numeric}
               {field.unit ?? ''}
             </span>
@@ -148,7 +148,7 @@ export default function SettingsRow({
         <div className="flex items-center gap-1.5">
           <label
             id={labelId}
-            className="text-sm text-[var(--color-text-primary)]"
+            className="text-sm text-[var(--color-text)]"
           >
             {t(field.labelKey)}
           </label>
@@ -157,7 +157,7 @@ export default function SettingsRow({
             onClick={onReset}
             aria-label={t('settings.reset')}
             title={t('settings.reset')}
-            className={`settings-reset grid h-[18px] w-[18px] place-items-center rounded text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] ${
+            className={`settings-reset grid h-[18px] w-[18px] place-items-center rounded text-[var(--color-text-muted)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)] ${
               modified ? 'is-visible' : ''
             }`}
           >

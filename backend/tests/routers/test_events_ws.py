@@ -53,7 +53,7 @@ def test_user_events_ws_pings_on_idle(client, monkeypatch):
 
 
 class TestWsUserId:
-    """_ws_user_id 身份解析各分支（cookie JWT，无 legacy 开关）。"""
+    """_ws_user_id 身份解析各分支（cookie JWT）。"""
 
     def test_empty_without_token(self):
         ws = MagicMock()

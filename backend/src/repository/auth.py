@@ -6,11 +6,13 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from core.infra.database import (
+    get_session_factory,
+)
+from orm import (
     RefreshTokenDB,
     RoleDB,
     UserDB,
     UserRoleDB,
-    get_session_factory,
 )
 from sqlalchemy import select
 
@@ -65,7 +67,6 @@ async def create_user(
             password_hash=password_hash,
             is_active=True,
             is_verified=is_verified,
-            auth_provider="email",
         )
         session.add(user)
         await session.flush()

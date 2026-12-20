@@ -40,7 +40,7 @@ function renderTable(overrides: Record<string, unknown> = {}) {
 }
 
 describe('DataTable', { tags: ['unit'] }, () => {
-  it('enables a bounded viewport for large datasets', () => {
+  it('enables a bounded viewport for large tables', () => {
     const many = Array.from({ length: 200 }, (_, i) => ({
       id: `r${i}`,
       name: `file-${i}.md`,
@@ -98,7 +98,7 @@ describe('DataTable', { tags: ['unit'] }, () => {
     expect(screen.getByText('暂无数据')).toBeInTheDocument();
   });
 
-  it('applies project theme via ConfigProvider', () => {
+  it('applies theme via ConfigProvider', () => {
     const { container } = renderTable();
     const wrapper = container.querySelector('.ant-table-wrapper');
     expect(wrapper).toBeInTheDocument();

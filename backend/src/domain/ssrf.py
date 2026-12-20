@@ -55,10 +55,6 @@ def _is_non_global(address: IPAddress) -> bool:
     return not address.is_global
 
 
-def is_private_host(host_ip: IPAddress) -> bool:
-    """兼容旧调用名：非全局地址均视为不可请求。"""
-    return _is_non_global(host_ip)
-
 
 def validate_public_host(hostname: str) -> None:
     """校验主机全部 DNS 答案均为公网地址。"""

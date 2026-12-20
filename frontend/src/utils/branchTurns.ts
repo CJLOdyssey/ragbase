@@ -1,11 +1,11 @@
-import type { ChatMessage, ProjectRun } from '../types';
+import type { ChatMessage, ChatRun } from '../types';
 
 // 分支树：按 parent_run_id 组树，返回目标 run（缺省 = 最新 run）的父链路径（根在前）
 export function buildRunPath(
-  runs: ProjectRun[],
+  runs: ChatRun[],
   fromRunId?: string | null,
 ): {
-  path: ProjectRun[];
+  path: ChatRun[];
   active: string | null;
 } {
   const byId = new Map(runs.map((r) => [r.id, r]));
@@ -15,9 +15,9 @@ export function buildRunPath(
     runs[0],
   );
   const start = fromRunId && byId.has(fromRunId) ? byId.get(fromRunId) : latest;
-  const path: ProjectRun[] = [];
+  const path: ChatRun[] = [];
   const seen = new Set<string>();
-  let cur: ProjectRun | undefined = start;
+  let cur: ChatRun | undefined = start;
   while (cur && !seen.has(cur.id)) {
     seen.add(cur.id);
     path.unshift(cur);
@@ -28,14 +28,14 @@ export function buildRunPath(
 
 // 分支完整路径：目标 run 的父链（根在前）+ 主子孙链（每次取子分支，优先
 // 选非当前视图所在分支，全部都在当前分支则取最新）。切分支后显示该分支的
-// 全部消息，后续轮次跟随目标分支。
+// 全部消息，后续消息跟随目标分支。
 export function buildBranchPath(
-  runs: ProjectRun[],
+  runs: ChatRun[],
   fromRunId: string,
   excludeRunIds: Set<string>,
-): ProjectRun[] {
+): ChatRun[] {
   const { path: parentPath } = buildRunPath(runs, fromRunId);
-  const byParent = new Map<string, ProjectRun[]>();
+  const byParent = new Map<string, ChatRun[]>();
   for (const r of runs) {
     const p = r.parent_run_id;
     if (!p) continue;
@@ -43,14 +43,14 @@ export function buildBranchPath(
     if (list) list.push(r);
     else byParent.set(p, [r]);
   }
-  const tail: ProjectRun[] = [];
+  const tail: ChatRun[] = [];
   const seen = new Set<string>(parentPath.map((r) => r.id));
   let cur: string | null = fromRunId;
   while (cur) {
-    const kids: ProjectRun[] = (byParent.get(cur) ?? [])
+    const kids: ChatRun[] = (byParent.get(cur) ?? [])
       .filter((k) => !seen.has(k.id))
       .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
-    const next: ProjectRun | undefined =
+    const next: ChatRun | undefined =
       kids.find((k) => !excludeRunIds.has(k.id)) ?? kids[0];
     if (!next) break;
     tail.push(next);
@@ -60,8 +60,8 @@ export function buildBranchPath(
   return [...parentPath, ...tail];
 }
 
-export function buildByParent(runs: ProjectRun[]): Map<string, ProjectRun[]> {
-  const byParent = new Map<string, ProjectRun[]>();
+export function buildByParent(runs: ChatRun[]): Map<string, ChatRun[]> {
+  const byParent = new Map<string, ChatRun[]>();
   for (const r of runs) {
     // 根 run（parent=null）也入表（key=''）：多个根 = 根级兄弟分支
     // （如根 turn 的重新生成），是合法的分支点。
@@ -74,13 +74,13 @@ export function buildByParent(runs: ProjectRun[]): Map<string, ProjectRun[]> {
 }
 
 // 分支点版本挂载：user 消息 = 全部分支（切分支）；配对的模型消息 = 同一
-// 用户问题的不同回答（requirement 相同的 run 组，重新生成链），也是分支
+// 用户问题的不同回答（question 相同的 run 组，重新生成链），也是分支
 // （与用户消息 1:N），切换走分支加载（父链 + 子孙链）。模型消息带
 // userMsgId（归一化到用户消息）。
 function attachBranchVersions(
   loaded: ChatMessage[],
   uIdx: number,
-  branchGroup: ProjectRun[],
+  branchGroup: ChatRun[],
   runId: string,
 ): void {
   const userMsg = loaded[uIdx];
@@ -89,19 +89,19 @@ function attachBranchVersions(
   // 模型答案分页（answerGroup），不在用户版本器重复出现（纯重新生成链
   // unique 只剩 1 项 → 不挂用户版本器，模型分页承担）。切换目标 = 该文本
   // 在分支组中第一个 run（原始分支）。
-  const uniqueVersions: { req: string; runId: string }[] = [];
+  const uniqueVersions: { question: string; runId: string }[] = [];
   for (const s of branchGroup) {
-    if (!uniqueVersions.some((x) => x.req === s.requirement)) {
-      uniqueVersions.push({ req: s.requirement, runId: s.id });
+    if (!uniqueVersions.some((x) => x.question === s.question)) {
+      uniqueVersions.push({ question: s.question, runId: s.id });
     }
   }
   if (uniqueVersions.length > 1) {
     loaded[uIdx] = {
       ...userMsg,
-      userVersions: uniqueVersions.map((x) => x.req),
+      userVersions: uniqueVersions.map((x) => x.question),
       versionRunIds: uniqueVersions.map((x) => x.runId),
       currentUserVersion: uniqueVersions.findIndex(
-        (x) => x.req === userMsg.content,
+        (x) => x.question === userMsg.content,
       ),
     };
   }
@@ -111,12 +111,12 @@ function attachBranchVersions(
   if (aIdx < 0) return;
   const cur = branchGroup.find((s) => s.id === runId);
   const answerGroup = cur
-    ? branchGroup.filter((s) => s.requirement === cur.requirement)
+    ? branchGroup.filter((s) => s.question === cur.question)
     : [];
   if (answerGroup.length > 1) {
     loaded[aIdx] = {
       ...loaded[aIdx],
-      answerVersions: answerGroup.map((s) => s.requirement),
+      answerVersions: answerGroup.map((s) => s.question),
       answerRunIds: answerGroup.map((s) => s.id),
       currentAnswerVersion: answerGroup.findIndex((s) => s.id === runId),
       userMsgId,
@@ -127,8 +127,8 @@ function attachBranchVersions(
 // 路径 turns：平铺消息 + 分支点版本映射（userVersions/answerVersions）。
 // runs 为会话完整 run 集，用于计算平行兄弟分支（跨分支切换入口）。
 export function buildPathTurns(
-  path: ProjectRun[],
-  runs: ProjectRun[],
+  path: ChatRun[],
+  runs: ChatRun[],
 ): ChatMessage[] {
   const byParent = buildByParent(runs);
   const loaded: ChatMessage[] = [];
@@ -137,6 +137,7 @@ export function buildPathTurns(
     for (const m of run.messages ?? []) {
       loaded.push({
         ...m,
+        role: m.role === 'user' ? 'user' : 'assistant',
         runId: run.id,
         parentRunId: run.parent_run_id ?? null,
         // user 消息挂 run 绑定的附件（下载入口；内容已由后端注入模型）
@@ -146,8 +147,8 @@ export function buildPathTurns(
       });
     }
     // 版本计数：user 消息带分支点兄弟组（run 层）。分支判定只看 branchGroup
-    // 是否有兄弟 — 不依赖 requirement_versions（仅编辑链场景非空；根 run 的
-    // 重新生成兄弟 parent=null → requirement_versions=None，但仍是分支点）。
+    // 是否有兄弟 — 不依赖 question_versions（仅编辑链场景非空；根 run 的
+    // 重新生成兄弟 parent=null → question_versions=None，但仍是分支点）。
     // 线性追问 turn 的 parent 只有一个子 → branchGroup.length=1 → 不挂载。
     const uIdx = loaded.findIndex(
       (m) => m.runId === run.id && m.role === 'user',

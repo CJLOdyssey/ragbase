@@ -13,7 +13,8 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from core.infra.database import ProjectRun, SessionDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import ChatRun, SessionDB
 from sqlalchemy import select
 
 
@@ -69,8 +70,8 @@ async def build_monitoring_filter(
 
         run_rows = (
             await session.execute(
-                select(ProjectRun.id).where(
-                    ProjectRun.session_id.in_(session_ids)
+                select(ChatRun.id).where(
+                    ChatRun.session_id.in_(session_ids)
                 )
             )
         ).scalars()

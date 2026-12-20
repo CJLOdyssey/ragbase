@@ -22,7 +22,7 @@ interface KbSearchConfigModalProps {
   onApply: (config: KbSearchConfig) => void;
 }
 
-type ConfigTab = 'mode' | 'filter' | 'optimize';
+type ConfigTab = 'mode' | 'filter';
 
 interface ModeOption {
   key: RetrievalMethod;
@@ -30,7 +30,7 @@ interface ModeOption {
   desc: string;
 }
 
-/** 560px 三 Tab 弹窗，底部「关闭 / 完成」。 */
+/** 560px 两 Tab 弹窗，底部「关闭 / 完成」。 */
 export default function KbSearchConfigModal({
   open,
   kbName,
@@ -45,8 +45,6 @@ export default function KbSearchConfigModal({
   const [rerank, setRerank] = useState(config.rerank);
   const [limit, setLimit] = useState(config.limit);
   const [threshold, setThreshold] = useState(config.threshold);
-  // 当前检索测试接口不接收对话历史，问题优化不会生效；固定关闭避免误导。
-  const rewrite = false;
   const [tagText, setTagText] = useState(config.tags.join(', '));
 
   useEffect(() => {
@@ -109,7 +107,6 @@ export default function KbSearchConfigModal({
       rerank,
       limit: clampLimit(limit || DEFAULT_SEARCH_LIMIT),
       threshold: clampThreshold(threshold),
-      rewrite,
       tags,
     });
     onClose();
@@ -164,15 +161,6 @@ export default function KbSearchConfigModal({
             onClick={() => setTab('filter')}
           >
             {t('kb.detail.searchTabFilter', { defaultValue: '搜索过滤' })}
-          </UiButton>
-          <UiButton
-            type="button"
-            role="tab"
-            aria-selected={tab === 'optimize'}
-            className={`kb-cfg__tab${tab === 'optimize' ? ' is-active' : ''}`}
-            onClick={() => setTab('optimize')}
-          >
-            {t('kb.detail.searchTabOptimize', { defaultValue: '问题优化' })}
           </UiButton>
         </div>
 
@@ -357,37 +345,6 @@ export default function KbSearchConfigModal({
             </div>
           )}
 
-          {tab === 'optimize' && (
-            <div className="kb-cfg__optimize">
-              <p>
-                {t('kb.detail.optimizeDesc', {
-                  defaultValue:
-                    '开启问题优化功能，可以提高连续对话时知识库搜索的精度。开启后，在进行知识库搜索时，会根据对话记录，利用 AI 补全问题缺失的信息。',
-                })}
-              </p>
-              <div className="kb-cfg__switch-row">
-                <span className="kb-cfg__switch-label">
-                  {t('kb.detail.useOptimize', { defaultValue: '使用问题优化' })}
-                </span>
-                <UiButton
-                  type="button"
-                  role="switch"
-                  aria-checked={false}
-                  aria-disabled="true"
-                  disabled
-                  className="kb-cfg__switch"
-                >
-                  <span />
-                </UiButton>
-              </div>
-              <p className="kb-cfg__hint" role="note">
-                {t('kb.detail.rewriteUnavailable', {
-                  defaultValue:
-                    '当前检索测试接口不接收对话历史，问题优化在这里不会生效；接入多轮对话后再启用。',
-                })}
-              </p>
-            </div>
-          )}
         </div>
       </div>
     </MobileModal>

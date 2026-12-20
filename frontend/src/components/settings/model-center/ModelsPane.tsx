@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { AppTag } from '@/components/common/app_tag';
-import { BrandMark, Icon, TypeBadge } from './Icon';
-import FilterMenu, { type FilterOption } from './FilterMenu';
+import { ProviderIcon } from '@/components/icons/model/ProviderIcon';
+import { Icon, TypeBadge } from './Icon';
+import FilterMenu, { type FilterOption } from '@/components/shared/FilterMenu';
 import {
   MODEL_PURPOSES,
   PROVIDER_GROUP_ORDER,
@@ -50,7 +51,7 @@ export default function ModelsPane({
   const [status, setStatus] = useState<'all' | 'enabled' | 'disabled'>('all');
   const [pendingDelete, setPendingDelete] = useState<ModelRow | null>(null);
 
-  // 供应商分组完全沿用项目原有分类（PROVIDER_GROUP_ORDER / providerMeta().group）。
+  // 供应商分组完全沿用现有分类（PROVIDER_GROUP_ORDER / providerMeta().group）。
   const providerOptions = useMemo<FilterOption[]>(() => {
     const found = new Map<string, string>();
     rows.forEach((row) => {
@@ -138,9 +139,9 @@ export default function ModelsPane({
 
   return (
     <>
-      <section className="v6-view" id="viewList" data-pane="models">
-      <div className="v7-toolbar">
-        <div className="v7-search">
+      <section className="rb-view" id="viewList" data-pane="models">
+      <div className="rb-toolbar">
+        <div className="rb-search">
           <Icon name="i-search" className="i-13" />
           <UiInput
             type="text"
@@ -194,7 +195,7 @@ export default function ModelsPane({
         />
         <UiButton
           type="button"
-          className="mc-btn-primary v6-add"
+          className="mc-btn-primary rb-add"
           onClick={onAdd}
         >
           <Icon name="i-plus" className="i-16" />
@@ -202,9 +203,9 @@ export default function ModelsPane({
         </UiButton>
       </div>
 
-      <div className="v6-list-wrap">
-        <div className="v6-list">
-          <div className="v7-cols" id="listCols">
+      <div className="rb-list-wrap">
+        <div className="rb-list">
+          <div className="rb-cols" id="listCols">
             <span>模型</span>
             <span>密钥</span>
             <span>供应商</span>
@@ -214,47 +215,47 @@ export default function ModelsPane({
           </div>
 
           {loading ? (
-            <div className="v6-empty">
+            <div className="rb-empty">
               <Icon name="i-loader" className="i-14 animate-spin" />
               <span>正在读取模型…</span>
             </div>
           ) : loadError ? (
-            <div className="v6-empty">
+            <div className="rb-empty">
               <Icon name="i-alert" className="i-14" />
               <span>模型清单读取失败，请重试</span>
-              <UiButton type="button" className="v6-mini" onClick={onRefresh}>
+              <UiButton type="button" className="rb-mini" onClick={onRefresh}>
                 重新加载
               </UiButton>
             </div>
           ) : visible.length ? (
             visible.map((row) => (
-              <div className="v6-row" key={row.id}>
-                <div className="v6-row-main">
-                  <BrandMark
+              <div className="rb-row" key={row.id}>
+                <div className="rb-row-main">
+                  <ProviderIcon
                     provider={row.provider}
                     label={row.providerLabel}
                     size={18}
                   />
-                  <span className="v6-row-name" title={row.model}>
+                  <span className="rb-row-name" title={row.model}>
                     {row.model}
                   </span>
                 </div>
-                <div className="v6-row-key" title={`${row.keyLabel}${row.keyTail ? ` ····${row.keyTail}` : ''}`}>
-                  <span className="v6-row-key-name">{row.keyLabel}</span>
+                <div className="rb-row-key" title={`${row.keyLabel}${row.keyTail ? ` ····${row.keyTail}` : ''}`}>
+                  <span className="rb-row-key-name">{row.keyLabel}</span>
                 </div>
-                <div className="v6-row-provider" title={row.providerLabel}>
+                <div className="rb-row-provider" title={row.providerLabel}>
                   {row.providerLabel}
                 </div>
-                <div className="v6-row-meta">
+                <div className="rb-row-meta">
                   <TypeBadge
                     purpose={row.purpose}
                     label={PURPOSE_LABEL[row.purpose]}
                   />
                 </div>
-                <div className="v6-row-status">
+                <div className="rb-row-status">
                   <UiButton
                     type="button"
-                    className={`v6-status-btn ${
+                    className={`rb-status-btn ${
                       row.enabled ? 'is-on' : 'is-off'
                     }`}
                     aria-label={`${row.enabled ? '禁用' : '启用'} ${
@@ -266,19 +267,19 @@ export default function ModelsPane({
                     onClick={() => onToggleEnabled(row)}
                   >
                     <AppTag
-                      className={`v6-status-tag ${
+                      className={`rb-status-tag ${
                         row.enabled ? 'is-on' : 'is-off'
                       }`}
                     >
-                      <span className="v6-status-dot" aria-hidden="true" />
+                      <span className="rb-status-dot" aria-hidden="true" />
                       {row.enabled ? '已启用' : '已禁用'}
                     </AppTag>
                   </UiButton>
                 </div>
-                <div className="v6-row-ops">
+                <div className="rb-row-ops">
                   <UiButton
                     type="button"
-                    className="v6-icon"
+                    className="rb-icon"
                     title="编辑"
                     aria-label={`编辑 ${row.model}`}
                     onClick={() => onEdit(row)}
@@ -287,7 +288,7 @@ export default function ModelsPane({
                   </UiButton>
                   <UiButton
                     type="button"
-                    className="v6-icon"
+                    className="rb-icon"
                     title="测试"
                     aria-label={`测试 ${row.model}`}
                     disabled={testingId === row.id}
@@ -297,7 +298,7 @@ export default function ModelsPane({
                   </UiButton>
                   <UiButton
                     type="button"
-                    className="v6-icon is-danger"
+                    className="rb-icon is-danger"
                     title="删除"
                     aria-label={`删除 ${row.model}`}
                     disabled={busy}
@@ -309,7 +310,7 @@ export default function ModelsPane({
               </div>
             ))
           ) : (
-            <div className="v6-empty">
+            <div className="rb-empty">
               <Icon name="i-key-round" className="i-14" />
               <span>
                 {filtering
@@ -319,14 +320,14 @@ export default function ModelsPane({
               {filtering && (
                 <UiButton
                   type="button"
-                  className="v6-mini"
+                  className="rb-mini"
                   onClick={clearFilters}
                 >
                   清除筛选
                 </UiButton>
               )}
               {!filtering && (
-                <UiButton type="button" className="v6-mini" onClick={onAdd}>
+                <UiButton type="button" className="rb-mini" onClick={onAdd}>
                   添加模型
                 </UiButton>
               )}

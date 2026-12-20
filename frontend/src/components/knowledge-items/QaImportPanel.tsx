@@ -56,7 +56,7 @@ export default function QaImportPanel({ knowledgeItemId, onDone }: QaImportPanel
           data-testid={`qa-row-${row.key}`}
         >
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-[var(--color-text-tertiary)]">
+            <span className="text-xs font-mono text-[var(--color-text-subtle)]">
               Q
             </span>
             <AppInput
@@ -97,7 +97,7 @@ export default function QaImportPanel({ knowledgeItemId, onDone }: QaImportPanel
               { key: ++rowSeq, question: '', answer: '' },
             ])
           }
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-secondary)] cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md border border-[var(--color-border)] bg-transparent text-[var(--color-text-variant)] cursor-pointer disabled:opacity-50"
         >
           <Plus size={12} />
           {t('knowledgeItems.chunks.qa.addRow')}

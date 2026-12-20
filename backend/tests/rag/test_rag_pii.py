@@ -1,4 +1,4 @@
-"""rag.rag_pii 测试——PII 扫描/脱敏（OWASP LLM02 / S5）。"""
+"""rag.rag_pii 测试——PII 扫描/脱敏（OWASP LLM02）。"""
 
 from rag.rag_pii import PII_TYPES, redact_pii, scan_pii
 

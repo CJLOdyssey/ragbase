@@ -13,7 +13,7 @@ interface TagEditModalProps {
 }
 
 /** 精选标签编辑器 —— 标签在（重）建索引时随分块写入，
- * 并在召回工作台中兼作检索过滤器。 */
+ * 并在召回测试中兼作检索过滤器。 */
 export default function TagEditModal({
   knowledge_item,
   saving,
@@ -40,7 +40,7 @@ export default function TagEditModal({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-low)] text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]"
           >
             {t('confirm.cancel')}
           </UiButton>

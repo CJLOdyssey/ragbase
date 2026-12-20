@@ -11,7 +11,6 @@ from typing import Any
 from celery import Celery
 from celery.signals import worker_process_init  # type: ignore[import-untyped]
 from core.infra.logging_config import get_logger
-from redis.asyncio import Redis as AsyncRedis  # noqa: F401  # 向后兼容再导出
 
 logger = get_logger(__name__)
 
@@ -59,6 +58,11 @@ celery_app.conf.beat_schedule = {
         "task": "tasks.registry.purge_orphan_vectors",
         "schedule": 3600.0,
     },
+    # 每小时清理过期的知识库导出归档、导入上传包与错误报告。
+    "cleanup-knowledge-transfer": {
+        "task": "tasks.registry.cleanup_knowledge_transfer",
+        "schedule": 3600.0,
+    },
 }
 
 def _verify_embedding_dimensions(**_kwargs: Any) -> None:
@@ -83,12 +87,10 @@ REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6380/0")
 # 会失效（"Event loop is closed"）。
 #
 # 以循环对象为键（而非 id()）：asyncio.run() 每次任务都创建新循环，
-# 任务结束后循环被回收，其 id() 可能被
-# 下一个任务的循环复用。按 id() 索引会命中旧池，
-# 其中的连接属于已关闭的循环 → Redis 调用永久挂起。
-# 以循环对象为键并丢弃已消失循环的条目，可同时解决
-# 旧池命中和泄漏问题（池上的 socket_timeout 是最后的
-# 兜底防护，防止 Redis 挂起但仍保持连接）。
+# 任务结束后循环被回收，其 id() 可能被下一个任务的循环复用。
+# 按 id() 索引会命中已关闭循环的连接池，导致 Redis 调用永久挂起。
+# 以循环对象为键并丢弃已消失循环的条目，可同时避免错配与泄漏
+# （池上的 socket_timeout 是最后的兜底防护）。
 _pools: dict[asyncio.AbstractEventLoop, Any] = {}
 CHANNEL_PREFIX = "run:"
 

@@ -8,9 +8,10 @@ from services.email_service import EmailSendError
 class TestAuthLogin:
     async def test_login_inactive_user(self, client):
         # 使用 pytest-asyncio 的事件循环：新建的 asyncio.new_event_loop()
-        # （旧写法）可能让 aiosqlite 连接跨循环绑定/使用，
+        # 直接初始化的异步引擎可能让 aiosqlite 连接跨循环绑定/使用，
         # 并在清理静默失败时把管理员账号留在停用状态。
-        from core.infra.database import UserDB, get_session_factory
+        from core.infra.database import get_session_factory
+        from orm import UserDB
         from sqlalchemy import update
         factory = get_session_factory()
         async with factory() as s:
@@ -339,9 +340,9 @@ class TestAuthPassword:
 
         import bcrypt
         mock_user = MagicMock()
-        mock_user.id = "u-change-legacy"
+        mock_user.id = "u-change-user"
         mock_user.password_hash = bcrypt.hashpw(b"admin123", bcrypt.gensalt()).decode()
-        mock_user.email = "change-legacy@test.com"
+        mock_user.email = "change-user@test.com"
         with patch("routers.auth.password.get_user_by_id", new_callable=AsyncMock, return_value=mock_user), \
              patch("routers.auth.password.update_password", new_callable=AsyncMock), \
              patch("routers.auth.password.revoke_all_user_tokens", new_callable=AsyncMock), \
@@ -383,7 +384,7 @@ class TestAuthProfile:
         assert data["email"] == "admin@test.com"
         assert data["is_verified"] is True
 
-    def test_profile_returns_admin_in_legacy(self, client):
+    def test_profile_returns_admin_role(self, client):
         resp = client.get("/api/auth/me")
         assert resp.status_code == 200
         data = resp.json()

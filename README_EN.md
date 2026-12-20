@@ -8,9 +8,8 @@ A knowledge base Q&A platform powered by Retrieval-Augmented Generation (RAG). U
 
 - **RAG Pipeline** — Contextual Retrieval, Query Decomposition, HyDE, hybrid search (vector + pg_trgm lexical + RRF fusion)
 - **Knowledge Base** — Document upload, URL import with SSRF protection, semantic chunking, vector indexing, chunk governance (add/edit/delete/toggle), QA batch import
-- **Chat Workbench** — Streaming conversations, session management, thinking chain display, attachment preview, version branching
+- **Chat** — Streaming conversations, session management, thinking chain display, attachment preview, version branching
 - **Monitoring Dashboard** — ECharts charts, health scoring, retrieval latency distribution, feedback review
-- **Prompt Management** — Version history, enable/disable, chat persona binding
 - **Retrieval Logs** — Full-chain retrieval tracking, latency analysis, top query statistics
 - **Security** — RBAC, JWT auth, API Key Vault, SSRF protection, rate limiting
 
@@ -22,7 +21,7 @@ A knowledge base Q&A platform powered by Retrieval-Augmented Generation (RAG). U
 | Database | PostgreSQL + pgvector (HNSW) |
 | Frontend | React 18, Vite 6, TypeScript, Ant Design 6, Tailwind CSS 4 |
 | Charts | ECharts 6 |
-| Embedding | SiliconFlow BAAI/bge-m3 + bge-reranker-v2-m3 |
+| Model Access | Multi-provider API keys in Model Center; embedding, chat and rerank models selected per knowledge base/session |
 | i18n | i18next (zh-CN / en-US) |
 | Quality | ruff, mypy strict, pytest, vitest, ESLint |
 
@@ -76,7 +75,7 @@ make typecheck-backend   # Mypy strict
 cd frontend && npx vitest run   # Frontend tests
 ```
 
-## Project Structure
+## Directory Structure
 
 ```
 backend/src/
@@ -88,7 +87,7 @@ backend/src/
 └── ...
 
 frontend/src/
-├── components/    UI (studio, knowledge-items, knowledge-base, monitoring, prompts)
+├── components/    UI (chat, knowledge-items, knowledge-base, monitoring)
 ├── api/client/    API client
 ├── stores/        State management
 └── i18n/          Internationalization

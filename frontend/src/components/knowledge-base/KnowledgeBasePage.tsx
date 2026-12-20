@@ -4,13 +4,15 @@ import EmptyState from '../shared/EmptyState';
 import LoadingState from '../shared/LoadingState';
 import PageHeader from '../shared/PageHeader';
 import PageShell from '../shared/PageShell';
-import SidebarToggle from '../studio/SidebarToggle';
+import SidebarToggle from '../chat/SidebarToggle';
 import {
+  ArchiveRestore,
   CheckSquare,
   ChevronDown,
   Database,
   Plus,
   Search,
+  Upload,
 } from '@/components/icons/modules';
 import {
   deleteKnowledgeBase,
@@ -26,6 +28,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import KbCardGrid from './KbCardGrid';
 import KbPageDialogs, { type KbFormState } from './KbPageDialogs';
+import KnowledgeExportCenterModal from './KnowledgeExportCenterModal';
+import KnowledgeExportModal from './KnowledgeExportModal';
+import KnowledgeImportPackageModal from './KnowledgeImportPackageModal';
 import { computePerKb } from './kbStats';
 import { useKbMutations } from './useKbMutations';
 import { useToast } from '../../utils/useToast';
@@ -83,6 +88,9 @@ export default function KnowledgeBasePage() {
   const [batchMode, setBatchMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [exportTarget, setExportTarget] = useState<KnowledgeBase | null>(null);
+  const [exportCenterOpen, setExportCenterOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const closeForm = () => {
     setForm(null);
@@ -122,14 +130,35 @@ export default function KnowledgeBasePage() {
 
   const batchDeleteMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-      await Promise.all(ids.map((id) => deleteKnowledgeBase(id)));
+      const results = await Promise.allSettled(
+        ids.map((id) => deleteKnowledgeBase(id)),
+      );
+      const succeeded = ids.filter((_, i) => results[i].status === 'fulfilled');
+      const failed = ids.filter((_, i) => results[i].status === 'rejected');
+      return { succeeded, failed };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+    onSuccess: async ({ succeeded, failed }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail'] }),
+      ]);
+      // 已成功的删除必须立即反映到 UI；失败项保留选中，便于用户重试。
       setBatchDeleteOpen(false);
-      setBatchMode(false);
-      setSelected(new Set());
-      toast(t('toast.deleteSuccess'), 'success');
+      setSelected(new Set(failed));
+      if (failed.length === 0) setBatchMode(false);
+      if (failed.length === 0) {
+        toast(t('toast.deleteSuccess'), 'success');
+      } else {
+        toast(
+          t('kb.list.batchDeletePartial', {
+            defaultValue: '已删除 {{success}} 个知识库，{{failed}} 个删除失败',
+            success: succeeded.length,
+            failed: failed.length,
+          }),
+          'error',
+        );
+      }
     },
     onError: () => toast(t('toast.deleteFailed'), 'error'),
   });
@@ -219,18 +248,13 @@ export default function KnowledgeBasePage() {
 
   const handleExport = async (kb: KnowledgeBase) => {
     try {
-      const items: Awaited<ReturnType<typeof listKnowledgeItems>> = [];
-      for (let page = 1; page <= 100; page += 1) {
-        const batch = await listKnowledgeItems({
-          knowledge_base_id: kb.id,
-          page,
-          page_size: 100,
-          sort_by: 'created_at',
-          order: 'asc',
-        });
-        items.push(...batch);
-        if (batch.length < 100) break;
-      }
+      // listKnowledgeItems 内部已自动翻页并返回全部条目；外层再按 page 循环
+      // 会把第 1 页重复追加，导致导出重复数据。
+      const items = await listKnowledgeItems({
+        knowledge_base_id: kb.id,
+        sort_by: 'created_at',
+        order: 'asc',
+      });
 
       const safeName =
         kb.name
@@ -278,12 +302,28 @@ export default function KnowledgeBasePage() {
                 <div className="kb-list-header__actions">
                   <UiButton
                     type="button"
+                    onClick={() => setImportOpen(true)}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-2.5 text-sm font-medium text-[var(--kb-text)] hover:border-[var(--color-accent-muted)]"
+                  >
+                    <Upload size={15} />
+                    {t('kb.transfer.importEntry')}
+                  </UiButton>
+                  <UiButton
+                    type="button"
+                    onClick={() => setExportCenterOpen(true)}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-2.5 text-sm font-medium text-[var(--kb-text)] hover:border-[var(--color-accent-muted)]"
+                  >
+                    <ArchiveRestore size={15} />
+                    {t('kb.transfer.exportCenterEntry')}
+                  </UiButton>
+                  <UiButton
+                    type="button"
                     onClick={handleToggleBatch}
                     aria-pressed={batchMode}
                     className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors ${
                       batchMode
                         ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-                        : 'border-[var(--color-accent-soft)] bg-[var(--kb-card-bg)] text-[var(--color-accent)] hover:bg-[var(--color-surface-hover)]'
+                        : 'border-[var(--color-accent-soft)] bg-[var(--kb-card-bg)] text-[var(--color-accent)] hover:bg-[var(--color-surface-high)]'
                     }`}
                   >
                     <CheckSquare size={16} />
@@ -358,7 +398,7 @@ export default function KnowledgeBasePage() {
                         <UiButton
                           type="button"
                           onClick={() => setQuery('')}
-                          className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                          className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 text-sm font-medium text-[var(--color-text-variant)] transition-colors hover:text-[var(--color-text)]"
                         >
                           {t('common.clearFilters', {
                             defaultValue: '清除筛选',
@@ -376,10 +416,11 @@ export default function KnowledgeBasePage() {
                   batchMode={batchMode}
                   selected={selected}
                   onOpen={(kb) =>
-                    navigate(`/knowledge-bases/${kb.id}?tab=dataset`)
+                    navigate(`/knowledge-bases/${kb.id}?tab=items`)
                   }
                   onEdit={(kb) => setInfoTarget(kb)}
                   onExport={(kb) => void handleExport(kb)}
+                  onExportArchive={setExportTarget}
                   onDelete={setDeleteTarget}
                   onToggleSelect={handleToggleSelect}
                 />
@@ -441,6 +482,22 @@ export default function KnowledgeBasePage() {
         onDeleteConfirm={() => {
           if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
         }}
+      />
+
+      {exportTarget && (
+        <KnowledgeExportModal
+          open={true}
+          kb={exportTarget}
+          onClose={() => setExportTarget(null)}
+        />
+      )}
+      <KnowledgeExportCenterModal
+        open={exportCenterOpen}
+        onClose={() => setExportCenterOpen(false)}
+      />
+      <KnowledgeImportPackageModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
       />
 
       {batchDeleteOpen && (

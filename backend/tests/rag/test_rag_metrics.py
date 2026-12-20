@@ -48,7 +48,7 @@ class _FakeStore:
 
     async def search(self, *args, **kwargs) -> list[dict]:
         await asyncio.sleep(0.02)
-        return [{"score": 0.9, "text": "命中"}]
+        return [{"id": "c1", "score": 0.9, "similarity": 0.9, "text": "命中"}]
 
 
 def test_search_results_records_legs():
@@ -97,7 +97,7 @@ def test_leg_sums_close_to_total():
 
 
 def test_embedding_duration_recorded():
-    provider = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3")
+    provider = EmbeddingProvider(api_key="sk-test", model="BAAI/bge-m3", base_url="https://x/v1")
     before = _count("embedding_duration_seconds_count", {"kind": "document"})
     cache = MagicMock()
     cache.get = AsyncMock(return_value=None)
@@ -144,7 +144,12 @@ def test_llm_chat_sync_records_metrics():
         "safe_request",
         return_value=_Resp(payload),
     ):
-        assert rag_advanced._llm_chat_sync("提示词", "sk-test", model="test-model") == "回答"
+        assert (
+            rag_advanced._llm_chat_sync(
+                "提示词", "sk-test", model="test-model", base_url="https://x/v1"
+            )
+            == "回答"
+        )
 
     assert _count("llm_requests_total", {"model": "test-model", "status": "success"}) > before_req
     assert _count("llm_tokens_total", {"model": "test-model", "type": "prompt"}) > before_tok
@@ -159,7 +164,7 @@ def test_context_prefix_llm_records_metrics():
 
     with patch.object(rag_contextual, "safe_request", return_value=_Resp(payload)):
         prefixes = rag_contextual._request_prefixes(
-            "提示词", "sk-test", "test-model", None, 1
+            "提示词", "sk-test", "test-model", "https://x/v1", 1
         )
 
     assert prefixes == ["前缀一"]

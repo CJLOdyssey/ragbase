@@ -1,4 +1,4 @@
-import SidebarToggle from '../../studio/SidebarToggle';
+import SidebarToggle from '../../chat/SidebarToggle';
 import PageHeader from '@/components/shared/PageHeader';
 import PageShell from '@/components/shared/PageShell';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +9,7 @@ import ModelCenterContent from './ModelCenterContent';
  *
  * 与「用户管理」页同构：PageShell 白板 + PageHeader（inline 变体，
  * leading 是侧栏收起按钮）+ 内容区。列表内部沿用 model-center 既有
- * v6/v7 结构，因此这里不重复提供「添加模型」按钮 —— 它在列表工具栏里，
+ * 模型中心共享布局，因此这里不重复提供「添加模型」按钮 —— 它在列表工具栏里，
  * 与筛选器同排，避免同一动作出现两个入口。
  *
  * 入口仍留在底部用户菜单与聊天区模型下拉，不进侧边栏一级导航：

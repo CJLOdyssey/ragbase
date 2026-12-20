@@ -166,7 +166,7 @@ function TextModelField({
 
 /**
  * 知识库信息面板 —— 严格对应参考 HTML 的 sideBodyHtml。
- * 作为详情页右侧 d-side 展示，配置 Tab 已移除。
+ * 作为详情页右侧 d-side 展示。
  */
 export default function KbInfoPanel({
   kb,

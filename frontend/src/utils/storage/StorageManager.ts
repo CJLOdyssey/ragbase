@@ -1,20 +1,16 @@
 /**
- * StorageManager — 组合入口 (Facade)
+ * StorageManager — 本地存储统一入口。
  *
- * 组合 ValidationService + SessionManager，提供统一 API。
- * 消费者通过此入口访问各子服务，无需了解内部结构 (LoD)。
+ * 消费者通过此入口读写 localStorage，无需关心底层适配器。
  */
 import type { StorageAdapter } from './StorageAdapter';
 import { LocalStorageAdapter } from './StorageAdapter';
-import { ValidationService, isValidUserId } from './ValidationService';
-import { SessionManager, USER_ID_KEY } from './SessionManager';
 
 // ═══════════════════════════════════════════════════════════════════
 // 受管理的 localStorage 键
 // ═══════════════════════════════════════════════════════════════════
 
 export const STORAGE_KEYS = {
-  USER_ID: USER_ID_KEY,
   SELECTED_MODEL: 'ragbase-selected-model',
   RECENT_MODELS: 'ragbase-recent-models',
   CONVERSATIONS: 'ragbase-conversations',
@@ -28,39 +24,13 @@ export const STORAGE_KEYS = {
 // ═══════════════════════════════════════════════════════════════════
 
 export class StorageManager {
-  readonly validation: ValidationService;
-  readonly session: SessionManager;
   private storage: StorageAdapter;
 
   constructor(storage?: StorageAdapter) {
     this.storage = storage ?? new LocalStorageAdapter();
-    this.session = new SessionManager(this.storage);
-    this.validation = new ValidationService(this.storage);
-    this.validation.addRule({ key: USER_ID_KEY, validate: isValidUserId });
-  }
-
-  // ── 委托给 ValidationService ──────────────────────────────────
-
-  validateAll(): void {
-    this.validation.validateAll();
-  }
-
-  // ── 委托给 SessionManager ─────────────────────────────────────
-
-  getUserId(): string {
-    return this.session.getUserId();
-  }
-
-  setUserId(id: string): void {
-    this.session.setUserId(id);
-  }
-
-  ensureGuestId(): string {
-    return this.session.ensureGuestId();
   }
 
   clearSession(): void {
-    this.session.clearSession();
     this.storage.removeItem(STORAGE_KEYS.SELECTED_MODEL);
     this.storage.removeItem(STORAGE_KEYS.RECENT_MODELS);
     this.storage.removeItem(STORAGE_KEYS.CONVERSATIONS);

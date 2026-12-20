@@ -49,7 +49,7 @@ class TestWebSocketConcurrency:
             r = api.post("/api/sessions", json={"title": f"ws-bench-{i}"})
             assert r.status_code == 201, r.text
             sid = r.json()["id"]
-            r = api.post("/api/runs", json={"requirement": f"test {i}", "session_id": sid})
+            r = api.post("/api/runs", json={"question": f"test {i}", "session_id": sid})
             if r.status_code != 201:
                 continue  # 创建 run 失败时跳过（未配置 LLM 密钥）
             run_ids.append(r.json()["run_id"])
@@ -91,7 +91,7 @@ class TestWebSocketConcurrency:
         r = api.post("/api/sessions", json={"title": "ws-throughput"})
         assert r.status_code == 201, r.text
         sid = r.json()["id"]
-        r = api.post("/api/runs", json={"requirement": "throughput test", "session_id": sid})
+        r = api.post("/api/runs", json={"question": "throughput test", "session_id": sid})
         if r.status_code != 201:
             pytest.skip("Run creation failed (no LLM key)")
         run_id = r.json()["run_id"]

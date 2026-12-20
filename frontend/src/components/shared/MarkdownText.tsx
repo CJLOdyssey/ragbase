@@ -34,7 +34,7 @@ const components: Components = {
   },
   blockquote({ children }) {
     return (
-      <blockquote className="my-2 border-l-2 border-[var(--color-border-strong)] pl-3 text-[var(--color-text-secondary)]">
+      <blockquote className="my-2 border-l-2 border-[var(--color-border-strong)] pl-3 text-[var(--color-text-variant)]">
         {children}
       </blockquote>
     );
@@ -45,8 +45,8 @@ const components: Components = {
       <code
         className={
           isBlock
-            ? `block overflow-x-auto rounded-md bg-[var(--color-surface-raised)] p-3 font-mono text-[13px] leading-[1.6] ${className ?? ''}`
-            : 'rounded bg-[var(--color-surface-raised)] px-1 py-0.5 font-mono text-[0.92em]'
+            ? `block overflow-x-auto rounded-md bg-[var(--color-surface-low)] p-3 font-mono text-[13px] leading-[1.6] ${className ?? ''}`
+            : 'rounded bg-[var(--color-surface-low)] px-1 py-0.5 font-mono text-[0.92em]'
         }
       >
         {children}
@@ -77,7 +77,7 @@ const components: Components = {
   },
   th({ children }) {
     return (
-      <th className="border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-1 text-left font-medium">
+      <th className="border border-[var(--color-border)] bg-[var(--color-surface-low)] px-2 py-1 text-left font-medium">
         {children}
       </th>
     );
@@ -102,7 +102,7 @@ export default function MarkdownText({
 }) {
   return (
     <div
-      className={`break-words text-[var(--color-text-primary)] ${className}`.trim()}
+      className={`break-words text-[var(--color-text)] ${className}`.trim()}
       data-testid={testId}
     >
       <ReactMarkdown components={components}>{source}</ReactMarkdown>

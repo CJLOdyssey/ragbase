@@ -13,28 +13,28 @@ class TestRuns:
 
     # ── 创建 run ─────────────────────────────────────────────────────────
 
-    def test_create_run_empty_requirement(self, client):
-        resp = client.post("/api/runs", json={"requirement": ""}, headers={"X-User-ID": "admin"})
+    def test_create_run_empty_question(self, client):
+        resp = client.post("/api/runs", json={"question": ""})
         assert resp.status_code == 422
 
     def test_create_run_whitespace_only(self, client):
-        resp = client.post("/api/runs", json={"requirement": "   "}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"question": "   "})
         assert resp.status_code == 400
 
     def test_create_run_max_length(self, client):
         resp = client.post("/api/runs", json={
-            "requirement": "x" * 20000
-        }, headers={"X-User-ID": "admin"})
+            "question": "x" * 20000
+        })
         assert resp.status_code == 422
 
     @patch("routers.runs.load_config")
     def test_create_run_max_config_length(self, mock_config, client):
         mock_cfg = MagicMock()
-        mock_cfg.max_requirement_length = 10
+        mock_cfg.max_question_length = 10
         mock_config.return_value = mock_cfg
         resp = client.post("/api/runs", json={
-            "requirement": "x" * 20
-        }, headers={"X-User-ID": "admin"})
+            "question": "x" * 20
+        })
         assert resp.status_code == 400
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
@@ -42,7 +42,7 @@ class TestRuns:
         mock_service.create_run = AsyncMock(return_value={
             "run_id": "r-1", "status": "running", "session_id": "s-1",
         })
-        resp = client.post("/api/runs", json={"requirement": "build a website"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"question": "build a website"})
         assert resp.status_code == 201
         data = resp.json()
         assert data["run_id"] == "r-1"
@@ -51,20 +51,20 @@ class TestRuns:
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_create_run_value_error(self, mock_service, client):
         mock_service.create_run = AsyncMock(side_effect=ValueError("bad input"))
-        resp = client.post("/api/runs", json={"requirement": "test"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"question": "test"})
         assert resp.status_code == 400
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_create_run_http_exception_reraise(self, mock_service, client):
         from fastapi import HTTPException
         mock_service.create_run = AsyncMock(side_effect=HTTPException(status_code=400, detail="bad"))
-        resp = client.post("/api/runs", json={"requirement": "test"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"question": "test"})
         assert resp.status_code == 400
 
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_create_run_generic_error(self, mock_service, client):
         mock_service.create_run = AsyncMock(side_effect=RuntimeError("something broke"))
-        resp = client.post("/api/runs", json={"requirement": "test"}, headers={"X-User-ID": "admin"})
+        resp = client.post("/api/runs", json={"question": "test"})
         assert resp.status_code == 500
 
     # ── 获取 run 详情 ───────────────────────────────────────────────────
@@ -72,7 +72,7 @@ class TestRuns:
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_get_run_detail_found(self, mock_service, client):
         mock_service.get_run = AsyncMock(return_value={
-            "id": "r-1", "requirement": "test", "status": "converged",
+            "id": "r-1", "question": "test", "status": "completed",
             "session_id": "s-1", "messages": [],
         })
         resp = client.get("/api/runs/r-1")
@@ -101,7 +101,7 @@ class TestRuns:
     def test_get_run_detail_scoped_to_caller(self, mock_service, client):
         """GET /runs/{id} 必须携带调用者身份 → 服务层归属校验 (BOLA 防护)。"""
         mock_service.get_run = AsyncMock(return_value={
-            "id": "r-1", "requirement": "test", "status": "converged",
+            "id": "r-1", "question": "test", "status": "completed",
             "session_id": "s-1", "messages": [],
         })
         resp = client.get("/api/runs/r-1")
@@ -130,7 +130,7 @@ class TestRuns:
     @patch("routers.runs.run_service", new_callable=MagicMock)
     def test_list_runs_success(self, mock_service, client):
         mock_service.list_runs = AsyncMock(return_value=[
-            {"id": "r-1", "requirement": "t1", "status": "converged", "session_id": "s1"},
+            {"id": "r-1", "question": "t1", "status": "completed", "session_id": "s1"},
         ])
         resp = client.get("/api/runs")
         assert resp.status_code == 200
@@ -161,13 +161,13 @@ class TestRuns:
 
     def test_run_request_validation(self):
         from routers.runs import RunRequest
-        req = RunRequest(requirement="hello")
-        assert req.requirement == "hello"
+        req = RunRequest(question="hello")
+        assert req.question == "hello"
         assert req.session_id is None
 
     def test_run_request_camel_case_aliases(self):
         from routers.runs import RunRequest
-        req = RunRequest(requirement="test", sessionId="s1", keyId="k1")
+        req = RunRequest(question="test", sessionId="s1", keyId="k1")
         assert req.session_id == "s1"
         assert req.key_id == "k1"
 

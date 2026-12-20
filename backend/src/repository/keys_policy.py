@@ -11,7 +11,7 @@ def is_model_enabled(
     advanced_config: dict[str, Any] | None,
     model: str,
 ) -> bool:
-    """模型未显式标记为 disabled 时视为启用（兼容存量数据）。"""
+    """模型未显式标记为 disabled 时视为启用。"""
     entry = (advanced_config or {}).get(model)
     return not (isinstance(entry, dict) and entry.get("enabled") is False)
 

@@ -33,7 +33,6 @@ export interface TestState {
 }
 
 export const ADVANCED_CAPS = [
-  { key: 'tools', label: '工具调用', available: false, note: '运行时未接入' },
   { key: 'vision', label: '图片输入', available: false, note: '运行时未接入' },
   { key: 'reasoning', label: '思考模式', available: false, note: '运行时未接入' },
 ] as const;

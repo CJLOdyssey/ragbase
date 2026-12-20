@@ -13,11 +13,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from core.infra.database import (
+    get_session_factory,
+)
+from orm import (
     FeedbackLog,
     FeedbackReviewDB,
     KnowledgeBaseDB,
     KnowledgeItemDB,
-    get_session_factory,
 )
 from sqlalchemy import func, or_, select
 

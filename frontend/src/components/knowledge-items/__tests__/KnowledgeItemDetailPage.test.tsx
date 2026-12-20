@@ -17,6 +17,7 @@ const { mocks, kbMocks, kbState, navMock } = vi.hoisted(() => ({
     addKnowledgeItemChunk: vi.fn(),
     updateKnowledgeItemChunk: vi.fn(),
     addQaChunks: vi.fn(),
+    exportKnowledgeItemChunks: vi.fn().mockResolvedValue(undefined),
     indexKnowledgeItem: vi.fn().mockResolvedValue({ indexed: true, chunks: 2 }),
     retryIndexKnowledgeItem: vi.fn().mockResolvedValue({ retrying: true }),
     getIndexProgress: vi.fn().mockResolvedValue({
@@ -126,68 +127,49 @@ beforeEach(() => {
 });
 
 describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
-  it('shows failed status and indexes directly when no params were saved', async () => {
+  it('shows failed status and three recovery actions', async () => {
     renderPage();
     expect(await screen.findByTestId('detail-status-failed')).toBeTruthy();
     expect(screen.getByText('first chunk')).toBeTruthy();
     expect(screen.getByText('second chunk')).toBeTruthy();
     expect(mocks.listAllKnowledgeItemChunks).toHaveBeenCalledWith('a1');
-
-    // 从未提交过参数：头部只有「建立索引」，不再提供文件级重试
-    const index = screen.getByTestId('detail-index-action');
-    expect(index).toHaveTextContent('建立索引');
-    expect(screen.queryByTestId('detail-retrain-action')).toBeNull();
-    expect(screen.queryByTestId('detail-more-actions')).toBeNull();
-
-    fireEvent.click(index);
-    await waitFor(() =>
-      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('a1', undefined),
-    );
-    expect(mocks.retryIndexKnowledgeItem).not.toHaveBeenCalled();
+    expect(screen.getByTestId('detail-export-action')).toHaveTextContent('导出分块');
+    expect(screen.getByTestId('detail-reindex-action')).toHaveTextContent('调整索引参数');
+    expect(screen.getByTestId('detail-append-action')).toHaveTextContent('追加分块');
+    expect(screen.queryByTestId('detail-index-action')).toBeNull();
+    expect(screen.queryByText('CHUNK')).toBeNull();
   });
 
-  it('reindexes with parameters taken from the saved snapshot', async () => {
+  it('polls progress for a queued reindex even when cached indexed is true', async () => {
     mocks.getKnowledgeItem.mockResolvedValue({
       ...DOC,
-      parseConfig: {
-        chunk_size: 800,
-        overlap: 80,
-        param_mode: 'custom',
-        chunk_mode: 'length',
-        max_chunk_size: 2000,
-        index_size: 512,
-        chunk_condition: 'length',
-        chunk_length_threshold: 1200,
-        processing_mode: 'chunk',
-        pdf_enhanced_parsing: true,
-      },
+      indexError: null,
+      indexed: true,
+      indexStatus: 'queued',
     });
     renderPage();
-    const retrain = await screen.findByTestId('detail-retrain-action');
-    expect(retrain).toHaveTextContent('调整训练参数');
+    expect(await screen.findByTestId('detail-status-processing')).toBeTruthy();
+    await waitFor(() => expect(mocks.getIndexProgress).toHaveBeenCalledWith('a1'));
+  });
 
-    fireEvent.click(retrain);
-    expect(await screen.findByTestId('reindex-params')).toBeTruthy();
-    expect(screen.getByTestId('reindex-maxChunkSize')).toHaveValue(2000);
-
-    fireEvent.change(screen.getByTestId('reindex-maxChunkSize'), {
-      target: { value: '1200' },
+  it('navigates to the reindex page instead of opening a modal', async () => {
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...DOC,
+      parseConfig: { chunk_size: 800, overlap: 80, index_size: 1024 },
     });
-    fireEvent.click(screen.getByTestId('reindex-next'));
-    fireEvent.click(screen.getByTestId('reindex-next'));
-    fireEvent.click(screen.getByTestId('reindex-submit'));
+    renderPage();
+    const reindex = await screen.findByTestId('detail-reindex-action');
+    fireEvent.click(reindex);
+    expect(navMock).toHaveBeenCalledWith('/knowledge-items/a1/reindex');
+    expect(screen.queryByTestId('reindex-params')).toBeNull();
+  });
 
+  it('exports chunks directly from the single export button', async () => {
+    renderPage();
+    await screen.findByTestId('detail-status-failed');
+    fireEvent.click(screen.getByTestId('detail-export-action'));
     await waitFor(() =>
-      expect(mocks.indexKnowledgeItem).toHaveBeenCalledWith('a1', expect.objectContaining({
-        paramMode: 'custom',
-        chunkMode: 'length',
-        maxChunkSize: 1200,
-        indexSize: 512,
-        chunkCondition: 'length',
-        chunkLengthThreshold: 1200,
-        processingMode: 'chunk',
-        pdfEnhancedParsing: true,
-      })),
+      expect(mocks.exportKnowledgeItemChunks).toHaveBeenCalledWith('a1', 'handbook.pdf'),
     );
   });
 
@@ -196,7 +178,7 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     mocks.getKnowledgeItem.mockResolvedValue(IMG);
     renderPage();
     expect(await screen.findByTestId('detail-status-noIndex')).toBeTruthy();
-    expect(screen.getByTestId('detail-insert-action')).toBeDisabled();
+    expect(screen.getByTestId('detail-append-action')).toBeDisabled();
 
     const view = screen.getByTestId('view-original-content');
     expect(view).toHaveTextContent('查看原始内容');
@@ -224,7 +206,7 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     expect(screen.queryByText('改写后的答案')).toBeNull();
   });
 
-  it('renders parser config driven metadata in info panel', async () => {
+  it('merges item parse snapshot over KB defaults and shows real index_size', async () => {
     kbState.data = {
       id: 'kb-1',
       name: 'KB',
@@ -233,13 +215,31 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
         processing_mode: 'qa',
         title_index: true,
         image_index: false,
-        auto_supp_index: true,
         chunk_size: 500,
         overlap: 50,
+        index_size: 512,
       },
     };
+    mocks.getKnowledgeItem.mockResolvedValue({
+      ...DOC,
+      source: 'url',
+      rawTextLength: 3456,
+      parseConfig: {
+        processing_mode: 'chunk',
+        chunk_size: 900,
+        overlap: 90,
+        index_size: 1024,
+        pdf_enhanced_parsing: false,
+      },
+    });
     renderPage();
-    expect(await screen.findByText('QA 存储')).toBeTruthy();
-    expect(screen.getByText('handbook.pdf', { selector: 'p' })).toBeTruthy();
+    const panel = await screen.findByTestId('ki-info-panel');
+    expect(panel).toHaveTextContent('分块存储');
+    expect(panel).not.toHaveTextContent('QA 存储');
+    expect(panel).toHaveTextContent('网页链接');
+    expect(panel).toHaveTextContent('3456');
+    expect(screen.getByText('分块大小').parentElement).toHaveTextContent('分块大小900');
+    // overlap=90 不能被误当成「索引大小」展示，必须展示 index_size=1024。
+    expect(screen.getByText('索引大小').parentElement).toHaveTextContent('索引大小1024');
   });
 });

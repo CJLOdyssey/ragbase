@@ -19,7 +19,7 @@ class TestRequireRoleReturnsCallable:
         assert callable(dep)
 
     def test_multiple_names(self):
-        dep = require_role("admin", "manager", "editor")
+        dep = require_role("admin", "auditor", "member")
         assert callable(dep)
 
 
@@ -42,34 +42,34 @@ class TestRBACMode:
         assert "权限不足" in exc.value.detail
 
     def test_any_of_multiple_roles_passes(self):
-        checker = require_role("admin", "manager", "editor")
-        user = _make_user(["editor"])
+        checker = require_role("admin", "auditor", "member")
+        user = _make_user(["auditor"])
         result = checker(current_user=user)
         assert result is user
 
     def test_multiple_roles_none_match_raises_403(self):
-        checker = require_role("admin", "manager")
-        user = _make_user(["viewer", "guest"])
+        checker = require_role("admin", "auditor")
+        user = _make_user(["member"])
         with pytest.raises(HTTPException) as exc:
             checker(current_user=user)
         assert exc.value.status_code == 403
 
     def test_user_with_multiple_roles_one_match_passes(self):
         checker = require_role("admin")
-        user = _make_user(["member", "admin", "viewer"])
+        user = _make_user(["member", "admin", "auditor"])
         result = checker(current_user=user)
         assert result is user
 
     def test_first_role_matches(self):
         """OR 语义：列表中第一个角色匹配。"""
-        checker = require_role("viewer", "admin")
-        user = _make_user(["viewer"])
+        checker = require_role("auditor", "admin")
+        user = _make_user(["auditor"])
         result = checker(current_user=user)
         assert result is user
 
     def test_second_role_matches(self):
         """OR 语义：列表中第二个角色匹配。"""
-        checker = require_role("admin", "viewer")
-        user = _make_user(["viewer"])
+        checker = require_role("admin", "auditor")
+        user = _make_user(["auditor"])
         result = checker(current_user=user)
         assert result is user

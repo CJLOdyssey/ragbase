@@ -1,12 +1,12 @@
 /**
  * API 密钥页独有样式：状态分段控件 + 行内尾号 + 重命名弹窗。
- * 列表、工具栏、空态、行布局等共享样式复用 model-center.css 里的 v6-*。
+ * 列表、工具栏、空态、行布局等共享样式复用 model-center.css 里的 rb-*。
  */
 
 /* 列宽全部走 fr 比例分配（不写死像素）：名称按内容比例收缩，
    其余列按内容长度分配弹性份数，窗口变化时各列同步拉伸/收缩，
    不出现「名称独占余量、右侧列被挤死」的失衡分配。 */
-.mc7-root .v6-row.kv-row {
+.mc-root .rb-row.kv-row {
   grid-template-columns:
     minmax(0, 2fr)    /* 名称 */
     minmax(0, 1.4fr)  /* API KEY */
@@ -17,7 +17,7 @@
     minmax(0, 1fr);   /* 操作 */
 }
 
-.mc7-root #credCols {
+.mc-root #credCols {
   grid-template-columns:
     minmax(0, 2fr)    /* 名称 */
     minmax(0, 1.4fr)  /* API KEY */
@@ -29,32 +29,32 @@
 }
 
 /* API KEY 列：只展示掩码尾号，左对齐，与表头一致 */
-.mc7-root .kv-mask-cell {
+.mc-root .kv-mask-cell {
   min-width: 0;
   font-size: 12px;
   letter-spacing: 0.04em;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.mc7-root .kv-count-num {
+.mc-root .kv-count-num {
   font-size: var(--text-sm);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
 /* 状态列表头居中：模型页的状态列是第 5 列（4/5/6 列已居中），
    本页状态是第 4 列，不命中共享规则 —— 单独对齐，避免表头左对齐
-   与单元格内容（.v6-row-status 已 flex 居中）错位。 */
-.mc7-root #credCols > span:nth-child(4) {
+   与单元格内容（.rb-row-status 已 flex 居中）错位。 */
+.mc-root #credCols > span:nth-child(4) {
   text-align: center;
 }
 
 /* ── 重命名弹窗 ───────────────────────────────────────────── */
-.mc7-root .kv-modal-mask {
+.mc-root .kv-modal-mask {
   position: fixed;
   inset: 0;
   z-index: var(--z-modal, 1210);
@@ -65,7 +65,7 @@
   background: rgba(15, 17, 23, 0.42);
 }
 
-.mc7-root .kv-modal {
+.mc-root .kv-modal {
   width: 420px;
   max-width: 100%;
   padding: 20px;
@@ -75,24 +75,24 @@
   box-shadow: 0 24px 60px rgba(17, 18, 20, 0.24);
 }
 
-.mc7-root .kv-modal-title {
+.mc-root .kv-modal-title {
   margin: 0;
   font-size: var(--text-base);
   font-weight: 600;
 }
 
-.mc7-root .kv-modal-desc {
+.mc-root .kv-modal-desc {
   margin: 8px 0 14px;
   font-size: var(--text-xs);
   line-height: 1.7;
-  color: var(--color-text-secondary);
+  color: var(--color-text-variant);
 }
 
-.mc7-root .kv-modal-desc b {
-  color: var(--color-text-primary);
+.mc-root .kv-modal-desc b {
+  color: var(--color-text);
 }
 
-.mc7-root .kv-input {
+.mc-root .kv-input {
   width: 100%;
   height: 36px;
   padding: 0 10px;
@@ -100,35 +100,35 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: 8px;
   font-size: var(--text-sm);
-  color: var(--color-text-primary);
+  color: var(--color-text);
   outline: none;
 }
 
-.mc7-root .kv-input:focus {
+.mc-root .kv-input:focus {
   border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
-.mc7-root .kv-modal-hint {
+.mc-root .kv-modal-hint {
   margin: 8px 0 0;
   font-size: var(--text-xs);
 }
 
-.mc7-root .kv-modal-hint.is-error {
+.mc-root .kv-modal-hint.is-error {
   color: var(--color-danger);
 }
 
-.mc7-root .kv-modal-hint.is-warn {
+.mc-root .kv-modal-hint.is-warn {
   color: var(--color-warning);
 }
 
-.mc7-root .kv-modal-ops {
+.mc-root .kv-modal-ops {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 18px;
 }
 
-.mc7-root .kv-btn {
+.mc-root .kv-btn {
   height: 32px;
   padding: 0 14px;
   border-radius: 8px;
@@ -136,29 +136,29 @@
   cursor: pointer;
 }
 
-.mc7-root .kv-btn.is-quiet {
-  background: var(--color-surface-hover);
-  color: var(--color-text-secondary);
+.mc-root .kv-btn.is-quiet {
+  background: var(--color-surface-high);
+  color: var(--color-text-variant);
   border: 1px solid var(--color-border-subtle);
 }
 
-.mc7-root .kv-btn.is-primary {
+.mc-root .kv-btn.is-primary {
   background: var(--color-accent);
   color: var(--color-text-on-accent);
   border: 1px solid transparent;
 }
 
-.mc7-root .kv-btn.is-primary:disabled {
+.mc-root .kv-btn.is-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
 /* 窄屏降级：不写像素，只隐藏次要列，让名称 / 供应商 / 状态 / 操作保留可读 */
 @media (max-width: 760px) {
-  .mc7-root .kv-mask-cell,
-  .mc7-root .kv-date-cell,
-  .mc7-root #credCols > span:nth-child(2),
-  .mc7-root #credCols > span:nth-child(6) {
+  .mc-root .kv-mask-cell,
+  .mc-root .kv-date-cell,
+  .mc-root #credCols > span:nth-child(2),
+  .mc-root #credCols > span:nth-child(6) {
     display: none;
   }
 }

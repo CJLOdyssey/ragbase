@@ -67,6 +67,5 @@ class Events:
     """应用中统一使用的规范事件名称。"""
 
     RUN_CREATED = "run:created"
-    AGENT_CONFIG_CHANGED = "agent_config:changed"
     KEY_CREATED = "key:created"
     KEY_DELETED = "key:deleted"

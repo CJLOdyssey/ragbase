@@ -13,7 +13,7 @@ interface Props {
  * 检索漏斗：总检索 → 有命中。
  *
  * 只承载“检索次数”单位，不与反馈条数拼成一条漏斗——
- * 后者按 run 去重，单位不同，拼接会制造“评价数 > 回答数”的假漏斗。
+ * 后者按回答去重，单位不同，拼接会制造“评价数 > 回答数”的假漏斗。
  */
 export default function RetrievalFunnel({ summary }: Props) {
   const { t } = useTranslation();
@@ -37,7 +37,7 @@ export default function RetrievalFunnel({ summary }: Props) {
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
-      <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text-primary)]">
+      <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text)]">
         {t('monitoring.funnel.retrievalTitle')}
       </h3>
       {retrieval.total === 0 ? (

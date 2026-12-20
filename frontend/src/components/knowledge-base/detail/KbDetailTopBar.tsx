@@ -1,4 +1,4 @@
-import SidebarToggle from '../../studio/SidebarToggle';
+import SidebarToggle from '../../chat/SidebarToggle';
 import type { KnowledgeBase } from '@/data/knowledge_bases';
 import UiButton from '@/ui/button';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ interface KbDetailTopBarProps {
   onBack: () => void;
   onChange: (tab: KbDetailTab) => void;
   canSearch?: boolean;
+  onExport?: () => void;
 }
 
 /**
@@ -23,13 +24,14 @@ export default function KbDetailTopBar({
   onBack,
   onChange,
   canSearch = true,
+  onExport,
 }: KbDetailTopBarProps) {
   const { t } = useTranslation();
 
   return (
-    <header className="kb-workbench-nav">
+    <header className="kb-view-nav">
       <nav
-        className="kb-workbench-crumbs"
+        className="kb-view-crumbs"
         aria-label={t('kb.detail.breadcrumbLabel', {
           defaultValue: '知识库路径',
         })}
@@ -39,17 +41,28 @@ export default function KbDetailTopBar({
         <UiButton type="button" onClick={onBack}>
           {t('kb.detail.root', { defaultValue: '根目录' })}
         </UiButton>
-        <span className="kb-workbench-crumbs__sep" aria-hidden="true">
+        <span className="kb-view-crumbs__sep" aria-hidden="true">
           /
         </span>
-        <span className="kb-workbench-crumbs__current" title={kb.name}>
+        <span className="kb-view-crumbs__current" title={kb.name}>
           {kb.name}
         </span>
       </nav>
 
       <KbDetailTabs active={active} onChange={onChange} canSearch={canSearch} />
 
-      <div className="kb-workbench-nav__tail" aria-hidden="true" />
+      <div className="kb-view-nav__tail">
+        {onExport && (
+          <UiButton
+            type="button"
+            onClick={onExport}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--kb-card-border)] bg-[var(--kb-card-bg)] px-2.5 text-xs font-medium text-[var(--kb-text)] hover:border-[var(--color-accent-muted)]"
+            data-testid="kb-view-export"
+          >
+            {t('kb.transfer.exportEntry', { defaultValue: '导出知识库归档' })}
+          </UiButton>
+        )}
+      </div>
     </header>
   );
 }

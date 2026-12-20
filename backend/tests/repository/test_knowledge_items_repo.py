@@ -62,12 +62,17 @@ async def test_set_knowledge_item_index_result_persists_error() -> None:
     assert failed is not None
     assert failed.indexed is False
     assert failed.index_error == "startxref not found"
+    assert failed.index_status == "failed"
 
-    await set_knowledge_item_index_result(knowledge_item.id, True, None)
+    await set_knowledge_item_index_result(
+        knowledge_item.id, True, None, raw_text_length=321
+    )
     ok = await get_knowledge_item(knowledge_item.id)
     assert ok is not None
     assert ok.indexed is True
+    assert ok.index_status == "indexed"
     assert ok.index_error is None
+    assert ok.raw_text_length == 321
 
 
 @pytest.mark.asyncio
@@ -124,3 +129,48 @@ async def test_set_knowledge_item_parse_config_owner_only() -> None:
     assert await set_knowledge_item_parse_config(knowledge_item.id, "u2", {"chunk_size": 1}) is None
     cleared = await set_knowledge_item_parse_config(knowledge_item.id, "u1", None)
     assert cleared is not None and cleared.parse_config is None
+
+
+@pytest.mark.asyncio
+async def test_index_retry_backoff_and_prepare_restore_roundtrip() -> None:
+    """失败累计退避、成功清零；入队前准备清空状态且可原样回滚。"""
+    from repository.knowledge_items import (
+        get_knowledge_item,
+        prepare_knowledge_item_index_retry,
+        restore_knowledge_item_index_retry,
+    )
+
+    item = await create_knowledge_item("u1", "retry.pdf", "document", 10, "/tmp/retry.pdf")
+    await set_knowledge_item_index_result(item.id, False, "first failure")
+    first = await get_knowledge_item(item.id)
+    assert first is not None and first.index_retry_count == 1
+    assert first.index_next_retry_at is not None
+
+    await set_knowledge_item_index_result(item.id, False, "second failure")
+    second = await get_knowledge_item(item.id)
+    assert second is not None and second.index_retry_count == 2
+    assert second.index_next_retry_at > first.index_next_retry_at
+
+    snapshot = await prepare_knowledge_item_index_retry(item.id)
+    assert snapshot is not None
+    prepared = await get_knowledge_item(item.id)
+    assert prepared is not None
+    assert prepared.indexed is False
+    assert prepared.index_status == "queued"
+    assert prepared.index_error is None
+    assert prepared.index_retry_count == 0
+    assert prepared.index_next_retry_at is None
+
+    await restore_knowledge_item_index_retry(item.id, snapshot)
+    restored = await get_knowledge_item(item.id)
+    assert restored is not None
+    assert restored.index_status == "failed"
+    assert restored.index_error == "second failure"
+    assert restored.index_retry_count == 2
+    assert restored.index_next_retry_at == second.index_next_retry_at
+
+    await set_knowledge_item_index_result(item.id, True, None)
+    done = await get_knowledge_item(item.id)
+    assert done is not None
+    assert done.index_retry_count == 0
+    assert done.index_next_retry_at is None

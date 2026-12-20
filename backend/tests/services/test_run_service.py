@@ -36,7 +36,7 @@ class TestRunService:
         assert isinstance(run_service, RunService)
 
     @pytest.mark.asyncio
-    async def test_create_run_requires_requirement(self):
+    async def test_create_run_requires_question(self):
         from services.run_service import RunService
 
         svc = RunService()
@@ -66,7 +66,7 @@ class TestRunService:
 
             with pytest.raises(ValueError, match="API Key"):
                 await svc.create_run(
-                    requirement="test requirement",
+                    question="test question",
                     session_id=None,
                     user_id="user-1",
                 )
@@ -97,7 +97,7 @@ class TestRunService:
             mock_buffer.return_value = None
 
             result = await svc.create_run(
-                requirement="hello world",
+                question="hello world",
                 session_id=None,
                 user_id="user-1",
                 key_id="key-1",
@@ -133,7 +133,7 @@ class TestRunService:
             mock_db_create_run.return_value = "run-999"
 
             result = await svc.create_run(
-                requirement="continue this",
+                question="continue this",
                 session_id="sess-existing",
                 user_id="user-1",
             )
@@ -167,7 +167,7 @@ class TestRunService:
             mock_db_create_run.return_value = "run-new"
 
             result = await svc.create_run(
-                requirement="new session please",
+                question="new session please",
                 session_id="sess-nonexistent",
                 user_id="user-1",
             )
@@ -191,7 +191,7 @@ class TestRunService:
 
             with pytest.raises(ValueError, match="无权访问"):
                 await svc.create_run(
-                    requirement="hi",
+                    question="hi",
                     session_id="sess-other",
                     user_id="user-1",
                 )
@@ -272,7 +272,7 @@ class TestRunService:
 
             with pytest.raises(Exception, match="DB down"):
                 await svc.create_run(
-                    requirement="fail",
+                    question="fail",
                     session_id=None,
                     user_id="user-1",
                 )
@@ -354,11 +354,10 @@ class TestRunService:
             mock_run = MagicMock()
             mock_run.id = "run-1"
             mock_run.session_id = "sess-1"
-            mock_run.requirement = "test"
-            mock_run.pm_document = None
-            mock_run.code = None
-            mock_run.review = None
-            mock_run.approved = False
+            mock_run.question = "test"
+            mock_run.answer = ""
+            mock_run.parent_run_id = None
+            mock_run.question_versions = None
             mock_run.status = "completed"
             mock_run.created_at = datetime(2025, 1, 1, tzinfo=UTC)
             mock_run.updated_at = datetime(2025, 1, 2, tzinfo=UTC)
@@ -367,10 +366,8 @@ class TestRunService:
             mock_msg = MagicMock()
             mock_msg.id = "msg-1"
             mock_msg.role = "user"
-            mock_msg.agent_name = None
             mock_msg.content = "hello"
             mock_msg.thinking = None
-            mock_msg.round_number = 1
             mock_msg.created_at = datetime(2025, 1, 1, tzinfo=UTC)
             mock_get_msgs.return_value = [mock_msg]
 
@@ -388,11 +385,10 @@ class TestRunService:
             mock_run = MagicMock()
             mock_run.id = "run-list"
             mock_run.session_id = "sess-1"
-            mock_run.requirement = "list test"
-            mock_run.pm_document = None
-            mock_run.code = None
-            mock_run.review = None
-            mock_run.approved = False
+            mock_run.question = "list test"
+            mock_run.answer = ""
+            mock_run.parent_run_id = None
+            mock_run.question_versions = None
             mock_run.status = "completed"
             mock_run.created_at = datetime(2025, 1, 1, tzinfo=UTC)
             mock_run.updated_at = datetime(2025, 1, 2, tzinfo=UTC)
@@ -413,8 +409,8 @@ class TestRunService:
             mock_get_runs.assert_called_once_with(limit=100)
 
     @pytest.mark.asyncio
-    async def test_create_run_dispatches_agent_to_celery_when_enabled(self, monkeypatch):
-        """RUN_DISPATCH=celery — 使用 run_agent.delay，不在进程内 create_task。"""
+    async def test_create_run_dispatches_chat_to_celery_when_enabled(self, monkeypatch):
+        """RUN_DISPATCH=celery — 使用 run_chat.delay，不在进程内 create_task。"""
         from services import run_service as rs
         from tasks import registry as _reg
 
@@ -423,7 +419,7 @@ class TestRunService:
 
         captured: dict = {}
         monkeypatch.setattr(
-            _reg, "run_agent",
+            _reg, "run_chat",
             type("FakeTask", (), {"delay": lambda *a, **kw: captured.update(kw) or None})(),
         )
 
@@ -449,7 +445,7 @@ class TestRunService:
             mock_db_create_run.return_value = "run-celery"
 
             result = await svc.create_run(
-                requirement="hi",
+                question="hi",
                 session_id=None,
                 user_id="user-1",
                 key_id="key-1",
@@ -489,7 +485,7 @@ class TestRunService:
             mock_db_create_run.return_value = "run-thread"
 
             result = await svc.create_run(
-                requirement="hi",
+                question="hi",
                 session_id=None,
                 user_id="user-1",
                 key_id="key-1",

@@ -1,7 +1,7 @@
 """提供商定义 —— 能力、base URL 和文档地址。
 
 通过 GET /api/providers 向前端提供供应商元数据。
-能力词表统一取自 ``domain.capabilities``（6 类），不在此处维护第二套别名。
+能力词表统一取自 ``domain.capabilities``（5 类），不在此处维护第二套别名。
 
 新增提供商只需更新 PROVIDERS 字典；能力值若越界，导入时即报错。
 """
@@ -16,7 +16,7 @@ from fastapi import APIRouter
 # xAI/Groq/Mistral/NVIDIA/OpenRouter 业界聚合实证；豆包/千帆/混元/阶跃为
 # 公开信息，个别可能随厂商调整 — 用户在表单中可随时修改）。
 #
-# 只登记运行时真能打通的供应商：本项目所有出站请求都走 OpenAI 兼容形态
+# 只登记运行时真能打通的供应商：所有出站请求都走 OpenAI 兼容形态
 # （Authorization: Bearer + /chat/completions、/embeddings、/rerank），
 # 没有 Anthropic /v1/messages 之类的原生协议适配层，故不收录 Anthropic。
 PROVIDERS: dict[str, dict[str, Any]] = {
@@ -128,29 +128,22 @@ PROVIDERS: dict[str, dict[str, Any]] = {
         "capabilities": ["llm", "embedding"],
         "docs_url": "https://ollama.com/download",
     },
-    "tavily": {
-        "name": "Tavily AI Search",
-        "base_url": "",
-        "capabilities": ["tool"],
-        "docs_url": "https://app.tavily.com",
-    },
     "custom": {
         "name": "自定义",
         "base_url": "",
-        # 自定义供应商由用户填写接入点，能力不做限制，统一按 6 类登记。
+        # 自定义供应商由用户填写接入点，能力不做限制，统一按 5 类登记。
         "capabilities": [
             "llm",
             "embedding",
             "rerank",
             "speech2text",
             "tts",
-            "tool",
         ],
         "docs_url": None,
     },
 }
 
-# 词表护栏：能力值必须落在 domain.capabilities 的 6 类内。
+# 词表护栏：能力值必须落在 domain.capabilities 的 5 类内。
 for _provider, _info in PROVIDERS.items():
     _unknown = set(_info["capabilities"]) - VALID_CAPABILITIES
     if _unknown:

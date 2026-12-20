@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Dropdown } from 'antd';
 import {
   ArrowLeft,
   FileText,
@@ -10,15 +9,14 @@ import {
   Search,
 } from '@/components/icons/modules';
 import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
+import type { KnowledgeItem } from '../../types/knowledgeItems';
 import {
   deleteKnowledgeItemChunk,
+  exportKnowledgeItemChunks,
   getIndexProgress,
   getKnowledgeItem,
-  indexKnowledgeItem,
   listAllKnowledgeItemChunks,
-  toggleKnowledgeItemChunk,
 } from '@/data/knowledge_items';
-import type { IndexParseOptions } from '../../api/client/knowledgeItems';
 import { useKbDetail } from '../knowledge-base/detail/useKbDetail';
 import UiButton from '@/ui/button';
 import UiInput from '@/ui/input';
@@ -29,14 +27,9 @@ import { StatusPill } from '../shared/list/badges';
 import { statusColor } from '../shared/statusColors';
 import ChunkCard from './ChunkCard';
 import KnowledgeItemInfoPanel from './KnowledgeItemInfoPanel';
-import InsertIndexModal from './InsertIndexModal';
-import ReindexParamsModal from './ReindexParamsModal';
-import { toWizardConfig } from './import-wizard/import_wizard_types';
-import { getKnowledgeItemStatus } from './knowledgeItemUtils';
+import ChunkEditorModal from './ChunkEditorModal';
+import { getKnowledgeItemStatus, hasActiveIndexStatus } from './knowledgeItemUtils';
 import { useToast } from '../../utils/useToast';
-import { exportChunks, type ChunkExportFormat } from './chunkExport';
-
-const INDEX_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
 function errorText(err: unknown, fallback: string): string {
   const message = (err as { message?: string } | null)?.message;
@@ -48,11 +41,11 @@ function errorText(err: unknown, fallback: string): string {
  *
  * 布局（对照参考稿）：
  *   第一行：返回
- *   第二行：文件名 + 分隔线以上操作区（导出分块 / 调整训练参数 / 插入）
+ *   第二行：文件名 + 分隔线以上操作区（导出分块 / 调整索引参数 / 追加）
  *   第三行：数据统计 + 状态徽标 │ 搜索
  *   主体：左侧分块列表 + 底部「已加载全部」；右侧元数据面板
  *
- * 全部使用项目 token（--color-*）与 src/ui、shared 原语，无自建样式体系。
+ * 全部使用站点 token（--color-*）与 src/ui、shared 原语，无自建样式体系。
  */
 export default function KnowledgeItemDetailPage() {
   const { t } = useTranslation();
@@ -62,16 +55,20 @@ export default function KnowledgeItemDetailPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [keyword, setKeyword] = useState('');
-  const [insertOpen, setInsertOpen] = useState(false);
+  const [appendOpen, setAppendOpen] = useState(false);
   const [editingChunk, setEditingChunk] = useState<KnowledgeItemChunk | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KnowledgeItemChunk | null>(null);
-  const [paramsOpen, setParamsOpen] = useState(false);
-  const [indexingDeadline, setIndexingDeadline] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const itemQuery = useQuery({
     queryKey: ['knowledge-item-detail', id],
     queryFn: () => getKnowledgeItem(id!),
     enabled: Boolean(id),
+    // 持久化 queued/processing 时持续刷新条目本身，进度 key 过期也不丢终态。
+    refetchInterval: (query) => {
+      const data = query.state.data as KnowledgeItem | undefined;
+      return data && hasActiveIndexStatus(data) ? 2000 : false;
+    },
   });
   const chunksQuery = useQuery({
     queryKey: ['knowledge_item-chunks', id],
@@ -84,15 +81,24 @@ export default function KnowledgeItemDetailPage() {
 
   const isDocument = item?.knowledgeItemType === 'document';
   const canIndex = Boolean(isDocument && item?.knowledgeBaseId);
+  const backendIndexActive = Boolean(item && hasActiveIndexStatus(item));
   const progressQuery = useQuery({
     queryKey: ['knowledge-item-progress', id],
     queryFn: () => getIndexProgress(id!),
-    enabled: Boolean(id) && canIndex && !item?.indexed,
+    // 不再用 !item.indexed 做互斥：重建索引时后端会先把条目置为 queued，
+    // 即使缓存里仍有旧 indexed=true，也必须继续拉进度。
+    enabled:
+      Boolean(id) &&
+      canIndex &&
+      !item?.indexError &&
+      (backendIndexActive || !item?.indexed),
     refetchInterval: (query) => {
       const stage = query.state.data?.stage;
       if (stage === 'done' || stage === 'failed') return false;
-      if (indexingDeadline && Date.now() < indexingDeadline) return 2000;
-      return stage ? 2000 : false;
+      if (backendIndexActive || stage) return 2000;
+      // 重建索引刚提交时进度 key 或列表缓存可能尚未刷新：只要条目未标记完成且未报错，
+      // 就持续轮询，避免从重建索引页返回详情页后停在初始态不刷新。
+      return item && !item.indexed && !item.indexError ? 2000 : false;
     },
   });
   const progressStage = progressQuery.data?.stage;
@@ -104,40 +110,17 @@ export default function KnowledgeItemDetailPage() {
     void queryClient.invalidateQueries({
       queryKey: ['knowledge_item-chunks', id],
     });
+    void queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
   }, [progressStage, id, queryClient]);
 
   const fallbackError = t('toast.error', { defaultValue: '操作失败' });
 
-  const toggleMutation = useMutation({
-    mutationFn: (v: { chunkId: string; enabled: boolean }) =>
-      toggleKnowledgeItemChunk(id!, v.chunkId, v.enabled),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['knowledge_item-chunks', id] }),
-    onError: (err) => toast(errorText(err, fallbackError), 'error'),
-  });
   const deleteMutation = useMutation({
     mutationFn: (chunkId: string) => deleteKnowledgeItemChunk(id!, chunkId),
     onSuccess: () => {
       setDeleteTarget(null);
       void queryClient.invalidateQueries({ queryKey: ['knowledge_item-chunks', id] });
       void queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] });
-    },
-    onError: (err) => toast(errorText(err, fallbackError), 'error'),
-  });
-  const indexMutation = useMutation({
-    mutationFn: async (options?: IndexParseOptions) => {
-      await indexKnowledgeItem(id!, options);
-    },
-    onSuccess: () => {
-      setParamsOpen(false);
-      setIndexingDeadline(Date.now() + INDEX_POLL_TIMEOUT_MS);
-      void queryClient.invalidateQueries({
-        queryKey: ['knowledge-item-progress', id],
-      });
-      toast(
-        t('knowledgeItems.list.indexSuccess'),
-        'success',
-      );
     },
     onError: (err) => toast(errorText(err, fallbackError), 'error'),
   });
@@ -170,8 +153,16 @@ export default function KnowledgeItemDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['knowledge-item-progress', id] });
   };
 
-  const handleExport = (format: ChunkExportFormat) => {
-    exportChunks(item?.name ?? 'chunks', allChunks, format);
+  const handleExport = async () => {
+    if (!item) return;
+    setExporting(true);
+    try {
+      await exportKnowledgeItemChunks(item.id, item.name);
+    } catch (err) {
+      toast(errorText(err, fallbackError), 'error');
+    } finally {
+      setExporting(false);
+    }
   };
 
   const openEditor = (chunk: KnowledgeItemChunk) => setEditingChunk(chunk);
@@ -198,20 +189,17 @@ export default function KnowledgeItemDetailPage() {
   const progress = progressQuery.data;
   const liveStage =
     progress?.stage && progress.stage !== 'done' && progress.stage !== 'failed';
-  const indexing =
-    indexingDeadline !== null || liveStage
-      ? [{ id: item.id, deadline: Number.MAX_SAFE_INTEGER }]
-      : [];
+  const indexing = liveStage
+    ? [{ id: item.id, deadline: Number.MAX_SAFE_INTEGER }]
+    : [];
   const status = getKnowledgeItemStatus(item, indexing, progress);
-  // 已提交过解析参数（或已索引）的文件用「调整训练参数」重训；从未提交过的走「建立索引」
-  const canRetrain = Boolean(item.parseConfig) || item.indexed;
   const indexDisabledReason = !isDocument
     ? t('knowledgeItems.list.documentsOnly')
     : !item.knowledgeBaseId
       ? t('knowledgeItems.detail.assignKbFirst', { defaultValue: '请先归属知识库' })
       : undefined;
   return (
-    <div className="flex h-full min-h-0 overflow-hidden bg-[var(--color-surface)] text-[var(--color-text-primary)]">
+    <div className="flex h-full min-h-0 overflow-hidden bg-[var(--color-surface)] text-[var(--color-text)]">
       {/* ── 左侧内容列 ───────────────────────────────────────── */}
       <main className="flex flex-1 min-w-0 flex-col pl-5 pr-6">
         {/* 顶栏：返回 / 文件名 + 操作（分隔线下沿） */}
@@ -220,7 +208,7 @@ export default function KnowledgeItemDetailPage() {
             type="button"
             variant="unstyled"
             onClick={() => navigate(-1)}
-            className="inline-flex h-8 items-center gap-3 rounded-full pr-2 text-[16px] text-[var(--color-text-primary)] transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+            className="inline-flex h-8 items-center gap-3 rounded-full pr-2 text-[16px] text-[var(--color-text)] transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)]">
               <ArrowLeft size={16} />
@@ -231,50 +219,31 @@ export default function KnowledgeItemDetailPage() {
           <div className="mt-[22px] flex items-center gap-3">
             <FileText size={21} className="shrink-0 text-[var(--color-text-muted)]" />
             <h1
-              className="m-0 min-w-0 flex-1 truncate text-[21px] font-semibold leading-[1.3] tracking-[0.2px] text-[var(--color-text-primary)]"
+              className="m-0 min-w-0 flex-1 truncate text-[21px] font-semibold leading-[1.3] tracking-[0.2px] text-[var(--color-text)]"
               title={item.name}
             >
               {item.name}
             </h1>
             <div className="flex shrink-0 items-center gap-2.5">
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    { key: 'json', label: t('knowledgeItems.detail.exportJson') },
-                    { key: 'csv', label: t('knowledgeItems.detail.exportCsv') },
-                    { key: 'markdown', label: t('knowledgeItems.detail.exportMarkdown') },
-                  ],
-                  onClick: ({ key }) => handleExport(key as ChunkExportFormat),
-                }}
+              <UiButton
+                variant="secondary"
+                disabled={exporting}
+                onClick={() => void handleExport()}
+                data-testid="detail-export-action"
+                className="h-10 px-5 text-[16px] font-normal"
               >
-                <UiButton
-                  variant="secondary"
-                  className="h-10 px-5 text-[16px] font-normal"
-                >
-                  {t('knowledgeItems.detail.exportChunks')}
-                </UiButton>
-              </Dropdown>
+                {t('knowledgeItems.detail.exportChunks')}
+              </UiButton>
               {isDocument ? (
                 <UiButton
                   variant="secondary"
-                  disabled={!canIndex || indexMutation.isPending}
+                  disabled={!canIndex}
                   title={indexDisabledReason}
-                  onClick={() => {
-                    if (canRetrain) {
-                      setParamsOpen(true);
-                    } else {
-                      indexMutation.mutate(undefined);
-                    }
-                  }}
-                  data-testid={canRetrain ? 'detail-retrain-action' : 'detail-index-action'}
+                  onClick={() => navigate(`/knowledge-items/${item.id}/reindex`)}
+                  data-testid="detail-reindex-action"
                   className="h-10 px-5 text-[16px] font-normal"
                 >
-                  {indexMutation.isPending
-                    ? t('knowledgeItems.list.indexing')
-                    : canRetrain
-                      ? t('knowledgeItems.detail.trainParams')
-                      : t('knowledgeItems.list.index')}
+                  {t('knowledgeItems.detail.indexParams')}
                 </UiButton>
               ) : null}
               <UiButton
@@ -289,24 +258,24 @@ export default function KnowledgeItemDetailPage() {
                         })
                       : undefined
                 }
-                onClick={() => setInsertOpen(true)}
-                data-testid="detail-insert-action"
+                onClick={() => setAppendOpen(true)}
+                data-testid="detail-append-action"
                 className="h-10 px-5 text-[16px] font-normal"
               >
-                {t('knowledgeItems.detail.insert')}
+                {t('knowledgeItems.detail.append')}
               </UiButton>
             </div>
           </div>
         </header>
 
-        {/* 统计行：组数据 / 状态 │ 搜索 */}
+        {/* 统计行：总分块 / 启用数 │ 搜索 */}
         <div className="flex shrink-0 items-center gap-2.5 pl-[7px] pt-[22px]">
           <List
             size={16}
             aria-hidden
             className="shrink-0 text-[var(--color-text-subtle)]"
           />
-          <span className="text-[16px] text-[var(--color-text-secondary)]">
+          <span className="text-[16px] text-[var(--color-text-variant)]">
             {t('knowledgeItems.detail.statsLine', {
               data: allChunks.length,
               index: enabledCount,
@@ -327,7 +296,7 @@ export default function KnowledgeItemDetailPage() {
               placeholder={t('knowledgeItems.detail.searchPlaceholder')}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              className="h-[42px] w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-low)] pl-10 pr-3.5 text-[16px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-subtle)] focus-visible:border-[var(--color-accent)] focus-visible:bg-[var(--color-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+              className="h-[42px] w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-low)] pl-10 pr-3.5 text-[16px] text-[var(--color-text)] placeholder:text-[var(--color-text-subtle)] focus-visible:border-[var(--color-accent)] focus-visible:bg-[var(--color-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
               aria-label={t('knowledgeItems.detail.searchPlaceholder')}
               data-testid="detail-chunk-search"
             />
@@ -355,13 +324,6 @@ export default function KnowledgeItemDetailPage() {
                   key={chunk.id ?? `chunk-${i}`}
                   chunk={chunk}
                   index={i}
-                  togglePending={toggleMutation.isPending}
-                  onToggle={(c, enabled) => {
-                    if (c.id) {
-                      toggleMutation.mutate({ chunkId: c.id, enabled });
-                    }
-                  }}
-                  onEdit={openEditor}
                   onDelete={(c) => setDeleteTarget(c)}
                   onOpen={openEditor}
                 />
@@ -386,14 +348,14 @@ export default function KnowledgeItemDetailPage() {
         className="w-[340px] 2xl:w-[397px]"
       />
 
-      <InsertIndexModal
-        open={insertOpen}
-        onClose={() => setInsertOpen(false)}
+      <ChunkEditorModal
+        open={appendOpen}
+        onClose={() => setAppendOpen(false)}
         itemId={item.id}
         itemName={item.name}
         onDone={refresh}
       />
-      <InsertIndexModal
+      <ChunkEditorModal
         open={Boolean(editingChunk)}
         onClose={() => setEditingChunk(null)}
         itemId={item.id}
@@ -408,16 +370,6 @@ export default function KnowledgeItemDetailPage() {
           danger
           onConfirm={() => deleteTarget.id && deleteMutation.mutate(deleteTarget.id)}
           onCancel={() => setDeleteTarget(null)}
-        />
-      ) : null}
-      {paramsOpen ? (
-        <ReindexParamsModal
-          key={item.id}
-          item={item}
-          fallback={toWizardConfig(kb?.parserConfig)}
-          submitting={indexMutation.isPending}
-          onClose={() => setParamsOpen(false)}
-          onSubmit={(options) => indexMutation.mutate(options)}
         />
       ) : null}
     </div>

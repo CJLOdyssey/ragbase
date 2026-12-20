@@ -110,7 +110,7 @@ class TestUploadAtomicAssign:
         assert list(tmp_path.iterdir()) == []
 
     @pytest.mark.asyncio
-    async def test_upload_accepts_legacy_xls(self, tmp_path):
+    async def test_upload_accepts_binary_xls(self, tmp_path):
         created = AsyncMock(
             return_value=_created_item(name="old.xls", format="xls", size_bytes=6)
         )
@@ -123,7 +123,7 @@ class TestUploadAtomicAssign:
                 SimpleNamespace(),
                 file=_upload(
                     "old.xls",
-                    (FIXTURES / "legacy_sample.xls").read_bytes(),
+                    (FIXTURES / "binary_sample.xls").read_bytes(),
                     "application/vnd.ms-excel",
                 ),
                 name=None,
@@ -136,7 +136,7 @@ class TestUploadAtomicAssign:
         assert list(tmp_path.iterdir())
 
     @pytest.mark.asyncio
-    async def test_upload_rejects_empty_and_corrupt_legacy_files(self, tmp_path):
+    async def test_upload_rejects_empty_and_corrupt_binary_files(self, tmp_path):
         created = AsyncMock()
         with (
             patch("routers.knowledge_items.get_user_id", return_value="u1"),

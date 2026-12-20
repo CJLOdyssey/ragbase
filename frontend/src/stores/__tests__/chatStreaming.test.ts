@@ -19,21 +19,16 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       messages: [
         {
           id: 'stream-1',
-          role: 'agent' as const,
+          role: 'assistant' as const,
           content: 'Hello',
           thinking: 'thinking...',
-          agent_name: 'Agent',
-          round_number: 0,
           created_at: new Date().toISOString(),
         },
       ],
       status: 'running',
-      currentRole: 'Agent',
       wsStatus: 'connected',
       skipThinking: false,
       continuingId: null,
-      pendingVersions: null,
-      pendingThinkingVersions: null,
       currentSessionId: 'sess-1',
     };
   }
@@ -56,15 +51,12 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           currentRunId: s.currentRunId,
           streamingId: null as string | null,
           messages: [] as typeof s.messages,
-          currentRole: null as string | null,
           continuingId: null as string | null,
-          pendingVersions: null as string[] | null,
-          pendingThinkingVersions: null as string[] | null,
         };
       }
 
       const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'stream', content: 'new chunk', agent_name: 'Bot' });
+      handler({ type: 'stream', content: 'new chunk' });
 
       const updater = set.mock.calls[0]?.[0];
       if (typeof updater === 'function') {
@@ -86,25 +78,20 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'stream-1',
-            role: 'agent',
+            role: 'assistant',
             content: 'Hello',
             thinking: '',
-            agent_name: 'Agent',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
         currentRunId: 'run-1',
         continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
       }));
 
       const handler = createStreamHandler(set as never, get as never);
       handler({
         type: 'thinking_stream',
         content: 'thinking chunk',
-        agent_name: 'Bot',
       });
 
       const updater = set.mock.calls[0]?.[0];
@@ -114,16 +101,13 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           messages: [
             {
               id: 'stream-1',
-              role: 'agent',
+              role: 'assistant',
               content: 'Hello',
               thinking: '',
-              agent_name: 'Agent',
             },
           ],
           currentRunId: 'run-1',
           continuingId: null,
-          pendingVersions: null,
-          pendingThinkingVersions: null,
         };
         const result = updater(state);
         expect(result.messages[0].thinking).toBe('thinking chunk');
@@ -141,7 +125,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         type: 'message',
         content: 'Updated',
         thinking: 'new thinking',
-        role: 'agent',
+        role: 'assistant',
       });
 
       const updater = set.mock.calls[0]?.[0];
@@ -154,7 +138,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
           thinking: string;
         }>;
         expect(msgs.find((m) => m.id === 'stream-1')?.content).toBe('Updated');
-        expect(result.currentRole).toBe('agent');
         expect(result.wsStatus).toBe('connected');
       }
     });
@@ -169,8 +152,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         content: 'New msg',
         thinking: undefined,
         role: 'assistant',
-        agent_name: 'Bot',
-        round_number: 1,
       });
 
       const updater = set.mock.calls[0]?.[0];
@@ -180,7 +161,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         const msgs = result.messages as Array<{
           role: string;
           content: string;
-          agent_name: string;
         }>;
         expect(msgs).toHaveLength(2);
         expect(msgs[1].role).toBe('assistant');
@@ -195,7 +175,7 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
       const get = vi.fn(() => makeBasicState());
 
       const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'thinking_done', agent_name: 'Agent' });
+      handler({ type: 'thinking_done' });
 
       const updater = set.mock.calls[0]?.[0];
       if (typeof updater === 'function') {
@@ -210,76 +190,20 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
     });
   });
 
-  describe('info event', () => {
-    it('appends info to streaming message content (content 优先)', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({
-        type: 'info',
-        content: 'Fetching data...',
-        data: 'extra info',
-      });
-
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = makeBasicState();
-        const result = updater(s);
-        const msgs = result.messages as Array<{ id: string; content: string }>;
-        const streamMsg = msgs.find((m) => m.id === 'stream-1');
-        expect(streamMsg?.content).toContain('[Fetching data...]');
-      }
-    });
-
-    it('content 缺失时回退到 data，绝不追加 undefined', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => makeBasicState());
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'info', data: 'extra info' });
-
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = makeBasicState();
-        const result = updater(s);
-        const msgs = result.messages as Array<{ id: string; content: string }>;
-        const streamMsg = msgs.find((m) => m.id === 'stream-1');
-        expect(streamMsg?.content).toContain('[extra info]');
-        expect(streamMsg?.content).not.toContain('undefined');
-      }
-    });
-
-    it('returns empty state when no streamingId', () => {
-      const set = vi.fn();
-      const get = vi.fn(() => ({ ...makeBasicState(), streamingId: null }));
-
-      const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'info', content: 'some info', data: undefined });
-
-      const updater = set.mock.calls[0]?.[0];
-      if (typeof updater === 'function') {
-        const s = { ...makeBasicState(), streamingId: null };
-        const result = updater(s);
-        expect(result).toEqual({});
-      }
-    });
-  });
-
   describe('error event', () => {
     it('sets status=error with error message', () => {
       const set = vi.fn();
       const get = vi.fn(() => makeBasicState());
 
       const handler = createStreamHandler(set as never, get as never);
-      handler({ type: 'error', content: 'Something went wrong' });
+      handler({ type: 'error', message: 'Something went wrong' });
 
       const result = getUpdater(set);
       expect(result.status).toBe('error');
       expect(result.error).toBe('Something went wrong');
     });
 
-    it('uses default error message when no content', () => {
+    it('uses default error message when message is missing', () => {
       const set = vi.fn();
       const get = vi.fn(() => makeBasicState());
 
@@ -300,8 +224,6 @@ describe('chatStreaming', { tags: ['unit'] }, () => {
         currentRunId: 'run-1',
         streamingId: null,
         continuingId: null,
-        pendingVersions: null,
-        pendingThinkingVersions: null,
       }));
 
       const handler = createStreamHandler(set as never, get as never);

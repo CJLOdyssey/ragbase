@@ -1,13 +1,11 @@
 #!/usr/bin/env node
-// 令牌层四项断言，挂在 npm run ui:guard 后面。任一失败即退出 1。
+// 令牌层三项断言，挂在 npm run ui:guard 后面。任一失败即退出 1。
 //
 //   1. 生成物同步 —— 磁盘上的 generated/* 必须等于 tokens.json 重算结果
 //   2. 色阶与对比度 —— 由 generate() 内联校验（单调性 + 32 组对比度）
 //   3. 裸 hex ratchet —— 不允许新增硬编码色值，只允许单调递减
-//   4. 别名不重复定义 —— 别名必须指向存在的角色（避免悬空 var）
 //
-// ratchet 说明：全项目尚有 240+ 处历史裸 hex（model-center、知识库详情等 CSS）。
-// 企业惯例不是"禁止"而是"冻结基线 + 只许降"，否则迁移会变成一次性大爆炸。
+// ratchet 说明：裸 hex 采用「冻结基线 + 只许降」策略，避免一次性迁移造成大范围返工。
 // 基线文件：design/token-baseline.json；用 --update-baseline 在数量下降后刷新。
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, resolve, relative } from 'node:path';

@@ -67,6 +67,8 @@ export function useKbMutations({ closeForm, closeDelete }: Handlers) {
     mutationFn: (id: string) => deleteKnowledgeBase(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] });
+      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail'] });
       closeDelete();
       toast(t('toast.deleteSuccess'), 'success');
     },

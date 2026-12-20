@@ -83,14 +83,14 @@ export default function LoginModal({ onClose }: Props) {
         {isReset ? (
           <>
             <UiButton
-              className="absolute right-[12px] top-[12px] z-10 flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40"
+              className="absolute right-[12px] top-[12px] z-10 flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-transparent text-[var(--color-text-variant)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40"
               onClick={onClose}
               aria-label={t('common.close')}
             >
               <X size={18} />
             </UiButton>
             <div className="min-h-0 overflow-y-auto px-8 pb-8 pt-8 [scrollbar-width:thin] max-[640px]:px-5 max-[640px]:pb-6 max-[640px]:pt-6">
-              <h3 className="m-0 pr-10 text-left text-xl font-[650] leading-[1.4] tracking-[-0.01em] text-[var(--color-text-primary)]">
+              <h3 className="m-0 pr-10 text-left text-xl font-[650] leading-[1.4] tracking-[-0.01em] text-[var(--color-text)]">
                 {t('auth.resetPassword')}
               </h3>
               <ForgotPasswordForm
@@ -111,11 +111,11 @@ export default function LoginModal({ onClose }: Props) {
 
             <div className="relative flex-shrink-0 px-8 pb-5 pt-8 max-[640px]:px-5 max-[640px]:pb-4 max-[640px]:pt-6">
               <div className="flex items-center justify-between">
-                <span className="brand-wordmark text-3xl leading-[1.2] text-[var(--color-text-primary)]">
+                <span className="brand-wordmark text-3xl leading-[1.2] text-[var(--color-text)]">
                   RagBase
                 </span>
                 <UiButton
-                  className="flex items-center justify-center rounded-lg bg-transparent p-2 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                  className="flex items-center justify-center rounded-lg bg-transparent p-2 text-[var(--color-text-variant)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]"
                   onClick={onClose}
                   aria-label={t('common.close')}
                 >
@@ -123,7 +123,7 @@ export default function LoginModal({ onClose }: Props) {
                 </UiButton>
               </div>
 
-              <h2 className="mt-4 text-xl font-[650] leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] max-[640px]:mt-3.5 max-[640px]:text-xl">
+              <h2 className="mt-4 text-xl font-[650] leading-[1.3] tracking-[-0.01em] text-[var(--color-text)] max-[640px]:mt-3.5 max-[640px]:text-xl">
                 {isRegister ? t('auth.registerTitle') : t('auth.loginTitle')}
               </h2>
 

@@ -134,6 +134,7 @@ export interface KbCardProps {
   onOpen: () => void;
   onEdit: () => void;
   onExport: () => void;
+  onExportArchive?: () => void;
   onDelete: () => void;
   onToggleSelect: () => void;
 }
@@ -147,6 +148,7 @@ export default function KbCard({
   onOpen,
   onEdit,
   onExport,
+  onExportArchive,
   onDelete,
   onToggleSelect,
 }: KbCardProps) {
@@ -174,7 +176,7 @@ export default function KbCard({
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
     const menuWidth = 180;
-    const menuHeight = 3 * 36 + 9 + 12;
+    const menuHeight = (onExportArchive ? 4 : 3) * 36 + 9 + 12;
     const gap = 6;
 
     let top = rect.bottom + gap;
@@ -302,6 +304,16 @@ export default function KbCard({
                       onExport();
                     }}
                   />
+                  {onExportArchive && (
+                    <CardMenuItem
+                      icon={<Download size={16} strokeWidth={1.8} />}
+                      label={t('kb.transfer.exportEntry', { defaultValue: '导出知识库归档' })}
+                      onSelect={() => {
+                        closeMenu();
+                        onExportArchive();
+                      }}
+                    />
+                  )}
                   <div
                     role="separator"
                     className="mx-1.5 my-1 h-px bg-[var(--kb-card-border)]"

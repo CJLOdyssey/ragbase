@@ -12,12 +12,14 @@ pytestmark = pytest.mark.unit
 from datetime import UTC, datetime, timedelta
 
 from core.infra.database import (
+    get_session_factory,
+)
+from orm import (
+    ChatRun,
     FeedbackLog,
     FeedbackReviewDB,
-    ProjectRun,
     RetrievalLogDB,
     SessionDB,
-    get_session_factory,
 )
 
 OWNER = "admin-login"
@@ -59,7 +61,7 @@ async def _seed_feedback(user_id: str, rating: str) -> None:
 
 
 async def _seed_snapshot(user_id: str, score: int, created_at: datetime) -> None:
-    from core.infra.database import HealthScoreSnapshotDB
+    from orm import HealthScoreSnapshotDB
 
     factory = get_session_factory()
     async with factory() as session:
@@ -130,7 +132,7 @@ async def _seed_session_retrieval(
 
 
 async def _grant_role(user_id: str, role_name: str) -> None:
-    from core.infra.database import RoleDB, UserRoleDB
+    from orm import RoleDB, UserRoleDB
     from sqlalchemy import select
 
     factory = get_session_factory()
@@ -147,16 +149,16 @@ async def _seed_run_with_feedback(
     user_id: str,
     ratings: list[str],
     *,
-    status: str = "converged",
+    status: str = "completed",
 ) -> None:
     factory = get_session_factory()
     async with factory() as session:
         sess = SessionDB(user_id=user_id)
         session.add(sess)
         await session.flush()
-        run = ProjectRun(
+        run = ChatRun(
             session_id=sess.id,
-            requirement="funnel",
+            question="funnel",
             status=status,
         )
         session.add(run)
@@ -405,7 +407,7 @@ class TestMonitoringRoutes:
         }
         data = client.get("/api/monitoring/summary", params=params).json()
         assert data["retrieval"]["total"] == 1
-        assert data["window_hours"] == 24  # legacy param echoed untouched
+        assert data["window_hours"] == 24  # window_hours echoed untouched
 
     def test_custom_range_since_overrides_window_hours(self, client):
         now = datetime.now(UTC)

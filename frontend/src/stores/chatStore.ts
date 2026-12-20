@@ -16,7 +16,6 @@ const INITIAL_STATE = {
   messages: [],
   status: 'idle' as AppStatus,
   result: null,
-  currentRole: null,
   error: null,
   streamingId: null,
   lastAbandonedRunId: null,
@@ -24,8 +23,6 @@ const INITIAL_STATE = {
   continuingId: null,
   editTargetId: null,
   skipThinking: false,
-  pendingVersions: null,
-  pendingThinkingVersions: null,
   pendingRegenerate: null,
   wsStatus: 'disconnected' as ChatState['wsStatus'],
   submissionConvId: null,
@@ -56,8 +53,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
       result,
       status,
       error: null,
-      currentRole:
-        messages.length > 0 ? messages[messages.length - 1].role : null,
     });
   },
 
@@ -127,7 +122,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       );
       disconnectRun(s.currentRunId);
     }
-    // 切换会话：立即清空旧消息与流状态，避免旧消息残留到新会话加载完成才跳变。
+    // 切换会话：立即清空已有消息与流状态，避免历史消息残留到新会话加载完成才跳变。
     // 保留 currentSessionId，由 loadConversation 在加载完成后更新。
     set({
       messages: [],
@@ -149,15 +144,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
         ...s.messages,
         {
           id: msg.id || uid(),
-          role: msg.role!,
-          agent_name: msg.agent_name || 'Agent',
+          role: msg.role === 'user' ? 'user' : 'assistant',
           content: msg.content || '',
           thinking: msg.thinking,
-          round_number: msg.round_number ?? 0,
           created_at: new Date().toISOString(),
         },
       ],
-      currentRole: msg.role! || 'Agent',
     }));
   },
 
@@ -218,7 +210,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 }));
 
 export {
-  submitRequirement,
+  submitQuestion,
   editMessage,
   editAndRegenerate,
   regenerateMessage,

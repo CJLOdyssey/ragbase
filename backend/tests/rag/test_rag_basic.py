@@ -110,8 +110,8 @@ class TestSemanticChunk:
         assert all(c.session_id == "sess-1" for c in result)
 
     def test_semantic_chunk_tail_window_no_infinite_loop(self):
-        """回归测试：当最后一个窗口触及 len(words) 时，旧的
-        start = end - overlap 计算会卡住 start 并导致无限循环。"""
+        """回归测试：当最后一个窗口触及 len(words) 时，
+        start = end - overlap 不能卡住 start 或导致无限循环。"""
         from rag.rag_chunking import semantic_chunk
 
         words = ["word"] * 150  # tail window lands exactly on len(words)

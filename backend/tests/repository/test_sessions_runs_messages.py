@@ -6,7 +6,6 @@
 import pytest
 from repository.message_repo import (
     get_messages,
-    get_run_messages,
     get_session_messages,
     save_message,
 )
@@ -99,13 +98,13 @@ class TestSessionRepo:
 
 class TestRunRepo:
     async def test_create_and_get_run(self, db_engine):
-        run_id = await create_run(requirement="Build a feature")
+        run_id = await create_run(question="Build a feature")
         assert run_id is not None
 
         fetched = await get_run(run_id)
         assert fetched is not None
         assert fetched.id == run_id
-        assert fetched.requirement == "Build a feature"
+        assert fetched.question == "Build a feature"
         assert fetched.status == "pending"
 
     async def test_get_run_not_found(self, db_engine):
@@ -114,7 +113,7 @@ class TestRunRepo:
 
     async def test_create_run_with_session(self, db_engine):
         sess = await create_session(title="Parent Session")
-        run_id = await create_run(requirement="With session", session_id=sess.id)
+        run_id = await create_run(question="With session", session_id=sess.id)
         assert run_id is not None
 
         runs = await get_session_runs(sess.id)
@@ -123,12 +122,12 @@ class TestRunRepo:
 
     async def test_get_run_for_user_scoped(self, db_engine):
         sess = await create_session(title="Owner", user_id="u1")
-        run_id = await create_run(requirement="scoped", session_id=sess.id)
+        run_id = await create_run(question="scoped", session_id=sess.id)
         assert await get_run_for_user(run_id, "u1") is not None
         assert await get_run_for_user(run_id, "u2") is None
 
     async def test_get_run_for_user_sessionless_denied(self, db_engine):
-        run_id = await create_run(requirement="no session")
+        run_id = await create_run(question="no session")
         assert await get_run_for_user(run_id, "u1") is None
 
     async def test_get_run_for_user_missing_denied(self, db_engine):
@@ -140,8 +139,8 @@ class TestRunRepo:
 
     async def test_get_runs(self, db_engine):
         sess = await create_session(title="Runs Test")
-        r1 = await create_run(requirement="Run 1", session_id=sess.id)
-        r2 = await create_run(requirement="Run 2", session_id=sess.id)
+        r1 = await create_run(question="Run 1", session_id=sess.id)
+        r2 = await create_run(question="Run 2", session_id=sess.id)
         all_runs = await get_runs()
         ids = [r.id for r in all_runs]
         assert r1 in ids
@@ -150,8 +149,8 @@ class TestRunRepo:
     async def test_get_runs_by_session_ids(self, db_engine):
         sess1 = await create_session(title="S1")
         sess2 = await create_session(title="S2")
-        r1 = await create_run(requirement="R1", session_id=sess1.id)
-        r2 = await create_run(requirement="R2", session_id=sess2.id)
+        r1 = await create_run(question="R1", session_id=sess1.id)
+        r2 = await create_run(question="R2", session_id=sess2.id)
 
         grouped = await get_runs_by_session_ids([sess1.id, sess2.id])
         assert sess1.id in grouped
@@ -164,7 +163,7 @@ class TestRunRepo:
         assert result == {}
 
     async def test_update_run_status(self, db_engine):
-        run_id = await create_run(requirement="Status Test")
+        run_id = await create_run(question="Status Test")
         await update_run_status(run_id, "running")
         fetched = await get_run(run_id)
         assert fetched is not None
@@ -175,29 +174,15 @@ class TestRunRepo:
         await update_run_status("nonexistent", "running")
 
     async def test_update_run_result(self, db_engine):
-        run_id = await create_run(requirement="Result Test")
-        await update_run_result(
-            run_id,
-            pm_document="Doc",
-            code="print('hello')",
-            review="LGTM",
-            approved=True,
-            status="converged",
-        )
+        run_id = await create_run(question="Result Test")
+        await update_run_result(run_id, answer="print('hello')", status="completed")
         fetched = await get_run(run_id)
         assert fetched is not None
-        assert fetched.status == "converged"
-        assert fetched.code == "print('hello')"
+        assert fetched.status == "completed"
+        assert fetched.answer == "print('hello')"
 
     async def test_update_run_result_not_found(self, db_engine):
-        await update_run_result(
-            "nonexistent",
-            pm_document="",
-            code="",
-            review="",
-            approved=False,
-            status="error",
-        )
+        await update_run_result("nonexistent", answer="", status="error")
 
 
 # ── Message Tests ──────────────────────────────────────────────────────
@@ -207,13 +192,11 @@ class TestMessageRepo:
     async def _create_run_with_message(self, db_engine, content="Hello", thinking=None):
         """辅助函数：创建 session + run + message，返回各 id。"""
         sess = await create_session(title="Msg Session")
-        run_id = await create_run(requirement="Msg Run", session_id=sess.id)
+        run_id = await create_run(question="Msg Run", session_id=sess.id)
         await save_message(
             run_id=run_id,
             role="user",
-            agent_name="User",
             content=content,
-            round_number=1,
             thinking=thinking,
         )
         return sess.id, run_id
@@ -236,11 +219,6 @@ class TestMessageRepo:
         msgs = await get_messages("no-such-run")
         assert msgs == []
 
-    async def test_get_run_messages(self, db_engine):
-        _, run_id = await self._create_run_with_message(db_engine, "Run Msg")
-        msgs = await get_run_messages(run_id)
-        assert len(msgs) == 1
-
     async def test_get_session_messages(self, db_engine):
         sess_id, run_id = await self._create_run_with_message(db_engine, "Session Msg")
         msgs = await get_session_messages(sess_id)
@@ -254,9 +232,9 @@ class TestMessageRepo:
     async def test_get_session_messages_exclude_run(self, db_engine):
         sess_id, run_id = await self._create_run_with_message(db_engine, "Keep")
         # 在同一会话中创建另一个 run
-        run2 = await create_run(requirement="Excluded Run", session_id=sess_id)
+        run2 = await create_run(question="Excluded Run", session_id=sess_id)
         await save_message(
-            run_id=run2, role="user", agent_name="User", content="Exclude Me", round_number=1
+            run_id=run2, role="user", content="Exclude Me"
         )
         msgs = await get_session_messages(sess_id, exclude_run_id=run2)
         assert len(msgs) == 1
@@ -264,10 +242,10 @@ class TestMessageRepo:
 
     async def test_multiple_messages_ordered(self, db_engine):
         sess = await create_session(title="Order Test")
-        run_id = await create_run(requirement="Order", session_id=sess.id)
-        await save_message(run_id=run_id, role="user", agent_name="User", content="First", round_number=1)
+        run_id = await create_run(question="Order", session_id=sess.id)
+        await save_message(run_id=run_id, role="user", content="First")
         await save_message(
-            run_id=run_id, role="assistant", agent_name="Agent", content="Second", round_number=2
+            run_id=run_id, role="assistant", content="Second"
         )
         msgs = await get_messages(run_id)
         assert len(msgs) == 2

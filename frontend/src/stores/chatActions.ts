@@ -1,6 +1,6 @@
 import {
   listKeys,
-  submitRequirement as submitRequirementExternal,
+  submitQuestion as submitQuestionExternal,
 } from '../api/client';
 import { connectRun, disconnectRun } from '../api/websocket';
 import i18n from '../i18n';
@@ -19,8 +19,8 @@ import { uid } from './uid';
 
 export { continueGeneration } from './chatActionsContinue';
 
-export async function submitRequirement(
-  requirement: string,
+export async function submitQuestion(
+  question: string,
   session_id?: string,
   skipAddUserMessage?: boolean,
   submissionConvId?: string | null,
@@ -58,9 +58,7 @@ export async function submitRequirement(
   const userMsg: ChatMessage = {
     id: uid(),
     role: 'user',
-    agent_name: i18n.t('chat.me'),
-    content: requirement,
-    round_number: 0,
+    content: question,
     created_at: new Date().toISOString(),
     // 携带本 run 的 parent（流式生成时也记录，编辑时用于产生兄弟分支；
     // 若缺失会回退到 activeRunId，导致编辑根 turn 误成续写）
@@ -76,20 +74,19 @@ export async function submitRequirement(
     messages: skipAddUserMessage
       ? useChatStore.getState().messages
       : [...useChatStore.getState().messages, userMsg],
-    currentRole: null,
   });
 
   // 查询改写：使用最近 4 条消息构建历史
-  const effectiveRequirement = await rewriteQueryWithContext(
-    requirement,
+  const effectiveQuestion = await rewriteQueryWithContext(
+    question,
     useChatStore.getState().messages,
     effectiveSessionId,
   );
 
   try {
-    Logger.info('[chat] submitRequirement — session_id=%s', effectiveSessionId);
-    const submitArgs: Parameters<typeof submitRequirementExternal> = [
-      effectiveRequirement,
+    Logger.info('[chat] submitQuestion — session_id=%s', effectiveSessionId);
+    const submitArgs: Parameters<typeof submitQuestionExternal> = [
+      effectiveQuestion,
       effectiveSessionId,
       keyId,
       model,
@@ -98,7 +95,7 @@ export async function submitRequirement(
     ];
     // 仅在首问/会话内显式选择了知识库时追加，保持既有调用签名不变。
     if (knowledge_base_ids?.length) submitArgs.push(knowledge_base_ids);
-    const resp = await submitRequirementExternal(...submitArgs);
+    const resp = await submitQuestionExternal(...submitArgs);
     const run_id = resp.run_id;
     const returnedSessionId = resp.session_id || effectiveSessionId || null;
     useChatStore.setState({
@@ -109,7 +106,7 @@ export async function submitRequirement(
       wsStatus: 'connecting',
     });
     // 将新添加的用户消息绑定到其 run，使编辑后重新生成时
-    // 后续编辑可从 "run-{run_id}-requirement" 解析 parent_run_id。
+    // 后续编辑可从 "run-{run_id}-question" 解析 parent_run_id。
     useChatStore.setState(
       bindUserMessageToRun(run_id, skipAddUserMessage ?? false, useChatStore.getState().editTargetId),
     );
@@ -120,7 +117,7 @@ export async function submitRequirement(
       ),
     });
   } catch (err: unknown) {
-    Logger.error('[chat] submitRequirement failed:', err);
+    Logger.error('[chat] submitQuestion failed:', err);
     const errMsg = err instanceof Error ? err.message : String(err);
     useChatStore.setState({ status: 'error', error: errMsg });
   }
@@ -145,8 +142,8 @@ export async function regenerateMessage(msgIndex: number) {
 
   // 重新生成 = 重新回答该用户问题，产生兄弟分支：新 run 的 parent = 被重
   // 生成 turn 的 parent（与编辑一致），而非 turn 自身。parentRunId 在加载
-  // （buildPathTurns）与流式提交（submitRequirement）时都注入，刷新后仍可靠；
-  // 不能用 synthetic id "run-{id}-requirement"（仅流式会话存在，刷新后消失）。
+  // （buildPathTurns）与流式提交（submitQuestion）时都注入，刷新后仍可靠；
+  // 不能用 synthetic id "run-{id}-question"（仅流式会话存在，刷新后消失）。
   const parentRunId = userMsg.parentRunId ?? null;
   // 被重新生成 turn 的旧 run：优先接续已有答案分页列表（多次重新生成累积），
   // 否则用消息 runId（流式消息带 runId，加载消息经 buildPathTurns 注入）。
@@ -168,10 +165,10 @@ export async function regenerateMessage(msgIndex: number) {
     pendingRegenerate: {
       userMsgId: userMsg.id,
       oldRunIds,
-      requirement: userMsg.content,
+      question: userMsg.content,
     },
   });
-  await submitRequirement(
+  await submitQuestion(
     userMsg.content,
     s.currentSessionId ?? undefined,
     true,
@@ -185,7 +182,7 @@ export async function regenerateMessage(msgIndex: number) {
  *
  * 语义（编辑 → 模型重新思考，旧回答保留为版本）：
  *  - 用户消息在 `userVersions` 中保留其编辑历史（content 成为新的编辑内容）。
- *  - 编辑后消息之后的首个智能体回答成为合并目标：流式返回的
+ *  - 编辑后消息之后的首个助手回答成为合并目标：流式返回的
  *    新回答会追加到该消息的 `versions`，而非插入新消息，
  *    因此旧回答永不删除，可通过翻页箭头浏览。
  */
@@ -199,23 +196,23 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
   if (s.currentRunId) disconnectRun(s.currentRunId);
 
   // 被编辑的用户消息带有其 run 的 parent_run_id（加载时设置）。
-  // 编辑会生成兄弟分支：新 run 的父节点是被编辑轮次的父节点，
-  // 因此结果与编辑后的轮次并列，而不是其续写。
-  // null 表示编辑了根轮次 → 新 run 是新的根节点（parent 显式为 null）。
+  // 编辑会生成兄弟分支：新 run 的父 run 是被编辑消息所在 run 的父 run，
+  // 因此结果与编辑后的消息并列，而不是其续写。
+  // null 表示编辑了根消息 → 新 run 是新的根 run（parent 显式为 null）。
   const parentRunId = old.parentRunId ?? null;
 
   // 当前编辑替换的 run（用于版本回退导航）。优先使用
-  // 合成 id "run-{runId}-requirement"，否则回退到存储的 runId。
+  // 合成 id "run-{runId}-question"，否则回退到存储的 runId。
   const editedRunId =
-    old.id && old.id.startsWith('run-') && old.id.endsWith('-requirement')
-      ? old.id.slice(4, -'-requirement'.length)
+    old.id && old.id.startsWith('run-') && old.id.endsWith('-question')
+      ? old.id.slice(4, -'-question'.length)
       : (old.runId ?? null);
 
   // 编辑后的第一条非用户消息是合并目标。
-  const nextAgentIdx = s.messages.findIndex(
+  const nextAssistantIdx = s.messages.findIndex(
     (m, i) => i > idx && m.role !== 'user',
   );
-  const editTargetId = nextAgentIdx >= 0 ? s.messages[nextAgentIdx].id : null;
+  const editTargetId = nextAssistantIdx >= 0 ? s.messages[nextAssistantIdx].id : null;
 
   const { userVersions, baseRunIds } = buildEditVersions(
     old,
@@ -230,13 +227,11 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
     streamingId: null,
     continuingId: null,
     editTargetId,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
     skipThinking: false,
-    // 分支语义：编辑 = 切到新分支，分支点之后的轮次（后续 turn）从视图
+    // 分支语义：编辑 = 切到新分支，分支点之后的消息（后续 turn）从视图
     // 截断隐藏（DB 留存），只保留本 turn 供流式替换。
     messages: s.messages
-      .slice(0, nextAgentIdx >= 0 ? nextAgentIdx + 1 : s.messages.length)
+      .slice(0, nextAssistantIdx >= 0 ? nextAssistantIdx + 1 : s.messages.length)
       .map((m, i) =>
         i === idx
           ? {
@@ -250,7 +245,7 @@ export async function editAndRegenerate(userMsgId: string, newContent: string) {
       ),
   });
 
-  await submitRequirement(
+  await submitQuestion(
     trimmed,
     s.currentSessionId ?? undefined,
     true,
@@ -270,7 +265,7 @@ export async function retry() {
     });
     return;
   }
-  // 提前校验 key 是否存在，给出与发送一致的错误提示；submitRequirement 内部
+  // 提前校验 key 是否存在，给出与发送一致的错误提示；submitQuestion 内部
   // 会再做同样的 key/model 解析并携带正确的 key 提交。
   const keys = await listKeys().catch(() => null);
   const hasKey = !!keys?.some((k) => k.is_active);
@@ -282,12 +277,12 @@ export async function retry() {
     });
     return;
   }
-  // 复用 submitRequirement（store 完整流程）而非底层 submitRequirementExternal：
+  // 复用 submitQuestion（store 完整流程）而非底层 submitQuestionExternal：
   // 失败时 currentSessionId 可能为 null（session 未创建），直接调底层会让后端
   // 新建 session 且 temp 占位不转正 → 列表残留新会话。走 store 流程可保证
   // currentRunId/activeRunId/currentSessionId 完整更新 + 消息绑定。
   try {
-    await submitRequirement(
+    await submitQuestion(
       lastUserMsg.content,
       s.currentSessionId ?? undefined,
       true, // skipAddUserMessage：消息已在列表中

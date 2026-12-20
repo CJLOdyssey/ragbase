@@ -6,8 +6,9 @@
 """
 
 import pytest
-from core.infra.database import KnowledgeItemDB, get_session_factory
+from core.infra.database import get_session_factory
 from fastapi.testclient import TestClient
+from orm import KnowledgeItemDB
 
 
 async def _add_knowledge_item(knowledge_item_id: str, name: str, **extra: object) -> None:
@@ -44,7 +45,7 @@ async def test_list_knowledge_items_returns_index_error(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_list_knowledge_items_returns_parse_config_snapshot(client: TestClient):
-    """参数快照必须能往返：前端据此回填「调整训练参数」表单。"""
+    """参数快照必须能往返：前端据此回填「调整索引参数」表单。"""
     await _add_knowledge_item(
         "a-snap",
         "snap.pdf",

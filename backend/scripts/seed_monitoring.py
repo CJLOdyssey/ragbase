@@ -1,4 +1,4 @@
-"""填充逼真的监控数据——清除旧图表数据，注入 7 天的数据。
+"""填充逼真的监控数据——清除先前图表数据，注入 7 天的数据。
 
 覆盖质量监控页面背后的三个数据源：
 - retrieval_logs   → 请求量 / 命中 / 延迟 / 空召回趋势 + 热门查询
@@ -32,7 +32,7 @@ NORMAL_QUERIES = [
     "API 接口规范的认证方式有哪些",
     "cursor-based 分页和 offset 分页的区别",
     "数据库设计文档里 sessions 表的结构",
-    "project_runs 的 status 字段有哪些取值",
+    "chat_runs 的 status 字段有哪些取值",
     "用户画像分析报告的核心用户群体是哪些",
     "数据分析师用户的占比是多少",
     "Q3 运营策略的 MAU 目标是多少",
@@ -40,7 +40,7 @@ NORMAL_QUERIES = [
     "知识库检索的相似度阈值如何设置",
     "JWT Bearer Token 的过期时间配置",
     "NPS 指标的计算方法",
-    "OAuth 第三方登录的接入流程",
+    "API Key Vault 的密钥加密方式",
     "技术文档的开发规范在哪里",
 ]
 
@@ -191,7 +191,7 @@ async def main():
         admin_id = admin.id
         print(f"✅ Found admin user: {admin.username} ({admin_id})")
 
-    # ── 清空旧监控数据（外键顺序：reviews → logs）──
+    # ── 清空已有监控数据（外键顺序：reviews → logs）──
     async with factory() as session:
         r1 = await session.execute(delete(FeedbackReviewDB))
         r2 = await session.execute(delete(FeedbackLog))

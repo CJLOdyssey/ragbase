@@ -104,12 +104,10 @@ navigate(`/chat/${newSessionId}`)
 ## 5. 404 路由是必须的
 
 - **必须**有通配符路由 `<Route path="*" element={<NotFound />} />` ，防止用户浏览到未定义 URL 时得到空白页面。
-- 404 页面应提供返回首页的入口。本项目实现在 `frontend/src/components/studio/NotFound.tsx`，文案走 i18n（`common.notFound.*`）。
+- 404 页面应提供返回首页的入口。本项目实现在 `frontend/src/components/chat/NotFound.tsx`，文案走 i18n（`common.notFound.*`）。
 
 ---
 
-## 迁移记录（2026-12）
+## 约束说明
 
-旧实现将全部路由（含 `*`）指向单一 `RagBaseWorkstation`，组件内部用 `viewRoutes.ts` 的 `pathToView` 做虚拟分发，`activeView` 状态控制渲染。该方案让 URL→组件映射分裂两处、路由参数靠手切 pathname、无 404 兜底。
-
-已迁移为 React Router 嵌套路由：`App.tsx` 为唯一映射点，外壳 `RootLayout`（侧栏 + 抽屉 + Modals）、聊天 `ChatView`、管理页统一包 `ManagePage` 壳、参数走 `useParams`、`*` 落 `NotFound`。`viewRoutes.ts` / `viewTypes.ts` / `ManageViewSwitch.tsx` 已删除；侧栏高亮由 `RagBaseSidebar` 内部 `useLocation` 派生，不再透传 `activeView`。防复发 lint 见 `eslint.config.js`（`no-restricted-syntax` 禁在 `App.tsx` 之外声明 `<Route>` / `createBrowserRouter`）。
+路由层统一使用 React Router 嵌套路由：`App.tsx` 为唯一映射点，外壳 `RootLayout`（侧栏 + 抽屉 + Modals）、聊天 `ChatView`、管理页统一包 `ManagePage` 壳、参数走 `useParams`、`*` 落 `NotFound`。侧栏高亮由 `RagBaseSidebar` 内部 `useLocation` 派生。防复发 lint 见 `eslint.config.js`（`no-restricted-syntax` 禁在 `App.tsx` 之外声明 `<Route>` / `createBrowserRouter`）。

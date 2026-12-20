@@ -11,7 +11,7 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       // 「打开弹窗时在 effect 内同步重置表单状态」是 react-hooks v7 新增规则，
-      // 历史弹窗组件按旧模式编写，先降级为 warn 作为后续重构（key 重挂载/派生状态）提示。
+      // 既有弹窗组件存在 key 重挂载 / 派生状态写法，先降级为 warn 作为后续重构提示。
       'react-hooks/set-state-in-effect': 'warn',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'error',

@@ -22,8 +22,7 @@ interface RetryConfig extends InternalAxiosRequestConfig {
 
 if (api.interceptors?.request) {
   api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-    // RBAC 模式：用户身份来自 httpOnly JWT cookie（由 withCredentials 自动发送）
-    // 不需要 X-User-ID 请求头 —— 后端从 JWT 读取 user_id
+    // 用户身份来自 httpOnly JWT cookie（由 withCredentials 自动发送）
     Logger.debug('[API] %s %s', config.method?.toUpperCase(), config.url);
     return config;
   });

@@ -33,7 +33,7 @@ function StatBox({
   );
 }
 
-/** 差评审查 Tab：反馈闭环工作台——用户反馈统计 + 差评人工分诊队列。 */
+/** 差评审查 Tab：反馈闭环页面——用户反馈统计 + 差评人工分诊队列。 */
 export default function FeedbackPanel({ timeQuery }: Props) {
   const { t } = useTranslation();
   const { data, isLoading, isError, refetch } =
@@ -52,7 +52,7 @@ export default function FeedbackPanel({ timeQuery }: Props) {
             className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5"
             data-testid="feedback-section"
           >
-            <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text-primary)]">
+            <h2 className="flex items-center gap-2 m-0 mb-4 text-sm font-medium text-[var(--color-text)]">
               <MessageSquare
                 size={16}
                 className="text-[var(--color-accent)]"

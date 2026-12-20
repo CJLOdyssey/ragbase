@@ -5,12 +5,12 @@
  * - 浅色模式：纯白纸（#fff），比页面底色更亮，输入区像一张浮起的纸；
  * - 深色模式：抬到卡片层（--color-surface-card），比页面高一级，不整块融进背景。
  *
- * 只改 --color-surface-raised 与描边，文字/悬浮色沿用主题令牌，
+ * 只改 --color-surface-low 与描边，文字/悬浮色沿用主题令牌，
  * 所以内部的知识库选择、模型选择、附件、增强、发送按钮会自动跟着主题走。
  * 下拉与弹窗挂在 body 上，不在这个作用域内，不受影响。
  */
 .da-composer {
-  /* 尺寸：比原来的 56px / 48px 更紧凑一档 */
+  /* 尺寸：紧凑一档 */
   --da-input-radius: 14px;
   --da-input-height: 50px;
   --da-toolbar-height: 44px;
@@ -18,7 +18,7 @@
 
 /* 浅色模式：纯白 */
 :root:not(.dark) .da-composer {
-  --color-surface-raised: #ffffff;
+  --color-surface-low: #ffffff;
 }
 
 /* 浅色模式下主区域本身就是白，白纸必须靠「描边 + 常驻投影」浮起来，
@@ -33,7 +33,7 @@
 
 /* 深色模式：比页面抬一档，靠极细白边和背景分开 */
 :root.dark .da-composer {
-  --color-surface-raised: var(--color-surface-card);
+  --color-surface-low: var(--color-surface-card);
   --color-border-subtle: rgba(255, 255, 255, 0.1);
 }
 

@@ -93,7 +93,7 @@ function HitRatePieChart({ stats }: { stats: RetrievalStatsResponse }) {
         icon: 'circle',
         itemWidth: 8,
         itemHeight: 8,
-        textStyle: { fontSize: 11, color: 'var(--color-text-secondary)' },
+        textStyle: { fontSize: 11, color: 'var(--color-text-variant)' },
       },
       series: [
         {
@@ -316,11 +316,11 @@ function KpiCard({
       <div className="text-xs font-medium text-[var(--color-text-muted)]">
         {label}
       </div>
-      <div className="mt-1 text-2xl font-bold leading-none tracking-tight text-[var(--color-text-primary)]">
+      <div className="mt-1 text-2xl font-bold leading-none tracking-tight text-[var(--color-text)]">
         {value}
       </div>
       {hint ? (
-        <div className="mt-1 truncate text-2xs text-[var(--color-text-tertiary)]">
+        <div className="mt-1 truncate text-2xs text-[var(--color-text-subtle)]">
           {hint}
         </div>
       ) : null}

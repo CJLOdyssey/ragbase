@@ -6,8 +6,9 @@ from unittest.mock import patch
 
 import pytest
 from auth.auth_jwt import create_token
-from core.infra.database import RoleDB, UserDB, UserRoleDB, get_session_factory
+from core.infra.database import get_session_factory
 from fastapi.routing import APIRoute
+from orm import RoleDB, UserDB, UserRoleDB
 from sqlalchemy import select
 
 pytestmark = pytest.mark.unit

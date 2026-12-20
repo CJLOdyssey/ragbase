@@ -4,7 +4,7 @@ Retrieval (default, no LLM): recall@k / MRR over the golden set — "does any
 expected_snippet appear verbatim in the retrieved chunks", deterministic and
 CI-stable. Cases may declare ``negative_snippets`` (corpus verbatim text that
 must NOT be retrieved for that query) — the reported negative_pass_rate gates
-the precision side (Q4: irrelevant high-scoring chunks hurt answers).
+the precision side (irrelevant high-scoring chunks hurt answers).
 
 --ragas adds RAGAS-style quality metrics (faithfulness / answer relevancy /
 context precision / context recall) judged by the configured LLM (OpenAI-
@@ -13,9 +13,8 @@ docs.ragas.io, implemented locally with zero new dependencies.
 
 Embedding/rerank endpoints: EMBEDDING_API_KEY / RERANK_API_KEY (+ *_BASE_URL)
 env wins, else the configured DB key; --embedding-model / --rerank-model override
-the model (the ambient EMBEDDING_MODEL env is deliberately ignored — backend/.env
-sets text-embedding-v3 for the DashScope legacy path, which would silently
-break the SiliconFlow CI gate). CI passes env keys — no seeded row needed.
+the model (the ambient EMBEDDING_MODEL env is deliberately ignored so local
+provider settings cannot silently override the evaluation model). CI passes env keys — no seeded row needed.
 
 Usage (needs embedding key + live pgvector):
     DATABASE_URL=... PYTHONPATH=backend/src \
@@ -123,7 +122,7 @@ async def _retrieve_multi(
 ) -> list[dict]:
     """多查询检索：原始查询 + LLM 改写，两者都会进行嵌入和
     搜索，并通过 RRF 融合。保留原始查询的词法精度，同时增加
-    改写带来的语义广度——Azure 智能体检索模式。"""
+    改写带来的语义广度——Azure 检索模式。"""
     llm_cfg = await _resolve_llm_config()
     queries = [query]
     if llm_cfg:
@@ -159,9 +158,8 @@ async def _resolve_embedding_config(args: argparse.Namespace) -> dict | None:
     """
     env_key = os.environ.get("EMBEDDING_API_KEY")
     if env_key:
-        # 绝不继承环境中已有的 EMBEDDING_MODEL（例如 backend/.env 为 DashScope
-        # 旧协议设置了 text-embedding-v3）——模型只取命令行覆盖项或内置默认值，
-        # 不接受其他来源。
+        # 绝不继承环境中已有的 EMBEDDING_MODEL：
+        # 模型只取命令行覆盖项或内置默认值，不接受其他来源。
         return {
             "api_key": env_key,
             "base_url": os.environ.get("EMBEDDING_BASE_URL", "https://api.siliconflow.cn/v1"),

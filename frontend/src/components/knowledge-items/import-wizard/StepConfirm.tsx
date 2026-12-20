@@ -69,7 +69,7 @@ export default function StepConfirm({
 
   return (
     <div className="px-6 py-5" data-testid="wizard-confirm">
-      <div className="grid grid-cols-[minmax(0,1fr)_220px_120px] items-center gap-3 rounded-lg border-b border-[var(--color-border-subtle)] bg-transparent px-4 h-[46px] text-sm font-semibold text-[var(--color-text-primary)]">
+      <div className="grid grid-cols-[minmax(0,1fr)_220px_120px] items-center gap-3 rounded-lg border-b border-[var(--color-border-subtle)] bg-transparent px-4 h-[46px] text-sm font-semibold text-[var(--color-text)]">
         <span>{t('knowledgeItems.wizard.confirm.source', { defaultValue: '来源名' })}</span>
         <span>{t('knowledgeItems.wizard.confirm.status', { defaultValue: '状态' })}</span>
         <span>{t('knowledgeItems.wizard.confirm.action', { defaultValue: '操作' })}</span>
@@ -88,7 +88,7 @@ export default function StepConfirm({
                 <span className="flex min-w-0 items-center gap-2">
                   <KnowledgeFileIcon name={entry.name} size={16} />
                   <span
-                    className="truncate text-sm text-[var(--color-text-primary)]"
+                    className="truncate text-sm text-[var(--color-text)]"
                     title={entry.name}
                   >
                     {entry.name}
@@ -124,7 +124,7 @@ export default function StepConfirm({
                     variant="ghost"
                     iconOnly
                     size="sm"
-                    className="bg-[var(--color-surface-hover)]"
+                    className="bg-[var(--color-surface-high)]"
                     aria-label={t('knowledgeItems.wizard.confirm.cancel', {
                       defaultValue: '取消上传',
                     })}
@@ -142,7 +142,7 @@ export default function StepConfirm({
                     variant="ghost"
                     iconOnly
                     size="sm"
-                    className="bg-[var(--color-surface-hover)]"
+                    className="bg-[var(--color-surface-high)]"
                     aria-label={t('confirm.delete', { defaultValue: '删除' })}
                     title={t('confirm.delete', { defaultValue: '删除' })}
                     data-testid={`wizard-confirm-remove-${entry.uid}`}

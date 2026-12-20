@@ -1,11 +1,11 @@
 # UI 原子层组件目录
 
-> 所有页面优先从 `@/ui` 引入控件；`components/` 只保留业务组合组件。
-> 存量迁移通过 `Button` 的 `variant="unstyled"` 透明壳完成，视觉不回归。
+> 页面按组件子路径从 `@/ui/*` 引入控件；不提供聚合 barrel。`components/` 只保留业务组合组件。
+> 透明壳通过 `Button` 的 `variant="unstyled"` 实现。
 
 ## Button
 
-- 入口：`@/ui/button` / `@/ui`
+- 入口：`@/ui/button`
 - 变体：`primary`、`secondary`、`ghost`、`danger`、`link`、`unstyled`
 - 尺寸：`sm` 32px、`md` 36px、`lg` 44px
 - 能力：`loading`、`iconOnly`、`leadingIcon`、`trailingIcon`、`fullWidth`
@@ -20,7 +20,7 @@
 
 - 入口：`@/ui/input`、`@/ui/select`、`@/ui/textarea`
 - `uiSize` 控制 32/36/44px；`invalid` 输出 `aria-invalid`
-- 不传 `uiSize` / `styled` 时为透明壳，兼容存量 className
+- 不传 `uiSize` / `styled` 时为透明壳，样式由 `className` 控制
 
 ## Field
 
@@ -40,6 +40,5 @@
 - `npm run test:guard`：large TSX 棘轮门禁回归测试（Node 内置测试，无额外依赖）
 - `npm run ui:guard:update-baseline`：拆分既有大文件后显式收紧 `design/ui-guard-baseline.json`；只允许减少文件或保持行数不增，不能用来接纳新债
 - `npm run test:ui`：原子层单测
-- `npm run test:visual`：检查五页 before/after 截图与 metrics 基线是否齐全
 
 large TSX 基线按文件登记，不只看数量：已登记文件允许拆分或保持不变，但不允许新增违规文件、增加已登记文件行数或扩大数量，避免“拆一个、加一个”的债务置换。

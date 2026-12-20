@@ -11,7 +11,6 @@ import {
   mockDeleteAttachment,
   mockToast,
   mockUploadAttachment,
-  paletteMock,
   setMockComposerHasContent,
 } from './helpers/inputToolbarTestSetup';
 
@@ -34,23 +33,6 @@ vi.mock('@/hooks/useMessageComposer', async () => {
       },
       charCount: 0,
       maxLength: 2000,
-    }),
-  };
-});
-
-vi.mock('@/hooks/useCommandPalette', async () => {
-  const h = await import('./helpers/inputToolbarTestSetup');
-  return {
-    useCommandPalette: () => ({
-      filtered: h.paletteMock.filtered,
-      filteredCommands: [],
-      activeIndex: 0,
-      open: h.paletteMock.openValue,
-      updateFromValue: h.paletteMock.updateFromValue,
-      handleKeyDown: h.paletteMock.handleKeyDown,
-      selectCommand: h.paletteMock.selectCommand,
-      setActiveIndex: vi.fn(),
-      close: h.paletteMock.close,
     }),
   };
 });
@@ -86,10 +68,6 @@ vi.mock('@/components/input/SessionKBSelector', () => ({
   default: () => <div data-testid="kb-selector" />,
 }));
 
-vi.mock('@/components/input/EnhanceButton', () => ({
-  default: () => <div data-testid="enhance-button" />,
-}));
-
 vi.mock('@/components/input/FileAttach', () => ({
   default: ({
     onReject,
@@ -111,10 +89,6 @@ vi.mock('@/components/input/FileAttach', () => ({
   ),
 }));
 
-vi.mock('@/components/input/CommandDropdown', () => ({
-  default: () => <div data-testid="command-dropdown" />,
-}));
-
 const defaultProps = {
   onSend: vi.fn(),
   models: [],
@@ -127,8 +101,6 @@ const defaultProps = {
 describe('InputToolbar', { tags: ['unit'] }, () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    paletteMock.openValue = false;
-    paletteMock.filtered.length = 0;
     mockUploadAttachment.mockResolvedValue({ id: 'att-default' });
     mockDeleteAttachment.mockResolvedValue({ data: { success: true } });
   });
@@ -167,7 +139,7 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(screen.getByTestId('model-selector')).toBeInTheDocument();
   });
 
-  it('keeps kb/model on the left and attach/enhance/send on the right', () => {
+  it('keeps kb/model on the left and attach/send on the right', () => {
     render(
       <InputToolbar
         {...defaultProps}
@@ -182,13 +154,11 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(left).toContainElement(screen.getByTestId('model-selector'));
     expect(left).not.toContainElement(screen.getByTestId('file-attach'));
     expect(right).toContainElement(screen.getByTestId('file-attach'));
-    expect(right).toContainElement(screen.getByTestId('enhance-button'));
     expect(right).toContainElement(
       document.querySelector('[data-ai="composer.send"]') as HTMLElement,
     );
     const order = [
       screen.getByTestId('file-attach'),
-      screen.getByTestId('enhance-button'),
       document.querySelector('[data-ai="composer.send"]') as HTMLElement,
     ];
     for (let i = 0; i < order.length - 1; i += 1) {
@@ -235,13 +205,6 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     const textarea = screen.getByPlaceholderText('Type a message...');
     fireEvent.change(textarea, { target: { value: 'hello' } });
     expect(mockComposerSetValue).toHaveBeenCalled();
-  });
-
-  it('calls palette updateFromValue on textarea change', () => {
-    render(<InputToolbar {...defaultProps} />);
-    const textarea = screen.getByPlaceholderText('Type a message...');
-    fireEvent.change(textarea, { target: { value: '/' } });
-    expect(paletteMock.updateFromValue).toHaveBeenCalled();
   });
 
   it('addFiles via ref does not crash', () => {
@@ -310,49 +273,7 @@ describe('InputToolbar', { tags: ['unit'] }, () => {
     expect(mockToast).toHaveBeenCalled();
   });
 
-  it('executes local command via palette on Enter', () => {
-    const onExecuteCommand = vi.fn();
-    paletteMock.openValue = true;
-    paletteMock.filtered.push({ id: 'c1', label: 'Cmd', source: 'local' });
-    paletteMock.handleKeyDown.mockReturnValue(true);
-    render(
-      <InputToolbar {...defaultProps} onExecuteCommand={onExecuteCommand} />,
-    );
-    fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
-      key: 'Enter',
-      shiftKey: false,
-    });
-    expect(paletteMock.close).toHaveBeenCalled();
-    expect(onExecuteCommand).toHaveBeenCalledWith('c1');
-  });
-
-  it('inserts agent command replacement when palette handled Enter', () => {
-    paletteMock.openValue = true;
-    paletteMock.filtered.push({ id: 'c2', label: 'Cmd2', source: 'agent' });
-    paletteMock.handleKeyDown.mockReturnValue(true);
-    paletteMock.selectCommand.mockReturnValue('/Cmd2 ');
-    render(<InputToolbar {...defaultProps} />);
-    fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
-      key: 'Enter',
-      shiftKey: false,
-    });
-    expect(paletteMock.selectCommand).toHaveBeenCalledWith(0, '');
-    expect(mockComposerSetValue).toHaveBeenCalledWith('/Cmd2 ');
-  });
-
-  it('does not select command on Shift+Enter when palette open', () => {
-    paletteMock.openValue = true;
-    paletteMock.handleKeyDown.mockReturnValue(true);
-    render(<InputToolbar {...defaultProps} />);
-    fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
-      key: 'Enter',
-      shiftKey: true,
-    });
-    expect(paletteMock.selectCommand).not.toHaveBeenCalled();
-  });
-
-  it('falls through to composer when palette does not handle key', () => {
-    paletteMock.handleKeyDown.mockReturnValue(false);
+  it('forwards Enter keydown to composer', () => {
     render(<InputToolbar {...defaultProps} />);
     fireEvent.keyDown(screen.getByPlaceholderText('Type a message...'), {
       key: 'Enter',

@@ -1,9 +1,9 @@
 /* ============================================
    PageShell — 一级管理页统一外壳
    6px 灰框 + 一整块白色圆角面板：页头、筛选、列表都落在同一块白板里，
-   页面底色（--color-canvas）只在最外圈露一圈细边。
+   页面底色（--color-bg）只在最外圈露一圈细边。
    目的：避免「灰底 + 若干独立白卡」把页面切成一块块，右侧还留出大片裸灰。
-   对应的知识库详情页外壳见 knowledge-base-detail.css 的 .kb-workbench-page。
+   对应的知识库详情页外壳见 knowledge-base-detail.css 的 .kb-detail-page。
    ============================================ */
 /* 侧栏品牌行（Logo + 折叠按钮）与一级页页头标题同轴：
    侧栏在面板外，只隔 6px 外壳内边距 + 1px 面板边框；
@@ -22,7 +22,7 @@
   min-height: 0;
   padding: 6px;
   overflow: hidden;
-  background: var(--color-canvas);
+  background: var(--color-bg);
 }
 
 .page-shell__panel {

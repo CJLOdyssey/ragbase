@@ -48,7 +48,7 @@
   transition: background-color 0.14s ease;
 }
 .settings-row:hover {
-  background-color: var(--color-surface-hover);
+  background-color: var(--color-surface-high);
 }
 .settings-reset {
   opacity: 0;

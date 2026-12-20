@@ -225,7 +225,7 @@ class TestIndexKnowledgeItem:
     async def test_disallowed_source_rejected(self, tmp_path):
         """OWASP LLM08 来源白名单：未知渠道永不索引。"""
         repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
-        knowledge_item.source = "sharepoint"
+        knowledge_item.source = "external"
         kb = MagicMock()
         kb.embed_model = "BAAI/bge-m3"
         with (
@@ -241,7 +241,7 @@ class TestIndexKnowledgeItem:
 
         store.add.assert_not_awaited()
         repo["set_knowledge_item_index_result"].assert_awaited_once_with(
-            "a1", False, "knowledge_item source 'sharepoint' not allowed for indexing"
+            "a1", False, "knowledge_item source 'external' not allowed for indexing"
         )
 
     @pytest.mark.asyncio
@@ -305,11 +305,14 @@ class TestIndexKnowledgeItem:
 
         assert result["indexed"] is True
         assert result["chunks"] > 0
-        store.clear_knowledge_item.assert_awaited_once_with("a1")
         store.add.assert_awaited_once()
-        # 存储层收到的是所属用户，而不是默认值。
+        # 存储层收到的是所属用户，并以单事务 replace 原子替换旧分块。
         assert store.add.call_args.kwargs["user_id"] == "u1"
-        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", True, None)
+        assert store.add.call_args.kwargs["replace_knowledge_item_id"] == "a1"
+        store.clear_knowledge_item.assert_not_awaited()
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with(
+            "a1", True, None, raw_text_length=ANY
+        )
 
     @pytest.mark.asyncio
     async def test_chunks_carry_knowledge_item_provenance(self, tmp_path):
@@ -355,7 +358,7 @@ class TestIndexKnowledgeItem:
         assert result == {"indexed": False, "skipped": "stale"}
         store.add.assert_not_awaited()
         store.clear_knowledge_item.assert_not_called()
-        repo["set_knowledge_item_index_result"].assert_not_awaited()
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", False, None)
 
     @pytest.mark.asyncio
     async def test_deleted_during_store_rolls_back_vectors(self, tmp_path):
@@ -382,13 +385,13 @@ class TestIndexKnowledgeItem:
 
         assert result == {"indexed": False, "skipped": "stale"}
         store.add.assert_awaited_once()
-        # 写入前 clear 一次 + 回滚 clear 一次。
-        assert store.clear_knowledge_item.await_count == 2
-        repo["set_knowledge_item_index_result"].assert_not_awaited()
+        # 写入已通过原子 replace 完成，不再预先 clear；回滚只清理一次。
+        assert store.clear_knowledge_item.await_count == 1
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", False, None)
 
     @pytest.mark.asyncio
     async def test_config_changed_mid_index_aborts_before_store(self, tmp_path):
-        """索引期间知识库解析参数被修改 → 旧计划产物作废，不写入。"""
+        """索引期间知识库解析参数被修改 → 先前计划产物作废，不写入。"""
         repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
         kb_old = MagicMock()
         kb_old.embed_model = "BAAI/bge-m3"
@@ -413,4 +416,159 @@ class TestIndexKnowledgeItem:
 
         assert result == {"indexed": False, "skipped": "stale"}
         store.add.assert_not_awaited()
-        repo["set_knowledge_item_index_result"].assert_not_awaited()
+        repo["set_knowledge_item_index_result"].assert_awaited_once_with("a1", False, None)
+
+
+@pytest.mark.asyncio
+async def test_partial_context_prefix_failure_aborts_index(tmp_path):
+    """增强批次部分失败必须显式中止索引，不能静默写入缺失前缀的结果。"""
+    import rag.rag_contextual as rag_contextual
+    from tests.rag.test_index_knowledge_item import _patch_knowledge_item_env
+
+    repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
+    knowledge_item.knowledge_base_id = "kb-1"
+    kb = MagicMock()
+    kb.embed_model = "BAAI/bge-m3"
+    kb.parser_config = {"contextual_retrieval": True}
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("upstream timeout")
+
+    with (
+        patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+        patch(
+            "repository.knowledge_items.set_knowledge_item_index_result",
+            repo["set_knowledge_item_index_result"],
+        ),
+        patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+        patch(
+            "repository.keys.get_llm_config",
+            AsyncMock(
+                return_value={
+                    "api_key": "sk-llm",
+                    "base_url": "https://x/v1",
+                    "model": "m",
+                }
+            ),
+        ),
+        patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+        patch("rag.rag_store.PgVectorStore", return_value=store),
+        patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+        patch.object(rag_contextual, "_request_prefixes", boom),
+    ):
+        with pytest.raises(RuntimeError, match="上下文前缀生成失败"):
+            await _index_knowledge_item("a1", "u1")
+
+    repo["set_knowledge_item_index_result"].assert_awaited_with("a1", False, ANY)
+    store.add.assert_not_called()
+
+
+class TestIndexChainHardening:
+    @pytest.mark.asyncio
+    async def test_pdf_enhanced_ocr_failure_is_explicit(self, tmp_path):
+        """显式开启 PDF 增强解析时 OCR 失败不得静默降级为文本层。"""
+        repo, provider_cls, store, knowledge_item = _patch_knowledge_item_env(tmp_path)
+        pdf = tmp_path / "doc.pdf"
+        pdf.write_bytes(b"%PDF-1.4 fake")
+        knowledge_item.storage_path = str(pdf)
+        kb = MagicMock()
+        kb.embed_model = "BAAI/bge-m3"
+        kb.parser_config = None
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+            patch("rag.rag_parsing.extract_text", return_value="这是一段可正常读取的 PDF 文本层内容"),
+            patch("rag.rag_parsing.text_looks_garbled", return_value=False),
+            patch("rag.rag_ocr.ocr_pdf", AsyncMock(side_effect=RuntimeError("OCR 服务返回 404"))),
+        ):
+            with pytest.raises(ValueError, match="PDF 增强解析失败"):
+                await _index_knowledge_item("a1", "u1", {"pdf_enhanced_parsing": True})
+
+        store.add.assert_not_awaited()
+        failed = repo["set_knowledge_item_index_result"].await_args
+        assert failed.args[1] is False
+        assert "OCR 服务返回 404" in failed.args[2]
+
+    @pytest.mark.asyncio
+    async def test_chunk_truncation_fails_instead_of_silent_drop(self, tmp_path):
+        """分块数达到上限被截断时必须报错，不能只索引前 2000 块。"""
+        repo, provider_cls, store, _knowledge_item_unused = _patch_knowledge_item_env(tmp_path)
+        kb = MagicMock()
+        kb.embed_model = "BAAI/bge-m3"
+        kb.parser_config = None
+
+        def _fake_build(text, plan, session_id, stats=None):
+            if stats is not None:
+                stats["truncated"] = True
+                stats["max_chunks"] = 2000
+            return []
+
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+            patch("rag.rag_index_config.build_chunks", side_effect=_fake_build),
+        ):
+            with pytest.raises(ValueError, match="分块数量超过上限 2000"):
+                await _index_knowledge_item("a1", "u1")
+
+        store.add.assert_not_awaited()
+        assert repo["set_knowledge_item_index_result"].await_args.args[1] is False
+
+    @pytest.mark.asyncio
+    async def test_extract_text_runs_off_event_loop(self, tmp_path):
+        """同步解析必须放到工作线程，避免阻塞 Celery worker 事件循环。"""
+        import threading
+
+        repo, provider_cls, store, _knowledge_item_unused = _patch_knowledge_item_env(tmp_path)
+        kb = MagicMock()
+        kb.embed_model = "BAAI/bge-m3"
+        kb.parser_config = None
+        worker_threads: list[threading.Thread] = []
+
+        def _extract(path):
+            worker_threads.append(threading.current_thread())
+            return "## 节一\n内容 ABC-12345"
+
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+            patch("rag.rag_parsing.extract_text", side_effect=_extract),
+        ):
+            result = await _index_knowledge_item("a1", "u1")
+
+        assert result["indexed"] is True
+        assert worker_threads and worker_threads[0] is not threading.main_thread()
+
+    @pytest.mark.asyncio
+    async def test_stored_chunks_record_parse_engine(self, tmp_path):
+        """索引结果写入解析引擎标签，便于排查最终分块使用了哪种解析路径。"""
+        repo, provider_cls, store, _knowledge_item_unused = _patch_knowledge_item_env(tmp_path)
+        kb = MagicMock()
+        kb.embed_model = "BAAI/bge-m3"
+        kb.parser_config = None
+        with (
+            patch("repository.knowledge_items.get_knowledge_item", repo["get_knowledge_item"]),
+            patch("repository.knowledge_items.set_knowledge_item_index_result", repo["set_knowledge_item_index_result"]),
+            patch("repository.keys.get_embedding_config", repo["get_embedding_config"]),
+            patch("rag.rag_embedding.EmbeddingProvider", provider_cls),
+            patch("rag.rag_store.PgVectorStore", return_value=store),
+            patch("repository.knowledge_bases.get_kb", AsyncMock(return_value=kb)),
+        ):
+            result = await _index_knowledge_item("a1", "u1")
+
+        assert result["indexed"] is True
+        stored_chunks = store.add.call_args.args[0]
+        assert stored_chunks
+        assert all(c.metadata.get("parse_engine") == "text" for c in stored_chunks)

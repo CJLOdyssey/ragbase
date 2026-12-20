@@ -61,7 +61,7 @@ export default function InviteUserModal({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="invite-email"
-            className="text-xs font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-variant)]"
           >
             {t('admin.invite.emailLabel')}
           </label>
@@ -96,7 +96,7 @@ export default function InviteUserModal({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="invite-name"
-            className="text-xs font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-variant)]"
           >
             {t('admin.invite.nameLabel')}
           </label>
@@ -113,7 +113,7 @@ export default function InviteUserModal({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="invite-role"
-            className="text-xs font-medium text-[var(--color-text-secondary)]"
+            className="text-xs font-medium text-[var(--color-text-variant)]"
           >
             {t('admin.invite.role')}
           </label>

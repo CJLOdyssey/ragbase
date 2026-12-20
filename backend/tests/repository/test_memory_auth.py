@@ -5,7 +5,8 @@
 
 import uuid
 
-from core.infra.database import RoleDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import RoleDB
 from repository.auth import (
     consume_refresh_token,
     create_refresh_token,
@@ -40,8 +41,6 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            agent_role="developer",
-            content_type="decision",
             summary="Use FastAPI",
             details="Chose FastAPI over Flask for performance",
         )
@@ -52,13 +51,10 @@ class TestMemoryRepo:
         mem = await create_memory_entry(
             session_id=sess.id,
             run_id=str(uuid.uuid4()),
-            agent_role="pm",
-            content_type="requirement",
             summary="Build login feature",
         )
         assert mem.id is not None
         assert mem.summary == "Build login feature"
-        assert mem.agent_role == "pm"
 
     async def test_get_session_memories(self, db_engine):
         sess_id, _ = await self._create_test_data(db_engine)
@@ -66,8 +62,6 @@ class TestMemoryRepo:
         await create_memory_entry(
             session_id=sess_id,
             run_id=str(uuid.uuid4()),
-            agent_role="developer",
-            content_type="decision",
             summary="Second memory",
         )
         memories = await get_session_memories(sess_id)
@@ -93,8 +87,6 @@ class TestMemoryRepo:
             await create_memory_entry(
                 session_id=sess.id,
                 run_id=str(uuid.uuid4()),
-                agent_role="tester",
-                content_type="bug",
                 summary=f"Bug {i}",
             )
         await clear_session_memories(sess.id)

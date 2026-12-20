@@ -1,14 +1,12 @@
 {
   "monitoring": {
     "title": "质量监控",
-    "subtitle": "监控检索命中率、响应延迟与用户反馈趋势",
     "tabs": {
       "overview": "总览",
       "conversion": "转化分析",
       "diagnosis": "根因诊断",
       "feedback": "差评审查"
     },
-    "windowLabel": "统计窗口",
     "windowDay": "近 24 小时",
     "windowWeek": "近 7 天",
     "windowMonth": "近 30 天",
@@ -32,28 +30,16 @@
     "thresholdEmptyPct": "空召回率上限（%）",
     "thresholdP95": "P95 延迟 SLO（毫秒）",
     "thresholdGoodPct": "最低好评率（%）",
-    "retrieval": {
-      "title": "检索质量",
-      "requests": "检索请求数",
-      "emptyRecall": "空召回率",
-      "p50": "延迟 P50",
-      "p95": "延迟 P95",
-      "p99": "延迟 P99",
-      "noSamples": "暂无数据"
-    },
     "feedback": {
       "title": "答案好评率",
       "good": "好评",
       "bad": "差评",
       "unrated": "未评价",
       "unratedRuns": "未评价回答",
-      "coverage": "评价覆盖",
-      "noSamples": "暂无反馈"
+      "coverage": "评价覆盖"
     },
     "alerts": {
-      "title": "告警",
       "none": "当前无告警",
-      "breach": "阈值突破",
       "empty_recall_high": "空召回率 {{current}} 超过阈值 {{threshold}}",
       "p95_latency_high": "延迟 P95 {{current}} 超过阈值 {{threshold}}",
       "good_ratio_low": "好评率 {{current}} 低于阈值 {{threshold}}",
@@ -77,20 +63,19 @@
       "thresholdsLine": "当前阈值：空召回 ≤{{empty}}% · P95 ≤{{p95}}ms · 好评率 ≥{{good}}%"
     },
     "funnel": {
-      "title": "检索转化漏斗",
       "retrievalTitle": "检索漏斗（次数）",
-      "feedbackTitle": "反馈漏斗（回答 run）",
+      "feedbackTitle": "反馈漏斗（回答记录）",
       "queries": "总检索",
       "hit": "有命中",
-      "answered": "回答 run",
-      "rated": "已评价 run",
+      "answered": "回答记录",
+      "rated": "已评价回答",
       "good": "好评",
-      "goodRuns": "好评 run",
+      "goodRuns": "好评回答",
       "retrievalUnit": "单位：检索次数（分母为窗口内全部检索）",
-      "feedbackUnit": "单位：回答 run（按 run 去重）",
+      "feedbackUnit": "单位：回答记录（按回答去重）",
       "emptyDesc": "产生检索记录后将在此显示各级转化",
-      "noAnsweredDesc": "窗口内没有成功完成的回答 run；若评价条数不为 0，说明这些评价来自窗口外的回答。",
-      "feedbackDelta": "另有 {{count}} 条评价来自窗口外回答或同一 run 的重复评价"
+      "noAnsweredDesc": "窗口内没有成功完成的回答；若评价条数不为 0，说明这些评价来自窗口外的回答。",
+      "feedbackDelta": "另有 {{count}} 条评价来自窗口外回答或同一回答的重复评价"
     },
     "pareto": {
       "title": "差评根因帕累托",
@@ -108,11 +93,8 @@
       "avgLatency": "平均延迟",
       "emptyDesc": "该窗口内暂无此类查询"
     },
-    "kpiTotal": "总检索次数",
-    "kpiPeak": "峰值",
     "kpiAvgHit": "平均命中数",
     "kpiAvgLatency": "P50 延迟",
-    "coverage": "覆盖率",
     "sloAttain": "SLO 达成",
     "kpiGoodRate": "好评率",
     "chartThreshold": "阈值",
@@ -121,10 +103,8 @@
     "chartGoodRateTitle": "好评占比趋势（已评价样本）",
     "chartEmptyRecallTitle": "空召回率趋势",
     "prevPeriod": "上期",
-    "chartQualityTitle": "检索质量趋势",
     "chartQualityLabel": "检索次数",
     "chartLatencyTitle": "响应延迟趋势",
-    "chartLatencyLabel": "平均延迟 (ms)",
     "feedbackSectionTitle": "用户反馈",
     "feedbackEmptyTitle": "暂无反馈数据",
     "feedbackEmptyDesc": "用户对话评价后将在此显示",
@@ -161,7 +141,6 @@
     "noDataLatest": "最近一次数据在 {{time}}，可切换到更长的窗口查看。",
     "viewRecent30d": "查看近 30 天",
     "viewAllTime": "查看全部时间",
-    "loading": "加载中…",
     "loadFailed": "监控数据加载失败",
     "chartCompositionTitle": "反馈构成趋势",
     "chartCompositionDesc": "产生检索与评价后将在此显示构成变化",

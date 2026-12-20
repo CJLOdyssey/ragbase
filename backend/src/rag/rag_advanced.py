@@ -25,11 +25,14 @@ from core.infra.metrics import (
     llm_requests_total,
     llm_tokens_total,
 )
+from core.infra.retry_policy import is_retryable_exception, retry_delay_seconds
 from core.infra.safe_http import safe_request
 
 logger = get_logger(__name__)
 
 _DECOMPOSE_MAX_SUB_QUERIES = int(os.environ.get("DECOMPOSE_MAX_SUB_QUERIES", "4"))
+_ADVANCED_LLM_RETRIES = max(0, int(os.environ.get("ADVANCED_LLM_RETRIES", "2")))
+_ADVANCED_RETRY_BASE_SECONDS = float(os.environ.get("ADVANCED_RETRY_BASE_SECONDS", "0.5"))
 _HYDE_PROMPT_TEMPLATE = (
     "Write a short, factual passage (3-5 sentences) that would answer "
     "the following question.  Do NOT hallucinate — only write what you "
@@ -64,8 +67,12 @@ def _llm_chat_sync(
     temperature: float = 0.3,
 ) -> str:
     """在线程池中执行的阻塞式聊天请求。"""
-    provider_model = model or "deepseek-ai/DeepSeek-V3"
-    url = (base_url or "https://api.siliconflow.cn/v1") + "/chat/completions"
+    if not base_url or not base_url.strip():
+        raise RuntimeError("LLM endpoint unavailable: base_url not configured")
+    if not model or not model.strip():
+        raise RuntimeError("LLM model not configured")
+    provider_model = model
+    url = base_url.rstrip("/") + "/chat/completions"
 
     body = {
         "model": provider_model,
@@ -83,15 +90,33 @@ def _llm_chat_sync(
     started = time.perf_counter()
     status = "error"
     try:
-        response = safe_request(
-            "POST",
-            url,
-            headers=headers,
-            content=payload,
-            timeout=30,
-        )
-        result = json.loads(response.read().decode("utf-8"))
-        content: str = result["choices"][0]["message"]["content"]
+        attempts = _ADVANCED_LLM_RETRIES + 1
+        for attempt in range(attempts):
+            try:
+                response = safe_request(
+                    "POST",
+                    url,
+                    headers=headers,
+                    content=payload,
+                    timeout=30,
+                )
+                result = json.loads(response.read().decode("utf-8"))
+                content: str = result["choices"][0]["message"]["content"]
+                break
+            except Exception as exc:
+                if attempt >= attempts - 1 or not is_retryable_exception(exc):
+                    raise
+                delay = retry_delay_seconds(
+                    exc, attempt, base_seconds=_ADVANCED_RETRY_BASE_SECONDS
+                )
+                logger.info(
+                    "Advanced LLM call retry %d/%d after %.1fs: %s",
+                    attempt + 1,
+                    attempts - 1,
+                    delay,
+                    str(exc).splitlines()[0][:160],
+                )
+                time.sleep(delay)
         status = "success"
         usage = result.get("usage") or {}
         prompt_tokens = usage.get("prompt_tokens", 0)
@@ -199,8 +224,8 @@ async def retrieve_with_advanced_strategies(
     一次提问的扇出分三段：拆解与 HyDE 生成并发；所有待检索文本批量嵌入一次；
     子查询检索用 ``asyncio.gather`` 一波并发；合并去重后统一重排一次。
 
-    ``embed_fn``/``rerank_fn`` 缺省时保持「每条子查询各自嵌入、各自重排」的旧语义，
-    便于尚未改造的调用方按原样使用。
+    ``embed_fn``/``rerank_fn`` 缺省时保持「每条子查询各自嵌入、各自重排」的默认语义，
+    调用方只需传入检索函数即可复用拆解与 HyDE 流程。
     """
     started = time.perf_counter()
     sub_queries: list[str] = [query]

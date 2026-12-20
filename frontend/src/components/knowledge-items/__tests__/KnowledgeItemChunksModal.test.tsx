@@ -51,17 +51,18 @@ describe('KnowledgeItemChunksModal', () => {
     expect(screen.getByText('knowledgeItems.chunks.title · 产品手册.pdf')).toBeTruthy();
   });
 
-  it('shows chunks with text and tags', async () => {
+  it('shows chunk cards without CHUNK label or chunk tags', async () => {
     vi.mocked(listKnowledgeItemChunks).mockResolvedValue([
-      { text: '支持三种部署模式', tags: ['spec'], metadata: {} },
-      { text: '私有化部署需 4 核 8G', tags: [], metadata: {} },
+      { id: 'c1', text: '支持三种部署模式', tags: ['spec'], metadata: {} },
+      { id: 'c2', text: '私有化部署需 4 核 8G', tags: [], metadata: {} },
     ]);
     renderModal();
     await waitFor(() => {
       expect(screen.getByText('支持三种部署模式')).toBeTruthy();
     });
     expect(screen.getByText('私有化部署需 4 核 8G')).toBeTruthy();
-    expect(screen.getByText('spec')).toBeTruthy();
+    expect(screen.queryByText('spec')).toBeNull();
+    expect(screen.queryByText('CHUNK')).toBeNull();
   });
 
   it('shows empty state when no chunks', async () => {

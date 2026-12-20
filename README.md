@@ -8,9 +8,8 @@
 
 - **RAG Pipeline** — Contextual Retrieval、Query Decomposition、HyDE，多策略混合检索（向量 + pg_trgm 词法 + RRF 融合）
 - **知识库管理** — 文档上传、URL 导入（SSRF 逐跳防护）、语义切块、向量索引、Chunk 治理（增删改查/启禁用）、QA 批量导入
-- **问答工作台** — 流式对话、会话管理、思维链展示、附件预览、版本分支
+- **对话问答** — 流式对话、会话管理、思维链展示、附件预览、版本分支
 - **监控仪表盘** — ECharts 图表、健康评分、检索延迟分布、反馈审查
-- **提示词管理** — 版本历史、启禁用状态、聊天 persona 绑定
 - **检索日志** — 全链路检索追踪、延迟分析、Top Query 统计
 - **安全** — RBAC 权限、JWT 认证、API Key Vault、SSRF 防护、速率限制
 
@@ -22,7 +21,7 @@
 | 数据库 | PostgreSQL + pgvector (HNSW) |
 | 前端 | React 18, Vite 6, TypeScript, Ant Design 6, Tailwind CSS 4 |
 | 图表 | ECharts 6 |
-| 向量模型 | SiliconFlow BAAI/bge-m3 + bge-reranker-v2-m3 |
+| 模型接入 | 模型中心配置多供应商 API Key；嵌入、对话与重排模型按知识库/会话选择 |
 | 国际化 | i18next（中文 / 英文） |
 | 质量 | ruff, mypy strict, pytest, vitest, ESLint |
 
@@ -77,7 +76,7 @@ make typecheck-backend   # Mypy strict
 cd frontend && npx vitest run   # 前端测试
 ```
 
-## 项目结构
+## 目录结构
 
 ```
 backend/src/
@@ -89,7 +88,7 @@ backend/src/
 └── ...
 
 frontend/src/
-├── components/    页面组件（工作台、知识库、监控、提示词）
+├── components/    页面组件（对话、知识库、监控）
 ├── api/client/    API 客户端
 ├── stores/        状态管理
 └── i18n/          国际化

@@ -1,14 +1,14 @@
 """教材知识库检索评测 —— 验证「数据仓库与数据挖掘」RAG 知识库的检索有效性。
 
-与 eval_rag.py（针对 SPEC.md 离线语料）不同，本脚本直接_eval 已灌入 pgvector 的
+与 eval_rag.py（针对 SPEC.md 离线语料）不同，本脚本直接评测已灌入 pgvector 的
 教材知识库：用一组教材知识点构造查询，检查 top_k 召回是否命中预期来源/关键词。
 
-输出：控制台指标 + Markdown 报告（docs/textbook_rag_eval.md）。
+输出：控制台指标 + Markdown 报告（output/textbook_rag_eval.md）。
 
 用法（需 pgvector + 已配置 embedding key）：
     PYTHONPATH=backend/src uv run python backend/scripts/eval_textbook.py \
-        --user-id 287c4540-d52a-4982-a327-d343f6f482b3 \
-        --kb-name 数据仓库与数据挖掘
+        --user-id <user-id> \
+        --kb-name <knowledge-base-name>
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ CASES = [
 async def main() -> int:
     parser = argparse.ArgumentParser(description="教材知识库检索评测")
     parser.add_argument("--user-id", required=True)
-    parser.add_argument("--kb-name", default="数据仓库与数据挖掘")
+    parser.add_argument("--kb-name", required=True)
     parser.add_argument("--top-k", type=int, default=5)
     args = parser.parse_args()
 
@@ -118,7 +118,8 @@ async def main() -> int:
         "- 关键词覆盖：top_k 文本是否包含预期知识点关键词（验证内容完整性）。",
         "- 数据来自已灌入 pgvector 的教材知识库，检索走生产混合检索（HNSW + pg_trgm + RRF）。",
     ]
-    out = Path(__file__).resolve().parents[2] / "docs" / "textbook_rag_eval.md"
+    out = Path(__file__).resolve().parents[2] / "output" / "textbook_rag_eval.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(report), encoding="utf-8")
     print(f"\n评测报告已写入: {out}")

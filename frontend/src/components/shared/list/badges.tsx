@@ -55,7 +55,7 @@ export interface MonoBadgeProps {
 /** 用于版本/计数的等宽字体 chip。 */
 export function MonoBadge({ children }: MonoBadgeProps) {
   return (
-    <span className="inline-flex items-center h-5 px-1.5 rounded-md text-2xs font-mono text-[var(--color-text-secondary)] bg-[var(--color-surface-hover)] border border-[var(--color-border-subtle)] whitespace-nowrap">
+    <span className="inline-flex items-center h-5 px-1.5 rounded-md text-2xs font-mono text-[var(--color-text-variant)] bg-[var(--color-surface-high)] border border-[var(--color-border-subtle)] whitespace-nowrap">
       {children}
     </span>
   );
@@ -68,7 +68,7 @@ export interface TagProps {
 /** 小型分类/标签 chip。 */
 export function Tag({ children }: TagProps) {
   return (
-    <span className="inline-flex items-center h-5 px-2 rounded-full text-2xs text-[var(--color-text-secondary)] bg-[var(--accent-8)] border border-[var(--accent-20)] whitespace-nowrap">
+    <span className="inline-flex items-center h-5 px-2 rounded-full text-2xs text-[var(--color-text-variant)] bg-[var(--accent-8)] border border-[var(--accent-20)] whitespace-nowrap">
       {children}
     </span>
   );

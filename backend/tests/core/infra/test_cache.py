@@ -51,16 +51,16 @@ class TestCache:
 
         cache = Cache()
         with patch.object(cache, "_ensure_redis", new_callable=AsyncMock, return_value=mock_redis):
-            await cache.set("agents:1", "a")
-            await cache.set("agents:2", "b")
+            await cache.set("sessions:1", "a")
+            await cache.set("sessions:2", "b")
             await cache.set("other", "c")
 
-            scan_calls = [(0, {"cache:agents:1", "cache:agents:2"})]
+            scan_calls = [(0, {"cache:sessions:1", "cache:sessions:2"})]
             mock_redis.scan.side_effect = lambda cursor, **kw: scan_calls.pop(0)
-            await cache.invalidate_pattern("agents:*")
+            await cache.invalidate_pattern("sessions:*")
 
-            assert await cache.get("agents:1") is None
-            assert await cache.get("agents:2") is None
+            assert await cache.get("sessions:1") is None
+            assert await cache.get("sessions:2") is None
             assert await cache.get("other") == "c"
 
     @pytest.mark.asyncio

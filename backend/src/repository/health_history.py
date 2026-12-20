@@ -9,7 +9,8 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from core.infra.database import HealthScoreSnapshotDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import HealthScoreSnapshotDB
 from sqlalchemy import CursorResult, delete, select
 
 

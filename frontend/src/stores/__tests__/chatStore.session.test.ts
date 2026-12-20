@@ -1,4 +1,4 @@
-// 注意：助手模块必须最先导入，使其共享的 mock 函数
+// 注意：辅助模块必须最先导入，使其共享的 mock 函数
 // 在任何 vi.mock 工厂执行前完成初始化。chatStore 仅以
 // 动态方式导入（绝不静态），以免触发模块加载时的 mock
 // ——该 mock 会在本文件求值完成前生效。
@@ -19,7 +19,7 @@ vi.mock('../../api/websocket', async () => {
 vi.mock('../../api/client', async () => {
   const h = await import('./helpers/chatStoreTestUtils');
   return {
-    submitRequirement: h.chatStoreMocks.submitRequirement,
+    submitQuestion: h.chatStoreMocks.submitQuestion,
     cancelRun: h.chatStoreMocks.cancelRun,
     listKeys: h.chatStoreMocks.listKeys,
   };
@@ -40,9 +40,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'user',
-            agent_name: '我',
             content: 'hello',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -54,7 +52,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
       expect(state.currentRunId).toBe('run-1');
       expect(state.messages).toHaveLength(1);
       expect(state.status).toBe('completed');
-      expect(state.currentRole).toBe('user');
       expect(state.error).toBeNull();
     });
   });
@@ -68,9 +65,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
           {
             id: 'm1',
             role: 'user',
-            agent_name: '我',
             content: 'hi',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -96,10 +91,8 @@ describe('chatStore', { tags: ['unit'] }, () => {
     function makeMsg(overrides: Record<string, unknown>) {
       return {
         id: 'm1',
-        role: 'agent',
-        agent_name: 'Agent',
+        role: 'assistant',
         content: 'c',
-        round_number: 0,
         created_at: new Date().toISOString(),
         ...overrides,
       };

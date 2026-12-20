@@ -211,7 +211,7 @@ class TestPublishRunMessage:
         mock_redis = AsyncMock()
         mock_get_redis.return_value = mock_redis
 
-        msg = {"type": "thinking_stream", "agent_name": "Agent", "content": "思考中"}
+        msg = {"type": "thinking_stream", "content": "思考中"}
         await publish_run_message("run-cn", msg)
 
         published = json.loads(mock_redis.publish.call_args[0][1])
@@ -220,16 +220,15 @@ class TestPublishRunMessage:
     @patch("broker.get_redis")
     @pytest.mark.asyncio
     async def test_publishes_structured_message_types(self, mock_get_redis):
-        """balance_warning / tool_complete / client_action 等结构消息原样透传。"""
+        """balance_warning 等结构消息原样透传。"""
         from broker import publish_run_message
 
         mock_redis = AsyncMock()
         mock_get_redis.return_value = mock_redis
 
         cases = [
-            {"type": "balance_warning", "agent_name": "System", "content": "余额不足"},
-            {"type": "tool_complete", "agent_name": "Agent", "node": {}},
-            {"type": "client_action", "agent_name": "Agent", "action": {"type": "click"}},
+            {"type": "balance_warning", "content": "余额不足"},
+            {"type": "warning", "message": "提示"},
         ]
         for msg in cases:
             await publish_run_message("run-x", msg)

@@ -27,7 +27,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './components/auth/AuthContext';
 import LoginModal from './components/auth/LoginModal';
 import RequireAuth from './components/auth/RequireAuth';
-import RootLayout from './components/studio/RootLayout';
+import RootLayout from './components/chat/RootLayout';
 import { useSettings } from './contexts/SettingsContext';
 import { palette } from './theme/palette';
 import { useResolvedIsDark } from './theme/useResolvedTheme';
@@ -54,14 +54,17 @@ const queryClient = new QueryClient({
   },
 });
 
-const ChatView = lazy(() => import('./components/studio/ChatView'));
-const ManagePage = lazy(() => import('./components/studio/ManagePage'));
-const NotFound = lazy(() => import('./components/studio/NotFound'));
+const ChatView = lazy(() => import('./components/chat/ChatView'));
+const ManagePage = lazy(() => import('./components/chat/ManagePage'));
+const NotFound = lazy(() => import('./components/chat/NotFound'));
 const KnowledgeItemsPage = lazy(
   () => import('./components/knowledge-items/KnowledgeItemsPage'),
 );
 const KnowledgeItemDetailPage = lazy(
   () => import('./components/knowledge-items/KnowledgeItemDetailPage'),
+);
+const KnowledgeItemReindexPage = lazy(
+  () => import('./components/knowledge-items/KnowledgeItemReindexPage'),
 );
 const KnowledgeImportPage = lazy(
   () => import('./components/knowledge-items/import-page/KnowledgeImportPage'),
@@ -86,8 +89,8 @@ function RouteFallback() {
     <div className="h-dvh w-full" aria-busy="true" role="status">
       <div className="h-14 border-b border-[var(--color-border)]" />
       <div className="p-6 space-y-4">
-        <div className="h-10 w-2/5 rounded-md bg-[var(--color-surface-hover)]" />
-        <div className="h-64 w-full rounded-md bg-[var(--color-surface-hover)]" />
+        <div className="h-10 w-2/5 rounded-md bg-[var(--color-surface-high)]" />
+        <div className="h-64 w-full rounded-md bg-[var(--color-surface-high)]" />
       </div>
     </div>
   );
@@ -109,7 +112,7 @@ function Fallback({ error, resetErrorBoundary }: FallbackProps) {
       <p>{message}</p>
       <div className="flex items-center justify-center gap-3">
         <button
-          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-hover)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-elevated)]"
+          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-high)] text-[var(--color-text)] hover:bg-[var(--color-surface-elevated)]"
           onClick={resetErrorBoundary}
         >
           {t('common.retry')}
@@ -127,10 +130,6 @@ function Fallback({ error, resetErrorBoundary }: FallbackProps) {
 
 function logError(error: unknown) {
   Logger.error('App Error Boundary triggered', { error: error as Error });
-}
-
-function AppInit() {
-  return null;
 }
 
 function AuthGate({ children }: { children: ReactNode }) {
@@ -255,7 +254,6 @@ function ThemedApp() {
           <BrowserRouter>
             <ToastProvider>
               <AuthGate>
-                <AppInit />
                 <ErrorBoundary
                   FallbackComponent={Fallback}
                   onError={logError}
@@ -284,6 +282,10 @@ function ThemedApp() {
                           <Route
                             path="knowledge-items/:id"
                             element={<KnowledgeItemDetailPage />}
+                          />
+                          <Route
+                            path="knowledge-items/:id/reindex"
+                            element={<KnowledgeItemReindexPage />}
                           />
                           <Route
                             path="knowledge-bases"

@@ -6,7 +6,7 @@ from typing import Any
 from uuid import uuid4
 
 from core.base import Base
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,7 +26,7 @@ class UserApiKey(Base):
         JSONB().with_variant(JSON, "sqlite"),
         default=list,
         nullable=False,
-        comment="llm|embedding|rerank|speech2text|tts|tool — what this key can do",
+        comment="llm|embedding|rerank|speech2text|tts — what this key can do",
     )
     model_types: Mapped[dict[str, str] | None] = mapped_column(
         "model_types",
@@ -78,7 +78,6 @@ class KeyUsageLog(Base):
     tokens_prompt: Mapped[int] = mapped_column(Integer, default=0)
     tokens_completion: Mapped[int] = mapped_column(Integer, default=0)
     tokens_total: Mapped[int] = mapped_column(Integer, default=0)
-    cost_estimate_usd: Mapped[float] = mapped_column(Float, default=0.0)
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(16), default="success", comment="success|error")
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -5,16 +5,15 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from core.infra.database import ChatMessage, ProjectRun, get_session_factory
+from core.infra.database import get_session_factory
+from orm import ChatMessage, ChatRun
 from sqlalchemy import select
 
 
 async def save_message(
     run_id: str,
     role: str,
-    agent_name: str,
     content: str,
-    round_number: int,
     thinking: str | None = None,
     sources: list[dict[str, Any]] | None = None,
 ) -> None:
@@ -22,10 +21,8 @@ async def save_message(
 
     Args:
         run_id: 父运行的 UUID。
-        role: 消息角色（如 "user" / "Agent"）。
-        agent_name: 发送方的显示名称。
+        role: 消息角色（"user" / "assistant"）。
         content: 消息正文。
-        round_number: 运行内从 1 开始的消息序号。
         thinking: 可选推理文本，与正文分开显示。
         sources: 可选的 RAG 引用来源，以 JSON 存储。
 
@@ -34,11 +31,9 @@ async def save_message(
         id=str(uuid4()),
         run_id=run_id,
         role=role,
-        agent_name=agent_name,
         content=content,
         thinking=thinking,
         sources=json.dumps(sources, ensure_ascii=False) if sources else None,
-        round_number=round_number,
         created_at=datetime.now(UTC),
     )
     factory = get_session_factory()
@@ -68,10 +63,6 @@ async def get_messages(run_id: str) -> list[ChatMessage]:
         return list(result.scalars().all())
 
 
-get_run_messages = get_messages
-# Backward-compatible alias of get_messages (kept for import stability).
-
-
 async def get_session_messages(
     session_id: str, exclude_run_id: str | None = None
 ) -> list[ChatMessage]:
@@ -87,9 +78,9 @@ async def get_session_messages(
     """
     factory = get_session_factory()
     async with factory() as session:
-        runs_stmt = select(ProjectRun.id).where(ProjectRun.session_id == session_id)
+        runs_stmt = select(ChatRun.id).where(ChatRun.session_id == session_id)
         if exclude_run_id:
-            runs_stmt = runs_stmt.where(ProjectRun.id != exclude_run_id)
+            runs_stmt = runs_stmt.where(ChatRun.id != exclude_run_id)
         runs_result = await session.execute(runs_stmt)
         run_ids = [r[0] for r in runs_result.all()]
 

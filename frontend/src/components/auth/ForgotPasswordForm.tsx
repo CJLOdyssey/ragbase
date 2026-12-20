@@ -35,7 +35,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOLDOWN_SECONDS = 60;
 
 const linkButtonClass =
-  'mx-auto mt-0 block rounded-lg bg-transparent px-2.5 py-1.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-white/[0.03] hover:text-[var(--color-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/35';
+  'mx-auto mt-0 block rounded-lg bg-transparent px-2.5 py-1.5 text-xs text-[var(--color-text-variant)] transition-colors hover:bg-white/[0.03] hover:text-[var(--color-accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/35';
 
 const primaryPillClass =
   'flex h-[48px] w-full items-center justify-center gap-2 rounded-full border-none bg-[var(--color-accent-hover)] text-base font-semibold text-white shadow-[var(--shadow-lg)] transition-[background-color,filter] duration-200 hover:brightness-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/40 active:brightness-75';
@@ -224,7 +224,7 @@ export default function ForgotPasswordForm({
         <h3 className="m-0 mb-2 text-xl font-[650] tracking-[-0.01em]">
           {t('auth.passwordResetDone')}
         </h3>
-        <p className="m-0 mb-5 text-sm leading-[1.7] text-[var(--color-text-secondary)]">
+        <p className="m-0 mb-5 text-sm leading-[1.7] text-[var(--color-text-variant)]">
           {t('auth.resetDoneDescription')}
         </p>
         <UiButton type="button" onClick={onBack} className={primaryPillClass}>
@@ -240,13 +240,13 @@ export default function ForgotPasswordForm({
         <p role="status" className="sr-only">
           {status}
         </p>
-        <p className="mt-2 text-sm leading-[1.7] text-[var(--color-text-secondary)]">
+        <p className="mt-2 text-sm leading-[1.7] text-[var(--color-text-variant)]">
           <Trans
             i18nKey="auth.resetTargetDescription"
             values={{ email: email.trim() }}
             components={{
               strong: (
-                <strong className="break-all font-semibold text-[var(--color-text-primary)]" />
+                <strong className="break-all font-semibold text-[var(--color-text)]" />
               ),
             }}
           />
@@ -274,7 +274,7 @@ export default function ForgotPasswordForm({
               showToggle={false}
               error={errors.newPassword}
             />
-            <p className="mt-1.5 text-xs leading-[1.5] text-[var(--color-text-secondary)]">
+            <p className="mt-1.5 text-xs leading-[1.5] text-[var(--color-text-variant)]">
               {t('auth.passwordRuleHint')}
             </p>
           </div>
@@ -323,7 +323,7 @@ export default function ForgotPasswordForm({
       <p role="status" className="sr-only">
         {status}
       </p>
-      <p className="mt-2 text-sm leading-[1.7] text-[var(--color-text-secondary)]">
+      <p className="mt-2 text-sm leading-[1.7] text-[var(--color-text-variant)]">
         {t('auth.resetDescription')}
       </p>
       <form

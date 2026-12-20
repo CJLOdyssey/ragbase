@@ -22,7 +22,7 @@ FROM python:3.12-slim
 ARG PIP_INDEX_URL
 ARG PIP_TRUSTED_HOST
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-# pg_isready 用于等待数据库就绪；LibreOffice + 中文字体用于旧版 .doc/.xls/.ppt 转换
+# pg_isready 用于等待数据库就绪；LibreOffice + 中文字体用于二进制 .doc/.xls/.ppt 转换
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client psmisc \
         libreoffice-writer libreoffice-calc libreoffice-impress fonts-noto-cjk \

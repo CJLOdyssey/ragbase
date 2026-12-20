@@ -17,7 +17,8 @@ logger = get_logger(__name__)
 
 
 async def _health_snapshot() -> dict[str, int]:
-    from core.infra.database import FeedbackLog, RetrievalLogDB, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import FeedbackLog, RetrievalLogDB
     from repository.health_history import (
         prune_health_snapshots,
         record_health_snapshot,

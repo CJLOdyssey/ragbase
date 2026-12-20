@@ -14,21 +14,19 @@ STREAM_DEFAULT_MAX_BUFFER_SIZE = 20000
 
 
 class StreamEmitter:
-    """将 graph/LLM 流事件转换为 run 消息的异步可调用对象。
+    """将 LLM 流事件转换为 run 消息的异步可调用对象。
 
-    作为 ``SingleAgentGraph`` 的 ``stream_cb`` 使用，发布到
+    作为流式补全的 ``stream_cb`` 使用，发布到
     Redis（供前端实时展示）并持久化为聊天消息（历史记录）。
     """
 
     def __init__(self, run_id: str, sources: list[dict[str, Any]] | None = None):
         self._run_id = run_id
         self._sources = sources or []
-        self._message_index = 0
         self._stream_buffer: list[str] = []
         self._thinking_buffer: list[str] = []
         self._buffer_chars: dict[int, int] = {}
         self._pending_thinking: str | None = None
-        self._pending_thinking_nodes: list[dict[str, Any]] | None = None
         self._max_buffer_size = self._load_max_buffer_size()
         self._backpressure_warned = False
 
@@ -62,7 +60,7 @@ class StreamEmitter:
 
     async def __call__(self, event: dict[str, Any]) -> None:
         kind = event.get("event", "")
-        # 事件生产者（LangGraph 回调）可能发出 data=None；视为
+        # 事件生产者可能发出 data=None；视为
         # 缺失，而不是在 .get() 时崩溃。
         data = event.get("data") or {}
 
@@ -75,7 +73,6 @@ class StreamEmitter:
                         self._run_id,
                         {
                             "type": "stream",
-                            "agent_name": "Agent",
                             "content": content,
                         },
                     )
@@ -87,15 +84,12 @@ class StreamEmitter:
         elif kind == "on_custom_thinking":
             rc = data.get("content", "")
             if rc:
-                if rc.startswith("[result]"):
-                    logger.debug("on_custom_thinking: [result] node received, tool=%s", rc.split("\n")[0][:100])
                 self._checked_append(self._thinking_buffer, rc, "thinking")
                 try:
                     await publish_run_message(
                         self._run_id,
                         {
                             "type": "thinking_stream",
-                            "agent_name": "Agent",
                             "content": rc,
                         },
                     )
@@ -105,112 +99,18 @@ class StreamEmitter:
         elif kind == "on_node_end":
             await self._flush_buffers()
 
-        elif kind == "on_chat_model_stream":
-            chunk = data.get("chunk")
-            if chunk and hasattr(chunk, "content") and chunk.content:
-                self._checked_append(self._stream_buffer, chunk.content, "stream")
-
-        elif kind == "on_chat_model_end":
-            await self._flush_buffers()
-
-        elif kind == "on_chain_end":
-            name = event.get("name", "")
-            if name == "LangGraph":
-                await self._flush_buffers()
-
-        elif kind == "on_thinking_nodes":
-            nodes = data.get("nodes", [])
-            if nodes:
-                self.emit_thinking_nodes(nodes)
-
-        elif kind == "on_tool_complete":
-            logger.debug("streaming: on_tool_complete received tool=%s", data.get('toolName'))
-            await self.emit_tool_complete(data)
-
-        elif kind == "on_client_action":
-            action = data.get("action", {})
-            logger.debug("streaming: on_client_action received action=%s", action)
-            try:
-                await publish_run_message(
-                    self._run_id,
-                    {
-                        "type": "client_action",
-                        "agent_name": "Agent",
-                        "action": action,
-                    },
-                )
-            except Exception:
-                # 副作用事件不得中断流式回调链。
-                logger.exception("Client action publish failed for run %s", self._run_id)
-
-        elif kind == "on_tool_results":
-            tool_name = data.get("tool_name", "")
-            tool_call_id = data.get("tool_call_id", "")
-            refs = data.get("references", [])
-            if tool_name and refs:
-                await self.emit_tool_results(tool_name, tool_call_id, refs)
-
-        # on_tool_start / on_tool_end 在图层面处理，
-        # 通过 on_custom_thinking（见 graph.py 的 _tools_node）
-
     async def emit_balance_warning(self, message: str = "") -> None:
         try:
             await publish_run_message(
                 self._run_id,
                 {
                     "type": "balance_warning",
-                    "agent_name": "System",
                     "content": message or "模型余额不足，请检查 API Key 配置",
                 },
             )
         except Exception:
             # 余额警告仅为提示；Redis 故障不得暴露给用户。
             logger.exception("Balance warning publish failed for run %s", self._run_id)
-
-    def emit_thinking_nodes(self, nodes: list[dict[str, Any]]) -> None:
-        max_pending = 20
-        if self._pending_thinking_nodes:
-            self._pending_thinking_nodes.extend(nodes)
-            if len(self._pending_thinking_nodes) > max_pending:
-                self._pending_thinking_nodes = self._pending_thinking_nodes[-max_pending:]
-        else:
-            self._pending_thinking_nodes = nodes[:max_pending]
-
-    async def emit_tool_results(self, tool_name: str, tool_call_id: str, references: list[dict[str, Any]]) -> None:
-        try:
-            await publish_run_message(
-                self._run_id,
-                {
-                    "type": "tool_results",
-                    "agent_name": "Agent",
-                    "toolName": tool_name,
-                    "tool_call_id": tool_call_id,
-                    "references": references,
-                },
-            )
-        except Exception:
-            logger.exception("Tool results publish failed for run %s", self._run_id)
-
-    async def emit_tool_complete(self, data: dict[str, Any]) -> None:
-        try:
-            node = {
-                "type": "tool_result",
-                "content": f"{data.get('toolName', '')} {'✅ 成功' if data.get('status') == 'success' else '❌ 失败'}",
-                "toolName": data.get("toolName", ""),
-                "status": data.get("status", "success"),
-            }
-            logger.debug("emit_tool_complete: publishing node type=%s tool=%s", node['type'], node['toolName'])
-            await publish_run_message(
-                self._run_id,
-                {
-                    "type": "tool_complete",
-                    "agent_name": "Agent",
-                    "node": node,
-                },
-            )
-            logger.debug("emit_tool_complete: published successfully")
-        except Exception:
-            logger.exception("emit_tool_complete failed")
 
     async def persist_partial(self) -> None:
         """Persist the un-flushed partial output on cancellation.
@@ -227,15 +127,12 @@ class StreamEmitter:
         self._stream_buffer.clear()
         self._thinking_buffer.clear()
         self._buffer_chars.clear()
-        self._message_index += 1
         try:
             await save_message(
                 run_id=self._run_id,
-                role="Agent",
-                agent_name="Agent",
+                role="assistant",
                 content=full_content,
                 thinking=thinking_text or None,
-                round_number=self._message_index,
                 sources=self._sources or None,
             )
             logger.info(
@@ -252,17 +149,7 @@ class StreamEmitter:
             self._thinking_buffer.clear()
             self._buffer_chars.pop(id(self._thinking_buffer), None)
 
-        has_pending = self._pending_thinking is not None
-        if has_pending:
-            logger.debug("_flush_buffers: pending_thinking exists, len=%d, has_tool_result=%s",
-                         len(self._pending_thinking or ""), "[result]" in (self._pending_thinking or ""))
-        if thinking_text and "[result]" in thinking_text:
-            logger.debug("_flush_buffers: thinking_text has [result], len=%d", len(thinking_text))
-        elif thinking_text:
-            logger.debug("_flush_buffers: thinking_text without [result], len=%d, content=%s...",
-                         len(thinking_text), thinking_text[:80])
-
-        # 将上次仅工具刷新的待处理 thinking 与当前 thinking 合并
+        # 将上次仅思考刷新的待处理 thinking 与当前 thinking 合并
         if self._pending_thinking:
             thinking_text = (
                 self._pending_thinking + "\n\n" + thinking_text if thinking_text else self._pending_thinking
@@ -274,16 +161,13 @@ class StreamEmitter:
             full_content = "".join(self._stream_buffer)
             self._stream_buffer.clear()
             self._buffer_chars.pop(id(self._stream_buffer), None)
-            self._message_index += 1
             try:
                 await publish_run_message(
                     self._run_id,
                     {
                         "type": "message",
-                        "role": "Agent",
-                        "agent_name": "Agent",
+                        "role": "assistant",
                         "content": full_content,
-                        "round_number": self._message_index,
                         "sources": self._sources,
                     },
                 )
@@ -292,11 +176,9 @@ class StreamEmitter:
             try:
                 await save_message(
                     run_id=self._run_id,
-                    role="Agent",
-                    agent_name="Agent",
+                    role="assistant",
                     content=full_content,
                     thinking=thinking_text,
-                    round_number=self._message_index,
                     sources=self._sources,
                 )
                 saved_with_content = True
@@ -309,35 +191,26 @@ class StreamEmitter:
             try:
                 payload: dict[str, Any] = {
                     "type": "thinking_done",
-                    "agent_name": "Agent",
                     "thinking": thinking_text,
                 }
-                if self._pending_thinking_nodes:
-                    payload["nodes"] = self._pending_thinking_nodes
                 await publish_run_message(self._run_id, payload)
-                # Only drop the nodes after a successful publish so a transient
-                # Redis failure doesn't lose the thinking-chain for good.
-                self._pending_thinking_nodes = None
             except Exception:
                 logger.exception("Thinking publish failed for run %s", self._run_id)
-            # Tools-only flush: has thinking but no content to save with.
+            # Thinking-only flush: has thinking but no content to save with.
             # Cache it as pending so the next content flush carries it to DB.
             if not saved_with_content:
                 self._pending_thinking = thinking_text
 
     async def emit_message(
-        self, agent_name: str, content: str, msg_type: str = "message", thinking: str | None = None
+        self, content: str, thinking: str | None = None
     ) -> None:
         """为 run 发布并持久化一条聊天消息（公开入口）。"""
-        self._message_index += 1
-        payload = {
-            "type": msg_type,
-            "role": agent_name,
-            "agent_name": agent_name,
+        payload: dict[str, Any] = {
+            "type": "message",
+            "role": "assistant",
             "content": content,
-            "round_number": self._message_index,
         }
-        if msg_type == "message" and self._sources:
+        if self._sources:
             payload["sources"] = self._sources
         if not thinking and self._pending_thinking:
             thinking = self._pending_thinking
@@ -348,19 +221,16 @@ class StreamEmitter:
             await publish_run_message(self._run_id, payload)
         except Exception:
             logger.exception("Stream publish failed for run %s", self._run_id)
-        if msg_type == "message":
-            # 发布与保存相互独立：发布失败不得导致消息
-            # 从历史中丢失（反之亦然）——与
-            # _flush_buffers 的约定一致。
-            try:
-                await save_message(
-                    run_id=self._run_id,
-                    role=agent_name,
-                    agent_name=agent_name,
-                    content=content,
-                    thinking=thinking,
-                    round_number=self._message_index,
-                    sources=self._sources or None,
-                )
-            except Exception:
-                logger.exception("Stream save failed for run %s", self._run_id)
+        # 发布与保存相互独立：发布失败不得导致消息
+        # 从历史中丢失（反之亦然）——与
+        # _flush_buffers 的约定一致。
+        try:
+            await save_message(
+                run_id=self._run_id,
+                role="assistant",
+                content=content,
+                thinking=thinking,
+                sources=self._sources or None,
+            )
+        except Exception:
+            logger.exception("Stream save failed for run %s", self._run_id)

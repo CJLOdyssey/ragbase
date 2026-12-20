@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     success: <CheckCircle2 size={16} className="text-green-500" />,
     error: <AlertCircle size={16} className="text-red-500" />,
     info: (
-      <CheckCircle2 size={16} className="text-[var(--color-text-secondary)]" />
+      <CheckCircle2 size={16} className="text-[var(--color-text-variant)]" />
     ),
   };
 
@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex items-center gap-3 py-3 px-4 bg-[var(--color-surface-elevated)] rounded-lg text-sm text-[var(--color-text-primary)] shadow-lg pointer-events-auto animate-[toast-in_0.2s_ease-out] w-full max-w-[480px] md:w-auto ${borderColor[t.type]}`}
+            className={`flex items-center gap-3 py-3 px-4 bg-[var(--color-surface-elevated)] rounded-lg text-sm text-[var(--color-text)] shadow-lg pointer-events-auto animate-[toast-in_0.2s_ease-out] w-full max-w-[480px] md:w-auto ${borderColor[t.type]}`}
             role="alert"
           >
             {iconMap[t.type]}

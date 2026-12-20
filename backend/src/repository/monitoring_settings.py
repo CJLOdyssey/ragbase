@@ -2,13 +2,14 @@
 
 阈值是健康分与告警的共同锚点：检索维度用空召回率上限，
 延迟维度用 P95 SLO，满意度维度用最低好评率。
-没有配置行时返回代码默认值，保证旧用户无需迁移即可使用。
+没有配置行时返回代码默认值。
 """
 
 from datetime import UTC, datetime
 from typing import Any
 
-from core.infra.database import MonitoringSettingsDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import MonitoringSettingsDB
 from sqlalchemy import select
 
 DEFAULT_THRESHOLDS: dict[str, Any] = {

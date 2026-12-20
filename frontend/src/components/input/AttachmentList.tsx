@@ -86,7 +86,7 @@ function AttachmentChip({
     !thumbFailed;
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-[var(--color-surface-raised)] border border-[var(--color-border)] rounded-md text-xs">
+    <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-[var(--color-surface-low)] border border-[var(--color-border)] rounded-md text-xs">
       {showThumb ? (
         <img
           src={`/api/attachments/${file.attachmentId}`}
@@ -105,7 +105,7 @@ function AttachmentChip({
           className="max-w-[240px] inline-flex items-center gap-1.5 bg-transparent border-none p-0 text-left cursor-pointer hover:underline"
           aria-label={`Preview ${file.name}`}
         >
-          <span className="max-w-[120px] truncate text-[var(--color-text-primary)]">
+          <span className="max-w-[120px] truncate text-[var(--color-text)]">
             {file.name}
           </span>
           <span className="text-[var(--color-text-muted)] text-xs">
@@ -114,7 +114,7 @@ function AttachmentChip({
         </UiButton>
       ) : (
         <span className="inline-flex items-center gap-1.5">
-          <span className="max-w-[120px] truncate text-[var(--color-text-primary)]">
+          <span className="max-w-[120px] truncate text-[var(--color-text)]">
             {file.name}
           </span>
           <span className="text-[var(--color-text-muted)] text-xs">
@@ -135,7 +135,7 @@ function AttachmentChip({
       )}
       <UiButton
         type="button"
-        className="p-0.5 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center justify-center hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]"
+        className="p-0.5 bg-transparent border-none rounded text-[var(--color-text-muted)] cursor-pointer flex items-center justify-center hover:text-[var(--color-text)] hover:bg-[var(--color-surface-high)]"
         onClick={(e) => {
           e.stopPropagation();
           onRemove(file.id);

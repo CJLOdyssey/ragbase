@@ -40,7 +40,7 @@ export default function KnowledgeItemsRenameModal({
       footer={
         <>
           <UiButton
-            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"
+            className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium cursor-pointer border-none transition-colors duration-150 bg-[var(--color-surface-low)] text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)]"
             onClick={onClose}
           >
             {t('common.close', { defaultValue: '关闭' })}
@@ -56,7 +56,7 @@ export default function KnowledgeItemsRenameModal({
     >
       <UiInput
         type="text"
-        className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+        className="w-full px-3 py-2 rounded-md text-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         data-testid="rename-input"

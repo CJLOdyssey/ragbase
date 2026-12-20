@@ -3,8 +3,9 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from core.infra.database import SessionDB, get_session_factory
+from core.infra.database import get_session_factory
 from core.infra.logging_config import get_logger
+from orm import SessionDB
 from sqlalchemy import desc, select, text
 
 logger = get_logger(__name__)
@@ -12,7 +13,6 @@ logger = get_logger(__name__)
 
 async def create_session(
     title: str = "新对话", user_id: str = "default",
-    kind: str = "normal",
     knowledge_base_ids: list[str] | None = None,
 ) -> SessionDB:
     """创建新的对话会话并返回持久化后的行。
@@ -20,7 +20,6 @@ async def create_session(
     Args:
         title: 会话的显示标题。
         user_id: 所有者用户 ID。
-        kind: 会话类型——normal、agent 或 team。
 
     Returns:
         新创建的 SessionDB 实例。
@@ -32,7 +31,6 @@ async def create_session(
             id=str(uuid4()),
             title=title,
             user_id=user_id,
-            kind=kind,
             knowledge_base_ids=knowledge_base_ids or [],
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
@@ -79,7 +77,7 @@ async def get_sessions(
 async def _update_session(session_id: str, **fields: object) -> SessionDB | None:
     """将 *fields* 应用到会话行；返回刷新后的行，或 None。
 
-    显式更新 ``updated_at``，使该行即使新值与旧值相同也会出现在最近会话列表
+    显式更新 ``updated_at``，使该行即使更新前后值相同也会出现在最近会话列表
     顶部——仅靠 ``onupdate`` 在没有属性变化时会跳过 UPDATE。
     """
     factory = get_session_factory()

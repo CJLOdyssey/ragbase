@@ -12,7 +12,8 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import uuid4
 
-from core.infra.database import KeyUsageLog, get_session_factory
+from core.infra.database import get_session_factory
+from orm import KeyUsageLog
 from sqlalchemy import func, select
 
 

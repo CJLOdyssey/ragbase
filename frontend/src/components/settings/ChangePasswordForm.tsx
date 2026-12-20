@@ -20,7 +20,7 @@ interface FieldErrors {
   confirmPassword?: string;
 }
 
-const labelClass = 'text-sm font-medium text-[var(--color-text-primary)]';
+const labelClass = 'text-sm font-medium text-[var(--color-text)]';
 
 interface ChangePasswordFormProps {
   /**
@@ -138,7 +138,7 @@ export default function ChangePasswordForm({
       className="flex max-w-[420px] flex-col gap-2.5"
       noValidate
     >
-      <p className="m-0 text-xs leading-[1.7] text-[var(--color-text-secondary)]">
+      <p className="m-0 text-xs leading-[1.7] text-[var(--color-text-variant)]">
         {t('settings.changePassword.description')}
       </p>
 
@@ -186,7 +186,7 @@ export default function ChangePasswordForm({
           onToggleVisible={() => setVisibleNew((value) => !value)}
           error={errors.newPassword}
         />
-        <p className="text-xs leading-[1.5] text-[var(--color-text-secondary)]">
+        <p className="text-xs leading-[1.5] text-[var(--color-text-variant)]">
           {t('auth.passwordRuleHint')}
         </p>
       </div>

@@ -7,7 +7,7 @@ export type WsConnectionStatus =
 export interface RegeneratePending {
   userMsgId: string;
   oldRunIds: string[];
-  requirement: string;
+  question: string;
 }
 
 export interface ChatState {
@@ -16,17 +16,14 @@ export interface ChatState {
   messages: ChatMessage[];
   status: AppStatus;
   result: RunResult | null;
-  currentRole: string | null;
   error: string | null;
   streamingId: string | null;
   lastAbandonedRunId: string | null;
   interruptedMessageId: string | null;
   continuingId: string | null;
-  /** 设置后，下一个流式回答将作为新版本合并到此智能体消息中（编辑-重新生成） */
+  /** 设置后，下一个流式回答将作为新版本合并到此助手消息中（编辑-重新生成） */
   editTargetId: string | null;
   skipThinking: boolean;
-  pendingVersions: string[] | null;
-  pendingThinkingVersions: string[] | null;
   /** 重新生成进行中（流式完成后给模型消息挂答案分页） */
   pendingRegenerate: RegeneratePending | null;
   setThumbsFeedback: (msgId: string, value: 'up' | 'down' | null) => void;
@@ -48,7 +45,7 @@ export interface ChatState {
     sessionId?: string | null,
   ) => void;
   cancelRun: () => void;
-  addMessage: (msg: import('../types').WsMessage & { id?: string }) => void;
+  addMessage: (msg: { id?: string; role?: string; content?: string; thinking?: string }) => void;
   setStatus: (status: AppStatus) => void;
   setResult: (result: RunResult | null) => void;
   setError: (error: string | null) => void;

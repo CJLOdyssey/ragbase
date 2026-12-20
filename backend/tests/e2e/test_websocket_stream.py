@@ -57,7 +57,7 @@ class TestWebSocketStream:
         r = api.post(
             "/api/runs",
             json={
-                "requirement": "test",
+                "question": "test",
                 "session_id": sid,
             },
         )
@@ -107,7 +107,7 @@ class TestWebSocketStream:
         if r.status_code != 201:
             return
         sid = r.json()["id"]
-        r = api.post("/api/runs", json={"requirement": "test", "session_id": sid})
+        r = api.post("/api/runs", json={"question": "test", "session_id": sid})
         if r.status_code != 201:
             return
         run_id = r.json()["run_id"]

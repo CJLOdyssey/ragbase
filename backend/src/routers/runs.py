@@ -23,7 +23,7 @@ from routers.run_limits import run_limiter
 logger = get_logger(__name__)
 router = APIRouter(tags=["runs"])
 
-_MAX_REQUIREMENT_LENGTH = 2000
+_MAX_QUESTION_LENGTH = 2000
 
 
 def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
@@ -39,7 +39,7 @@ def _parse_sources(raw: str | None) -> list[dict[str, Any]]:
 
 class RunRequest(BaseModel):
     model_config = {"alias_generator": to_camel, "populate_by_name": True}
-    requirement: str = Field(..., min_length=1, max_length=_MAX_REQUIREMENT_LENGTH)
+    question: str = Field(..., min_length=1, max_length=_MAX_QUESTION_LENGTH)
     session_id: str | None = None
     key_id: str | None = Field(
         default=None, description="Vaulted API key ID — server resolves key, never exposes it"
@@ -51,10 +51,6 @@ class RunRequest(BaseModel):
         default=None,
         description="新会话首问时一并绑定的知识库 ID 列表（已有会话则覆盖其绑定）",
     )
-    prompt_id: str | None = Field(
-        default=None,
-        description="启用(active)提示词 ID — 作为对话人设注入；草稿不生效",
-    )
 
 
 class RunResponse(BaseModel):
@@ -65,15 +61,15 @@ class RunResponse(BaseModel):
 
 @router.post("/api/runs", response_model=RunResponse, status_code=201)
 async def create_run(req: RunRequest, request: Request) -> Any:
-    """创建并启动新的 agent run。"""
-    requirement = req.requirement.strip()
+    """创建并启动新的对话运行。"""
+    question = req.question.strip()
     config = load_config()
-    if len(requirement) > config.max_requirement_length:
+    if len(question) > config.max_question_length:
         raise error_response(
-            ErrorCode.INVALID_REQUEST, detail=f"需求不能超过 {config.max_requirement_length} 字"
+            ErrorCode.INVALID_REQUEST, detail=f"问题不能超过 {config.max_question_length} 字"
         )
-    if not requirement:
-        raise error_response(ErrorCode.INVALID_REQUEST, detail="需求不能为空")
+    if not question:
+        raise error_response(ErrorCode.INVALID_REQUEST, detail="问题不能为空")
 
     user_id = get_user_id(request)
     if not run_limiter.allow(user_id):
@@ -82,14 +78,13 @@ async def create_run(req: RunRequest, request: Request) -> Any:
         )
     try:
         result = await run_service.create_run(
-            requirement=requirement,
+            question=question,
             session_id=req.session_id,
             user_id=user_id,
             key_id=req.key_id,
             model=req.model,
             parent_run_id=req.parent_run_id,
             attachment_ids=req.attachment_ids,
-            prompt_id=req.prompt_id,
             knowledge_base_ids=req.knowledge_base_ids,
         )
         return RunResponse(**result)
@@ -108,7 +103,7 @@ async def get_run_detail(run_id: str, request: Request) -> Any:
     try:
         result = await run_service.get_run(run_id, get_user_id(request))
         if result is None:
-            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该次讨论")
+            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该运行")
         return result
     except HTTPException:
         raise
@@ -133,7 +128,7 @@ async def cancel_run(run_id: str, request: Request) -> Any:
     try:
         result = await run_service.cancel_run(run_id, get_user_id(request))
         if result.get("status") == "not_found":
-            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该次讨论")
+            raise error_response(ErrorCode.RUN_NOT_FOUND, detail="未找到该运行")
         return RunResponse(**result)
     except HTTPException:
         raise
@@ -197,7 +192,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
 
         # 检查 run 是否已完成（竞态：任务在 WebSocket 连接前结束）
         try:
-            if run.status in ("converged", "error"):
+            if run.status in ("completed", "error"):
                 await stop_buffer(run_id)
                 messages = await get_messages(run_id)
                 for m in messages:
@@ -205,9 +200,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                         {
                             "type": "message",
                             "role": m.role,
-                            "agent_name": m.agent_name,
                             "content": m.content,
-                            "round_number": m.round_number,
                             "sources": _parse_sources(m.sources),
                         }
                     )
@@ -215,10 +208,7 @@ async def run_websocket(websocket: WebSocket, run_id: str) -> Any:
                     {
                         "type": "result",
                         "status": run.status,
-                        "approved": run.approved,
-                        "pm_document": run.pm_document or "",
-                        "code": run.code or "",
-                        "review": run.review or "",
+                        "content": run.answer or "",
                     }
                 )
                 await websocket.close()

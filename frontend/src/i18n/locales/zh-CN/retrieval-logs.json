@@ -1,6 +1,5 @@
 {
   "retrievalLogs": {
-    "subtitle": "逐条追踪每次检索的命中、延迟与来源，用于排障与质量复盘",
     "totalCount": "共 {{total}} 条",
     "knowledgeBase": "知识库",
     "uncategorized": "未归类",
@@ -66,6 +65,19 @@
       "hitHint": "有召回 / 总检索",
       "avgLatency": "平均延迟",
       "avgLatencyHint": "按检索量加权"
-    }
+    },
+    "title": "检索记录",
+    "emptyOnly": "仅显示空召回",
+    "maxLatency": "最大延迟",
+    "query": "查询内容",
+    "hitCount": "命中数",
+    "latency": "延迟",
+    "time": "时间",
+    "noLogs": "暂无检索日志",
+    "noLogsDesc": "发起检索后将在此显示记录",
+    "loadFailed": "检索日志加载失败",
+    "loadFailedDesc": "网络或服务异常，请稍后重试",
+    "detail": "日志详情",
+    "last72h": "近 72 小时"
   }
 }

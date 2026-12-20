@@ -7,7 +7,7 @@ import UiInput from '@/ui/input';
 
 /** 控件高 48px，主字号 15px；圆角由形状参数决定。左右内边距由各字段显式给定。 */
 const authInputBase =
-  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-subtle)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-base';
+  'h-[48px] w-full border border-[var(--color-border)] bg-[var(--color-surface-low)] text-base text-[var(--color-text)] placeholder:text-[var(--color-text-subtle)] outline-none transition-[border-color,box-shadow,background-color] duration-[160ms] focus:border-[var(--color-accent)] focus:bg-[var(--color-surface-overlay)] focus:ring-[3px] focus:ring-[var(--color-accent)]/20 aria-[invalid=true]:border-red-500/70 aria-[invalid=true]:focus:ring-red-400/15 max-[640px]:text-base';
 
 type FieldShape = 'rounded' | 'pill';
 
@@ -131,7 +131,7 @@ export function PasswordField({
               visible ? t('auth.hidePassword') : t('auth.showPassword')
             }
             aria-pressed={visible}
-            className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-lg bg-transparent text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
+            className="absolute right-[5px] top-1/2 flex h-[38px] w-[38px] -translate-y-1/2 items-center justify-center rounded-lg bg-transparent text-[var(--color-text-variant)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30"
           >
             {visible ? <EyeOff size={18} /> : <Eye size={18} />}
           </UiButton>
@@ -192,7 +192,7 @@ function InlineCodeField({
   return (
     <div data-field>
       <div
-        className={`flex h-[48px] items-center rounded-full border bg-[var(--color-surface-raised)] pl-4 pr-1.5 transition-[border-color,box-shadow] duration-[160ms] focus-within:border-[var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[var(--color-accent)]/20 ${
+        className={`flex h-[48px] items-center rounded-full border bg-[var(--color-surface-low)] pl-4 pr-1.5 transition-[border-color,box-shadow] duration-[160ms] focus-within:border-[var(--color-accent)] focus-within:ring-[3px] focus-within:ring-[var(--color-accent)]/20 ${
           error ? 'border-red-500/70' : 'border-[var(--color-border)]'
         }`}
       >
@@ -210,7 +210,7 @@ function InlineCodeField({
           aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent text-base tracking-[0.06em] text-[var(--color-text-primary)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-subtle)] max-[640px]:text-base"
+          className="h-full min-w-0 flex-1 bg-transparent text-base tracking-[0.06em] text-[var(--color-text)] outline-none placeholder:tracking-normal placeholder:text-[var(--color-text-subtle)] max-[640px]:text-base"
         />
         <span
           aria-hidden="true"
@@ -270,7 +270,7 @@ function DefaultCodeField({
           type="button"
           onClick={onSend}
           disabled={cooldown > 0 || sending}
-          className="h-[48px] shrink-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30 disabled:cursor-not-allowed disabled:opacity-50 max-[380px]:w-full"
+          className="h-[48px] shrink-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 text-sm text-[var(--color-text-variant)] transition-colors hover:bg-[var(--color-surface-overlay)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]/30 disabled:cursor-not-allowed disabled:opacity-50 max-[380px]:w-full"
         >
           {sendText(t, sending, cooldown, sendLabel, cooldownText)}
         </UiButton>
@@ -342,7 +342,7 @@ export function Agreement({
         aria-describedby={errorId}
         className="mt-[2px] accent-[var(--color-accent)]"
       />
-      <span className="text-xs leading-[1.6] text-[var(--color-text-secondary)]">
+      <span className="text-xs leading-[1.6] text-[var(--color-text-variant)]">
         {children}
       </span>
     </label>
@@ -420,7 +420,7 @@ export function AuthTabs({
     <div
       role="tablist"
       aria-label={`${loginLabel} / ${registerLabel}`}
-      className="flex rounded-xl bg-[var(--color-surface-raised)] p-1"
+      className="flex rounded-xl bg-[var(--color-surface-low)] p-1"
     >
       {tabs.map((tab, index) => {
         const active = view === tab.key;
@@ -435,10 +435,10 @@ export function AuthTabs({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.key)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`flex h-[38px] flex-1 items-center justify-center rounded-lg border-none text-sm transition-[background-color,color,font-weight] duration-[180ms] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent-soft)] ${
+            className={`flex h-[38px] flex-1 items-center justify-center rounded-lg border-none text-sm transition-[background-color,color,font-weight] duration-[180ms] hover:text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent-soft)] ${
               active
-                ? 'text-[var(--color-text-primary)]'
-                : 'text-[var(--color-text-secondary)]'
+                ? 'text-[var(--color-text)]'
+                : 'text-[var(--color-text-variant)]'
             }`}
             style={{
               background: active

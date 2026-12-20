@@ -1,1 +1,0 @@
-export { fileIconMap } from './fileIconMap';

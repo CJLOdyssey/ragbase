@@ -81,7 +81,7 @@ export default function LatencyBar({ items, percentiles }: LatencyBarProps) {
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 mb-4">
       <div className="flex items-center justify-between mb-3 gap-3">
-        <span className="text-sm font-medium text-[var(--color-text-primary)]">
+        <span className="text-sm font-medium text-[var(--color-text)]">
           {t('retrievalLogs.pageLatency', { count: items.length })}
         </span>
         <div className="flex items-center gap-2">

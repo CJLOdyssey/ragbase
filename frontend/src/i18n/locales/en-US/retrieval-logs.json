@@ -1,6 +1,5 @@
 {
   "retrievalLogs": {
-    "subtitle": "Trace hits, latency, and sources for every retrieval — built for troubleshooting and quality review",
     "totalCount": "{{total}} records",
     "knowledgeBase": "Knowledge Base",
     "uncategorized": "Uncategorized",
@@ -66,6 +65,19 @@
       "hitHint": "With hits / total",
       "avgLatency": "Avg latency",
       "avgLatencyHint": "Weighted by volume"
-    }
+    },
+    "title": "Retrieval Logs",
+    "emptyOnly": "Empty Recall Only",
+    "maxLatency": "Max Latency",
+    "query": "Query",
+    "hitCount": "Hit Count",
+    "latency": "Latency",
+    "time": "Time",
+    "noLogs": "No Retrieval Logs",
+    "noLogsDesc": "Records will appear here after retrieval",
+    "loadFailed": "Failed to load retrieval logs",
+    "loadFailedDesc": "Network or service issue, please retry later",
+    "detail": "Log Details",
+    "last72h": "Last 72h"
   }
 }

@@ -63,8 +63,6 @@ export async function updateSessionKBs(
 
 export interface MemoryItem {
   id: string;
-  agent_role: string;
-  content_type: string;
   summary: string;
   details: string | null;
   created_at: string | null;

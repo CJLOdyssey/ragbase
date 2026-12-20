@@ -1,4 +1,4 @@
-"""RAG 检索测试工作台 —— 验证数据入库前/后的检索质量。"""
+"""RAG 检索测试 API —— 验证数据入库前/后的检索质量。"""
 
 from typing import Any, Literal
 
@@ -26,6 +26,7 @@ class RetrievalTestIn(BaseModel):
     knowledge_base_id: str | None = None
     retrieval_method: Literal["hybrid", "semantic", "lexical"] = "hybrid"
     tags: list[str] | None = None
+    similarity: float | None = Field(default=None, ge=0, le=1)
 
 
 class RetrievalSourceOut(BaseModel):
@@ -42,6 +43,7 @@ class RetrievalTestOut(BaseModel):
     query: str
     hit_count: int
     embedding_configured: bool
+    similarity: float | None = None
     sources: list[RetrievalSourceOut]
 
 
@@ -78,7 +80,7 @@ async def run_retrieval_test(
 ) -> Any:
     """对单个查询进行试运行检索，返回命中的分块 + 得分。
 
-    复用生产环境的 retrieve_sources 流水线，使工作台测得的
+    复用生产环境的 retrieve_sources 流水线，使检索测试接口测得的
     是真实的搜索质量。支持可选的查询改写以及
     知识库范围限定。
     """
@@ -88,7 +90,7 @@ async def run_retrieval_test(
         raise HTTPException(status_code=400, detail="缺少查询内容")
 
     # 每请求解析一次该用户自己的嵌入配置；只在本次请求内使用，不写进程级
-    # 全局。工作台与生产聊天走同一条检索链路，共享全局会让并发请求互相
+    # 全局。检索测试与生产聊天走同一条检索链路，共享全局会让并发请求互相
     # 覆盖彼此的 key/model。
     from rag.rag_pipeline import resolve_embedding_provider
 
@@ -107,16 +109,19 @@ async def run_retrieval_test(
     if req.knowledge_base_id:
         knowledge_item_ids = await list_knowledge_item_ids_by_kb(req.knowledge_base_id, user_id)
 
-    sources = await retrieve_sources(
-        query=effective,
-        user_id=user_id,
-        knowledge_item_ids=knowledge_item_ids,
-        top_k=req.top_k,
-        rerank=req.rerank,
-        tags=[t.strip().lower() for t in req.tags or [] if t.strip()],
-        retrieval_method=req.retrieval_method,
-        provider=provider,
-    )
+    retrieve_kwargs: dict[str, Any] = {
+        "query": effective,
+        "user_id": user_id,
+        "knowledge_item_ids": knowledge_item_ids,
+        "top_k": req.top_k,
+        "rerank": req.rerank,
+        "tags": [t.strip().lower() for t in req.tags or [] if t.strip()],
+        "retrieval_method": req.retrieval_method,
+        "provider": provider,
+    }
+    if req.similarity is not None:
+        retrieve_kwargs["min_score"] = req.similarity
+    sources = await retrieve_sources(**retrieve_kwargs)
     sources = _limit_source_tokens(sources, req.limit)
 
     logger.info(
@@ -129,5 +134,6 @@ async def run_retrieval_test(
         query=effective,
         hit_count=len(sources),
         embedding_configured=provider is not None,
+        similarity=req.similarity,
         sources=[RetrievalSourceOut(**s) for s in sources],
     )

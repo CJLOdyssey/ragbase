@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MODULE_ICON_SIZE, ModuleIcon, Search } from '../modules';
-import { fileIconMap } from '../file';
-import { AppLogo } from '../logo';
+import { fileIconMap } from '../file/fileIconMap';
+import { AppLogo } from '../logo/AppLogo';
 
 describe('icon system', () => {
   it('gives module icons the navigation size and 1.5 stroke by default', () => {

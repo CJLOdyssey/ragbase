@@ -6,10 +6,10 @@ import type { InputRef } from 'antd';
 /**
  * AntD 文本输入的统一入口。
  *
- * 为什么要这一层：项目里有两套输入外观 —— `@/ui/input`（无外观，靠 Tailwind 摆样子）、
+ * 为什么要这一层：站内有两套输入外观 —— `@/ui/input`（无外观，靠 Tailwind 摆样子）、
  * AntD Input（自带尺寸/状态/prefix/allowClear）。这里不消灭差异，只做两件事：
  *   1. 把 `invalid` 统一成与 `@/ui/input` 同名的入参，业务侧不必记 `status="error"`；
- *   2. 让 antd Input 在全项目只有一个 import 点，未来换实现只改这个文件。
+ *   2. 让 antd Input 在全站只有一个 import 点，未来换实现只改这个文件。
  *
  * 允许继续使用 AntD 特性：`prefix` / `suffix` / `allowClear` / `size` / `maxLength`。
  */

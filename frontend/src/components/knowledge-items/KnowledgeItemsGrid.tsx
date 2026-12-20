@@ -82,18 +82,18 @@ export default function KnowledgeItemsGrid({
         <div className="flex items-center gap-2.5 mb-2.5">
           <KnowledgeFileIcon name={knowledge_item.name} size={14} framed />
           <span
-            className="text-sm font-semibold text-[var(--color-text-primary)] truncate flex-1 min-w-0"
+            className="text-sm font-semibold text-[var(--color-text)] truncate flex-1 min-w-0"
             title={knowledge_item.name}
           >
             {knowledge_item.name}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 mb-3 text-xs text-[var(--color-text-secondary)]">
+        <div className="flex items-center gap-3 mb-3 text-xs text-[var(--color-text-variant)]">
           <span className="font-mono uppercase">
             {ext || knowledge_item.knowledgeItemType}
           </span>
-          <span className="text-[var(--color-text-tertiary)]">·</span>
+          <span className="text-[var(--color-text-subtle)]">·</span>
           <span className="font-mono">
             {formatBytes(knowledge_item.sizeBytes)}
           </span>
@@ -131,7 +131,7 @@ export default function KnowledgeItemsGrid({
           className="flex items-center gap-1.5 pt-3 border-t border-[var(--color-border)] relative"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="text-[var(--color-text-tertiary)]">
+          <div className="text-[var(--color-text-subtle)]">
             {knowledge_item.knowledgeItemType === 'image' ? (
               <ImageIcon size={14} />
             ) : (
@@ -191,7 +191,7 @@ export default function KnowledgeItemsGrid({
                       top: menu.pos.top,
                       right: menu.pos.right,
                     }}
-                    className="z-50 min-w-[140px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-xl py-1"
+                    className="z-50 min-w-[140px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-low)] shadow-xl py-1"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <UiButton
@@ -200,7 +200,7 @@ export default function KnowledgeItemsGrid({
                         menu.close();
                         onRename(knowledge_item);
                       }}
-                      className="w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-hover)] flex items-center gap-2"
+                      className="w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-high)] flex items-center gap-2"
                       data-testid={`rename-${knowledge_item.id}`}
                     >
                       <Pencil size={12} /> {t('knowledgeItems.action.rename')}
@@ -211,7 +211,7 @@ export default function KnowledgeItemsGrid({
                         menu.close();
                         onDownload?.(knowledge_item);
                       }}
-                      className="w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-hover)] flex items-center gap-2"
+                      className="w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-high)] flex items-center gap-2"
                       data-testid={`download-${knowledge_item.id}`}
                     >
                       <Download size={12} /> {t('knowledgeItems.download')}
@@ -223,7 +223,7 @@ export default function KnowledgeItemsGrid({
                           menu.close();
                           onTags(knowledge_item);
                         }}
-                        className="w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-hover)] flex items-center gap-2"
+                        className="w-full text-left px-3 py-1.5 text-sm hover:bg-[var(--color-surface-high)] flex items-center gap-2"
                         data-testid={`tags-${knowledge_item.id}`}
                       >
                         <Tags size={12} /> {t('knowledgeItems.action.tags')}
@@ -235,7 +235,7 @@ export default function KnowledgeItemsGrid({
                         menu.close();
                         onDelete(knowledge_item);
                       }}
-                      className="w-full text-left px-3 py-1.5 text-sm text-[var(--color-danger)] hover:bg-[var(--color-surface-hover)] flex items-center gap-2"
+                      className="w-full text-left px-3 py-1.5 text-sm text-[var(--color-danger)] hover:bg-[var(--color-surface-high)] flex items-center gap-2"
                       data-testid={`delete-${knowledge_item.id}`}
                     >
                       <Trash2 size={12} /> {t('knowledgeItems.action.delete')}

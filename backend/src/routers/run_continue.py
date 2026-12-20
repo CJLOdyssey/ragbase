@@ -28,11 +28,11 @@ class CompleteRunRequest(BaseModel):
 
 @router.post("/api/runs/complete", response_model=RunResponse)
 async def create_complete_run(req: CompleteRunRequest, request: Request) -> Any:
-    """Create a continuation run — streams raw LLM output without thinking/tools.
+    """Create a continuation run — streams raw LLM output without thinking.
 
     Used by the frontend "继续生成" feature to append content to an interrupted
-    agent message without triggering the LangGraph pipeline (no thinking_stream,
-    no tool calls, no chat history).
+    assistant message without triggering the main completion pipeline (no thinking_stream,
+    no chat history).
     """
     content = (req.content or "").strip()
     user_id = get_user_id(request)

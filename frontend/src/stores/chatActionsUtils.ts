@@ -54,7 +54,7 @@ export function bindUserMessageToRun(
     if (!skipAddUserMessage) {
       const last = msgs[msgs.length - 1];
       if (last && last.role === 'user' && !last.id.startsWith('run-')) {
-        msgs[msgs.length - 1] = { ...last, id: `run-${runId}-requirement` };
+        msgs[msgs.length - 1] = { ...last, id: `run-${runId}-question` };
       }
       return { messages: msgs };
     }
@@ -71,7 +71,7 @@ export function bindUserMessageToRun(
       : [runId];
     msgs[targetIdx] = {
       ...u,
-      id: `run-${runId}-requirement`,
+      id: `run-${runId}-question`,
       runId,
       versionRunIds,
     };
@@ -84,7 +84,7 @@ export function buildEditVersions(
   trimmed: string,
   editedRunId: string | null | undefined,
 ): { userVersions: string[]; baseRunIds: string[] } {
-  // 本地版本链（乐观）：与新 run 的 requirement_versions 对应，驱动分页切换。
+  // 本地版本链（乐观）：与新 run 的 question_versions 对应，驱动分页切换。
   const history = old.userVersions ? [...old.userVersions] : [];
   const userVersions =
     history.length === 0 || history[history.length - 1] !== old.content

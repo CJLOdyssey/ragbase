@@ -9,9 +9,9 @@ run_service`）。本包的 `__init__` 有意不重新绑定实例名，
 import services.run_service  # noqa: F401  # 保持子模块经包可导入（测试与流水线依赖）
 import services.session_service  # noqa: F401  # 同上
 from services.run_service import RunService
-from services.session_service import with_requirement_message
+from services.session_service import with_question_message
 
 __all__ = [
     "RunService",
-    "with_requirement_message",
+    "with_question_message",
 ]

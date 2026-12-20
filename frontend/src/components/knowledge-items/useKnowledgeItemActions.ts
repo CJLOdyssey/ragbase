@@ -27,6 +27,19 @@ const INDEX_POLL_TIMEOUT_MS = 120_000;
 const MAX_IMAGE_BYTES = WIZARD_MAX_IMAGE_BYTES;
 const MAX_DOC_BYTES = WIZARD_MAX_DOC_BYTES;
 
+/** 从已归一化的 ApiError / Error 中提取后端 detail，失败时回落到通用文案。 */
+function resolveErrorMessage(err: unknown, fallback: string): string {
+  const anyErr = err as {
+    response?: { data?: { detail?: string | { message?: string } } };
+    message?: string;
+  };
+  const detail = anyErr?.response?.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) return detail;
+  if (detail && typeof detail === 'object' && detail.message?.trim()) return detail.message;
+  if (anyErr?.message?.trim()) return anyErr.message;
+  return fallback;
+}
+
 export function useKnowledgeItemActions(
   setIndexing: React.Dispatch<React.SetStateAction<IndexingEntry[]>>,
   setProgressMap: React.Dispatch<
@@ -39,7 +52,7 @@ export function useKnowledgeItemActions(
   setUrlName: (v: string) => void,
   urlValue: string,
   urlName: string,
-  /** 详情页数据集视图：新上传/URL 导入的条目自动归入当前知识库。 */
+  /** 详情页列表视图：新上传/URL 导入的条目自动归入当前知识库。 */
   defaultKbId?: string,
 ) {
   const { t } = useTranslation();
@@ -47,7 +60,7 @@ export function useKnowledgeItemActions(
   const queryClient = useQueryClient();
 
   const uploadMutation = useMutation({
-    // 数据集页内上传：knowledge_base_id 随上传请求一并提交（后端原子归属），
+    // 列表页内上传：knowledge_base_id 随上传请求一并提交（后端原子归属），
     // 不再有「上传成功但归属失败 → 条目遗落为未分类」的中间态。
     mutationFn: (file: File) =>
       defaultKbId
@@ -65,11 +78,12 @@ export function useKnowledgeItemActions(
         return;
       }
 
-      // 数据集页（已归属当前知识库）上传后自动排队索引；独立页上传的
+      // 列表页（已归属当前知识库）上传后自动排队索引；独立页上传的
       // 条目尚未归属任何知识库，不能直接索引。
       if (defaultKbId && assigned && created.knowledgeItemType === 'document') {
         try {
           await indexKnowledgeItem(created.id);
+          await queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
           setIndexing((prev) => [
             ...prev,
             { id: created.id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
@@ -80,12 +94,14 @@ export function useKnowledgeItemActions(
             return next;
           });
         } catch {
+          await queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
           toast(
             t('knowledgeItems.upload.indexFailed', {
               defaultValue: '上传成功，但索引启动失败，请在列表中手动建立索引',
             }),
             'error',
           );
+          return;
         }
       }
       toast(t('knowledgeItems.upload.success'), 'success');
@@ -96,24 +112,37 @@ export function useKnowledgeItemActions(
   const renameMutation = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       renameKnowledgeItem(id, name),
-    onSuccess: () => {
+    onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+      queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] });
       setRenameTarget(null);
     },
+    onError: (err) =>
+      toast(resolveErrorMessage(err, t('toast.error')), 'error'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteKnowledgeItem(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+    onSuccess: async (_, id) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledge-bases'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] }),
+      ]);
       setDeleteTarget(null);
       toast(t('knowledgeItems.list.deleteSuccess'), 'success');
     },
+    onError: (err) =>
+      toast(resolveErrorMessage(err, t('toast.error')), 'error'),
   });
 
   const indexMutation = useMutation({
     mutationFn: (id: string) => indexKnowledgeItem(id),
-    onSuccess: (_, id) => {
+    onSuccess: async (_, id) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] }),
+      ]);
       setIndexing((prev) => [
         ...prev,
         { id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
@@ -125,12 +154,17 @@ export function useKnowledgeItemActions(
       });
       toast(t('knowledgeItems.list.indexSuccess'), 'success');
     },
-    onError: () => toast(t('knowledgeItems.list.documentsOnly'), 'error'),
+    onError: (err) =>
+      toast(resolveErrorMessage(err, t('knowledgeItems.list.indexFailed')), 'error'),
   });
 
   const retryIndexMutation = useMutation({
     mutationFn: (id: string) => retryIndexKnowledgeItem(id),
-    onSuccess: (_, id) => {
+    onSuccess: async (_, id) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] }),
+        queryClient.invalidateQueries({ queryKey: ['knowledge-item-detail', id] }),
+      ]);
       setIndexing((prev) => [
         ...prev,
         { id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
@@ -142,7 +176,8 @@ export function useKnowledgeItemActions(
       });
       toast(t('knowledgeItems.list.retrySuccess'), 'success');
     },
-    onError: () => toast(t('knowledgeItems.list.retryFailed'), 'error'),
+    onError: (err) =>
+      toast(resolveErrorMessage(err, t('knowledgeItems.list.retryFailed')), 'error'),
   });
 
   // 归属 KB（不触发索引 — 顺序硬约束：先分配再索引，KB 决定向量空间）
@@ -190,6 +225,7 @@ export function useKnowledgeItemActions(
       if (defaultKbId && assigned && created.knowledgeItemType === 'document') {
         try {
           await indexKnowledgeItem(created.id);
+          await queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
           setIndexing((prev) => [
             ...prev,
             { id: created.id, deadline: Date.now() + INDEX_POLL_TIMEOUT_MS },
@@ -200,12 +236,17 @@ export function useKnowledgeItemActions(
             return next;
           });
         } catch {
+          await queryClient.invalidateQueries({ queryKey: ['knowledgeItems'] });
+          setUrlImportOpen(false);
+          setUrlValue('');
+          setUrlName('');
           toast(
             t('knowledgeItems.upload.indexFailed', {
               defaultValue: '上传成功，但索引启动失败，请在列表中手动建立索引',
             }),
             'error',
           );
+          return;
         }
       }
       setUrlImportOpen(false);
@@ -214,17 +255,8 @@ export function useKnowledgeItemActions(
       toast(t('knowledgeItems.upload.success'), 'success');
     },
     onError: (err: unknown) => {
-      const anyErr = err as {
-        response?: { data?: { detail?: string | { message?: string } } };
-        message?: string;
-      };
-      const detail =
-        (typeof anyErr?.response?.data?.detail === 'string'
-          ? anyErr.response?.data?.detail
-          : (anyErr?.response?.data?.detail as { message?: string })
-              ?.message) || anyErr?.message;
       // 后端对 Google 私有文档会返回可操作提示，优先展示
-      toast(detail || t('knowledgeItems.urlImport.failed'), 'error');
+      toast(resolveErrorMessage(err, t('knowledgeItems.urlImport.failed')), 'error');
     },
   });
 

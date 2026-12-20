@@ -118,18 +118,18 @@ export default function LoginPanel() {
           <UiButton
             type="button"
             onClick={() => setLoginModalView('forgot')}
-            className="bg-transparent text-xs text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-accent)]"
+            className="bg-transparent text-xs text-[var(--color-text-variant)] transition-colors hover:text-[var(--color-accent)]"
           >
             {t('auth.forgotPassword')}
           </UiButton>
         </div>
         <SubmitButton submitting={submitting} label={t('auth.login')} />
-        <p className="text-center text-xs leading-[1.7] text-[var(--color-text-secondary)]">
+        <p className="text-center text-xs leading-[1.7] text-[var(--color-text-variant)]">
           {t('auth.loginLegalPrefix')}{' '}
           <a
             href="#"
             onClick={(event) => event.preventDefault()}
-            className="whitespace-nowrap text-[var(--color-text-secondary)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
+            className="whitespace-nowrap text-[var(--color-text-variant)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
           >
             {t('auth.termsOfService')}
           </a>{' '}
@@ -137,7 +137,7 @@ export default function LoginPanel() {
           <a
             href="#"
             onClick={(event) => event.preventDefault()}
-            className="whitespace-nowrap text-[var(--color-text-secondary)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
+            className="whitespace-nowrap text-[var(--color-text-variant)] underline underline-offset-2 transition-colors hover:text-[var(--color-accent-soft)]"
           >
             {t('auth.privacyPolicy')}
           </a>

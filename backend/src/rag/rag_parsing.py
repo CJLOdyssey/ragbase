@@ -2,7 +2,7 @@
 
 按后缀驱动：PDF → PyMuPDF（pypdf 回退并带乱码检测）；DOCX/XLSX/PPTX →
 zipfile + 经由 defusedxml 解析 XML（强化 XXE 防护——上传文件属于不可信输入）；
-旧版 DOC/XLS/PPT → LibreOffice 转换或纯 Python/OLE 兜底（xlrd / olefile）；
+二进制 DOC/XLS/PPT → LibreOffice 转换或纯 Python/OLE 兜底（xlrd / olefile）；
 HTML 剥离标签；CSV/TXT/MD 等文本文件做 UTF-8/UTF-16/GB18030 编码探测。
 """
 
@@ -13,6 +13,7 @@ import struct
 import subprocess
 import tempfile
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,98 @@ _XLSX_NS = {
 _XLSX_SHARED = "s"
 _XLSX_INLINE = "inlineStr"
 _PPTX_NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+
+# OOXML 内嵌图片：只读取媒体目录下的常见图片格式，单个图片超过上限时跳过，避免压缩炸弹。
+_OOXML_IMAGE_RE = re.compile(
+    r"^(?:word|ppt|xl)/media/[^/]+\.(png|jpe?g|webp|gif|bmp)$",
+    re.IGNORECASE,
+)
+_IMAGE_MIME_BY_EXT = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "gif": "image/gif",
+    "bmp": "image/bmp",
+}
+_MAX_EMBEDDED_IMAGE_BYTES = 20 * 1024 * 1024
+_MAX_MARKDOWN_COLUMNS = 100
+
+
+@dataclass(frozen=True)
+class EmbeddedImage:
+    """从 Office 文档中提取出的图片字节。"""
+
+    name: str
+    data: bytes
+    mime: str
+
+
+def _format_markdown_cell(value: str) -> str:
+    text = " ".join(value.split())
+    return text.replace("|", "\\|")
+
+
+def _render_markdown_table(rows: list[list[str]]) -> str:
+    """将二维单元格渲染为 Markdown 表格；空行忽略，列数按最长行补齐。"""
+    cleaned: list[list[str]] = []
+    for row in rows:
+        values = [str(cell).strip() for cell in row[:_MAX_MARKDOWN_COLUMNS]]
+        if any(values):
+            cleaned.append(values)
+    if not cleaned:
+        return ""
+    width = max(len(row) for row in cleaned)
+    normalized = [
+        [_format_markdown_cell(cell) for cell in row] + [""] * (width - len(row))
+        for row in cleaned
+    ]
+    header = normalized[0]
+    lines = [
+        "| " + " | ".join(header) + " |",
+        "| " + " | ".join(["---"] * width) + " |",
+    ]
+    for row in normalized[1:]:
+        lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines)
+
+
+def extract_embedded_images(path: str | Path) -> list[EmbeddedImage]:
+    """提取 DOCX/PPTX/XLSX 内嵌图片（只读内存，不解压到磁盘）。"""
+    p = Path(path)
+    if p.suffix.lower() not in {".docx", ".pptx", ".xlsx"}:
+        return []
+    try:
+        data = p.read_bytes()
+    except OSError:
+        return []
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            images: list[EmbeddedImage] = []
+            for name in sorted(zf.namelist()):
+                match = _OOXML_IMAGE_RE.match(name)
+                if not match:
+                    continue
+                info = zf.getinfo(name)
+                if info.file_size > _MAX_EMBEDDED_IMAGE_BYTES:
+                    continue
+                try:
+                    content = zf.read(name)
+                except (KeyError, zipfile.BadZipFile):
+                    continue
+                if not content:
+                    continue
+                ext = match.group(1).lower()
+                images.append(
+                    EmbeddedImage(
+                        name=name,
+                        data=content,
+                        mime=_IMAGE_MIME_BY_EXT.get(ext, "image/png"),
+                    )
+                )
+            return images
+    except zipfile.BadZipFile:
+        return []
 
 
 def extract_text(path: str | Path) -> str:
@@ -55,10 +148,10 @@ def extract_text(path: str | Path) -> str:
     return _read_text_file(p)
 
 
-_LEGACY_HINTS = {
-    ".doc": "旧版 .doc 文件解析失败，请确认文件未损坏，或另存为 .docx 后重新上传",
-    ".xls": "旧版 .xls 文件解析失败，请确认文件未损坏，或另存为 .xlsx 后重新上传",
-    ".ppt": "旧版 .ppt 文件解析失败，请确认文件未损坏，或另存为 .pptx 后重新上传",
+_BINARY_HINTS = {
+    ".doc": ".doc（OLE 复合文档） 文件解析失败，请确认文件未损坏，或另存为 .docx 后重新上传",
+    ".xls": ".xls（BIFF/OLE 复合文档） 文件解析失败，请确认文件未损坏，或另存为 .xlsx 后重新上传",
+    ".ppt": ".ppt（OLE 复合文档） 文件解析失败，请确认文件未损坏，或另存为 .pptx 后重新上传",
 }
 
 _OLE_SIGNATURE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
@@ -72,14 +165,14 @@ def _is_ole_file(path: Path) -> bool:
         return False
 
 
-def _convert_legacy_via_soffice(path: Path, target_ext: str) -> bytes | None:
-    """用 LibreOffice 无头模式把旧版 Office 文件转成新格式字节；不可用时返回 None。"""
+def _convert_binary_via_soffice(path: Path, target_ext: str) -> bytes | None:
+    """用 LibreOffice 无头模式把传统 Office 文件转成新格式字节；不可用时返回 None。"""
     executable = shutil.which("soffice") or shutil.which("libreoffice")
     if not executable:
         return None
     ext = target_ext.lstrip(".")
     try:
-        with tempfile.TemporaryDirectory(prefix="ragbase-legacy-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="ragbase-binary-") as tmp:
             tmp_path = Path(tmp)
             profile_dir = tmp_path / "profile"
             out_dir = tmp_path / "out"
@@ -109,9 +202,9 @@ def _convert_legacy_via_soffice(path: Path, target_ext: str) -> bytes | None:
         return None
 
 
-def legacy_format_hint(path: str | Path) -> str | None:
-    """返回旧版 Office 二进制格式的转换提示；非旧版格式返回 None。"""
-    return _LEGACY_HINTS.get(Path(path).suffix.lower())
+def binary_format_hint(path: str | Path) -> str | None:
+    """返回传统 Office 二进制格式的转换提示；非二进制格式返回 None。"""
+    return _BINARY_HINTS.get(Path(path).suffix.lower())
 
 
 def _read_text_file(path: Path) -> str:
@@ -244,14 +337,14 @@ def _extract_pdf_via_pypdf(path: Path) -> str:
 
 
 def _extract_doc(path: Path) -> str:
-    """从旧版 .doc（OLE 复合文档）中提取文本。
+    """从.doc（OLE 复合文档）（OLE 复合文档）中提取文本。
 
     优先用 LibreOffice 转成 docx 复用段落解析；不可用时退回 ``olefile``
     的 WordDocument 流文本启发式，再退回 ``pymupdf``。全部失败返回空串。
     """
     if not _is_ole_file(path):
         return ""
-    converted = _convert_legacy_via_soffice(path, "docx")
+    converted = _convert_binary_via_soffice(path, "docx")
     if converted:
         text = _extract_docx_bytes(converted)
         if text.strip():
@@ -263,14 +356,14 @@ def _extract_doc(path: Path) -> str:
 
 
 def _extract_doc_via_olefile(path: Path) -> str:
-    """从旧版 .doc（OLE 复合文档）的 WordDocument 流中提取中文正文。
+    """从.doc（OLE 复合文档）（OLE 复合文档）的 WordDocument 流中提取中文正文。
 
     中文 Word 文档正文以 UTF-16LE 存储，配合 FIB 的 piece table（CLX）
     记录分片偏移。这里用启发式：直接以 UTF-16LE 解码 WordDocument 流，
     再过滤掉控制字符与孤立噪声，保留可读的中文/ASCII 文本段。
     """
     try:
-        # olefile 是解析旧版 .doc 的可选依赖，未安装时退化而非报错。
+        # olefile 是解析.doc（OLE 复合文档） 的可选依赖，未安装时退化而非报错。
         import olefile  # type: ignore[import-untyped]  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
@@ -363,7 +456,7 @@ def _has_meaningful_text(s: str) -> bool:
 
 def _extract_doc_via_mupdf(path: Path) -> str:
     try:
-        # pymupdf 是旧 .doc 的第二方案，可选依赖，延迟导入使缺失只降级。
+        # pymupdf 是传统 .doc 的第二方案，可选依赖，延迟导入使缺失只降级。
         import fitz  # noqa: PLC0415 — 可选依赖，缺失时降级
     except ImportError:
         return ""
@@ -448,14 +541,45 @@ def _extract_docx_bytes(data: bytes) -> str:
         root = ElementTree.fromstring(xml)
     except Exception:
         return ""
-    paragraphs = []
-    for para in root.iter(f"{{{_DOCX_NS['w']}}}p"):
-        text = "".join(
-            node.text or ""
-            for node in para.iter(f"{{{_DOCX_NS['w']}}}t")
-        ).strip()
-        if text:
-            paragraphs.append(text)
+    w_ns = _DOCX_NS["w"]
+    paragraphs: list[str] = []
+
+    def _collect_docx_blocks(container: Any) -> None:
+        for child in container:
+            tag = child.tag
+            if tag == f"{{{w_ns}}}p":
+                text = "".join(
+                    node.text or ""
+                    for node in child.iter(f"{{{w_ns}}}t")
+                ).strip()
+                if text:
+                    paragraphs.append(text)
+            elif tag == f"{{{w_ns}}}tbl":
+                table_rows: list[list[str]] = []
+                for tr in child.findall(f"{{{w_ns}}}tr"):
+                    row: list[str] = []
+                    for tc in tr.findall(f"{{{w_ns}}}tc"):
+                        parts = [
+                            "".join(
+                                node.text or ""
+                                for node in para.iter(f"{{{w_ns}}}t")
+                            ).strip()
+                            for para in tc.iter(f"{{{w_ns}}}p")
+                        ]
+                        row.append("\n".join(part for part in parts if part))
+                    table_rows.append(row)
+                rendered = _render_markdown_table(table_rows)
+                if rendered:
+                    paragraphs.append(rendered)
+            elif tag in {
+                f"{{{w_ns}}}sdt",
+                f"{{{w_ns}}}sdtContent",
+                f"{{{w_ns}}}customXml",
+            }:
+                _collect_docx_blocks(child)
+
+    body = root.find(f"{{{w_ns}}}body")
+    _collect_docx_blocks(body if body is not None else root)
     return "\n\n".join(paragraphs)
 
 
@@ -480,41 +604,41 @@ def _extract_xlsx_bytes(data: bytes) -> str:
                 (n for n in zf.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)),
                 key=_xlsx_sheet_sort_key,
             )
-            rows: list[str] = []
+            blocks: list[str] = []
             for idx, sheet in enumerate(sheet_names, start=1):
-                sheet_rows = _xlsx_sheet_rows(zf.read(sheet), shared)
-                if sheet_rows:
-                    rows.append(f"[工作表 {idx}]")
-                    rows.extend(sheet_rows)
+                sheet_table = _xlsx_sheet_rows(zf.read(sheet), shared)
+                if sheet_table:
+                    blocks.append(f"[工作表 {idx}]\n{sheet_table}")
     except (KeyError, zipfile.BadZipFile):
         return ""
-    return "\n".join(rows)
+    return "\n\n".join(blocks)
 
 
 def _extract_xls(path: Path) -> str:
-    """解析旧版 .xls（BIFF/OLE 复合文档）：xlrd 优先，失败再用 LibreOffice。"""
+    """解析.xls（BIFF/OLE 复合文档）（BIFF/OLE 复合文档）：xlrd 优先，失败再用 LibreOffice。"""
     if not _is_ole_file(path):
         return ""
     try:
         import xlrd  # type: ignore[import-untyped]
     except ImportError:
-        converted = _convert_legacy_via_soffice(path, "xlsx")
+        converted = _convert_binary_via_soffice(path, "xlsx")
         return _extract_xlsx_bytes(converted) if converted else ""
     try:
         workbook = xlrd.open_workbook(str(path), on_demand=True)
     except Exception:
-        converted = _convert_legacy_via_soffice(path, "xlsx")
+        converted = _convert_binary_via_soffice(path, "xlsx")
         return _extract_xlsx_bytes(converted) if converted else ""
     try:
         parts: list[str] = []
         for idx, sheet_name in enumerate(workbook.sheet_names(), start=1):
             sheet = workbook.sheet_by_name(sheet_name)
-            rows: list[str] = []
+            table_rows: list[list[str]] = []
             for row_idx in range(sheet.nrows):
                 cells: list[str] = []
                 for cell in sheet.row(row_idx):
                     value = cell.value
                     if value is None:
+                        cells.append("")
                         continue
                     if isinstance(value, float) and value.is_integer():
                         text = str(int(value))
@@ -522,12 +646,14 @@ def _extract_xls(path: Path) -> str:
                         text = value.decode("utf-8", errors="ignore").strip()
                     else:
                         text = str(value).strip()
-                    if text:
-                        cells.append(text)
-                if cells:
-                    rows.append(" | ".join(cells))
-            if rows:
-                parts.append(f"[工作表 {idx}]\n" + "\n".join(rows))
+                    cells.append(text)
+                while cells and not cells[-1]:
+                    cells.pop()
+                if any(cells):
+                    table_rows.append(cells)
+            rendered = _render_markdown_table(table_rows)
+            if rendered:
+                parts.append(f"[工作表 {idx}]\n{rendered}")
         return "\n\n".join(parts)
     except Exception:
         return ""
@@ -546,30 +672,55 @@ def _xlsx_shared_strings(zf: zipfile.ZipFile) -> list[str]:
     return out
 
 
-def _xlsx_sheet_rows(xml: bytes, shared: list[str]) -> list[str]:
+def _xlsx_column_index(ref: str | None) -> int | None:
+    if not ref:
+        return None
+    letters = "".join(ch for ch in ref if ch.isalpha()).upper()
+    if not letters:
+        return None
+    index = 0
+    for ch in letters:
+        index = index * 26 + (ord(ch) - ord("A") + 1)
+    return index - 1
+
+
+def _xlsx_sheet_rows(xml: bytes, shared: list[str]) -> str:
+    """将工作表渲染为 Markdown 表格，按单元格坐标补齐空列，避免列错位。"""
     root = ElementTree.fromstring(xml)
-    rows: list[str] = []
-    for row in root.iter(f"{{{_XLSX_NS['s']}}}row"):
+    table_rows: list[list[str]] = []
+    s_ns = _XLSX_NS["s"]
+    for row in root.iter(f"{{{s_ns}}}row"):
         cells: list[str] = []
-        for cell in row.iter(f"{{{_XLSX_NS['s']}}}c"):
+        for cell in row.iter(f"{{{s_ns}}}c"):
             t = cell.get("t")
             text = ""
-            for node in cell.iter(f"{{{_XLSX_NS['s']}}}v"):
+            for node in cell.iter(f"{{{s_ns}}}v"):
                 if t == _XLSX_SHARED:
-                    idx = int(node.text or "0")
-                    text = shared[idx] if idx < len(shared) else ""
+                    try:
+                        idx = int(node.text or "0")
+                    except ValueError:
+                        idx = -1
+                    text = shared[idx] if 0 <= idx < len(shared) else ""
                 else:
                     text = node.text or ""
             if not text and t == _XLSX_INLINE:
                 text = "".join(
                     node.text or ""
-                    for node in cell.iter(f"{{{_XLSX_NS['s']}}}t")
+                    for node in cell.iter(f"{{{s_ns}}}t")
                 )
-            if text:
-                cells.append(text)
-        if cells:
-            rows.append(" | ".join(cells))
-    return rows
+            col_idx = _xlsx_column_index(cell.get("r"))
+            # 真实文件坐标递增；遇到缺失坐标或乱序（含测试构造的重复 A1）时按顺序追加。
+            if col_idx is None or col_idx < len(cells):
+                cells.append(text.strip())
+            else:
+                while len(cells) < col_idx:
+                    cells.append("")
+                cells.append(text.strip())
+        while cells and not cells[-1]:
+            cells.pop()
+        if any(cells):
+            table_rows.append(cells)
+    return _render_markdown_table(table_rows)
 
 
 def _extract_pptx(path: Path) -> str:
@@ -589,13 +740,36 @@ def _extract_pptx_bytes(data: bytes) -> str:
                 key=_numbered_xml_sort_key,
             )
             slides: list[str] = []
+            a_ns = _PPTX_NS["a"]
             for idx, name in enumerate(slide_names, start=1):
                 root = ElementTree.fromstring(zf.read(name))
                 paragraphs: list[str] = []
-                for para in root.iter(f"{{{_PPTX_NS['a']}}}p"):
+                table_para_ids: set[int] = set()
+                for table in root.iter(f"{{{a_ns}}}tbl"):
+                    table_rows: list[list[str]] = []
+                    for tr in table.findall(f"{{{a_ns}}}tr"):
+                        row: list[str] = []
+                        for tc in tr.findall(f"{{{a_ns}}}tc"):
+                            parts = [
+                                "".join(
+                                    node.text or ""
+                                    for node in para.iter(f"{{{a_ns}}}t")
+                                ).strip()
+                                for para in tc.iter(f"{{{a_ns}}}p")
+                            ]
+                            row.append("\n".join(part for part in parts if part))
+                        table_rows.append(row)
+                    for para in table.iter(f"{{{a_ns}}}p"):
+                        table_para_ids.add(id(para))
+                    rendered = _render_markdown_table(table_rows)
+                    if rendered:
+                        paragraphs.append(rendered)
+                for para in root.iter(f"{{{a_ns}}}p"):
+                    if id(para) in table_para_ids:
+                        continue
                     line = "".join(
                         node.text or ""
-                        for node in para.iter(f"{{{_PPTX_NS['a']}}}t")
+                        for node in para.iter(f"{{{a_ns}}}t")
                     ).strip()
                     if line:
                         paragraphs.append(line)
@@ -612,10 +786,10 @@ _PPT_SLIDE_CONTAINER = 1006
 
 
 def _extract_ppt(path: Path) -> str:
-    """解析旧版 .ppt：LibreOffice 优先，失败时直接读取 OLE 文本记录兜底。"""
+    """解析.ppt（OLE 复合文档）：LibreOffice 优先，失败时直接读取 OLE 文本记录兜底。"""
     if not _is_ole_file(path):
         return ""
-    converted = _convert_legacy_via_soffice(path, "pptx")
+    converted = _convert_binary_via_soffice(path, "pptx")
     if converted:
         text = _extract_pptx_bytes(converted)
         if text.strip():
@@ -624,7 +798,7 @@ def _extract_ppt(path: Path) -> str:
 
 
 def _extract_ppt_via_olefile(path: Path) -> str:
-    """从旧版 .ppt 的 PowerPoint Document 流递归提取文本记录。"""
+    """从.ppt（OLE 复合文档） 的 PowerPoint Document 流递归提取文本记录。"""
     try:
         import olefile
     except ImportError:

@@ -1,14 +1,7 @@
-/* modals/api.css —— 所有类已迁移到 Tailwind（第 5 阶段），api-modal 和 btn-sm 除外 */
+/* modals/api.css —— 所有类已改用 Tailwind，api-modal 和 btn-sm 除外 */
 /* api-modal — api management modal dimensions
    display 必须是 inline-level（inline-flex）：antd centered 弹层靠 wrap 的
    ::before 占位符 + 行内流垂直居中，块级 flex 会脱离行内流被压到视口外。 */
-.api-modal {
-  width: 970px;
-  height: 600px;
-  display: inline-flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 /* antd v6：container 是 modal 的内容壳（close+header+body），须撑满并纵向分配，
    body 弹性填充剩余高度，内部 h-full 布局才有基准。 */
 .api-modal .ant-modal-container {
@@ -17,14 +10,4 @@
   height: 100%;
   overflow: hidden;
 }
-.api-modal .ant-modal-body {
-  flex: 1;
-  min-height: 0;
-}
-/* btn-sm —— VersionHistoryModal 和 Workspace 中使用的紧凑图标按钮 */
-.btn-sm {
-  padding: var(--sp-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+/* btn-sm —— 紧凑图标按钮 */

@@ -18,15 +18,10 @@ vi.mock('./uid', () => ({ uid: vi.fn(() => 'uid-fixed') }));
 describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
   it('creates new message with thinking chunk', () => {
     const s = makeState();
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream', agent_name: 'Bot' },
-      'think content',
-    );
+    const result = handleThinkingStreamNew(s as never, 'think content');
 
     expect(result.messages![0].thinking).toBe('think content');
     expect(result.messages![0].content).toBe('');
-    expect(result.currentRole).toBe('Bot');
   });
 
   it('replaces continuing message with accumulated thinking', () => {
@@ -35,33 +30,12 @@ describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
       messages: [makeMsg('msg-1', { thinking: 'old-think' })],
     });
 
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream' },
-      ' more',
-    );
+    const result = handleThinkingStreamNew(s as never, ' more');
 
     expect(result.continuingId).toBeNull();
     expect(result.messages![0].thinking).toBe('old-think more');
   });
 
-  it('clears pendingVersions during new thinking stream (no archival)', () => {
-    const s = makeState({
-      pendingVersions: ['v0'],
-      pendingThinkingVersions: ['t0'],
-    });
-
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream' },
-      'new-think',
-    );
-
-    expect(result.pendingVersions).toBeNull();
-    expect(result.messages![0].versions).toBeUndefined();
-    expect(result.messages![0].thinkingVersions).toBeUndefined();
-    expect(result.messages![0].thinking).toBe('new-think');
-  });
 
   it('merges edit-regenerate thinking into the target message (keeps other messages)', () => {
     const s = makeState({
@@ -73,17 +47,11 @@ describe('handleThinkingStreamNew', { tags: ['unit'] }, () => {
       ],
     });
 
-    const result = handleThinkingStreamNew(
-      s as never,
-      { type: 'thinking_stream' },
-      ' new think',
-    );
+    const result = handleThinkingStreamNew(s as never, ' new think');
 
     expect(result.editTargetId).toBeNull();
-    // 新 thinking 从头开始；旧消息不会归档（分支模型）。
+    // 新 thinking 从头开始；已有消息不会归档（分支模型）。
     expect(result.messages![1].thinking).toBe(' new think');
-    expect(result.messages![1].versions).toBeUndefined();
-    expect(result.messages![1].thinkingVersions).toBeUndefined();
     expect(result.messages![1].content).toBe('');
     expect(result.messages!.map((m) => m.id)).toEqual([
       'u1',

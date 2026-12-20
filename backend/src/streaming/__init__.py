@@ -5,22 +5,29 @@
 StreamEmitter`` 或 ``from streaming.emitter import StreamEmitter``）。
 """
 
+from streaming.chat_completion import (
+    ChatCompletionResult,
+    EmptyCompletionError,
+    generate_chat_completion,
+)
 from streaming.emitter import StreamEmitter
 from streaming.llm_stream import (
-    ReasoningSplitter,
-    ThinkTagSplitter,
     build_llm_request_body,
-    build_tool_calls_list,
     convert_messages_to_api,
     stream_llm_response,
 )
+from streaming.request_builder import ChatMessage
+from streaming.splitters import ReasoningSplitter, ThinkTagSplitter
 
 __all__ = [
+    "ChatCompletionResult",
+    "ChatMessage",
+    "EmptyCompletionError",
     "ReasoningSplitter",
     "StreamEmitter",
     "ThinkTagSplitter",
     "build_llm_request_body",
-    "build_tool_calls_list",
     "convert_messages_to_api",
+    "generate_chat_completion",
     "stream_llm_response",
 ]

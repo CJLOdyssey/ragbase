@@ -330,21 +330,22 @@ class TestPgVectorStore:
         mock_session = AsyncMock()
         mock_result = MagicMock()
         mock_result.fetchall.return_value = []
-        # 3 条 DDL + 向量检索分支 + SET LOCAL + 词法检索分支
+        # HNSW 参数 + 向量检索分支 + 词法检索分支
         mock_session.execute = AsyncMock(
-            side_effect=[None, mock_result, None, mock_result]
+            side_effect=[None, mock_result, mock_result]
         )
         with _patch_db(mock_session):
             await store.search(
                 [0.1] * 1024, query_text="postgres vector", user_id="u-7", top_k=5
             )
             vec_call = mock_session.execute.call_args_list[1]
-            lex_call = mock_session.execute.call_args_list[3]
+            lex_call = mock_session.execute.call_args_list[2]
             assert "user_id = :uid" in str(vec_call[0][0])
             assert "user_id = :uid" in str(lex_call[0][0])
             assert vec_call[0][1]["uid"] == "u-7"
             assert lex_call[0][1]["uid"] == "u-7"
-            assert "text <% :q" in str(lex_call[0][0])
+            assert "word_similarity(:q, text) >= :lex_min" in str(lex_call[0][0])
+            assert lex_call[0][1]["lex_min"] == 0.3
 
     @pytest.mark.asyncio
     async def test_search_with_session_id(self):
@@ -452,16 +453,16 @@ class TestPgVectorStore:
         vec_result.fetchall.return_value = [_row("c1", "text", 0.9)]
         lex_result = MagicMock()
         lex_result.fetchall.return_value = [_row("c2", "text", 0.7)]
-        # 3 次 DDL + 向量分支 + SET LOCAL + 词法分支
+        # HNSW 参数 + 向量分支 + 词法分支
         mock_session.execute = AsyncMock(
-            side_effect=[None, vec_result, None, lex_result]
+            side_effect=[None, vec_result, lex_result]
         )
         with _patch_db(mock_session):
             results = await store.search([0.1] * 1024, query_text="SKU-2024-001", user_id="u1")
-            lex_call = mock_session.execute.call_args_list[3]
+            lex_call = mock_session.execute.call_args_list[2]
             query = str(lex_call[0][0])
             assert "word_similarity" in query
-            assert "text <% :q" in query
+            assert "word_similarity(:q, text) >= :lex_min" in query
             assert len(results) == 2
 
     @pytest.mark.asyncio
@@ -486,11 +487,11 @@ class TestPgVectorStore:
         lex_result = MagicMock()
         lex_result.fetchall.return_value = []
         mock_session.execute = AsyncMock(
-            side_effect=[None, vec_result, None, lex_result]
+            side_effect=[None, vec_result, lex_result]
         )
         with _patch_db(mock_session):
             await store.search([0.1] * 1024, query_text="abc", user_id="u1")
-            assert mock_session.execute.call_count == 4
+            assert mock_session.execute.call_count == 3
 
     @pytest.mark.asyncio
     async def test_search_skips_lexical_leg_below_min_len_boundary(self):
@@ -505,8 +506,8 @@ class TestPgVectorStore:
             assert mock_session.execute.call_count == 2
 
     @pytest.mark.asyncio
-    async def test_search_pins_trgm_threshold(self):
-        """词法腿 SET LOCAL 阈值必须钉死在 0.3（改了阈值应被测试捕获）。"""
+    async def test_search_lexical_threshold_follows_min_score(self):
+        """词法腿阈值默认 0.3；调用方降低阈值时联动放宽，避免被固定阈值卡死。"""
         store = PgVectorStore()
         mock_session = AsyncMock()
         vec_result = MagicMock()
@@ -514,12 +515,18 @@ class TestPgVectorStore:
         lex_result = MagicMock()
         lex_result.fetchall.return_value = []
         mock_session.execute = AsyncMock(
-            side_effect=[None, vec_result, None, lex_result]
+            side_effect=[None, vec_result, lex_result]
         )
         with _patch_db(mock_session):
-            await store.search([0.1] * 1024, query_text="SKU-2024-001", user_id="u1")
-            threshold_call = mock_session.execute.call_args_list[2]
-            assert "word_similarity_threshold = 0.3" in str(threshold_call[0][0])
+            await store.search(
+                [0.1] * 1024,
+                query_text="SKU-2024-001",
+                user_id="u1",
+                min_score=0.1,
+            )
+            lex_call = mock_session.execute.call_args_list[2]
+            assert "word_similarity(:q, text) >= :lex_min" in str(lex_call[0][0])
+            assert lex_call[0][1]["lex_min"] == 0.1
 
     @pytest.mark.asyncio
     async def test_rrf_fuses_legs_by_rank(self):

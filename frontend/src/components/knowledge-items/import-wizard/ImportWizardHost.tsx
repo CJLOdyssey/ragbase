@@ -13,7 +13,7 @@ interface ImportWizardHostProps {
  * 向导的有状态宿主：把状态机接到展示层上，页面只负责路由/面包屑/进出场。
  *
  * 参数设置写入知识库级 parser_config，因此必须已有 kbId；
- * 未归属知识库的独立条目页仍走原来的直传路径。
+ * 未归属知识库的独立条目页仍直接上传文件。
  */
 export default function ImportWizardHost({
   kbId,

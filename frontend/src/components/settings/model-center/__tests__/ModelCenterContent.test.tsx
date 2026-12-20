@@ -45,7 +45,7 @@ const KEY_DEEPSEEK: KeyItem = {
   id: 'k-deepseek',
   provider: 'deepseek',
   capabilities: ['llm'],
-  label: 'DeepSeek 团队',
+  label: 'DeepSeek 系列',
   key_masked: 'sk-...uv4',
   base_url: 'https://api.deepseek.com/v1',
   models: ['deepseek-chat'],
@@ -104,7 +104,7 @@ describe('ModelCenterContent', () => {
         enabled,
         advanced_config: {
           [model]: {
-            caps: ['tools'],
+            caps: ['vision'],
             context: { input: '128K', output: '16K' },
             params: {},
             enabled,
@@ -141,7 +141,7 @@ describe('ModelCenterContent', () => {
     expect(screen.getAllByText('DeepSeek').length).toBeGreaterThan(0);
     // 密钥归属：列表直接显示密钥名称，避免同供应商多把钥匙时无法分辨。
     expect(screen.getAllByText('OpenAI 主').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('DeepSeek 团队').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('DeepSeek 系列').length).toBeGreaterThan(0);
     // 三 Tab：模型 / API 密钥 / 用量；密钥页不在默认模型页渲染。
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.queryByText('密钥名称')).not.toBeInTheDocument();
@@ -152,7 +152,7 @@ describe('ModelCenterContent', () => {
       ...KEY_DEEPSEEK,
       advanced_config: {
         'deepseek-chat': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '128K', output: '16K' },
           params: {},
           enabled: false,
@@ -163,7 +163,7 @@ describe('ModelCenterContent', () => {
     renderModal();
     await screen.findByText('deepseek-chat');
 
-    const row = screen.getByText('deepseek-chat').closest('.v6-row') as HTMLElement;
+    const row = screen.getByText('deepseek-chat').closest('.rb-row') as HTMLElement;
     expect(within(row).getByText('已禁用')).toBeInTheDocument();
     fireEvent.click(
       within(row).getByRole('button', { name: '启用 deepseek-chat' }),
@@ -191,7 +191,7 @@ describe('ModelCenterContent', () => {
       ...KEY_DEEPSEEK,
       advanced_config: {
         'deepseek-chat': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '128K', output: '16K' },
           params: {},
           enabled: false,
@@ -221,14 +221,14 @@ describe('ModelCenterContent', () => {
     fireEvent.click(trigger);
 
     const pop = document.querySelector('.ui-filter-pop') as HTMLElement;
-    fireEvent.click(within(pop).getByRole('option', { name: /DeepSeek 团队/ }));
+    fireEvent.click(within(pop).getByRole('option', { name: /DeepSeek 系列/ }));
 
     await waitFor(() => {
       expect(screen.queryByText('gpt-4o')).not.toBeInTheDocument();
     });
     expect(screen.queryByText('gpt-4o-mini')).not.toBeInTheDocument();
     expect(screen.getByText('deepseek-chat')).toBeInTheDocument();
-    expect(trigger).toHaveTextContent('DeepSeek 团队');
+    expect(trigger).toHaveTextContent('DeepSeek 系列');
   });
 
   it('filters models by provider alone, without choosing a model', async () => {    renderModal();
@@ -240,7 +240,7 @@ describe('ModelCenterContent', () => {
 
     const pop = document.querySelector('.ui-filter-pop') as HTMLElement;
     expect(pop).toBeTruthy();
-    // 分组沿用项目原有分类：openai / deepseek 均属于「直连供应商」。
+    // 分组沿用现有分类：openai / deepseek 均属于「直连供应商」。
     expect(within(pop).getByText('直连供应商')).toBeInTheDocument();
     expect(within(pop).getByRole('option', { name: /全部供应商/ })).toBeInTheDocument();
 
@@ -286,7 +286,7 @@ describe('ModelCenterContent', () => {
     expect(trigger).toHaveTextContent('全部供应商');
   });
 
-  it('searches provider options without losing the project grouping', async () => {
+  it('searches provider options without losing the provider grouping', async () => {
     renderModal();
     await screen.findByText('gpt-4o');
 
@@ -314,7 +314,7 @@ describe('ModelCenterContent', () => {
   it('passes axe on the default model view', async () => {
     renderModal();
     await screen.findByText('gpt-4o');
-    const root = document.querySelector('.mc7-root');
+    const root = document.querySelector('.mc-root');
     expect(root).toBeTruthy();
     await expectNoA11yViolations(root as HTMLElement);
   });
@@ -325,7 +325,7 @@ describe('ModelCenterContent', () => {
     fireEvent.click(screen.getByRole('tab', { name: /用量/ }));
     await waitFor(() => expect(apiMocks.getKeyUsageDaily).toHaveBeenCalled());
     await expectNoA11yViolations(
-      document.querySelector('.mc7-root') as HTMLElement,
+      document.querySelector('.mc-root') as HTMLElement,
     );
   });
 
@@ -333,7 +333,7 @@ describe('ModelCenterContent', () => {
     renderModal();
     await screen.findByText('gpt-4o');
     fireEvent.click(screen.getByRole('button', { name: /添加模型/ }));
-    const card = document.querySelector('.v6-dialog-card');
+    const card = document.querySelector('.rb-dialog-card');
     expect(card).toBeTruthy();
     await expectNoA11yViolations(card as HTMLElement);
   });
@@ -364,7 +364,7 @@ describe('ModelCenterContent', () => {
       'https://api.deepseek.com/v1',
     );
     const labels = Array.from(
-      document.querySelectorAll('.v6-dialog-card .v6-label'),
+      document.querySelectorAll('.rb-dialog-card .rb-label'),
     ).map((element) => element.textContent?.trim());
     expect(labels.indexOf('接口地址')).toBeLessThan(labels.indexOf('API Key'));
     expect(screen.queryByText(/一把密钥可挂多个模型/)).not.toBeInTheDocument();
@@ -382,7 +382,7 @@ describe('ModelCenterContent', () => {
     await screen.findByText('gpt-4o');
     fireEvent.click(screen.getByRole('button', { name: /添加模型/ }));
     fireEvent.click(
-      document.querySelector('.v6-dialog-card .v6-sel') as HTMLElement,
+      document.querySelector('.rb-dialog-card .rb-sel') as HTMLElement,
     );
     fireEvent.click(screen.getByRole('option', { name: /自定义/ }));
     expect(screen.getByLabelText('接口地址')).toHaveValue('');
@@ -459,7 +459,7 @@ describe('ModelCenterContent', () => {
     fireEvent.click(option);
     await waitFor(() => {
       expect(
-        document.querySelector('.mc7-model-select')?.textContent,
+        document.querySelector('.mc-model-select')?.textContent,
       ).toContain('deepseek-reasoner');
     });
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
@@ -566,14 +566,14 @@ describe('ModelCenterContent', () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 100));
     const path = await waitFor(() => {
-      const node = document.querySelector('.v7-ua-plot path');
+      const node = document.querySelector('.rb-ua-plot path');
       expect(node).toBeTruthy();
       return node as SVGPathElement;
     });
     const match = path.getAttribute('d')?.match(/^M0 ([\d.]+) L600 ([\d.]+)/);
     expect(match).toBeTruthy();
     expect(Number(match?.[2])).toBeLessThan(160);
-    expect(document.querySelector('.v7-ua-chead-v')).toHaveTextContent('4');
+    expect(document.querySelector('.rb-ua-chead-v')).toHaveTextContent('4');
   });
 
   it('applies a custom range from the calendar', async () => {
@@ -653,7 +653,7 @@ describe('ModelCenterContent', () => {
     fireEvent.click(option);
     await waitFor(() => {
       expect(
-        document.querySelector('.mc7-model-select')?.textContent,
+        document.querySelector('.mc-model-select')?.textContent,
       ).toContain('deepseek-reasoner');
     });
   });
@@ -698,7 +698,7 @@ describe('ModelCenterContent', () => {
         selector: '.ant-select-item-option-content',
       }),
     );
-    const card = document.querySelector('.v6-dialog-card') as HTMLElement;
+    const card = document.querySelector('.rb-dialog-card') as HTMLElement;
     expect(within(card).getByText('o3')).toBeInTheDocument();
     expect(within(card).queryByText('gpt-4o')).not.toBeInTheDocument();
 
@@ -725,7 +725,7 @@ describe('ModelCenterContent', () => {
     await screen.findByText('gpt-4o');
     fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
     await screen.findByRole('heading', { name: '编辑模型' });
-    const card = document.querySelector('.v6-dialog-card') as HTMLElement;
+    const card = document.querySelector('.rb-dialog-card') as HTMLElement;
     expect(within(card).getByText('OpenAI 主')).toBeInTheDocument();
     expect(within(card).queryByText(/····/)).not.toBeInTheDocument();
   });
@@ -737,7 +737,7 @@ describe('ModelCenterContent', () => {
     await screen.findByRole('heading', { name: '编辑模型' });
 
     const providerButton = document.querySelector(
-      '.v6-dialog-card .v6-sel',
+      '.rb-dialog-card .rb-sel',
     ) as HTMLButtonElement;
     expect(providerButton).not.toBeDisabled();
     fireEvent.click(providerButton);
@@ -750,7 +750,7 @@ describe('ModelCenterContent', () => {
       'https://api.deepseek.com/v1',
     );
     expect(screen.getByLabelText('API Key')).toHaveValue('');
-    const card = document.querySelector('.v6-dialog-card') as HTMLElement;
+    const card = document.querySelector('.rb-dialog-card') as HTMLElement;
     expect(card.querySelectorAll('.ant-select-selection-item')).toHaveLength(0);
     expect(within(card).queryByText('已保存')).not.toBeInTheDocument();
   });
@@ -760,7 +760,7 @@ describe('ModelCenterContent', () => {
       ...KEY_OPENAI,
       advanced_config: {
         'gpt-4o': {
-          caps: ['tools', 'vision'],
+          caps: ['vision'],
           context: { input: '64K', output: '32K' },
           params: {
             rpm: '120',
@@ -780,8 +780,6 @@ describe('ModelCenterContent', () => {
     fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
     await screen.findByRole('heading', { name: '编辑模型' });
 
-    expect(screen.getByRole('checkbox', { name: '工具调用' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: '工具调用' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: '图片输入' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: '图片输入' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: '思考模式' })).not.toBeChecked();
@@ -801,7 +799,7 @@ describe('ModelCenterContent', () => {
         expect.objectContaining({
           advanced_config: {
             'gpt-4o': {
-              caps: ['tools', 'vision'],
+              caps: ['vision'],
               context: { input: '1M', output: '128K' },
               params: {
                 rpm: '120',
@@ -814,7 +812,7 @@ describe('ModelCenterContent', () => {
               enabled: false,
             },
             'gpt-4o-mini': {
-              caps: ['tools', 'vision'],
+              caps: ['vision'],
               context: { input: '1M', output: '128K' },
               params: {
                 rpm: '120',
@@ -893,7 +891,7 @@ describe('ModelCenterContent', () => {
       model_types: { 'BAAI/bge-m3': 'embedding' },
       advanced_config: {
         'BAAI/bge-m3': {
-          caps: ['tools'],
+          caps: ['vision'],
           context: { input: '64K', output: '8K' },
           params: {
             rpm: '600',
@@ -967,7 +965,7 @@ describe('ModelCenterContent', () => {
     await screen.findByText('gpt-4o');
     fireEvent.click(screen.getByRole('button', { name: '编辑 gpt-4o' }));
     await screen.findByRole('heading', { name: '编辑模型' });
-    const card = document.querySelector('.v6-dialog-card') as HTMLElement;
+    const card = document.querySelector('.rb-dialog-card') as HTMLElement;
     expect(within(card).getByText('gpt-4o')).toBeInTheDocument();
     expect(within(card).queryByText('gpt-4o-mini')).not.toBeInTheDocument();
     expect(
@@ -1095,9 +1093,9 @@ describe('ModelCenterContent', () => {
       expect(apiMocks.testKeyConnection).toHaveBeenCalledWith('k-openai', 'gpt-4o');
     });
     await screen.findByText('连接成功');
-    const toast = document.querySelector('.v6-toast');
+    const toast = document.querySelector('.rb-toast');
     expect(toast).toHaveTextContent('连接成功');
-    expect(toast?.querySelector('.v6-toast-icon')).toBeTruthy();
+    expect(toast?.querySelector('.rb-toast-icon')).toBeTruthy();
   });
 
   it('tests the saved key itself without selecting a model', async () => {
@@ -1112,7 +1110,7 @@ describe('ModelCenterContent', () => {
       expect(apiMocks.testKeyConnection).toHaveBeenCalledWith('k-openai');
     });
     const result = await waitFor(() => {
-      const node = document.querySelector('.v6-keytest');
+      const node = document.querySelector('.rb-keytest');
       expect(node).toBeTruthy();
       return node as HTMLElement;
     });

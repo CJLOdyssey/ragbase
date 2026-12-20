@@ -1,7 +1,7 @@
-"""agent-pipeline 输入/输出注入防护测试（OWASP LLM01）。"""
+"""chat-pipeline 输入/输出注入防护测试（OWASP LLM01）。"""
 
 import pytest
-from tasks.agent_pipeline import _flag_output, _guard_input
+from tasks.chat_pipeline import _flag_output, _guard_input
 
 
 class TestGuardInput:

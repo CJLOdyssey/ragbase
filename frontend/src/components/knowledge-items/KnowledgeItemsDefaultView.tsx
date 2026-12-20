@@ -168,7 +168,7 @@ export default function KnowledgeItemsDefaultView({
           {isLoading ? (
             <LoadingState centered />
           ) : showEmpty ? (
-            <div className="kb-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+            <div className="kb-items__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
               <EmptyState
                 icon={<FileText size={24} />}
                 title={t('knowledgeItems.list.empty')}
@@ -233,7 +233,7 @@ export default function KnowledgeItemsDefaultView({
               />
 
               {showFilteredEmpty ? (
-                <div className="kb-dataset__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
+                <div className="kb-items__empty rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] min-h-[50vh] px-6 flex flex-col items-center justify-center text-center">
                   <EmptyState
                     icon={<FileText size={24} />}
                     title={t('knowledgeItems.noMatch')}
@@ -249,7 +249,7 @@ export default function KnowledgeItemsDefaultView({
                           onTimeRangeChange('all');
                           onCustomTimeChange('', '');
                         }}
-                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+                        className="inline-flex min-h-9 items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 text-sm font-medium text-[var(--color-text-variant)] transition-colors hover:text-[var(--color-text)]"
                       >
                         {t('common.clearFilters', { defaultValue: '清除筛选' })}
                       </UiButton>

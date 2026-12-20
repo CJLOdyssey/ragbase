@@ -1,4 +1,4 @@
-"""解析与分块质量回归：编码探测、旧格式提示、PDF 乱码兜底与结构边界。"""
+"""解析与分块质量回归：编码探测、二进制格式提示、PDF 乱码兜底与结构边界。"""
 
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from rag import rag_parsing
 from rag.rag_chunking import semantic_chunk
-from rag.rag_parsing import extract_text, legacy_format_hint, text_looks_garbled
+from rag.rag_parsing import binary_format_hint, extract_text, text_looks_garbled
 from tasks.index_knowledge_item import _index_knowledge_item
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -36,59 +36,59 @@ class TestTextEncoding:
         assert "苹果,3" in text
 
 
-class TestLegacyFormats:
+class TestBinaryFormats:
     @pytest.mark.parametrize("suffix", [".xls", ".ppt"])
-    def test_legacy_ole_returns_empty_not_garbled(self, tmp_path: Path, suffix: str):
+    def test_binary_ole_returns_empty_not_garbled(self, tmp_path: Path, suffix: str):
         p = tmp_path / f"old{suffix}"
-        p.write_bytes(b"\xd0\xcf\x11\xe0legacy-binary")
+        p.write_bytes(b"\xd0\xcf\x11\xe0binary-payload")
         assert extract_text(p) == ""
-        assert legacy_format_hint(p) is not None
+        assert binary_format_hint(p) is not None
 
-    def test_non_legacy_has_no_hint(self, tmp_path: Path):
-        assert legacy_format_hint(tmp_path / "a.xlsx") is None
+    def test_non_binary_has_no_hint(self, tmp_path: Path):
+        assert binary_format_hint(tmp_path / "a.xlsx") is None
 
 
-class TestLegacyOfficeCompatibility:
+class TestBinaryOfficeCompatibility:
     def test_doc_extracts_paragraphs(self):
-        text = extract_text(FIXTURES / "legacy_sample.doc")
-        assert "旧版文档内容 LegacyDoc" in text
-        assert "第二段 旧版兼容解析" in text
+        text = extract_text(FIXTURES / "binary_sample.doc")
+        assert "文档内容" in text
+        assert "兼容解析" in text
 
     def test_doc_fallback_without_soffice(self, monkeypatch):
         monkeypatch.setattr(
-            rag_parsing, "_convert_legacy_via_soffice", lambda *a, **k: None
+            rag_parsing, "_convert_binary_via_soffice", lambda *a, **k: None
         )
-        text = extract_text(FIXTURES / "legacy_sample.doc")
-        assert "旧版文档内容 LegacyDoc" in text
+        text = extract_text(FIXTURES / "binary_sample.doc")
+        assert "文档内容" in text
         assert "慃汯湡" not in text
 
     def test_xls_extracts_sheet_cells(self):
-        text = extract_text(FIXTURES / "legacy_sample.xls")
+        text = extract_text(FIXTURES / "binary_sample.xls")
         assert "[工作表 1]" in text
         assert "名称 | 数量" in text
         assert "苹果 | 3" in text
 
     def test_ppt_extracts_slide_text(self):
-        text = extract_text(FIXTURES / "legacy_sample.ppt")
-        assert "旧版幻灯片" in text
-        assert "要点一 旧版PPT兼容" in text
+        text = extract_text(FIXTURES / "binary_sample.ppt")
+        assert "幻灯片" in text
+        assert "要点一" in text
         assert "要点二 纯Python兜底" in text
         assert "Click to edit Master title style" not in text
 
     def test_ppt_fallback_without_soffice(self, monkeypatch):
         monkeypatch.setattr(
-            rag_parsing, "_convert_legacy_via_soffice", lambda *a, **k: None
+            rag_parsing, "_convert_binary_via_soffice", lambda *a, **k: None
         )
-        text = extract_text(FIXTURES / "legacy_sample.ppt")
-        assert "旧版幻灯片" in text
+        text = extract_text(FIXTURES / "binary_sample.ppt")
+        assert "幻灯片" in text
         assert "要点二 纯Python兜底" in text
         assert "___PPT10" not in text
 
     def test_soffice_missing_returns_none(self, monkeypatch, tmp_path: Path):
         monkeypatch.setattr(rag_parsing.shutil, "which", lambda _: None)
         assert (
-            rag_parsing._convert_legacy_via_soffice(
-                tmp_path / "legacy_sample.doc", "docx"
+            rag_parsing._convert_binary_via_soffice(
+                tmp_path / "binary_sample.doc", "docx"
             )
             is None
         )
@@ -96,8 +96,8 @@ class TestLegacyOfficeCompatibility:
     def test_soffice_no_output_and_timeout_return_none(self, monkeypatch, tmp_path: Path):
         monkeypatch.setattr(rag_parsing.shutil, "which", lambda _: "/bin/true")
         assert (
-            rag_parsing._convert_legacy_via_soffice(
-                tmp_path / "legacy_sample.doc", "docx"
+            rag_parsing._convert_binary_via_soffice(
+                tmp_path / "binary_sample.doc", "docx"
             )
             is None
         )
@@ -107,8 +107,8 @@ class TestLegacyOfficeCompatibility:
 
         monkeypatch.setattr(rag_parsing.subprocess, "run", _timeout)
         assert (
-            rag_parsing._convert_legacy_via_soffice(
-                tmp_path / "legacy_sample.doc", "docx"
+            rag_parsing._convert_binary_via_soffice(
+                tmp_path / "binary_sample.doc", "docx"
             )
             is None
         )

@@ -4,10 +4,10 @@
 
 用法::
 
-    from repository.retrieval_logs import create_retrieval_log, list_retrieval_logs
+    from repository.retrieval_logs import create_retrieval_log, paginate_retrieval_logs
 
     await create_retrieval_log(user_id=u, query=q, latency_ms=120, hit_count=3)
-    items, total = await list_retrieval_logs(user_id, page=1, page_size=20)
+    paged = await paginate_retrieval_logs(user_id, page_size=20)
 """
 
 import base64
@@ -362,50 +362,6 @@ async def _trend_window(
         return None
     return _aware(earliest), now
 
-
-async def list_retrieval_logs(
-    user_id: str,
-    page: int = 1,
-    page_size: int = 20,
-    min_hit_count: int | None = None,
-    max_latency_ms: int | None = None,
-    empty_only: bool = False,
-    since_hours: int | None = None,
-    since: datetime | None = None,
-    until: datetime | None = None,
-    q: str | None = None,
-    all_users: bool = False,
-) -> tuple[list[RetrievalLogDB], int]:
-    """分页并带过滤地列出用户的检索日志。
-
-    窗口解析：绝对 ``since``/``until`` 优先于回溯式 ``since_hours`` 预设
-    （None/<=0 = 全部时间）。
-    """
-    factory = get_session_factory()
-    async with factory() as session:
-        conds = _build_conds(
-            user_id,
-            min_hit_count,
-            max_latency_ms,
-            empty_only,
-            since_hours,
-            since,
-            until,
-            q,
-            all_users,
-        )
-        query = select(RetrievalLogDB).where(*conds)
-
-        count_query = select(func.count()).select_from(query.subquery())
-        total_result = await session.execute(count_query)
-        total = total_result.scalar() or 0
-
-        query = query.order_by(RetrievalLogDB.created_at.desc())
-        query = query.offset((page - 1) * page_size).limit(page_size)
-        result = await session.execute(query)
-        items = list(result.scalars().all())
-
-        return items, total
 
 
 async def get_retrieval_stats(

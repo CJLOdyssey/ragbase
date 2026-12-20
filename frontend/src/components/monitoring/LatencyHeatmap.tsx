@@ -37,7 +37,7 @@ export default function LatencyHeatmap({ timeQuery }: Props) {
         action={
           <UiButton
             type="button"
-            className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-high)] text-[var(--color-text-variant)] hover:text-[var(--color-text)]"
             onClick={() => void refetch()}
           >
             {t('common.retry')}
@@ -49,7 +49,7 @@ export default function LatencyHeatmap({ timeQuery }: Props) {
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
-      <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text-primary)]">
+      <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text)]">
         {t('monitoring.chartHeatmapTitle')}
       </h3>
       {!data || data.points.every((p) => p.counts.every((c) => c === 0)) ? (

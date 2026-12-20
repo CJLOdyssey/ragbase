@@ -52,7 +52,7 @@ export type SettingField = ToggleField | SelectField | RangeField | SwatchField;
 /**
  * 设置项定义：渲染、脏值计算、恢复默认都读同一份，
  * 新增设置项 = 加一条记录，不改弹窗结构。
- * 只保留「有消费方」的设置：autoSave / streamOutput / density 无实际生效链路，已移除。
+ * 只保留有实际生效链路的设置项。
  */
 export const SETTING_FIELDS: SettingField[] = [
   {

@@ -22,7 +22,7 @@ class TestSessions:
 
     @pytest.mark.parametrize("limit", ["0", "-1", "101", "1000"])
     def test_list_sessions_limit_out_of_range(self, client, limit):
-        """limit 必须落在 1..100，越界一律 422（S9 分页边界口径）。"""
+        """limit 必须落在 1..100，越界一律 422。"""
         resp = client.get(f"/api/sessions?limit={limit}")
         assert resp.status_code == 422
 
@@ -71,21 +71,21 @@ class TestSessions:
     def test_get_session_detail_returns_messages_with_thinking(self, client):
         """会话详情必须在 run.messages 中包含 thinking — 前端
         根据该字段渲染思考面板；若响应中被剔除，则只能回退到
-        不含 thinking 的 run.requirement/code。"""
+        不含 thinking 的 run.question/answer。"""
         from repository import create_run, save_message
 
         resp = client.post("/api/sessions", json={"title": "detail-thinking"})
         session_id = resp.json()["id"]
         run_id = asyncio.run(create_run("打开抖音", session_id=session_id))
-        asyncio.run(save_message(run_id, "Agent", "Agent", "已打开抖音", 1, thinking="先想一下再回答"))
+        asyncio.run(save_message(run_id, "assistant", "已打开抖音", thinking="先想一下再回答"))
 
         resp = client.get(f"/api/sessions/{session_id}")
         assert resp.status_code == 200
         runs = resp.json()["runs"]
         assert len(runs) == 1
         messages = runs[0].get("messages", [])
-        # run 需求会作为合成用户消息前置，使
-        # 用户输入能显示在会话中（见 _with_requirement_message）。
+        # run 问题会作为合成用户消息前置，使
+        # 用户输入能显示在会话中（见 _with_question_message）。
         assert len(messages) == 2
         assert messages[0]["role"] == "user"
         assert messages[0]["content"] == "打开抖音"
@@ -289,8 +289,6 @@ class TestSessions:
         with patch("routers.sessions.get_session_memories", new_callable=AsyncMock) as mock_mems:
             m = MagicMock()
             m.id = "m1"
-            m.agent_role = "pm"
-            m.content_type = "pm_document"
             m.summary = "Test summary"
             m.details = "Test details"
             m.created_at = datetime.now(UTC)

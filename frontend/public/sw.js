@@ -8,7 +8,7 @@ const PRECACHE_URLS = ['/'];
 const CACHE_SIZE_LIMIT = 50 * 1024 * 1024; // 50MB
 const CACHE_SIZE_THRESHOLD = 0.8; // 清理到 80% 以下
 
-// 清理旧缓存，保留最新版本
+// 清理历史缓存，保留最新版本
 async function cleanupCaches() {
   const cacheNames = await caches.keys();
   const oldCaches = cacheNames.filter((name) => name !== CACHE);

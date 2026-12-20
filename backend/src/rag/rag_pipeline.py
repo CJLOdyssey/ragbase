@@ -3,14 +3,14 @@
 流水线阶段：
   1.  分析并预处理会话内容
   2.  语义分块
-  3.  文本向量化（DashScope text-embedding-v3）
+  3.  文本向量化（用户配置的嵌入模型）
   4.  存入 pgvector
   5.  新输入到来时：向量化查询
   6.  混合检索（标签匹配 + 通过 pgvector 计算余弦相似度）
   7.  将结果注入 LLM 上下文
 
 生产环境技术栈：
-  - 嵌入：Alibaba DashScope（text-embedding-v3）
+  - 嵌入：用户配置的 OpenAI 兼容嵌入模型
   - 向量数据库：PostgreSQL + pgvector 扩展
 """
 
@@ -80,7 +80,7 @@ async def resolve_embedding_provider(
 
     返回 ``None`` 表示该用户没有可用的嵌入配置：调用方应降级（返回空
     上下文/无来源），而不是借用他人密钥。不允许跨请求复用实例——缓存
-    会在用户换 key 或换模型后把旧配置永久钉住。
+    会在用户换 key 或换模型后继续沿用先前配置。
     """
     from repository.keys import get_embedding_config
 
@@ -114,7 +114,7 @@ async def ingest_session_messages(
 
     1. 拼接消息 → 文本
     2. 语义分块
-    3. 用 DashScope 嵌入
+    3. 用配置的嵌入模型向量化
     4. 存入 pgvector（标记所属用户）
 
     ``provider`` 缺省时按 ``user_id`` 就地解析一次；调用方传同一个实例
@@ -309,7 +309,7 @@ async def _search_results(
     各嵌入一次，因此向量只会在此自身的空间内比较。分组结果按 RRF 分数合并——
     这是一种跨模型的排序启发式；启用重排后，交叉编码器可恢复统一的度量尺度。
 
-    ``query_embedding`` 供上层编排器预先批量算好的向量：单组时传 list；多组时
+    ``query_embedding`` 供调用方预先批量算好的向量：单组时传 list；多组时
     传 ``{embed_model: vector}`` 字典按组复用（避免逐组重复嵌入）。字典中缺失
     的组仍会就地解析配置并单条嵌入。
 
@@ -432,6 +432,16 @@ async def _search_results(
         merged = [row for rows in search_results for row in rows]
         results = sorted(merged, key=lambda r: r["score"], reverse=True)[:candidate_k]
 
+    # 统一阈值语义：混合/词法/语义结果都按对外展示的 similarity 做最终过滤，
+    # 保证前端阈值与后端召回口径一致（包括降低阈值时的词法分支）。
+    if min_score is not None:
+        results = [
+            row
+            for row in results
+            if row.get("similarity") is not None
+            and float(row["similarity"]) >= float(min_score)
+        ]
+
     if results and rerank and len(results) > top_k:
         results = await _timed_leg(
             "rerank", _rerank_results(query, results, top_k, user_id)
@@ -525,7 +535,7 @@ async def retrieve_context_advanced(
     per_route_k = RERANK_CANDIDATES if rerank else top_k
 
     async def _embed_fn(texts: list[str]) -> list[list[float]]:
-        """供编排器一次性批量计算的查询向量。"""
+        """供调用方一次性批量计算的查询向量。"""
         if embed_provider is None:
             raise RuntimeError("embedding provider unavailable")
         return await embed_provider.embed(list(texts), kind="query")
@@ -540,7 +550,7 @@ async def retrieve_context_advanced(
         q: str,
         **kwargs: Any,
     ) -> list[dict[str, Any]]:
-        """为高级编排器对 _search_results 的轻量封装。"""
+        """为高级检索流程对 _search_results 的轻量封装。"""
         return await _search_results(
             query=q,
             user_id=user_id,

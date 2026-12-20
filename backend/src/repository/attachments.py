@@ -8,7 +8,8 @@
     files = await list_attachments_by_run(run_id)
 """
 
-from core.infra.database import AttachmentDB, get_session_factory
+from core.infra.database import get_session_factory
+from orm import AttachmentDB
 from sqlalchemy import and_, or_, select, update
 
 

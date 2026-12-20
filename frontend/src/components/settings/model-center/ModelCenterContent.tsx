@@ -23,12 +23,11 @@ interface EditorState {
 /**
  * 模型中心内容区（页面态）。
  *
- * 原先是 antd Modal 的正文（ModelCenterModal），迁为一级页面后由
- * ModelCenterPage 用 PageShell + PageHeader 承载。这里只保留内容：
- * Tab / 列表 / 用量 / 编辑器 / toast，不再自带遮罩与标题栏。
+ * 由 ModelCenterPage 用 PageShell + PageHeader 承载。
+ * 这里只包含 Tab / 列表 / 用量 / 编辑器 / toast，不自带遮罩与标题栏。
  *
- * `.mc7-root` 只包内容区，不包 PageHeader —— model-center-core.css 里
- * `.mc7-root *` 是全局 reset（margin/padding/border 归零、button 压平），
+ * `.mc-root` 只包内容区，不包 PageHeader —— model-center-core.css 里
+ * `.mc-root *` 是全局 reset（margin/padding/border 归零、button 压平），
  * 套住页头会把 PageHeader 的按钮与间距一起重置。
  */
 export default function ModelCenterContent() {
@@ -131,13 +130,13 @@ export default function ModelCenterContent() {
   );
 
   return (
-    <div className={`mc7-root is-page ${light ? 'is-light' : ''}`}>
-      <div className="mc-modal v6-modal">
-        <div className="v6-body">
-          <div className="v7-tabs" role="tablist" aria-label="模型中心视图">
+    <div className={`mc-root is-page ${light ? 'is-light' : ''}`}>
+      <div className="mc-modal rb-modal">
+        <div className="rb-body">
+          <div className="rb-tabs" role="tablist" aria-label="模型中心视图">
             <UiButton
               type="button"
-              className={`v7-tab ${tab === 'models' ? 'is-on' : ''}`}
+              className={`rb-tab ${tab === 'models' ? 'is-on' : ''}`}
               role="tab"
               aria-selected={tab === 'models'}
               onClick={() => setTab('models')}
@@ -146,7 +145,7 @@ export default function ModelCenterContent() {
             </UiButton>
             <UiButton
               type="button"
-              className={`v7-tab ${tab === 'usage' ? 'is-on' : ''}`}
+              className={`rb-tab ${tab === 'usage' ? 'is-on' : ''}`}
               role="tab"
               aria-selected={tab === 'usage'}
               onClick={() => setTab('usage')}
@@ -155,7 +154,7 @@ export default function ModelCenterContent() {
             </UiButton>
             <UiButton
               type="button"
-              className={`v7-tab ${tab === 'credential' ? 'is-on' : ''}`}
+              className={`rb-tab ${tab === 'credential' ? 'is-on' : ''}`}
               role="tab"
               aria-selected={tab === 'credential'}
               onClick={() => setTab('credential')}
@@ -221,11 +220,11 @@ export default function ModelCenterContent() {
 
       {toast && (
         <div
-          className={`v6-toast is-${toast.kind}`}
+          className={`rb-toast is-${toast.kind}`}
           role="status"
           aria-live="polite"
         >
-          <span className="v6-toast-icon" aria-hidden="true">
+          <span className="rb-toast-icon" aria-hidden="true">
             <Icon name={toast.kind === 'ok' ? 'i-check' : 'i-x'} />
           </span>
           <span>{toast.message}</span>

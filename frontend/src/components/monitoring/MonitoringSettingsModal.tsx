@@ -99,7 +99,7 @@ export default function MonitoringSettingsModal({
         <>
           <UiButton
             type="button"
-            className="px-3 py-2 rounded-lg border border-[var(--color-border)] bg-transparent text-sm text-[var(--color-text-secondary)]"
+            className="px-3 py-2 rounded-lg border border-[var(--color-border)] bg-transparent text-sm text-[var(--color-text-variant)]"
             onClick={onClose}
             disabled={saving}
           >
@@ -109,7 +109,7 @@ export default function MonitoringSettingsModal({
             <>
               <UiButton
                 type="button"
-                className="px-3 py-2 rounded-lg border border-[var(--color-border)] bg-transparent text-sm text-[var(--color-text-secondary)]"
+                className="px-3 py-2 rounded-lg border border-[var(--color-border)] bg-transparent text-sm text-[var(--color-text-variant)]"
                 onClick={reset}
                 disabled={saving}
               >
@@ -130,7 +130,7 @@ export default function MonitoringSettingsModal({
         </>
       }
     >
-      <div className="flex flex-col gap-4 text-sm text-[var(--color-text-primary)]">
+      <div className="flex flex-col gap-4 text-sm text-[var(--color-text)]">
         <p className="m-0 text-xs leading-5 text-[var(--color-text-muted)]">
           {t('monitoring.settingsDesc', {
             defaultValue:
@@ -217,7 +217,7 @@ export default function MonitoringSettingsModal({
         </label>
 
         {!canEdit ? (
-          <p className="m-0 rounded-lg bg-[var(--color-surface-raised)] p-3 text-xs text-[var(--color-text-muted)]">
+          <p className="m-0 rounded-lg bg-[var(--color-surface-low)] p-3 text-xs text-[var(--color-text-muted)]">
             {t('monitoring.settingsReadOnly', {
               defaultValue: '当前账号为审计角色，只能查看阈值，修改请联系管理员。',
             })}

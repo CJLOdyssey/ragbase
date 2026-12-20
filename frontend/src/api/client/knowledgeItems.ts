@@ -267,13 +267,14 @@ export interface ParsePreviewResult {
   overlap: number;
   chunkCondition: string;
   processingMode: string;
+  /** 解析引擎标签（如 pdf-ocr / docx+image-ocr），用于预览页展示解析来源。 */
+  parseEngine?: string;
   chunks: ParsePreviewChunk[];
 }
 
-/** 自定义分块与索引增强相关的可选字段（预览与索引两处共用）。 */
+/** 自定义分块与索引选项相关的可选字段（预览与索引两处共用）。 */
 export interface ParseAdvancedOptions {
   titleIndex?: boolean;
-  autoSuppIndex?: boolean;
   imageIndex?: boolean;
   paramMode?: 'default' | 'custom';
   chunkMode?: 'paragraph' | 'length' | 'delimiter';
@@ -320,9 +321,6 @@ export async function previewKnowledgeItemParse(
         pdfEnhancedParsing: options.pdfEnhancedParsing,
       }),
       ...(options.titleIndex !== undefined && { titleIndex: options.titleIndex }),
-      ...(options.autoSuppIndex !== undefined && {
-        autoSuppIndex: options.autoSuppIndex,
-      }),
       ...(options.imageIndex !== undefined && { imageIndex: options.imageIndex }),
       ...(options.paramMode !== undefined && { paramMode: options.paramMode }),
       ...(options.chunkMode !== undefined && { chunkMode: options.chunkMode }),
@@ -419,4 +417,29 @@ export async function addQaChunks(
     pairs,
   });
   return data;
+}
+
+/**
+ * 导出分块 XLSX（后端生成，q/a 两列）并触发浏览器下载。
+ * 导出分块采用单按钮入口。
+ */
+export async function exportKnowledgeItemChunks(
+  knowledgeItemId: string,
+  fileName: string,
+): Promise<void> {
+  const { data } = await api.get(`/knowledge-items/${knowledgeItemId}/export`, {
+    responseType: 'blob',
+  });
+  const blob = new Blob([data], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stem = fileName.replace(/\.[^.]+$/, '') || 'chunks';
+  a.href = url;
+  a.download = `${stem}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

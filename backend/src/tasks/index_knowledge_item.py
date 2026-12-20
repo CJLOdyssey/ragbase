@@ -2,10 +2,14 @@
 
 将分块/嵌入/存储从 HTTP 请求中移出。
 具备幂等性：写入前会清除该资源原有的分块，
-因此重建索引不会遗留过期片段（分块 ID 是内容哈希 ——
+因此重建索引不会产生过期片段（分块 ID 是内容哈希 ——
 否则文本变更会使旧数据行成为孤儿）。
 """
 
+import asyncio
+import os
+import uuid
+from contextlib import suppress
 from typing import Any
 
 from core.infra.logging_config import get_logger
@@ -17,22 +21,34 @@ logger = get_logger(__name__)
 # "done"/"failed" 属于终态，不得计入处理中（失败的索引
 # 仍须能被巡检任务重试）。
 _ACTIVE_INDEX_STAGES = frozenset({"parsing", "chunking", "contextual", "embedding", "storing"})
+_HEARTBEAT_INTERVAL_SECONDS = max(
+    5, int(os.environ.get("INDEX_HEARTBEAT_INTERVAL_SECONDS", "60"))
+)
+
+
+async def _renew_index_lease(knowledge_item_id: str, token: str) -> None:
+    """任务运行期间周期性续期索引锁与进度 key，防止长耗时索引中途失锁/进度消失。"""
+    from repository.index_progress import (
+        INDEX_LOCK_RENEW_INTERVAL_SECONDS,
+        refresh_index_lock,
+        touch_index_progress,
+    )
+
+    interval = min(_HEARTBEAT_INTERVAL_SECONDS, INDEX_LOCK_RENEW_INTERVAL_SECONDS)
+    while True:
+        await asyncio.sleep(interval)
+        refreshed = await refresh_index_lock(knowledge_item_id, token=token)
+        if not refreshed:
+            # 锁已过期并被其他任务接管：停止替他人续期，避免掩盖租约丢失。
+            logger.warning("index: lease lost for %s", knowledge_item_id)
+            return
+        await touch_index_progress(knowledge_item_id)
 
 
 def _is_pdf(storage_path: str) -> bool:
     """按扩展名判断是否为 PDF（供扫描件 OCR 兜底判断）。"""
     return str(storage_path).lower().endswith(".pdf")
 
-
-def _chunk_unit_for(text: str) -> str:
-    """按文本的语言特征选择分块口径（实现已收敛到 rag_index_config）。
-
-    保留此别名是为了既有调用方/测试的兼容；新代码请直接用
-    ``rag.rag_index_config.chunk_unit_for``。
-    """
-    from rag.rag_index_config import chunk_unit_for
-
-    return chunk_unit_for(text)
 
 
 async def is_index_in_flight(knowledge_item_id: str) -> bool:
@@ -57,8 +73,8 @@ def _parser_config_changed(
 
     本次索引使用条目自带的参数快照时，知识库默认参数被改动不影响结果。
     """
-    if parse_overrides:
-        return False
+    # 知识库级解析参数变更表示全局索引口径已更新；即使本次任务带着
+    # 历史条目快照，也必须放弃先前产物，避免多套配置并存。
     return live_parser != kb_parser_config
 
 
@@ -80,6 +96,22 @@ async def _resolve_llm_generation_config(
     return await get_llm_config(user_id)
 
 
+def _require_llm_generation_config(
+    llm_cfg: dict[str, str] | None, feature: str
+) -> None:
+    """QA / 上下文前缀共用的前置校验：缺少密钥、模型或接入地址直接报错，绝不静默通过。"""
+    if (
+        not llm_cfg
+        or not (llm_cfg.get("api_key") or "").strip()
+        or not (llm_cfg.get("model") or "").strip()
+        or not (llm_cfg.get("base_url") or "").strip()
+    ):
+        raise RuntimeError(
+            f"已开启「{feature}」，但未配置可用的 LLM 密钥、模型或接入地址（base_url），"
+            "请在模型管理中配置后重试"
+        )
+
+
 def _short_error(exc: Exception) -> str:
     """任务失败落库/推进度的错误摘要：只保留首行并截断，避免整段 SQL 泄漏到 UI。"""
     raw = str(exc).strip() or type(exc).__name__
@@ -96,6 +128,7 @@ async def _index_knowledge_item(
     knowledge_item_id: str,
     user_id: str,
     parse_overrides: dict[str, Any] | None = None,
+    reuse_chunks: bool = False,
 ) -> dict[str, Any]:
     """带原子分布式锁的索引入口，防止并发触发重复解析/嵌入。
 
@@ -104,20 +137,26 @@ async def _index_knowledge_item(
     """
     from repository.index_progress import acquire_index_lock, release_index_lock
 
-    if not await acquire_index_lock(knowledge_item_id):
+    lock_token = uuid.uuid4().hex
+    if not await acquire_index_lock(knowledge_item_id, token=lock_token):
         return {"indexed": False, "skipped": "in-flight"}
+    heartbeat = asyncio.create_task(_renew_index_lease(knowledge_item_id, lock_token))
     try:
         return await _index_knowledge_item_locked(
-            knowledge_item_id, user_id, parse_overrides
+            knowledge_item_id, user_id, parse_overrides, reuse_chunks
         )
     finally:
-        await release_index_lock(knowledge_item_id)
+        heartbeat.cancel()
+        with suppress(asyncio.CancelledError):
+            await heartbeat
+        await release_index_lock(knowledge_item_id, token=lock_token)
 
 
 async def _index_knowledge_item_locked(
     knowledge_item_id: str,
     user_id: str,
     parse_overrides: dict[str, Any] | None = None,
+    reuse_chunks: bool = False,
 ) -> dict[str, Any]:
     from rag.rag_embedding import EmbeddingProvider
     from rag.rag_store import PgVectorStore
@@ -184,13 +223,126 @@ async def _index_knowledge_item_locked(
         live_parser = getattr(live_kb, "parser_config", None) or None
         return not _parser_config_changed(kb_parser_config, live_parser, parse_overrides)
 
+    # 分块与向量解耦：归档包恢复导入 / 人工分块条目已持久化分块，
+    # 这里只补齐缺失向量（失败可按 embedding IS NULL 断点续跑），绝不重新解析覆盖人工分块。
+    use_existing_chunks = reuse_chunks or getattr(knowledge_item, "chunk_origin", "parsed") == "imported"
+    if use_existing_chunks:
+        async def _still_current_chunks() -> bool:
+            live_item_now = await get_knowledge_item(knowledge_item_id)
+            if live_item_now is None or live_item_now.user_id != user_id:
+                return False
+            if live_item_now.knowledge_base_id != kb_id:
+                return False
+            live_kb = await get_kb(kb_id, user_id)
+            if live_kb is None:
+                return False
+            return getattr(live_kb, "embed_model", None) == kb_embed_model
+
+        try:
+            await set_index_progress(
+                knowledge_item_id, "embedding", 20, "Embedding restored chunks..."
+            )
+            cfg = await get_embedding_config(
+                user_id=user_id, preferred_model=kb_embed_model
+            )
+            if cfg is None or cfg["api_key"] is None:
+                raise RuntimeError(
+                    f"嵌入模型「{kb_embed_model or '默认嵌入模型'}」不可用，请在模型管理中启用后重试"
+                )
+            provider = EmbeddingProvider(
+                api_key=cfg["api_key"],
+                model=cfg["model"],
+                base_url=cfg["base_url"],
+            )
+            store = PgVectorStore()
+            total_count = await store.count_knowledge_item_chunks(
+                knowledge_item_id, user_id
+            )
+            if total_count == 0:
+                raise ValueError("归档条目没有可嵌入的分块")
+
+            live_item_now = await get_knowledge_item(knowledge_item_id)
+            live_name = (
+                getattr(live_item_now, "name", None)
+                if live_item_now is not None
+                else None
+            ) or knowledge_item.name
+            title_prefix = (live_name or "").strip()
+            after_id: str | None = None
+            embedded_total = 0
+            while True:
+                if not await _still_current_chunks():
+                    raise RuntimeError("条目或其知识库配置已变更，本次嵌入已取消")
+                batch = await store.list_unembedded_knowledge_item_chunks(
+                    knowledge_item_id, user_id, after_id=after_id, limit=256
+                )
+                if not batch:
+                    break
+                embed_inputs = [row["text"] for row in batch]
+                if plan.title_index and title_prefix:
+                    embed_inputs = [
+                        f"# {title_prefix}\n{text_value}"
+                        for text_value in embed_inputs
+                    ]
+                vectors = await provider.embed(embed_inputs)
+                if not await _still_current_chunks():
+                    raise RuntimeError("条目或其知识库配置已变更，本次嵌入已取消")
+                updates: list[dict[str, Any]] = []
+                for row, vector in zip(batch, vectors, strict=False):
+                    meta = {
+                        **(row.get("metadata") or {}),
+                        "knowledge_item_id": knowledge_item.id,
+                        "knowledge_item_name": live_name,
+                        "embed_model": provider.model,
+                    }
+                    updates.append(
+                        {
+                            "id": row["id"],
+                            "embedding": vector,
+                            "embed_model": provider.model,
+                            "metadata": meta,
+                        }
+                    )
+                # 每批独立提交：中途失败时已完成批次保留，重试只补 embedding IS NULL 的分块。
+                await store.update_chunk_embeddings(
+                    updates, user_id=user_id, knowledge_item_id=knowledge_item.id
+                )
+                embedded_total += len(updates)
+                after_id = batch[-1]["id"]
+                pct = 20 + min(70, int(70 * embedded_total / max(total_count, 1)))
+                await set_index_progress(
+                    knowledge_item_id,
+                    "embedding",
+                    pct,
+                    f"Embedding chunks {embedded_total}/{total_count}",
+                )
+
+            if not await _still_current_chunks():
+                raise RuntimeError("条目或其知识库配置已变更，本次嵌入已取消")
+            await set_knowledge_item_index_result(
+                knowledge_item.id,
+                True,
+                None,
+                raw_text_length=getattr(knowledge_item, "raw_text_length", None),
+            )
+            await set_index_progress(
+                knowledge_item_id, "done", 100, "Indexing complete"
+            )
+            return {
+                "indexed": True,
+                "chunks": total_count,
+                "reused_chunks": True,
+            }
+        except Exception as exc:
+            # 不清理暂存分块：保留已写入内容与已补齐向量，供用户或巡检只重试缺失向量。
+            message = _short_error(exc)
+            await set_knowledge_item_index_result(knowledge_item_id, False, message)
+            await set_index_progress(knowledge_item_id, "failed", 0, message)
+            raise
+
+    from rag.rag_document_parse import parse_document_text
     from rag.rag_guard import ALLOWED_INDEX_SOURCES, scan_document
-    from rag.rag_parsing import (
-        extract_metadata,
-        extract_text,
-        legacy_format_hint,
-        text_looks_garbled,
-    )
+    from rag.rag_parsing import extract_metadata
 
     try:
         # OWASP LLM08 来源白名单：仅已知的接入通道可建索引。
@@ -203,55 +355,26 @@ async def _index_knowledge_item_locked(
         # 并发触发重复建索引，而是看到当前任务。
         await set_index_progress(knowledge_item_id, "parsing", 10, "Extracting text...")
 
-        text = extract_text(knowledge_item.storage_path)
-        # PDF 解析：显式开启「PDF 增强解析」、文本层为空或疑似乱码时走 OCR；
-        # 乱码场景优先采用 OCR 结果（即使 OCR 文本更短）。
-        if _is_pdf(knowledge_item.storage_path):
-            garbled = text_looks_garbled(text)
-            ocr_error: str | None = None
-            want_ocr = plan.pdf_enhanced_parsing or garbled
-            if want_ocr or not text.strip():
-                await set_index_progress(
-                    knowledge_item_id, "parsing", 20, "PDF is scanned — running OCR..."
-                )
-                try:
-                    from rag.rag_ocr import ocr_pdf
+        async def _on_parse_progress(stage: str, pct: int, msg: str) -> None:
+            await set_index_progress(knowledge_item_id, stage, pct, msg)
 
-                    ocr_text = await ocr_pdf(knowledge_item.storage_path, user_id)
-                except Exception as exc:
-                    # OCR 依赖用户的视觉模型配置；不可用时不得让整条索引失败，
-                    # 回落到已提取文本（为空或乱码时由后续校验给出明确错误）。
-                    ocr_error = str(exc).strip() or type(exc).__name__
-                    logger.exception(
-                        "index: OCR failed for %s (pdf_enhanced_parsing=%s)",
-                        knowledge_item.id,
-                        plan.pdf_enhanced_parsing,
-                    )
-                    ocr_text = ""
-                if ocr_text.strip() and (
-                    garbled or len(ocr_text.strip()) > len(text.strip())
-                ):
-                    text = ocr_text
-            if text_looks_garbled(text):
-                raise ValueError(
-                    "PDF 文本提取结果疑似乱码，"
-                    + (
-                        f"OCR 解析失败：{ocr_error}"
-                        if ocr_error
-                        else "请开启「PDF 增强解析」并配置 OCR 模型后重试"
-                    )
-                )
-            if not text.strip() and ocr_error:
-                raise ValueError(f"PDF 未能提取可用文本，OCR 解析失败：{ocr_error}")
-        if not text.strip():
-            hint = legacy_format_hint(knowledge_item.storage_path)
-            raise ValueError(
-                hint or "knowledge_item has no text content — cannot index"
-            )
+        # 预览与索引共用同一解析入口（PDF OCR / 内嵌图片 OCR / Office 表格结构化），
+        # 保证「预览看到的文本」与「最终入库的文本」一致。
+        raw_text_length: int | None = None
+        parsed = await parse_document_text(
+            knowledge_item.storage_path,
+            user_id,
+            plan,
+            on_progress=_on_parse_progress,
+        )
+        text = parsed.text
+        raw_text_length = len(text)
 
         # 文档级元数据提取（作者、日期、标题）——存入
         # 分块元数据，用于更丰富的引用与过滤。
-        doc_metadata = extract_metadata(knowledge_item.storage_path)
+        doc_metadata = await asyncio.to_thread(
+            extract_metadata, knowledge_item.storage_path
+        )
 
         # OWASP LLM08：在进入向量库前拒绝投毒/隐藏指令文本——
         # 被标记的知识条目不建索引，明确失败。
@@ -277,11 +400,19 @@ async def _index_knowledge_item_locked(
         # 共用同一实现（预览看到的块就是入库的块）。
         from rag.rag_index_config import build_chunks
 
-        chunks = build_chunks(
+        chunk_stats: dict[str, Any] = {}
+        chunks = await asyncio.to_thread(
+            build_chunks,
             text,
             plan,
-            session_id=f"knowledge_item:{knowledge_item.id}",
+            f"knowledge_item:{knowledge_item.id}",
+            chunk_stats,
         )
+        if chunk_stats.get("truncated"):
+            raise ValueError(
+                f"文档分块数量超过上限 {chunk_stats.get('max_chunks', '')}，"
+                "请增大分块大小或拆分文件后重新上传"
+            )
         # 用户维护的知识条目标签随每个分块保存，使检索能够
         # 按标签过滤（存储的 tag_filter 腿）。
         knowledge_item_tags = [t.strip().lower() for t in (getattr(knowledge_item, "tags", None) or []) if t.strip()]
@@ -298,21 +429,28 @@ async def _index_knowledge_item_locked(
             llm_cfg = await _resolve_llm_generation_config(
                 user_id, kb_parser_config
             )
+            _require_llm_generation_config(llm_cfg, "问答对提取")
             await set_index_progress(
                 knowledge_item_id, "chunking", 35, "Extracting Q&A pairs..."
             )
+            qa_stats: dict[str, Any] = {}
             pairs = await generate_qa_pairs(
                 [c.text for c in chunks],
                 api_key=llm_cfg["api_key"] if llm_cfg else None,
                 model=llm_cfg["model"] if llm_cfg else None,
                 base_url=llm_cfg["base_url"] if llm_cfg else None,
                 prompt_template=plan.qa_prompt or None,
+                stats=qa_stats,
             )
+            if qa_stats.get("failed_batches"):
+                raise RuntimeError(
+                    f"问答对提取失败：{qa_stats['failed_batches']}/{qa_stats.get('total_batches', '?')} "
+                    f"个批次调用失败（{qa_stats.get('last_error') or '未知错误'}），已中止索引"
+                )
             applied = apply_qa_pairs(chunks, pairs)
             if applied == 0:
-                logger.warning(
-                    "index: QA extraction produced no pairs for %s — kept raw chunks",
-                    knowledge_item.id,
+                raise RuntimeError(
+                    "问答对提取失败：LLM 未生成有效问答对，请检查模型配置与分块长度后重试"
                 )
 
         # 上下文检索：在嵌入前为每个分块前置文档级上下文前缀。
@@ -326,26 +464,44 @@ async def _index_knowledge_item_locked(
             llm_cfg = await _resolve_llm_generation_config(
                 user_id, kb_parser_config
             )
+            _require_llm_generation_config(llm_cfg, "上下文检索增强")
             await set_index_progress(knowledge_item_id, "chunking", 40, "Generating context prefixes...")
             chunk_texts = [c.text for c in chunks]
             # 对话补全必须使用用户配置的 LLM 模型，不能复用嵌入模型。
+            ctx_stats: dict[str, Any] = {}
             prefixes = await generate_context_prefixes(
                 document_text=text,
                 chunk_texts=chunk_texts,
                 api_key=llm_cfg["api_key"] if llm_cfg else "",
                 model=llm_cfg["model"] if llm_cfg else None,
                 base_url=llm_cfg["base_url"] if llm_cfg else None,
+                stats=ctx_stats,
             )
+            if ctx_stats.get("failed_batches"):
+                raise RuntimeError(
+                    f"上下文前缀生成失败：{ctx_stats['failed_batches']}/{ctx_stats.get('total_batches', '?')} "
+                    f"个批次调用失败（{ctx_stats.get('last_error') or '未知错误'}），已中止索引"
+                )
+            if chunks and not any(p.strip() for p in prefixes):
+                raise RuntimeError(
+                    "上下文前缀生成失败：全部批次均未返回结果，请检查 LLM 模型配置与网络后重试"
+                )
             apply_context_prefixes(chunks, prefixes)
 
         await set_index_progress(knowledge_item_id, "embedding", 50, "Generating embeddings...")
 
         provider = EmbeddingProvider(
             api_key=cfg["api_key"],
-            model=cfg["model"] or "text-embedding-v3",
+            model=cfg["model"],
             base_url=cfg["base_url"],
         )
-        embeddings = await provider.embed([c.text for c in chunks])
+        # 索引前缀标题：仅向量化输入前置 `# 文档标题`，
+        # 保留分块展示文本与检索摘要为原文，不污染引用内容。
+        embed_inputs = [c.text for c in chunks]
+        title_prefix = (getattr(knowledge_item, "name", "") or "").strip()
+        if plan.title_index and title_prefix:
+            embed_inputs = [f"# {title_prefix}\n{text_value}" for text_value in embed_inputs]
+        embeddings = await provider.embed(embed_inputs)
         for idx, (chunk, emb) in enumerate(
             zip(chunks, embeddings, strict=False)
         ):
@@ -360,6 +516,7 @@ async def _index_knowledge_item_locked(
                 "knowledge_item_name": knowledge_item.name,
                 "embed_model": provider.model,
                 "chunk_index": idx,
+                "parse_engine": parsed.parse_engine,
                 **{k: v for k, v in doc_metadata.items() if v},
             }
 
@@ -389,6 +546,7 @@ async def _index_knowledge_item_locked(
             await set_index_progress(
                 knowledge_item_id, "failed", 0, "条目或其知识库配置已变更，本次索引已取消"
             )
+            await set_knowledge_item_index_result(knowledge_item_id, False, None)
             return {"indexed": False, "skipped": "stale"}
 
         # 慢速嵌入期间用户可能修改了标签或重命名：写入前读取实时值，
@@ -398,6 +556,7 @@ async def _index_knowledge_item_locked(
             await set_index_progress(
                 knowledge_item_id, "failed", 0, "条目已删除，本次索引已取消"
             )
+            await set_knowledge_item_index_result(knowledge_item_id, False, None)
             return {"indexed": False, "skipped": "stale"}
         live_tags = [
             t.strip().lower()
@@ -414,8 +573,11 @@ async def _index_knowledge_item_locked(
             }
 
         store = PgVectorStore()
-        await store.clear_knowledge_item(knowledge_item.id)  # 幂等重建索引：不残留旧块
-        await store.add(chunks, user_id=user_id)
+        # 同一事务内删除旧块并分批写入新块：重建期间检索不会出现空窗，
+        # 进程硬杀也不会留下「已索引但零分块」的半成品状态。
+        await store.add(
+            chunks, user_id=user_id, replace_knowledge_item_id=knowledge_item.id
+        )
 
         # 写入后复核：若删除/改绑恰好发生在写入窗口内，回滚本次写入的分块，
         # 避免留下孤儿向量或把已失效条目误标为已索引。
@@ -428,9 +590,12 @@ async def _index_knowledge_item_locked(
             await set_index_progress(
                 knowledge_item_id, "failed", 0, "条目或其知识库配置已变更，本次索引已取消"
             )
+            await set_knowledge_item_index_result(knowledge_item_id, False, None)
             return {"indexed": False, "skipped": "stale"}
 
-        await set_knowledge_item_index_result(knowledge_item.id, True, None)
+        await set_knowledge_item_index_result(
+            knowledge_item.id, True, None, raw_text_length=raw_text_length
+        )
 
         await set_index_progress(knowledge_item_id, "done", 100, "Indexing complete")
         return {"indexed": True, "chunks": len(chunks)}

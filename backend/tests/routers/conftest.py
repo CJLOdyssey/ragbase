@@ -12,7 +12,6 @@ os.environ.update({
     "REDIS_URL": os.environ.get("RAGBASE_TEST_REDIS_URL", "redis://127.0.0.1:6380/0"),
     "KEY_VAULT_SECRET": "0123456789abcdef0123456789abcdef",
     "RATE_LIMIT": "9999",
-    "CHECKPOINTER_BACKEND": "memory",
 })
 
 import core.infra.database as db_mod
@@ -37,7 +36,7 @@ async def _reset_db():
 
     所有路由测试共享一个模块级内存 SQLite 引擎（每个 xdist worker 一个），
     因此一个测试文件创建的记录会残留到同一 worker 的下一个文件。
-    这会导致用户/agent/角色跨文件泄漏，引发 UNIQUE username /
+    这会导致用户/助手/角色跨文件泄漏，引发 UNIQUE username /
     role_identifier 冲突和种子密码被篡改。
     参照 repository 测试的模式（tests/repository/conftest.py）：
     每个测试前重置 schema，使每个测试都从干净状态开始。
@@ -65,10 +64,12 @@ def client():
         await seed_default_roles_and_admin()
         import bcrypt
         from core.infra.database import (
+            get_session_factory,
+        )
+        from orm import (
             RoleDB,
             UserDB,
             UserRoleDB,
-            get_session_factory,
         )
         from sqlalchemy import select
         factory = get_session_factory()
@@ -129,7 +130,7 @@ def client():
         patch.object(lifespan_mod, "init_db", _init_db),
         patch("broker.get_redis", return_value=mock_redis),
         # repository.health 在模块顶部 from broker import get_redis 绑定命名，
-        # 打 broker.get_redis 不生效；须打其自身命名空间（QA 遗留 #9）
+        # 打 broker.get_redis 不生效；须打其自身命名空间
         patch("repository.health.get_redis", return_value=mock_redis),
         patch("core.app_lifespan.get_redis", return_value=mock_redis),
         patch("routers.auth.login.get_redis", return_value=mock_redis),
@@ -137,7 +138,7 @@ def client():
         patch("routers.auth.password.get_redis", return_value=mock_redis),
     ):
         with TestClient(app) as c:
-            # 认证已无 legacy 旁路：通过真实登录取得 httpOnly JWT cookie，
+            # 通过真实登录取得 httpOnly JWT cookie，
             # 后续请求以 admin-login 身份通过 AuthMiddleware。
             resp = c.post(
                 "/api/auth/login",
@@ -153,7 +154,8 @@ SECOND_USER_ID = "second-login"
 async def _ensure_second_user() -> None:
     """若不存在则创建跨用户测试身份。"""
     import bcrypt
-    from core.infra.database import UserDB, get_session_factory
+    from core.infra.database import get_session_factory
+    from orm import UserDB
     from sqlalchemy import select
 
     factory = get_session_factory()

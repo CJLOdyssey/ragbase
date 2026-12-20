@@ -66,7 +66,7 @@ const DEFAULT_LANGUAGE = 'zh-CN';
 const HIGHLIGHT_MS = 1600;
 
 const secondaryButtonClass =
-  'inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-btn)] border border-[var(--color-border)] px-2.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]';
+  'inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-btn)] border border-[var(--color-border)] px-2.5 text-xs text-[var(--color-text-variant)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]';
 
 export default function SettingsModal({ onClose }: Props) {
   const { t, i18n } = useTranslation();
@@ -312,7 +312,7 @@ export default function SettingsModal({ onClose }: Props) {
     <>
       <MobileModal
         title={
-          <span className="text-base font-semibold text-[var(--color-text-primary)]">
+          <span className="text-base font-semibold text-[var(--color-text)]">
             {t('settings.title')}
           </span>
         }
@@ -341,7 +341,7 @@ export default function SettingsModal({ onClose }: Props) {
               <UiButton
                 type="button"
                 onClick={close}
-                className="inline-flex h-9 items-center justify-center rounded-[var(--radius-btn)] px-3.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                className="inline-flex h-9 items-center justify-center rounded-[var(--radius-btn)] px-3.5 text-sm font-medium text-[var(--color-text-variant)] transition-colors hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]"
               >
                 {t('settings.cancel')}
               </UiButton>
@@ -349,7 +349,7 @@ export default function SettingsModal({ onClose }: Props) {
                 type="button"
                 onClick={save}
                 disabled={dirtyCount === 0}
-                className="inline-flex h-9 items-center justify-center rounded-[var(--radius-btn)] bg-[var(--color-accent)] px-3.5 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-hover)] disabled:text-[var(--color-text-muted)]"
+                className="inline-flex h-9 items-center justify-center rounded-[var(--radius-btn)] bg-[var(--color-accent)] px-3.5 text-sm font-medium text-[var(--color-text-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-high)] disabled:text-[var(--color-text-muted)]"
               >
                 {t('settings.save')}
               </UiButton>
@@ -384,7 +384,7 @@ export default function SettingsModal({ onClose }: Props) {
                   className={`settings-tab relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--radius-btn)] px-3 py-2 text-left text-sm transition-colors md:gap-3 ${
                     selected
                       ? 'bg-[var(--color-accent-container)] font-medium text-[var(--color-accent-on-tint)]'
-                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]'
+                      : 'text-[var(--color-text-variant)] hover:bg-[var(--color-surface-high)] hover:text-[var(--color-text)]'
                   }`}
                 >
                   <Icon
@@ -408,7 +408,7 @@ export default function SettingsModal({ onClose }: Props) {
               tabIndex={0}
               className="settings-pane flex flex-col gap-3 outline-none"
             >
-              <h3 className="m-0 text-sm font-semibold tracking-tight text-[var(--color-text-primary)]">
+              <h3 className="m-0 text-sm font-semibold tracking-tight text-[var(--color-text)]">
                 {t(
                   activeTab === 'security'
                     ? 'settings.changePassword.title'
@@ -433,7 +433,7 @@ export default function SettingsModal({ onClose }: Props) {
                   aria-label={t('settings.search', {
                     defaultValue: '搜索设置项',
                   })}
-                  className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:border-[var(--color-accent)] focus-visible:outline-none"
+                  className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus-visible:border-[var(--color-accent)] focus-visible:outline-none"
                 />
               </div>
 
@@ -454,7 +454,7 @@ export default function SettingsModal({ onClose }: Props) {
                         <div className="min-w-0 flex-1">
                           <label
                             htmlFor="settings-language"
-                            className="text-sm text-[var(--color-text-primary)]"
+                            className="text-sm text-[var(--color-text)]"
                           >
                             {t('settings.language')}
                           </label>
@@ -464,7 +464,7 @@ export default function SettingsModal({ onClose }: Props) {
                         </div>
                         <UiSelect
                           id="settings-language"
-                          className="h-[34px] min-w-[140px] cursor-pointer rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
+                          className="h-[34px] min-w-[140px] cursor-pointer rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface-low)] px-2 text-sm text-[var(--color-text)] focus:border-[var(--color-accent)] focus:outline-none"
                           value={i18n.language}
                           onChange={(event) =>
                             changeLanguage(event.target.value)
@@ -476,9 +476,9 @@ export default function SettingsModal({ onClose }: Props) {
                       </div>
                       {renderRows('general')}
 
-                      <div className="mt-1 flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-3">
+                      <div className="mt-1 flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-low)] px-4 py-3">
                         <div>
-                          <p className="text-sm text-[var(--color-text-primary)]">
+                          <p className="text-sm text-[var(--color-text)]">
                             {t('settings.data.title')}
                           </p>
                           <p className="mt-0.5 text-xs leading-relaxed text-[var(--color-text-muted)]">
@@ -540,13 +540,13 @@ export default function SettingsModal({ onClose }: Props) {
 
                   {activeTab === 'about' && (
                     <>
-                      <div className="flex w-full flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-5 py-4">
+                      <div className="flex w-full flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-low)] px-5 py-4">
                         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[var(--accent-18)] text-[var(--color-accent)]">
                           <Info size={24} />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">
+                            <span className="text-lg font-semibold tracking-tight text-[var(--color-text)]">
                               RagBase
                             </span>
                             <span className="rounded bg-[var(--accent-12)] px-1.5 py-0.5 text-2xs font-medium text-[var(--color-accent-soft)]">
@@ -585,7 +585,7 @@ export default function SettingsModal({ onClose }: Props) {
                             <span className="text-xs text-[var(--color-text-muted)]">
                               {t(labelKey)}
                             </span>
-                            <span className="text-sm text-[var(--color-text-primary)]">
+                            <span className="text-sm text-[var(--color-text)]">
                               {value}
                             </span>
                           </div>

@@ -80,16 +80,16 @@ class TestValidate:
         with pytest.raises(HTTPException):
             _validate("image/png", 11 * 1024 * 1024)
 
-    def test_dataset_csv_is_document(self):
-        """CSV 是常见数据集格式：按 document 入库才能走索引闭环。"""
+    def test_csv_is_document(self):
+        """CSV 是常见表格数据文件格式：按 document 入库才能走索引闭环。"""
         assert _validate("text/csv", 1000) == "document"
 
-    def test_dataset_xlsx_is_document(self):
+    def test_xlsx_is_document(self):
         ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         assert _validate(ct, 1000) == "document"
 
-    def test_legacy_ms_excel_is_document(self):
-        """旧版 .xls 已兼容解析，按 document 接收以走完整索引闭环。"""
+    def test_binary_ms_excel_is_document(self):
+        """.xls（BIFF/OLE 复合文档） 按 document 接收以走完整索引闭环。"""
         assert _validate("application/vnd.ms-excel", 1000) == "document"
 
     def test_doc_pdf(self):
@@ -121,7 +121,7 @@ class TestValidate:
     def test_doc_too_large(self):
         from fastapi import HTTPException
 
-        # 文档上限已对齐导入向导（50 MB），见 docs/knowledge_import_wizard_plan.md
+        # 文档上限已对齐导入向导（50 MB）。
         with pytest.raises(HTTPException):
             _validate("application/pdf", 51 * 1024 * 1024)
 
@@ -585,7 +585,7 @@ class TestParsePreview:
 
 
 class TestFetchPublicContentTypeFallback:
-    async def test_octet_stream_infers_legacy_office_from_url(self):
+    async def test_octet_stream_infers_binary_office_from_url(self):
         response = SimpleNamespace(
             content=b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1rest",
             headers={"content-type": "application/octet-stream"},

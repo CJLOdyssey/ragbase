@@ -116,7 +116,7 @@ const grownLargeTsx = largeTsx.filter((item) => {
 const countIncreased = largeTsx.length > baseline.largeTsxCount;
 
 const budgets = {
-  // ratchet：10800 → 10750（工作区实测 10608）。
+  // ratchet：10800 → 10750（实测 10608）。
   // model-center-core.css 还挂着在途功能改动，未纳入本次提交，
   // 那部分提交后可按实际值再收紧到 10650。
   cssTotal: 10750,
@@ -151,18 +151,6 @@ const report = {
   },
 };
 
-fs.writeFileSync(
-  path.resolve(
-    '..',
-    '..',
-    'docs',
-    'test-evidence',
-    'ui_audit_after',
-    'ui_guardrails.json',
-  ),
-  JSON.stringify(report, null, 2),
-);
-
 const violations = [];
 const rawTotal = Object.values(rawTags).reduce((sum, count) => sum + count, 0);
 if (rawTotal > 0) violations.push(`raw HTML controls: ${rawTotal}`);
@@ -170,7 +158,7 @@ for (const [color, count] of Object.entries(forbiddenColorHits)) {
   if (count > 0) violations.push(`forbidden color ${color}: ${count}`);
 }
 if (/Great Vibes/.test(allSource)) {
-  violations.push('legacy handwritten brand font still referenced');
+  violations.push('obsolete handwritten brand font still referenced');
 }
 if (cssTotal > budgets.cssTotal)
   violations.push(`CSS lines ${cssTotal} > ${budgets.cssTotal}`);

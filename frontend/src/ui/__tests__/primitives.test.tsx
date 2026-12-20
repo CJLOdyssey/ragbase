@@ -7,7 +7,7 @@ import Field from '../field';
 import Switch from '../switch';
 
 describe('UI primitives', { tags: ['unit'] }, () => {
-  it('Button defaults to a transparent legacy shell', () => {
+  it('Button defaults to a transparent shell', () => {
     render(<Button>保存</Button>);
     expect(screen.getByRole('button', { name: '保存' }).className).not.toContain(
       'bg-[var(--color-accent)]',

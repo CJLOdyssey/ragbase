@@ -148,8 +148,7 @@ async def send_email(to: str, subject: str, html: str) -> None:
 
     ``log``（默认）将邮件打印到控制台，用于本地开发。``smtp``
     和 ``resend`` 会发送真实邮件，失败时（包括配置缺失）抛出
-    ``EmailSendError``，而非静默回退到日志邮件发送器
-    （后者曾导致 API 对未送达的验证码报告成功）。
+    ``EmailSendError``，不会静默回退到日志邮件发送器导致接口误报发送成功。
     """
     if EMAIL_BACKEND == "smtp":
         if not SMTP_HOST:

@@ -95,7 +95,12 @@ class TestRagPipeline:
         store.embed_model_groups = AsyncMock(return_value=[None])
         store.search = AsyncMock(
             return_value=[
-                {"knowledge_item_id": f"a-{i}", "metadata": {}, "score": 1 / (60 + i + 1)}
+                {
+                    "knowledge_item_id": f"a-{i}",
+                    "metadata": {},
+                    "score": 1 / (60 + i + 1),
+                    "similarity": 0.9,
+                }
                 for i in range(3)
             ]
         )
@@ -345,7 +350,9 @@ class TestRagPipeline:
         store = MagicMock()
         store.embed_model_groups = AsyncMock(return_value=["model-a", "model-b"])
         store.search = AsyncMock(
-            return_value=[{"knowledge_item_id": "b1", "metadata": {}, "score": 0.6}]
+            return_value=[
+                {"knowledge_item_id": "b1", "metadata": {}, "score": 0.6, "similarity": 0.6}
+            ]
         )
         cfg = {"api_key": "k", "model": "model-a", "base_url": "https://x"}
         provider_inst = MagicMock()
@@ -371,7 +378,9 @@ class TestRagPipeline:
         store = MagicMock()
         store.embed_model_groups = AsyncMock(return_value=["model-a", "model-b"])
         store.search = AsyncMock(
-            return_value=[{"knowledge_item_id": "b1", "metadata": {}, "score": 0.6}]
+            return_value=[
+                {"knowledge_item_id": "b1", "metadata": {}, "score": 0.6, "similarity": 0.6}
+            ]
         )
         cfg = {"api_key": "k", "model": "model-a", "base_url": "https://x"}
         provider_inst = MagicMock()

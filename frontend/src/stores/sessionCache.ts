@@ -1,5 +1,5 @@
 import type { ChatMessage, SessionItem } from '../types';
-import type { Conversation } from '../types/studio';
+import type { Conversation } from '../types/chat';
 
 export interface SessionCacheEntry {
   loaded: ChatMessage[];

@@ -2,7 +2,7 @@
 /**
  * CSS 体检：为「断点收敛 / 重复块合并 / 结构选择器 / 主题旁路」四项改造出清单。
  *
- *   node scripts/css-inventory.mjs     出清单（写 docs/css-inventory.json，不改源码）
+ *   node scripts/css-inventory.mjs     出清单（写 ../output/css-inventory.json，不改源码）
  *
  * 合并动作在 scripts/css-merge.mjs，两者共用 scripts/lib/css-parse.mjs 的解析与判据。
  */
@@ -147,8 +147,9 @@ report.duplicates = duplicateGroups.sort((a, b) => b.count - a.count);
 report.structural = structural.sort((a, b) => b.count - a.count);
 report.themeBypass = themeBypass.sort((a, b) => b.count - a.count);
 
-fs.mkdirSync('docs', { recursive: true });
-fs.writeFileSync(path.join('docs', 'css-inventory.json'), JSON.stringify(report, null, 2));
+const outputDir = path.resolve('..', 'output');
+fs.mkdirSync(outputDir, { recursive: true });
+fs.writeFileSync(path.join(outputDir, 'css-inventory.json'), JSON.stringify(report, null, 2));
 
 console.log(JSON.stringify(report.totals, null, 2));
 console.log('\n同条件 media 块：');
@@ -162,4 +163,4 @@ console.log('\n重复声明块 Top8：');
 for (const d of report.duplicates.slice(0, 8)) console.log(`  ${d.file}:${d.firstLine}  ${d.count} 处 × ${d.declarations} 声明`);
 console.log('\n主题旁路：');
 for (const t of report.themeBypass.slice(0, 5)) console.log(`  ${t.file}  ${t.count} 处`);
-console.log('\n清单写入 docs/css-inventory.json（未改动源码）');
+console.log('\n清单写入 ../output/css-inventory.json（未改动源码）');

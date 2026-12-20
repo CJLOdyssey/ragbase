@@ -19,9 +19,9 @@ import { useNavigate } from 'react-router-dom';
 import type { KnowledgeItem } from '../../types/knowledgeItems';
 import KnowledgeItemsDefaultView from './KnowledgeItemsDefaultView';
 import KnowledgeItemsDialogs from './KnowledgeItemsDialogs';
-import KnowledgeItemsDatasetView from './KnowledgeItemsDatasetView';
+import KnowledgeItemsListView from './KnowledgeItemsListView';
 import type { ViewMode } from './KnowledgeItemsHeader';
-import { type IndexingEntry } from './knowledgeItemUtils';
+import { isIndexInFlight, type IndexingEntry } from './knowledgeItemUtils';
 import { useKnowledgeItemActions } from './useKnowledgeItemActions';
 import { useKnowledgeItemBump } from './useKnowledgeItemBump';
 import { useKnowledgeItemSelection } from './useKnowledgeItemSelection';
@@ -29,23 +29,23 @@ import { useIsMobile } from '../../hooks/useMediaQuery';
 
 const INDEX_POLL_MS = 3000;
 
-export interface KnowledgeItemsWorkspaceProps {
-  /** 详情页数据集视图：只展示该知识库下的条目，并锁定归属。 */
+export interface KnowledgeItemsPanelProps {
+  /** 详情页列表视图：只展示该知识库下的条目，并锁定归属。 */
   scopeKbId?: string;
   /** 嵌入详情页时隐藏页级标题，避免与详情页头部重复。 */
   embedded?: boolean;
   /** 详情页传来的知识库名，用于空态与上传归属提示。 */
   scopeKbName?: string;
-  /** 数据集视图：扁平文件表 + 顶部文件数/搜索/标签。 */
-  datasetView?: boolean;
+  /** 列表视图：扁平文件表 + 顶部文件数/搜索/标签。 */
+  listView?: boolean;
 }
 
-export function KnowledgeItemsWorkspace({
+export function KnowledgeItemsPanel({
   scopeKbId,
   embedded = false,
   scopeKbName,
-  datasetView = false,
-}: KnowledgeItemsWorkspaceProps) {
+  listView = false,
+}: KnowledgeItemsPanelProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -81,13 +81,16 @@ export function KnowledgeItemsWorkspace({
         scopeKbId ? { knowledge_base_id: scopeKbId } : undefined,
       ),
     refetchInterval: (query) => {
-      const live = indexing.filter((i) => i.deadline > now);
-      if (live.length === 0) return false;
       const list = query.state.data as KnowledgeItem[] | undefined;
-      const pending = list?.some((a) =>
-        live.some((i) => i.id === a.id && !a.indexed),
+      const hasBackendActive = Boolean(
+        list?.some((a) => isIndexInFlight(a, [])),
       );
-      return pending ? INDEX_POLL_MS : false;
+      const live = indexing.filter((i) => i.deadline > now);
+      const pending = Boolean(
+        live.length > 0 &&
+          list?.some((a) => live.some((i) => i.id === a.id && !a.indexed)),
+      );
+      return hasBackendActive || pending ? INDEX_POLL_MS : false;
     },
   });
 
@@ -98,7 +101,12 @@ export function KnowledgeItemsWorkspace({
   });
 
   const liveIndexIds = Array.from(
-    new Set(indexing.filter((i) => i.deadline > now).map((i) => i.id)),
+    new Set([
+      ...indexing.filter((i) => i.deadline > now).map((i) => i.id),
+      ...knowledgeItems
+        .filter((a) => isIndexInFlight(a, []))
+        .map((a) => a.id),
+    ]),
   );
   const { data: batchProgress } = useQuery({
     queryKey: ['knowledgeItems-progress', liveIndexIds],
@@ -187,10 +195,17 @@ export function KnowledgeItemsWorkspace({
     if (!rawBase) return;
     // 仅允许 basename，禁止路径与扩展名篡改
     if (rawBase.includes('/') || rawBase.includes('\\')) return;
-    const sanitizedBase = rawBase.split('.')[0] || rawBase;
+    // 只禁止路径分隔符与文件名非法字符，保留 report.v2 这类多段点号名称。
+    // eslint-disable-next-line no-control-regex
+    const sanitizedBase = rawBase.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim();
+    if (!sanitizedBase) return;
     const idx = renameTarget.name.lastIndexOf('.');
     const ext = idx > 0 ? renameTarget.name.slice(idx) : '';
-    const fullName = (sanitizedBase + ext).slice(0, 256);
+    // 用户输入已带同一扩展名时不重复拼接；多段点号（如 report.v2）原样保留。
+    const hasSameExt =
+      ext.length > 0 &&
+      sanitizedBase.toLowerCase().endsWith(ext.toLowerCase());
+    const fullName = (hasSameExt ? sanitizedBase : sanitizedBase + ext).slice(0, 256);
     renameMutation.mutate({ id: renameTarget.id, name: fullName });
   };
 
@@ -214,13 +229,8 @@ export function KnowledgeItemsWorkspace({
   };
 
   const [tagTarget, setTagTarget] = useState<KnowledgeItem | null>(null);
-  const [newMenuOpen, setNewMenuOpen] = useState(false);
 
-  useEffect(() => {
-    setNewMenuOpen(false);
-  }, [scopeKbId]);
-
-  // setTagsMutation 收敛到 useKnowledgeItemActions；关闭弹窗是页面编排职责，
+  // setTagsMutation 收敛到 useKnowledgeItemActions；关闭弹窗是页面调度职责，
   // 通过 mutate(vars, { onSuccess }) 注入而非复制请求逻辑。
   const handleTagsSave = (id: string, tags: string[]) => {
     setTagsMutation.mutate(
@@ -244,13 +254,13 @@ export function KnowledgeItemsWorkspace({
   const showFilteredEmpty =
     !isLoading && knowledgeItems.length > 0 && visibleItems.length === 0;
 
-  const datasetEmptyMessage = isLoading
+  const listEmptyMessage = isLoading
     ? ''
     : knowledgeItems.length === 0
-      ? t('knowledgeItems.dataset.empty', {
-          defaultValue: '数据集空空如也',
+      ? t('knowledgeItems.list.empty', {
+          defaultValue: '暂无知识条目',
         })
-      : t('knowledgeItems.dataset.emptySearch', {
+      : t('knowledgeItems.list.emptySearch', {
           defaultValue: '没有匹配的文件',
         });
 
@@ -289,29 +299,27 @@ export function KnowledgeItemsWorkspace({
   );
 
   // 向导已改为独立页面（/knowledge-bases/:kbId/import）：
-  // 参数设置是库级配置，只有已归属知识库的数据集视图才有入口。
+  // 参数设置是库级配置，只有已归属知识库的列表视图才有入口。
   // 导入是一次性任务：每次进入都是全新流程，不存在跨会话的残留步骤。
   const openImportPage = scopeKbId
     ? () => navigate(`/knowledge-bases/${scopeKbId}/import`)
     : undefined;
 
-  if (datasetView) {
+  if (listView) {
     return (
-      <KnowledgeItemsDatasetView
+      <KnowledgeItemsListView
         knowledgeItems={knowledgeItems}
         scopeKbName={scopeKbName}
         scopeKbId={scopeKbId}
         search={search}
         onSearch={setSearch}
-        newMenuOpen={newMenuOpen}
-        onNewMenu={setNewMenuOpen}
         uploadPending={uploadMutation.isPending}
         dragging={dragging}
         onDragging={setDragging}
         onDrop={handleDrop}
         isLoading={isLoading}
         visibleItems={visibleItems}
-        datasetEmptyMessage={datasetEmptyMessage}
+        listEmptyMessage={listEmptyMessage}
         indexing={indexing}
         progressMap={progressMap}
         sortField={sortField}
@@ -324,13 +332,12 @@ export function KnowledgeItemsWorkspace({
         onDownload={handleDownloadWithBump}
         onIndex={(id) => indexMutation.mutate(id)}
         onRetry={(id) => retryIndexMutation.mutate(id)}
-        onUrlImport={() => setUrlImportOpen(true)}
         kbs={kbs}
         onAssign={(knowledgeItemId, kbId) =>
           assignMutation.mutate({ knowledgeItemId, kbId })
         }
         validateAndUpload={validateAndUpload}
-        onTextDataset={openImportPage}
+        onImport={openImportPage}
         dialogs={dialogs}
       />
     );
@@ -399,5 +406,5 @@ export function KnowledgeItemsWorkspace({
 
 /** 独立知识条目页：保留原路由 /knowledgeItems 的默认入口。 */
 export default function KnowledgeItemsPage() {
-  return <KnowledgeItemsWorkspace />;
+  return <KnowledgeItemsPanel />;
 }

@@ -40,12 +40,11 @@ function formatDate(v?: string | null): string {
 }
 
 /**
- * 资源详情页右侧元数据面板 —— 16 个字段 + 查看原始内容。
+ * 资源详情页右侧元数据面板。
  *
- * 字段口径与参考稿一致（集合 ID / 数据来源 / 数据集名称 / …），
- * 三个解析开关读 kb.parserConfig（title_index / image_index /
- * auto_supp_index），旧库缺键时按 No 兜底。
- * 集合标签渲染真实标签胶囊（不复刻参考稿的 [object Object] 缺陷）。
+ * 有效解析配置 = 知识库默认 parserConfig 叠加条目自身 parseConfig 快照：
+ * 文件在导入/重建索引时提交过参数后，详情页必须展示这份真实生效的快照，
+ * 否则知识库默认值后续变更会造成展示与实际索引参数不一致。
  */
 export default function KnowledgeItemInfoPanel({
   item,
@@ -76,10 +75,18 @@ export default function KnowledgeItemInfoPanel({
     setContentOpen(true);
   };
 
-  const config = kb?.parserConfig;
-  const textLength = chunks
-    ? chunks.reduce((sum, c) => sum + (c.text?.length ?? 0), 0)
-    : null;
+  const config = {
+    ...(kb?.parserConfig ?? {}),
+    ...(item.parseConfig ?? {}),
+  };
+  // 原文长度优先取后端解析时持久化的真实值（分块有重叠，直接求和会偏大）；
+  // 历史条目没有该字段时回退到已加载分块的长度合计。
+  const textLength =
+    typeof item.rawTextLength === 'number'
+      ? item.rawTextLength
+      : chunks
+        ? chunks.reduce((sum, c) => sum + (c.text?.length ?? 0), 0)
+        : null;
   const pdfEnhanced = Boolean(config?.pdf_enhanced_parsing);
   const processModeLabel =
     config?.processing_mode === 'qa'
@@ -90,9 +97,19 @@ export default function KnowledgeItemInfoPanel({
   const boolValue = (v?: boolean) =>
     v ? t('knowledgeItems.detail.yes') : t('knowledgeItems.detail.no');
 
+  const sourceKey = item.source || 'upload';
+  const sourceLabel =
+    sourceKey === 'upload' || sourceKey === 'file'
+      ? t('knowledgeItems.detail.sourceFile')
+      : sourceKey === 'url' || sourceKey === 'web'
+        ? t('knowledgeItems.detail.sourceUrl', { defaultValue: '网页链接' })
+        : sourceKey === 'api'
+          ? t('knowledgeItems.detail.sourceApi', { defaultValue: 'API' })
+          : sourceKey;
+
   // 值域排版：16px→17px 行高 24，与参考稿的字段节奏一致。
   const valueCls =
-    'm-0 text-[17px] leading-6 text-[var(--color-text-primary)]';
+    'm-0 text-[17px] leading-6 text-[var(--color-text)]';
 
   return (
     <aside
@@ -100,30 +117,26 @@ export default function KnowledgeItemInfoPanel({
       data-testid="ki-info-panel"
     >
       <div className="min-h-0 flex-1 overflow-y-auto pb-4 pr-[55px] pt-[23px]">
-        <h2 className="m-0 text-[22px] font-bold leading-[30px] tracking-[0.2px] text-[var(--color-text-primary)]">
+        <h2 className="m-0 text-[22px] font-bold leading-[30px] tracking-[0.2px] text-[var(--color-text)]">
           {t('knowledgeItems.detail.metaTitle')}
         </h2>
 
         {/* 字段标签在这里统一降为常规字重 + 弱化色（对齐参考稿的「标签浅、值深」层级）；
             字段节拍 61px：标签 20 + 值 24 + 间距 11（补偿 Field 自带 6px gap）。 */}
         <div className="mt-[18px] flex flex-col gap-[11px] [&_label]:text-[16px] [&_label]:font-normal [&_label]:text-[var(--color-text-subtle)]">
-          <Field label={t('knowledgeItems.detail.collectionId')}>
+          <Field label={t('knowledgeItems.detail.itemId')}>
             <p className={`${valueCls} break-all font-mono`}>{item.id}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.dataSource')}>
-            <p className={valueCls}>
-              {item.source === 'upload' || !item.source
-                ? t('knowledgeItems.detail.sourceFile')
-                : item.source}
-            </p>
+          <Field label={t('knowledgeItems.detail.sourceType')}>
+            <p className={valueCls}>{sourceLabel}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.datasetName')}>
+          <Field label={t('knowledgeItems.detail.itemName')}>
             <p className={`${valueCls} break-words`}>{item.name}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.sourceSize')}>
+          <Field label={t('knowledgeItems.detail.fileSize')}>
             <p className={valueCls}>{formatSize(item.sizeBytes)}</p>
           </Field>
 
@@ -161,33 +174,23 @@ export default function KnowledgeItemInfoPanel({
             <p className={valueCls}>{boolValue(config?.image_index)}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.autoSuppIndex')}>
-            <p className={valueCls}>{boolValue(config?.auto_supp_index)}</p>
-          </Field>
 
           <Field label={t('knowledgeItems.detail.chunkSizeLabel')}>
-            <p className={`${valueCls} tabular-nums`}>{config?.chunk_size ?? '—'}</p>
+            <p className={`${valueCls} tabular-nums`}>
+              {typeof config.chunk_size === 'number' ? config.chunk_size : 512}
+            </p>
           </Field>
 
           <Field label={t('knowledgeItems.detail.indexSize')}>
-            <p className={`${valueCls} tabular-nums`}>{config?.overlap ?? '—'}</p>
+            <p className={`${valueCls} tabular-nums`}>
+              {typeof config.index_size === 'number' ? config.index_size : 512}
+            </p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.collectionTags')}>
-            {tags.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-0.5 rounded-full text-2xs bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className={`${valueCls} text-[var(--color-text-muted)]`}>—</p>
-            )}
+          <Field label={t('knowledgeItems.detail.tags')}>
+            <p className={`${valueCls} break-words`}>
+              {tags.length > 0 ? tags.join(', ') : '—'}
+            </p>
           </Field>
         </div>
       </div>

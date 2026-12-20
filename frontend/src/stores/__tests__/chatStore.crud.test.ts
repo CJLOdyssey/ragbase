@@ -1,4 +1,4 @@
-// 注意：助手模块必须最先导入，使其共享的 mock 函数
+// 注意：辅助模块必须最先导入，使其共享的 mock 函数
 // 在任何 vi.mock 工厂执行前完成初始化。chatStore 仅以
 // 动态方式导入（绝不静态），以免触发模块加载时的 mock
 // ——该 mock 会在本文件求值完成前生效。
@@ -19,7 +19,7 @@ vi.mock('../../api/websocket', async () => {
 vi.mock('../../api/client', async () => {
   const h = await import('./helpers/chatStoreTestUtils');
   return {
-    submitRequirement: h.chatStoreMocks.submitRequirement,
+    submitQuestion: h.chatStoreMocks.submitQuestion,
     cancelRun: h.chatStoreMocks.cancelRun,
     listKeys: h.chatStoreMocks.listKeys,
   };
@@ -38,7 +38,6 @@ describe('chatStore', { tags: ['unit'] }, () => {
     expect(state.messages).toEqual([]);
     expect(state.status).toBe('idle');
     expect(state.result).toBeNull();
-    expect(state.currentRole).toBeNull();
     expect(state.error).toBeNull();
     expect(state.wsStatus).toBe('disconnected');
   });
@@ -52,9 +51,7 @@ describe('chatStore', { tags: ['unit'] }, () => {
         {
           id: 'm1',
           role: 'user',
-          agent_name: '我',
           content: 'hi',
-          round_number: 1,
           created_at: '',
         },
       ],
@@ -86,12 +83,8 @@ describe('chatStore', { tags: ['unit'] }, () => {
   it('setResult 存储结果', async () => {
     const { useChatStore } = await import('../chatStore');
     const result = {
-      requirement: 'test',
-      pm_document: 'doc',
-      code: 'code',
-      review: 'review',
-      approved: true,
-      status: 'converged',
+      question: 'test',
+      status: 'completed',
     };
     useChatStore.getState().setResult(result);
     expect(useChatStore.getState().result).toEqual(result);
@@ -122,29 +115,25 @@ describe('chatStore', { tags: ['unit'] }, () => {
       const { useChatStore } = await import('../chatStore');
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'pm',
-        agent_name: 'PM',
+        role: 'assistant',
         content: '测试',
       });
       const state = useChatStore.getState();
       expect(state.messages).toHaveLength(1);
-      expect(state.messages[0].role).toBe('pm');
+      expect(state.messages[0].role).toBe('assistant');
       expect(state.messages[0].content).toBe('测试');
-      expect(state.currentRole).toBe('pm');
     });
 
     it('添加多条消息递增列表', async () => {
       const { useChatStore } = await import('../chatStore');
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'pm',
-        agent_name: 'PM',
+        role: 'assistant',
         content: 'msg1',
       });
       useChatStore.getState().addMessage({
         type: 'message',
-        role: 'dev',
-        agent_name: 'DEV',
+        role: 'assistant',
         content: 'msg2',
       });
       expect(useChatStore.getState().messages).toHaveLength(2);
@@ -172,20 +161,16 @@ describe('chatStore', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'm1',
-            role: 'agent',
-            agent_name: 'Agent',
+            role: 'assistant',
             content: 'test',
             thinking: '',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
           {
             id: 'm2',
-            role: 'agent',
-            agent_name: 'Agent',
+            role: 'assistant',
             content: 'other',
             thinking: '',
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],
@@ -203,12 +188,10 @@ describe('chatStore', { tags: ['unit'] }, () => {
         messages: [
           {
             id: 'm1',
-            role: 'agent',
-            agent_name: 'Agent',
+            role: 'assistant',
             content: 'test',
             thinking: '',
             thumbsFeedback: 'up' as const,
-            round_number: 0,
             created_at: new Date().toISOString(),
           },
         ],

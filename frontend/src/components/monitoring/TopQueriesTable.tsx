@@ -61,7 +61,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-medium text-[var(--color-text-primary)]">
+        <h3 className="m-0 text-sm font-medium text-[var(--color-text)]">
           {t('monitoring.topQueries.title')}
         </h3>
         <div className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
@@ -72,7 +72,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
               className={`px-2.5 py-1 rounded-md text-xs cursor-pointer border-none transition-colors duration-150 ${
                 kind === k.kind
                   ? 'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]'
-                  : 'bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+                  : 'bg-transparent text-[var(--color-text-variant)] hover:text-[var(--color-text)]'
               }`}
               onClick={() => setKind(k.kind)}
               data-testid={`topq-tab-${k.kind}`}
@@ -89,7 +89,7 @@ export default function TopQueriesTable({ timeQuery }: Props) {
           action={
             <UiButton
               type="button"
-              className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              className="px-3 py-1.5 rounded-md text-sm cursor-pointer border-none bg-[var(--color-surface-high)] text-[var(--color-text-variant)] hover:text-[var(--color-text)]"
               onClick={() => void refetch()}
             >
               {t('common.retry')}
@@ -123,19 +123,19 @@ export default function TopQueriesTable({ timeQuery }: Props) {
             <Link
               key={`${item.query}-${idx}`}
               to={drillHref(kind, item.query)}
-              className="flex items-center gap-3 px-2 py-2 rounded-md no-underline hover:bg-[var(--color-surface-hover)] transition-colors duration-150"
+              className="flex items-center gap-3 px-2 py-2 rounded-md no-underline hover:bg-[var(--color-surface-high)] transition-colors duration-150"
               data-testid={`topq-row-${idx}`}
             >
               <span className="w-6 shrink-0 font-mono text-xs text-[var(--color-text-muted)] tabular-nums">
                 {idx + 1}
               </span>
               <span
-                className="flex-1 truncate text-sm text-[var(--color-text-primary)]"
+                className="flex-1 truncate text-sm text-[var(--color-text)]"
                 title={item.query}
               >
                 {item.query || '—'}
               </span>
-              <span className="w-14 shrink-0 text-right font-mono text-xs text-[var(--color-text-secondary)] tabular-nums">
+              <span className="w-14 shrink-0 text-right font-mono text-xs text-[var(--color-text-variant)] tabular-nums">
                 {item.count}
               </span>
               {kind === 'slow' && (

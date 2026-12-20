@@ -31,7 +31,7 @@ export default function FeedbackComposition({ points, intraday }: Props) {
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-5">
-      <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text-primary)]">
+      <h3 className="m-0 mb-2 text-sm font-medium text-[var(--color-text)]">
         {t('monitoring.chartCompositionTitle')}
       </h3>
       {!hasData ? (

@@ -37,10 +37,8 @@ export async function continueGeneration() {
   useChatStore.setState({
     continuingId: intId,
     skipThinking: false,
-    pendingVersions: null,
-    pendingThinkingVersions: null,
   });
-  // 续写使用对话中选中的模型（与 submitRequirement 同一解析路径），
+  // 续写使用对话中选中的模型（与 submitQuestion 同一解析路径），
   // 后端按该模型解析 key/base_url，避免落到 config 默认模型。
   let model: string | undefined;
   try {

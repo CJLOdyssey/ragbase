@@ -1,14 +1,12 @@
 {
   "monitoring": {
     "title": "Quality Monitor",
-    "subtitle": "Monitor retrieval hit-rate, response latency and user feedback trends",
     "tabs": {
       "overview": "Overview",
       "conversion": "Conversion",
       "diagnosis": "Root causes",
       "feedback": "Review"
     },
-    "windowLabel": "Window",
     "windowDay": "Last 24h",
     "windowWeek": "Last 7 days",
     "windowMonth": "Last 30 days",
@@ -32,28 +30,16 @@
     "thresholdEmptyPct": "Max empty recall (%)",
     "thresholdP95": "P95 latency SLO (ms)",
     "thresholdGoodPct": "Min good rate (%)",
-    "retrieval": {
-      "title": "Retrieval Quality",
-      "requests": "Retrieval requests",
-      "emptyRecall": "Empty recall rate",
-      "p50": "Latency P50",
-      "p95": "Latency P95",
-      "p99": "Latency P99",
-      "noSamples": "No data"
-    },
     "feedback": {
       "title": "Answer Good-Rate",
       "good": "Good",
       "bad": "Bad",
       "unrated": "Unrated",
       "unratedRuns": "Unrated answers",
-      "coverage": "Rating coverage",
-      "noSamples": "No feedback yet"
+      "coverage": "Rating coverage"
     },
     "alerts": {
-      "title": "Alerts",
       "none": "No alerts",
-      "breach": "Threshold breach",
       "empty_recall_high": "Empty recall rate {{current}} exceeds threshold {{threshold}}",
       "p95_latency_high": "Latency P95 {{current}} exceeds threshold {{threshold}}",
       "good_ratio_low": "Good rate {{current}} below threshold {{threshold}}",
@@ -77,20 +63,19 @@
       "thresholdsLine": "Current thresholds: empty recall ≤{{empty}}% · P95 ≤{{p95}}ms · good rate ≥{{good}}%"
     },
     "funnel": {
-      "title": "Retrieval funnel",
       "retrievalTitle": "Retrieval funnel (counts)",
-      "feedbackTitle": "Feedback funnel (answer runs)",
+      "feedbackTitle": "Feedback funnel (answers)",
       "queries": "Queries",
       "hit": "With hits",
-      "answered": "Answer runs",
-      "rated": "Rated runs",
+      "answered": "Answers",
+      "rated": "Rated answers",
       "good": "Good",
-      "goodRuns": "Good runs",
+      "goodRuns": "Good answers",
       "retrievalUnit": "Unit: retrieval count (denominator = all retrievals in window)",
-      "feedbackUnit": "Unit: answer runs (deduplicated by run)",
+      "feedbackUnit": "Unit: answers (deduplicated by answer)",
       "emptyDesc": "Stage conversion shows here once retrievals are logged",
-      "noAnsweredDesc": "No completed answer runs in this window; non-zero ratings would mean they belong to answers outside the window.",
-      "feedbackDelta": "{{count}} ratings come from answers outside the window or repeat ratings on the same run"
+      "noAnsweredDesc": "No completed answers in this window; non-zero ratings would mean they belong to answers outside the window.",
+      "feedbackDelta": "{{count}} ratings come from answers outside the window or repeat ratings on the same answer"
     },
     "pareto": {
       "title": "Bad-rating root causes",
@@ -108,11 +93,8 @@
       "avgLatency": "Avg. latency",
       "emptyDesc": "No such queries in this window"
     },
-    "kpiTotal": "Total retrievals",
-    "kpiPeak": "Peak",
     "kpiAvgHit": "Avg. hits",
     "kpiAvgLatency": "P50 latency",
-    "coverage": "Coverage",
     "sloAttain": "SLO met",
     "kpiGoodRate": "Good rate",
     "chartThreshold": "Threshold",
@@ -121,10 +103,8 @@
     "chartGoodRateTitle": "Positive share (rated samples)",
     "chartEmptyRecallTitle": "Empty-recall trend",
     "prevPeriod": "Previous period",
-    "chartQualityTitle": "Retrieval quality trend",
     "chartQualityLabel": "Retrievals",
     "chartLatencyTitle": "Response latency trend",
-    "chartLatencyLabel": "Avg. latency (ms)",
     "feedbackSectionTitle": "User feedback",
     "feedbackEmptyTitle": "No feedback data yet",
     "feedbackEmptyDesc": "Shows here after users rate conversations",
@@ -161,7 +141,6 @@
     "noDataLatest": "Latest activity: {{time}}. Try a longer window.",
     "viewRecent30d": "View last 30 days",
     "viewAllTime": "View all time",
-    "loading": "Loading…",
     "loadFailed": "Failed to load monitoring data",
     "chartCompositionTitle": "Feedback composition",
     "chartCompositionDesc": "Shows composition trends after retrievals and ratings are logged",

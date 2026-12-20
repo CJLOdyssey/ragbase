@@ -117,7 +117,7 @@ jobs:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5433/ragbase
         run: PYTHONPATH=backend/src uv run python -m alembic -c alembic.ini upgrade head
       - name: Check alembic single head
-        # 迁移链分叉必须在 CI 阶段阻断；新增迁移沿用 p9g3n0NN 命名，历史 revision 不得重命名。
+        # 迁移链分叉必须在 CI 阶段阻断；新增迁移必须保持单一线性 head，历史 revision 不得重命名。
         run: |
           heads="$(PYTHONPATH=backend/src uv run python -m alembic -c alembic.ini heads)"
           echo "$heads"
@@ -136,7 +136,7 @@ jobs:
           uv run pytest backend/tests/contract backend/tests/migration \
             -m "integration and not benchmark" --reruns 0 -q
 
-  # 检索质量门禁（Q2/Q4）：黄金集 recall/MRR + 负样本精确率。
+  # 检索质量门禁：黄金集 recall/MRR + 负样本精确率。
   # 阈值唯一来源：0.97 / 0.90 / 0.65。缺少 secret 时显式失败，不再静默跳过。
   eval-gate:
     runs-on: ubuntu-latest
@@ -228,8 +228,8 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev --group test
       - name: Dependency audit (pip-audit)
-        # orjson 3.13.0（langgraph / langsmith 的传递依赖）目前是 PyPI 最新版，
-        # 上游尚未发布修复版本；以下 4 个公告显式豁免，等上游发版并升级 uv.lock 后删除。
+        # orjson 3.13.0 目前是 PyPI 最新版，上游尚未发布修复版本；
+        # 以下 4 个公告显式豁免，等上游发版并升级 uv.lock 后删除。
         run: |
           uv run pip-audit \
             --ignore-vuln PYSEC-2026-4403 \

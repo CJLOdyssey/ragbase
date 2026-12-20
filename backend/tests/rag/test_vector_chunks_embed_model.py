@@ -1,7 +1,7 @@
 """vector_chunks 读写语句必须落在独立 embed_model 列上。
 
-改前这些语句用 ``metadata->>'embed_model'``，规划器无法用索引覆盖，
-只能回表取 JSONB。以下用例抓取真正下发的 SQL 文本做断言。
+读写语句需使用独立 embed_model 列，确保规划器可用索引覆盖而非回表取 JSONB。
+以下用例抓取真正下发的 SQL 文本做断言。
 """
 
 import os

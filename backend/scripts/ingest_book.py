@@ -1,6 +1,6 @@
 """离线灌库脚本 —— 把「数据仓库与数据挖掘」教材配套资源灌入 RagBase 知识库。
 
-针对毕业设计：将 ``毕设知识库`` 目录下的教材课件/教案/源码/习题，解析、
+将 ``book-dir`` 目录下的教材课件/教案/源码/习题，解析、
 分块、嵌入后写入 RagBase 的 pgvector，形成可检索问答的知识库。
 
 设计：
@@ -16,8 +16,8 @@
 用法（需在 backend 目录、激活 .venv、pgvector + Redis 已就绪）：
     PYTHONPATH=backend/src \
       uv run python backend/scripts/ingest_book.py \
-          --book-dir "C:/Users/odyssey/Desktop/毕业设计/毕设知识库" \
-          --user-id 287c4540-d52a-4982-a327-d343f6f482b3
+          --book-dir "/path/to/book" \
+          --user-id <user-id>
 
 参数：
     --book-dir      书籍资源根目录（必填）
@@ -46,7 +46,7 @@ _SUPPORTED_EXT = {".pptx", ".docx", ".doc", ".ipynb", ".pdf", ".md", ".txt", ".c
 # 明显是「获取方式说明」而非正文的文件，跳过（书名+关键词）
 _SKIP_NAME_MARKERS = ("获取方式", "下载", "扫码看视频", "教师服务", "解压请用")
 
-# 例题源码目录下的纯数据文件（数据集/停用词/语料），是 notebook 的输入而非知识正文
+# 例题源码目录下的纯数据文件（数据文件/停用词/语料），是 notebook 的输入而非知识正文
 _SKIP_DATA_NAMES = {
     "new.txt",
     "test_signle.txt",
@@ -93,7 +93,7 @@ def scan_files(book_dir: Path) -> list[dict]:
             continue
         if name.lower() in _SKIP_DATA_NAMES:
             continue
-        # 跳过 checkpoints 与隐藏目录
+        # 跳过 Jupyter 元数据与隐藏目录
         if ".ipynb_checkpoints" in path.parts:
             continue
         if any(p.startswith(".") for p in path.parts):

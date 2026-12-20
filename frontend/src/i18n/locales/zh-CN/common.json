@@ -1,16 +1,11 @@
 {
   "common": {
     "all": "全部",
-    "selectAll": "全选",
-    "comingSoon": "功能开发中",
     "close": "关闭",
     "error": "出错了",
     "retry": "重试",
     "reload": "刷新页面",
     "loading": "加载中...",
-    "connecting": "正在重新连接",
-    "show": "显示",
-    "hide": "隐藏",
     "send": "发送",
     "cancel": "取消",
     "noData": "暂无数据",
@@ -23,7 +18,13 @@
       "backHome": "返回首页"
     },
     "prev": "上一页",
-    "next": "下一页"
+    "next": "下一页",
+    "back": "返回",
+    "clearFilters": "清除筛选",
+    "confirm": "完成",
+    "downloadFailed": "下载失败",
+    "downloadSuccess": "下载已开始",
+    "noResults": "没有匹配的设置项"
   },
   "confirm": {
     "cancel": "取消",
@@ -33,29 +34,19 @@
     "danger": "危险操作",
     "info": "确认操作",
     "title": "确认删除",
-    "tip": "提示"
+    "loading": "加载中…"
   },
   "toast": {
-    "newChat": "已创建新对话",
-    "saved": "已自动保存",
-    "requestAbandoned": "已切换对话，当前请求已中断",
     "saveSuccess": "保存成功",
-    "saveFailed": "保存失败",
     "deleteSuccess": "删除成功",
     "deleteFailed": "删除失败",
     "error": "操作失败，请重试"
   },
   "user": {
-    "onlineStatus": "在线状态",
     "loginToManage": "登录后可管理",
-    "login": "登录",
-    "guest": "游客",
-    "notLoggedIn": "未登录"
+    "login": "登录"
   },
-  "app": {
-    "title": "RagBase",
-    "subtitle": "RAG 知识库问答"
-  },
+  "app": {},
   "home": {
     "placeholder": "向知识库提问，回答会标注来源片段…",
     "tryAsking": "试试这样问",
@@ -69,24 +60,17 @@
     "kbCount": "{{n}} 个知识库",
     "kbMenuHead": "选择知识库",
     "kbMenuFoot": "已选 {{selected}} / 共 {{total}}",
-    "modelFoot": "切换对话模型不影响已建索引：入库嵌入固定为 bge-m3",
-    "enhance": {
-      "tip": "用已选模型改写你的提问",
-      "busy": "改写中…",
-      "done": "已改写，可再次点击还原",
-      "undo": "还原原文",
-      "unavailable": "后端尚未接入改写接口，已保留原文",
-      "failed": "改写失败，已保留原文"
-    },
+    "modelFoot": "切换对话模型不影响已建索引：入库嵌入使用知识库配置的嵌入模型",
     "maxFiles": "最多附加 {{count}} 个文件",
     "fileTooLarge": "\"{{name}}\" 超过 50MB 限制",
     "fileTypeDenied": "\"{{name}}\" 格式不支持",
     "greeting": "你好，有什么可以帮你？",
-    "subtitle": "从知识库中获取准确答案"
+    "subtitle": "从知识库中获取准确答案",
+    "uploadFailed": "部分文件上传失败，请移除后重试",
+    "uploading": "正在上传文件，请稍候"
   },
   "model": {
     "loadingText": "加载中",
-    "noCommands": "暂无可用命令",
     "select": "选择模型",
     "configure": "配置 API Key",
     "manageKeys": "管理 API Key",
@@ -99,14 +83,11 @@
     "register": "注册",
     "loginTitle": "登录以继续",
     "registerTitle": "创建账号",
-    "logout": "退出登录",
     "emailPlaceholder": "邮箱地址",
     "passwordPlaceholder": "密码",
     "confirmPasswordPlaceholder": "确认密码",
     "codePlaceholder": "验证码",
-    "mismatch": "○ 与密码不一致",
     "sendCode": "获取验证码",
-    "passwordHint": "至少8位 · 数字 · 小写 · 大写 · 特殊字符",
     "enterEmailFirst": "请先输入邮箱",
     "sendFailed": "发送失败",
     "enterPassword": "请输入密码",
@@ -120,22 +101,15 @@
     "loginFailed": "登录失败",
     "resetPassword": "重置密码",
     "forgotPassword": "忘记密码？",
-    "or": "或",
-    "wechat": "微信",
-    "socialLoginTitle": "{{label}}登录（即将支持）",
     "passwordResetDone": "密码已重置",
-    "reloginPrompt": "请使用新密码重新登录",
     "backToLogin": "返回登录",
-    "codeSentTo": "验证码已发送至 {{email}}",
     "newPasswordPlaceholder": "新密码",
     "confirmNewPasswordPlaceholder": "确认新密码",
     "resetting": "重置中...",
     "sending": "发送中...",
     "sendResetCode": "发送验证码",
     "back": "返回",
-    "fillComplete": "请填写完整信息",
     "resetFailed": "重置失败",
-    "emailHint": "输入注册邮箱，我们将发送验证码",
     "resetDescription": "请输入你注册的邮箱用于接收验证码，我们将为你重置密码。",
     "resetTargetDescription": "你正在重置 <strong>{{email}}</strong> 的密码，请输入新密码。",
     "resetTargetAnnouncement": "验证通过，你正在重置 {{email}} 的密码",
@@ -147,17 +121,6 @@
     "enterNewPassword": "请输入新密码",
     "emailLabel": "注册邮箱",
     "codeSent": "验证码已发送",
-    "strength": "密码强度",
-    "strengthWeak": "弱",
-    "strengthMedium": "中",
-    "strengthStrong": "强",
-    "pwdLen8": "至少 8 位",
-    "pwdNumber": "包含数字",
-    "pwdLower": "包含小写字母",
-    "pwdUpper": "包含大写字母",
-    "pwdSpecial": "包含特殊字符",
-    "pwdCommon": "非常见密码",
-    "allMet": "全部满足 ✓",
     "passwordRuleHint": "至少8位，需包含大小写字母、数字和特殊字符",
     "passwordRules": {
       "tooLong": "密码不能超过 128 位",
@@ -191,7 +154,6 @@
     "older": "更早",
     "month": "本月",
     "pendingReply": "等待回复",
-    "replied": "已回复",
     "settings": "设置",
     "help": "帮助",
     "logout": "退出登录",
@@ -210,7 +172,7 @@
   "modelCenterPage": {
     "description": "管理你接入的模型、连接状态与调用用量"
   },
-  "teamMessage": {
+  "chatMessage": {
     "copy": "复制",
     "copied": "已复制",
     "copyFailed": "复制失败，请重试",
@@ -219,32 +181,22 @@
     "continuing": "继续生成中…",
     "regenerate": "重新生成",
     "interrupted": "已中断",
-    "system": "系统",
     "thumbsUp": "有用",
     "thumbsDown": "没用",
     "removeFeedback": "移除反馈",
     "collapse": "收起",
     "expand": "展开",
     "seconds": "秒",
-    "unknownAgent": "未知助手",
     "thinkingComplete": "已思考",
     "thinkingPending": "思考中",
     "thinkingStopped": "思考已停止",
-    "executeTask": "执行 {{count}} 个步骤",
     "sources": "引用来源 ({{count}})",
-    "sourceKnowledgeItem": "知识条目"
-  },
-  "agent": {
-    "welcome": "你好！我可以帮你解答知识库问题。",
-    "startChat": "与 {{name}} 开始对话",
-    "thinking": "{{name}} 正在思考..."
+    "sourceKnowledgeItem": "知识条目",
+    "thinking": "正在思考..."
   },
   "fileAttach": {
     "attach": "附加文件",
     "dropHere": "释放文件以添加附件"
-  },
-  "history": {
-    "loading": "加载中…"
   },
   "attachment": {
     "truncated": "…(内容过长，已截断)",
@@ -254,12 +206,10 @@
     "previewLoadFailedHint": "无法在线解析该文件，可下载原文件查看；若文件尚未索引，不影响后续建立索引。",
     "unsupportedType": "暂不支持预览该类型",
     "emptyPreview": "文件为空或无可预览内容",
-    "failed": "失败",
-    "countSelected": "{{count}} 个文件已选择"
+    "failed": "失败"
   },
   "chat": {
     "configureKeyFirst": "请先在设置中配置 API Key",
-    "me": "我",
     "noUserMessage": "没有找到用户消息，无法重试",
     "noContentContinue": "没有可续写的内容，请重新生成",
     "insufficientBalance": "模型余额不足"
@@ -274,215 +224,30 @@
     "nameTooShort": "名称至少需要 1 个字符",
     "nameInvalidChars": "名称包含非法字符 (< > & \" ' /)",
     "nameReserved": "\"{{name}}\" 是系统保留名称",
-    "nameDuplicate": "名称已存在，请使用其他名称",
-    "teamLimit": "最多只能创建 {{max}} 个团队",
-    "agentLimit": "每个团队最多 {{max}} 个 Agent"
-  },
-  "prompts": {
-    "title": "提示词",
-    "subtitle": "管理和版本控制你的 AI 提示词模板",
-    "searchPlaceholder": "搜索提示词…",
-    "noDescription": "暂无描述",
-    "noData": "暂无{{label}}数据",
-    "statusEnabled": "启用",
-    "statusDraft": "草稿",
-    "tabAll": "全部",
-    "tab": {
-      "list": "列表",
-      "version": "版本"
-    },
-    "table": {
-      "name": "名称",
-      "desc": "描述",
-      "category": "类别",
-      "status": "状态",
-      "version": "版本",
-      "uses": "调用数",
-      "actions": "操作"
-    },
-    "list": {
-      "empty": "暂无提示词",
-      "emptyDesc": "点击上方按钮创建提示词",
-      "secureNote": "system 类=安全知识条目，仅管理员可编辑",
-      "edit": "编辑",
-      "delete": "删除",
-      "history": "历史"
-    },
-    "editor": {
-      "new": "新建提示词",
-      "edit": "编辑提示词",
-      "name": "名称",
-      "description": "描述",
-      "category": "类别",
-      "status": "状态",
-      "content": "内容",
-      "namePlaceholder": "如：产品问答助手",
-      "descPlaceholder": "简短描述此提示词的用途",
-      "contentPlaceholder": "你是一位…{{context}}…{{question}}",
-      "updatedAt": "更新时间",
-      "actions": "操作",
-      "saveHint": "保存即自动记录新版本",
-      "save": "保存",
-      "saving": "保存中…",
-      "saveFailed": "保存失败",
-      "retry": "重试"
-    },
-    "detail": {
-      "basicInfo": "基本信息",
-      "content": "提示词内容",
-      "uses": "调用次数",
-      "copy": "复制内容",
-      "copied": "已复制",
-      "emptyContent": "暂无内容"
-    },
-    "history": {
-      "title": "版本历史",
-      "empty": "暂无历史记录",
-      "version": "版本 {{num}}",
-      "view": "查看"
-    },
-    "version": {
-      "title": "版本历史",
-      "backToList": "返回列表",
-      "rollback": "回滚到此",
-      "view": "查看",
-      "current": "当前版本",
-      "createdAt": "创建于",
-      "createdBy": "创建者",
-      "rollbackTitle": "回滚到 {{version}}",
-      "rollbackMsg": "将用该版本内容覆盖当前并生成新版本，历史保留",
-      "rollbackConfirm": "确认回滚",
-      "rollbackSuccess": "已回滚并生成新版本"
-    },
-    "deleteTitle": "删除提示词",
-    "deleteConfirm": "确认删除「{{name}}」？"
+    "nameDuplicate": "名称已存在，请使用其他名称"
   },
   "memory": {
     "title": "会话记忆",
     "empty": "暂无记忆",
     "emptyDesc": "对话过程中产生的记忆会在完成后显示",
     "exportJson": "导出 JSON",
-    "exportMd": "导出 Markdown",
     "deleteTitle": "删除记忆",
-    "deleteConfirm": "确认删除该记忆？"
+    "deleteConfirm": "确认删除该记忆？",
+    "itemLabel": "记忆"
   },
   "retrievalPanel": {
     "title": "检索来源 ({{count}} 条)",
     "viewDetails": "查看详情"
   },
-  "retrievalLogs": {
-    "navTitle": "检索记录",
-    "title": "检索记录",
-    "emptyOnly": "仅显示空召回",
-    "maxLatency": "最大延迟",
-    "query": "查询内容",
-    "hitCount": "命中数",
-    "latency": "延迟",
-    "sources": "来源",
-    "time": "时间",
-    "noLogs": "暂无检索日志",
-    "noLogsDesc": "发起检索后将在此显示记录",
-    "loadFailed": "检索日志加载失败",
-    "loadFailedDesc": "网络或服务异常，请稍后重试",
-    "sourceDetail": "来源详情",
-    "detail": "日志详情",
-    "timeRange": "时间范围",
-    "last72h": "近 72 小时"
-  },
-  "admin": {
-    "navTitle": "用户管理",
-    "users": {
-      "title": "用户管理",
-      "search": "搜索用户...",
-      "name": "姓名",
-      "email": "邮箱",
-      "role": "角色",
-      "status": "状态",
-      "active": "活跃",
-      "inactive": "停用",
-      "createdAt": "创建时间",
-      "noUsers": "暂无用户",
-      "noUsersDesc": "注册用户后将在此显示",
-      "confirmRoleChange": "确认修改该用户的角色？",
-      "confirmStatusChange": "确认修改该用户的状态？",
-      "viewDetails": "查看详情",
-      "userDetails": "用户详情",
-      "resetPassword": "重置密码",
-      "resetPasswordConfirm": "确认重置 {{name}} 的密码？",
-      "resetPasswordSuccess": "密码重置成功"
-    }
-  },
-  "kb": {
-    "navTitle": "知识库",
-    "title": "知识库",
-    "create": "新建知识库",
-    "name": "名称",
-    "description": "描述",
-    "knowledgeItemCount": "知识条目数量",
-    "noKbs": "暂无知识库",
-    "createDesc": "创建知识库来组织你的知识条目",
-    "uncategorized": "未分类知识条目",
-    "assignTo": "分配到...",
-    "noUncategorized": "所有知识条目已分类",
-    "deleteConfirm": "确认删除该知识库？其中的知识条目将变为未分类。",
-    "editTitle": "编辑知识库",
-    "createTitle": "新建知识库"
-  },
   "ragTest": {
-    "button": "召回测试",
-    "title": "召回测试",
-    "queryLabel": "测试问题",
-    "queryPlaceholder": "输入一个检索测试问题…",
-    "topK": "返回条数",
-    "rewrite": "先改写查询",
-    "run": "开始测试",
     "running": "测试中...",
-    "hits": "命中 {{count}} 条",
     "noHits": "无命中",
-    "embeddingNotConfigured": "未配置 Embedding，无法检索",
-    "emptyHint": "无命中：可尝试开启「改写查询」，或在知识条目库补充文档",
-    "similarity": "相似度",
+    "embeddingNotConfigured": "未配置嵌入模型，无法检索",
     "source": "来源",
-    "method": "检索方式",
-    "methodHybrid": "混合检索（向量+关键词）",
-    "methodSemantic": "仅向量检索",
-    "methodLexical": "仅关键词检索",
     "tagFilter": "标签过滤",
-    "tagFilterPlaceholder": "逗号分隔，如: api, 部署",
-    "sectionParams": "检索参数"
+    "tagFilterPlaceholder": "逗号分隔，如: api, 部署"
   },
   "feedback": {
     "feedbackNotice": "感谢反馈，这将帮助优化后续检索"
-  },
-  "monitoring": {
-    "navTitle": "质量报告",
-    "title": "质量报告",
-    "windowDay": "近24小时",
-    "windowWeek": "近7天",
-    "windowMonth": "近30天",
-    "windowAll": "全部时间",
-    "loadFailed": "加载监控数据失败",
-    "retrieval": {
-      "title": "检索质量",
-      "requests": "检索请求数",
-      "emptyRecall": "空召回率",
-      "p50": "P50延迟",
-      "p95": "P95延迟",
-      "noSamples": "暂无检索数据"
-    },
-    "feedback": {
-      "title": "答案好评率",
-      "good": "好评数",
-      "bad": "差评数",
-      "noSamples": "暂无反馈数据",
-      "description": "基于用户对答案的点赞/点踩统计"
-    },
-    "alerts": {
-      "title": "告警",
-      "none": "当前无告警",
-      "empty_recall_high": "空召回率过高：当前 {{current}}，阈值 {{threshold}}",
-      "p95_latency_high": "P95延迟过高：当前 {{current}}，阈值 {{threshold}}",
-      "good_ratio_low": "好评率过低：当前 {{current}}，阈值 {{threshold}}"
-    }
   }
 }

@@ -1,9 +1,7 @@
 """鉴权中间件测试（backend/src/auth/auth_middleware.py）。
 
-与 cookie-token 架构保持一致：不再有 AUTH_ENABLED /
-AUTH_REQUIRE_LOGIN 开关——登录拦截是无条件的
-（缺失/无效 token 或无效 sub ⇒ 401 AUTH_001），且 JWT sub
-必须对应用户仍存在；用户不存在或查询失败同样拒绝请求。
+登录拦截是无条件的：缺失/无效 token 或无效 sub ⇒ 401 AUTH_001，
+且 JWT sub 必须对应用户仍存在；用户不存在或查询失败同样拒绝请求。
 """
 
 import json
@@ -77,7 +75,7 @@ class TestAuthMiddlewareIntegration:
         assert resp.json()["detail"]["error"]["code"] == "AUTH_001"
 
     def test_invalid_jwt_is_401(self, client):
-        """结构非法的 JWT → 401（不再以 guest 身份放行）。"""
+        """结构非法的 JWT → 401。"""
         resp = client.get(
             "/api/models", headers={"Authorization": "Bearer invalid.token.here"}
         )

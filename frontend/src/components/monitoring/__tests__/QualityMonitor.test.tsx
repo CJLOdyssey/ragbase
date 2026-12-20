@@ -408,7 +408,7 @@ describe('QualityMonitor', { tags: ['unit'] }, () => {
     expect(hitsPanel.textContent).toContain('3.5');
     // 检索漏斗与反馈漏斗分屏呈现，单位不同不可拼成一条。
     expect(screen.getByText('检索漏斗（次数）')).toBeTruthy();
-    expect(screen.getByText('反馈漏斗（回答 run）')).toBeTruthy();
+    expect(screen.getByText('反馈漏斗（回答记录）')).toBeTruthy();
   });
 
   it('shows feedback stats and review queue on feedback tab', async () => {

@@ -84,11 +84,10 @@ def _report_run_error(run_id: str, exc: Exception) -> None:
             publish_run_message(
                 run_id,
                 {
-                    "type": "status",
-                    "status": "error",
+                    "type": "error",
                     # 原始异常文本可能来自第三方库（多为英文），只写日志、
                     # 不透传给客户端；客户端拿到的是稳定的中文文案。
-                    "error": "任务执行失败，请查看日志了解详情",
+                    "message": "任务执行失败，请查看日志了解详情",
                 },
             )
         )
@@ -97,21 +96,15 @@ def _report_run_error(run_id: str, exc: Exception) -> None:
 
 
 def _try_mock_fallback(
-    requirement: str, run_id: str, session_id: str | None, original_exc: Exception,
+    question: str, run_id: str, session_id: str | None, original_exc: Exception,
 ) -> dict[str, Any] | None:
     try:
-        output = _run_async(run_mock(requirement, run_id, session_id))
-        _run_async(
-            update_run_result(
-                run_id=run_id, pm_document="", code=output.response,
-                review="LangGraph fallback", approved=True, status="converged",
-            )
-        )
+        output = _run_async(run_mock(question, run_id, session_id))
+        _run_async(update_run_result(run_id=run_id, answer=output.response, status="completed"))
         _run_async(
             publish_run_message(
                 run_id,
-                {"type": "result", "status": "completed", "approved": True,
-                 "pm_document": "", "code": output.response, "review": "LangGraph fallback"},
+                {"type": "result", "status": "completed", "content": output.response},
             )
         )
         if session_id:
@@ -140,7 +133,7 @@ def _build_session_context(memories: list[Any]) -> str:
 
     from core.context_budget import MEMORY_TOTAL_CHARS, join_within_budget
 
-    lines = [f"- [{m.content_type}] {m.agent_role}: {m.summary}" for m in memories]
+    lines = [f"- {m.summary}" for m in memories]
     body, dropped = join_within_budget(
         lines, total_limit=MEMORY_TOTAL_CHARS, separator="\n"
     )
@@ -258,7 +251,7 @@ async def _get_rag_context(
 async def _run_shadow_retrieval(
     query: str, session_id: str | None, user_id: str, provider: Any = None
 ) -> None:
-    """O4：影子检索 —— 在变体配置下重放查询。
+    """影子检索——在变体配置下重放查询。
 
     由环境变量 RAG_SHADOW_VARIANTS 启用，例如
     "rerank:false,min_score:0.55"（覆盖主配置的 key:value 对）。
@@ -317,8 +310,6 @@ async def _save_output_memories(session_id: str, run_id: str, response: str, met
         await create_memory_entry(
             session_id=session_id,
             run_id=run_id,
-            agent_role="assistant",
-            content_type="content",
             summary=summary,
             details=response[:2000],
         )

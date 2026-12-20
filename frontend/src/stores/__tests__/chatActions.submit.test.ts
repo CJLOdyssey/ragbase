@@ -1,5 +1,5 @@
 // 注意：vi.mock 会被提升到所有导入之前——工厂函数不得引用
-// 顶层绑定；异步工厂需重新导入共享助手。
+// 顶层绑定；异步工厂需重新导入共享辅助模块。
 import { editMessage, regenerateMessage } from '../chatActions';
 import { useChatStore } from '../chatStore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,10 +19,9 @@ vi.mock('../../api/websocket', () => ({
 vi.mock('../../api/client', async () => {
   const h = await import('./helpers/chatActionsTestUtils');
   return {
-    submitRequirement: h.mockSubmitReq,
+    submitQuestion: h.mockSubmitReq,
     resumeRun: h.mockResumeRun,
     listKeys: h.mockListKeys,
-    listAgents: vi.fn().mockResolvedValue([]),
   };
 });
 
@@ -80,9 +79,9 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
   it('disconnects current run, truncates messages, and re-submits', async () => {
     const { disconnectRun } = await import('../../api/websocket');
     const userMsg = makeMsg({ id: 'u1', role: 'user', content: 'original' });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -94,14 +93,14 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
     expect(state.messages).toHaveLength(1);
     // 用户消息 rebind 到新 run（版本链末跳）；userVersions 由加载时挂载，
     // 流式路径不写
-    expect(state.messages[0].id).toBe('run-run-1-requirement');
+    expect(state.messages[0].id).toBe('run-run-1-question');
     expect(state.messages[0].runId).toBe('run-1');
     expect(state.messages[0].versionRunIds).toEqual(['run-1']);
     expect(state.messages[0].userVersions).toBeUndefined();
     expect(state.pendingRegenerate).toMatchObject({
       userMsgId: 'u1',
       oldRunIds: [],
-      requirement: 'original',
+      question: 'original',
     });
     expect(mockSubmitReq).toHaveBeenCalledWith(
       'original',
@@ -132,9 +131,9 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
     localStorage.setItem('ragbase-selected-model', 'Qwen/Qwen3-8B');
 
     const userMsg = makeMsg({ id: 'u1', role: 'user', content: 'original' });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -158,9 +157,9 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
       content: 'original',
       parentRunId: 'run-2',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -179,14 +178,14 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
 
   it('re-branches at the turn parent, not the turn itself (synthetic id ignored)', async () => {
     const userMsg = makeMsg({
-      id: 'run-run-abc-requirement',
+      id: 'run-run-abc-question',
       role: 'user',
       content: 'original',
       parentRunId: 'run-1',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'agent', content: 'response' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'response' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -205,15 +204,15 @@ describe('regenerateMessage', { tags: ['unit'] }, () => {
 });
 
 describe('editAndRegenerate', { tags: ['unit'] }, () => {
-  it('merges into the following agent answer and activates the new run', async () => {
+  it('merges into the following assistant answer and activates the new run', async () => {
     const userMsg = makeMsg({
       id: 'u1',
       role: 'user',
       content: 'old question',
     });
-    const agentMsg = makeMsg({ id: 'a1', role: 'pm', content: 'old answer' });
+    const assistantMsg = makeMsg({ id: 'a1', role: 'assistant', content: 'old answer' });
     useChatStore.setState({
-      messages: [userMsg, agentMsg],
+      messages: [userMsg, assistantMsg],
       currentSessionId: 'sess-1',
       currentRunId: 'old-run',
     });
@@ -230,10 +229,10 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     expect(updatedUser.userVersions).toEqual(['old question', 'new question']);
     expect(updatedUser.currentUserVersion).toBe(1);
     // 旧回答不会被删除 —— 它保留为流的合并目标。
-    // （用户消息 id 会被 submitRequirement 改写为合成 id
-    // run-{run_id}-requirement，用于编辑路由。）
+    // （用户消息 id 会被 submitQuestion 改写为合成 id
+    // run-{run_id}-question，用于编辑路由。）
     expect(s.messages.map((m) => m.id)).toEqual([
-      'run-run-1-requirement',
+      'run-run-1-question',
       'a1',
     ]);
     expect(mockSubmitReq).toHaveBeenCalledWith(
@@ -246,7 +245,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     );
   });
 
-  it('regenerates even when the edited user message has no following agent answer', async () => {
+  it('regenerates even when the edited user message has no following assistant answer', async () => {
     useChatStore.setState({
       messages: [makeMsg({ id: 'u1', role: 'user', content: 'solo' })],
       currentSessionId: 'sess-1',
@@ -313,11 +312,11 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
 
   it('uses parentRunId from the loaded message (not synthetic id parsing)', async () => {
     // 加载的用户消息带有 parent_run_id（buildPathTurns）；编辑会从它
-    // 生成兄弟分支。已移除合成 id "run-{id}-requirement" 的解析。
+    // 生成兄弟分支，按真实 run id 解析。
     useChatStore.setState({
       messages: [
         makeMsg({
-          id: 'run-abc123-requirement',
+          id: 'run-abc123-question',
           role: 'user',
           content: 'old',
           parentRunId: 'parent-7',
@@ -327,7 +326,7 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
     });
 
     const { editAndRegenerate } = await import('../chatActions');
-    await editAndRegenerate('run-abc123-requirement', 'edited');
+    await editAndRegenerate('run-abc123-question', 'edited');
 
     expect(mockSubmitReq).toHaveBeenCalledWith(
       'edited',
@@ -340,10 +339,10 @@ describe('editAndRegenerate', { tags: ['unit'] }, () => {
   });
 });
 
-describe('submitRequirement user-message binding', { tags: ['unit'] }, () => {
-  it('rewrites the added user message id to run-{run_id}-requirement for edit routing', async () => {
+describe('submitQuestion user-message binding', { tags: ['unit'] }, () => {
+  it('rewrites the added user message id to run-{run_id}-question for edit routing', async () => {
     useChatStore.setState({
-      messages: [makeMsg({ id: 'existing', role: 'agent', content: 'prev' })],
+      messages: [makeMsg({ id: 'existing', role: 'assistant', content: 'prev' })],
       currentSessionId: 'sess-1',
     });
     mockSubmitReq.mockResolvedValue({
@@ -352,14 +351,14 @@ describe('submitRequirement user-message binding', { tags: ['unit'] }, () => {
       session_id: 'sess-1',
     });
 
-    const { submitRequirement } = await import('../chatActions');
-    await submitRequirement('hello new session');
+    const { submitQuestion } = await import('../chatActions');
+    await submitQuestion('hello new session');
 
     const msgs = useChatStore.getState().messages;
     const last = msgs[msgs.length - 1];
     expect(last.role).toBe('user');
     expect(last.id).toBe(
-      'run-e69b278c-1234-4b6c-994c-f83084d5b4f3-requirement',
+      'run-e69b278c-1234-4b6c-994c-f83084d5b4f3-question',
     );
   });
 });

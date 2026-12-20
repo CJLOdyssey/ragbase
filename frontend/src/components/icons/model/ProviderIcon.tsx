@@ -85,23 +85,23 @@ export function ProviderIcon({
 
   return (
     <span
-      className={`v6-mark v6-mark-${meta.key} ${className}`.trim()}
+      className={`rb-mark rb-mark-${meta.key} ${className}`.trim()}
       style={{ '--brand-size': `${size}px` } as BrandStyle}
       data-brand-tone={tone}
       aria-hidden="true"
     >
       {ColorIcon ? (
-        <ColorIcon size={size} className="v7-brand v7-brand-color" />
+        <ColorIcon size={size} className="rb-brand rb-brand-color" />
       ) : MonoIcon ? (
-        <MonoIcon size={size} className="v7-brand v7-brand-mono" />
+        <MonoIcon size={size} className="rb-brand rb-brand-mono" />
       ) : rawIcon ? (
         <span
-          className="v7-brand v7-brand-raw"
+          className="rb-brand rb-brand-raw"
           style={{ color: rawIcon.color }}
           dangerouslySetInnerHTML={{ __html: rawIcon.svg }}
         />
       ) : (
-        <Box size={16} strokeWidth={1.5} className="v6-mark-box" />
+        <Box size={16} strokeWidth={1.5} className="rb-mark-box" />
       )}
     </span>
   );

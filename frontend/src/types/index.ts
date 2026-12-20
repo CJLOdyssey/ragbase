@@ -1,65 +1,16 @@
-type AgentRole = string;
-
-export interface AgentConfig {
-  id: string;
-  name: string;
-  role_identifier: string;
-  system_prompt: string;
-  output_constraints?: string | null;
-  tools?: string | null;
-  mcp?: string | null;
-  skills?: string | null;
-  model: string | null;
-  temperature: number | null;
-  order: number;
-  is_active: boolean;
-  is_approver: boolean;
-  icon: string;
-  created_at?: string | null;
-}
-
-export interface WsMessage {
-  type:
-    | 'message'
-    | 'stream'
-    | 'thinking_stream'
-    | 'thinking_done'
-    | 'status'
-    | 'result'
-    | 'error'
-    | 'client_action';
-  role?: AgentRole;
-  agent_name?: string;
-  content?: string;
-  thinking?: string;
-  round_number?: number;
-  sources?: RagSource[];
-  status?: string;
-  error?: string;
-  approved?: boolean;
-  pm_document?: string;
-  code?: string;
-  review?: string;
-  action?: { type: string; url?: string; [key: string]: unknown };
-}
+export type MessageRole = 'user' | 'assistant';
 
 export interface RunResult {
-  requirement: string;
-  pm_document: string;
-  code: string;
-  review: string;
-  approved: boolean;
+  content: string;
   status: string;
 }
 
 export interface ChatMessage {
   id: string;
-  role: AgentRole;
-  agent_name: string;
+  role: MessageRole;
   content: string;
   thinking?: string;
   thinkingDone?: boolean;
-  round_number: number;
   created_at: string | null;
   /** 用户消息编辑历史（较早的编辑在前；content 为当前生效的版本） */
   userVersions?: string[];
@@ -100,19 +51,16 @@ export interface RagSource {
   similarity?: number;
 }
 
-export interface ProjectRun {
+export interface ChatRun {
   id: string;
   session_id?: string | null;
-  requirement: string;
-  pm_document: string;
-  code: string;
-  review: string;
-  approved: boolean;
+  question: string;
+  answer?: string;
   status: string;
   created_at: string | null;
   updated_at: string | null;
   parent_run_id?: string | null;
-  requirement_versions?: string[] | null;
+  question_versions?: string[] | null;
   messages?: ChatMessage[];
   attachments?: AttachmentInfo[];
 }
@@ -120,7 +68,6 @@ export interface ProjectRun {
 export interface SessionItem {
   id: string;
   title: string;
-  kind: string;
   run_count: number;
   is_pinned?: boolean;
   knowledge_base_ids?: string[];
@@ -132,50 +79,15 @@ export interface SessionItem {
 
 interface MemoryEntry {
   id: string;
-  agent_role: string;
-  content_type: string;
   summary: string;
   details: string;
   created_at: string | null;
 }
 
 export interface SessionDetail extends SessionItem {
-  runs: ProjectRun[];
+  runs: ChatRun[];
   memories: MemoryEntry[];
 }
 
 export type AppStatus = 'idle' | 'loading' | 'running' | 'completed' | 'error';
 
-// 智能体信息现在来自 API 动态获取
-export function getAgentInfo(
-  agents: AgentConfig[],
-  role: string,
-): { icon: string; label: string; color: string } {
-  const found = agents.find((a) => a.role_identifier === role);
-  if (found) {
-    return {
-      icon: found.icon || '◆',
-      label: found.name,
-      color: getColorForRole(role),
-    };
-  }
-  return { icon: '◆', label: role, color: '#666' };
-}
-
-const ROLE_COLORS = [
-  '#4A90D9',
-  '#00C853',
-  '#FF6D00',
-  '#9C27B0',
-  '#00BCD4',
-  '#FF5722',
-  '#607D8B',
-  '#E91E63',
-];
-function getColorForRole(role: string): string {
-  let hash = 0;
-  for (let i = 0; i < role.length; i++) {
-    hash = role.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return ROLE_COLORS[Math.abs(hash) % ROLE_COLORS.length];
-}
