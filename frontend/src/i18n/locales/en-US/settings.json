@@ -68,7 +68,6 @@
       "submitting": "Changing…",
       "success": "Password changed, please sign in again",
       "failed": "Change failed",
-      "mismatch": "The two passwords do not match",
       "sameAsCurrent": "The new password must differ from the current one"
     }
   }

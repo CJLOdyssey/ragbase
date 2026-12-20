@@ -1,15 +1,11 @@
 {
   "common": {
     "all": "全部",
-    "selectAll": "全选",
     "close": "关闭",
     "error": "出错了",
     "retry": "重试",
     "reload": "刷新页面",
     "loading": "加载中...",
-    "connecting": "正在重新连接",
-    "show": "显示",
-    "hide": "隐藏",
     "send": "发送",
     "cancel": "取消",
     "noData": "暂无数据",
@@ -50,10 +46,7 @@
     "loginToManage": "登录后可管理",
     "login": "登录"
   },
-  "app": {
-    "title": "RagBase",
-    "subtitle": "RAG 知识库问答"
-  },
+  "app": {},
   "home": {
     "placeholder": "向知识库提问，回答会标注来源片段…",
     "tryAsking": "试试这样问",
@@ -117,7 +110,6 @@
     "sendResetCode": "发送验证码",
     "back": "返回",
     "resetFailed": "重置失败",
-    "emailHint": "输入注册邮箱，我们将发送验证码",
     "resetDescription": "请输入你注册的邮箱用于接收验证码，我们将为你重置密码。",
     "resetTargetDescription": "你正在重置 <strong>{{email}}</strong> 的密码，请输入新密码。",
     "resetTargetAnnouncement": "验证通过，你正在重置 {{email}} 的密码",
@@ -189,7 +181,6 @@
     "continuing": "继续生成中…",
     "regenerate": "重新生成",
     "interrupted": "已中断",
-    "system": "系统",
     "thumbsUp": "有用",
     "thumbsDown": "没用",
     "removeFeedback": "移除反馈",

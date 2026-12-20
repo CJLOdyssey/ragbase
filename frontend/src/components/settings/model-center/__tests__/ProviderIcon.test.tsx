@@ -29,7 +29,7 @@ const PROVIDERS = [
 describe('ProviderIcon', () => {
   it.each(PROVIDERS)('renders a Lobe icon for %s', (provider) => {
     const { container } = render(<ProviderIcon provider={provider} />);
-    const mark = container.querySelector('.v6-mark');
+    const mark = container.querySelector('.rb-mark');
     expect(mark).toBeTruthy();
     expect(mark?.querySelector('svg')).toBeTruthy();
   });
@@ -47,27 +47,27 @@ describe('ProviderIcon', () => {
     expect(titles).toContain('Huawei');
     expect(titles).toContain('XiaomiMiMo');
     expect(
-      container.querySelector('.v6-mark-huawei')?.getAttribute('data-brand-tone'),
+      container.querySelector('.rb-mark-huawei')?.getAttribute('data-brand-tone'),
     ).toBe('brand');
     expect(
-      container.querySelector('.v6-mark-mimo')?.getAttribute('data-brand-tone'),
+      container.querySelector('.rb-mark-mimo')?.getAttribute('data-brand-tone'),
     ).toBe('brand');
     expect(
-      (container.querySelector('.v6-mark-huawei .v7-brand-raw') as HTMLElement)
+      (container.querySelector('.rb-mark-huawei .rb-brand-raw') as HTMLElement)
         ?.style.color,
     ).toBe('rgb(207, 10, 44)');
   });
 
   it('uses the native brand fill for multi-color providers', () => {
     const { container } = render(<ProviderIcon provider="deepseek" size={18} />);
-    const mark = container.querySelector('.v6-mark-deepseek');
+    const mark = container.querySelector('.rb-mark-deepseek');
     expect(mark?.getAttribute('data-brand-tone')).toBe('brand');
     expect(mark?.querySelector('path')?.getAttribute('fill')).toBe('#4D6BFE');
   });
 
   it('keeps mono brands theme-aware instead of forcing a color', () => {
     const { container } = render(<ProviderIcon provider="openai" />);
-    const mark = container.querySelector('.v6-mark-openai');
+    const mark = container.querySelector('.rb-mark-openai');
     expect(mark?.getAttribute('data-brand-tone')).toBe('mono');
   });
 
@@ -75,8 +75,8 @@ describe('ProviderIcon', () => {
     const { container } = render(
       <ProviderIcon provider="custom" label="自建模型" />,
     );
-    expect(container.querySelector('.v6-mark-txt')).toBeNull();
-    expect(container.querySelector('.v6-mark-custom')).toBeTruthy();
-    expect(container.querySelector('.v6-mark-box')).toBeTruthy();
+    expect(container.querySelector('.rb-mark-txt')).toBeNull();
+    expect(container.querySelector('.rb-mark-custom')).toBeTruthy();
+    expect(container.querySelector('.rb-mark-box')).toBeTruthy();
   });
 });

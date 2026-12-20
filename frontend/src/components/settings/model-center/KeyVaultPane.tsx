@@ -172,9 +172,9 @@ export default function KeyVaultPane({
   };
 
   return (
-    <section className="v6-view" id="paneCred" data-pane="credential">
-      <div className="v7-toolbar">
-        <div className="v7-search">
+    <section className="rb-view" id="paneCred" data-pane="credential">
+      <div className="rb-toolbar">
+        <div className="rb-search">
           <Icon name="i-search" className="i-13" />
           <UiInput
             type="text"
@@ -206,9 +206,9 @@ export default function KeyVaultPane({
         />
       </div>
 
-      <div className="v6-list-wrap">
-        <div className="v6-list">
-          <div className="v7-cols" id="credCols">
+      <div className="rb-list-wrap">
+        <div className="rb-list">
+          <div className="rb-cols" id="credCols">
             <span>名称</span>
             <span>API KEY</span>
             <span>供应商</span>
@@ -224,24 +224,24 @@ export default function KeyVaultPane({
               const tail = keyTail(key.key_masked);
               const count = key.models?.length || 0;
               return (
-                <div className="v6-row kv-row" key={key.id}>
-                  <div className="v6-row-main">
-                    <span className="v6-row-name" title={name}>
+                <div className="rb-row kv-row" key={key.id}>
+                  <div className="rb-row-main">
+                    <span className="rb-row-name" title={name}>
                       {name}
                     </span>
                   </div>
                   <div className="kv-mask-cell" title={key.key_masked || undefined}>
                     {tail === '····' ? '密钥不可解密' : tail}
                   </div>
-                  <div className="v6-row-key">
+                  <div className="rb-row-key">
                     <span title={key.provider}>
                       {providerLabel(key.provider, key.provider)}
                     </span>
                   </div>
-                  <div className="v6-row-status">
+                  <div className="rb-row-status">
                     <UiButton
                       type="button"
-                      className={`v6-status-btn ${
+                      className={`rb-status-btn ${
                         key.is_active ? 'is-on' : 'is-off'
                       }`}
                       aria-label={`${key.is_active ? '禁用' : '启用'}密钥 ${name}`}
@@ -255,25 +255,25 @@ export default function KeyVaultPane({
                       onClick={() => onToggleActive(key, !key.is_active)}
                     >
                       <AppTag
-                        className={`v6-status-tag ${
+                        className={`rb-status-tag ${
                           key.is_active ? 'is-on' : 'is-off'
                         }`}
                       >
-                        <span className="v6-status-dot" aria-hidden="true" />
+                        <span className="rb-status-dot" aria-hidden="true" />
                         {key.is_active ? '已启用' : '已禁用'}
                       </AppTag>
                     </UiButton>
                   </div>
-                  <div className="v6-row-meta">
+                  <div className="rb-row-meta">
                     <span className="kv-count-num">{count}</span>
                   </div>
-                  <div className="v6-row-meta kv-date-cell">
+                  <div className="rb-row-meta kv-date-cell">
                     <span>{formatDate(key.created_at)}</span>
                   </div>
-                  <div className="v6-row-ops">
+                  <div className="rb-row-ops">
                     <UiButton
                       type="button"
-                      className="v6-icon"
+                      className="rb-icon"
                       title="重命名"
                       aria-label={`重命名密钥 ${name}`}
                       disabled={keyBusyId === key.id}
@@ -283,7 +283,7 @@ export default function KeyVaultPane({
                     </UiButton>
                     <UiButton
                       type="button"
-                      className="v6-icon"
+                      className="rb-icon"
                       title="测试密钥连通性"
                       aria-label={`测试密钥 ${name}`}
                       disabled={keyTestingId === key.id}
@@ -296,7 +296,7 @@ export default function KeyVaultPane({
                     </UiButton>
                     <UiButton
                       type="button"
-                      className="v6-icon is-danger"
+                      className="rb-icon is-danger"
                       title="删除密钥"
                       aria-label={`删除密钥 ${name}`}
                       disabled={keyBusyId === key.id}
@@ -309,7 +309,7 @@ export default function KeyVaultPane({
               );
             })
           ) : (
-            <div className="v6-empty">
+            <div className="rb-empty">
               <Icon name="i-key-round" className="i-14" />
               <span>
                 {keys.length

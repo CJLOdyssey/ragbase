@@ -218,13 +218,13 @@ export default function UsagePane({
   };
 
   return (
-    <section className="v6-view v7-ua-pane" id="paneUsage" data-pane="usage">
-      <div className="v7-ua-top">
-        <div className="v7-ua-filterbar">
-          <div className="v7-ua-datewrap" ref={dateRef}>
+    <section className="rb-view rb-ua-pane" id="paneUsage" data-pane="usage">
+      <div className="rb-ua-top">
+        <div className="rb-ua-filterbar">
+          <div className="rb-ua-datewrap" ref={dateRef}>
             <UiButton
               type="button"
-              className="v7-ua-pill"
+              className="rb-ua-pill"
               aria-haspopup="dialog"
               aria-expanded={dateOpen}
               onClick={() => {
@@ -235,10 +235,10 @@ export default function UsagePane({
                 setDateOpen((current) => !current);
               }}
             >
-              <span className="v7-ua-pk">时间维度</span>
-              <span className="v7-ua-pdiv" />
-              <span className="v7-ua-pv">{rangeText}</span>
-              <Icon name="i-chev-down" className="i-12 v7-filter-ico" />
+              <span className="rb-ua-pk">时间维度</span>
+              <span className="rb-ua-pdiv" />
+              <span className="rb-ua-pv">{rangeText}</span>
+              <Icon name="i-chev-down" className="i-12 rb-filter-ico" />
             </UiButton>
             {dateOpen && (
               <UsageDatePopover
@@ -256,10 +256,10 @@ export default function UsagePane({
             )}
           </div>
 
-          <div className="v7-ua-pillwrap" ref={keyRef}>
+          <div className="rb-ua-pillwrap" ref={keyRef}>
             <UiButton
               type="button"
-              className="v7-ua-pill"
+              className="rb-ua-pill"
               aria-haspopup="listbox"
               aria-expanded={keyOpen}
               onClick={() => {
@@ -267,14 +267,14 @@ export default function UsagePane({
                 setKeyQuery('');
               }}
             >
-              <span className="v7-ua-pk">API Key</span>
-              <span className="v7-ua-pdiv" />
-              <span className="v7-ua-pv">{keyText}</span>
-              <Icon name="i-chev-down" className="i-12 v7-filter-ico" />
+              <span className="rb-ua-pk">API Key</span>
+              <span className="rb-ua-pdiv" />
+              <span className="rb-ua-pv">{keyText}</span>
+              <Icon name="i-chev-down" className="i-12 rb-filter-ico" />
             </UiButton>
             {keyOpen && (
-              <div className="v7-ua-menu" role="listbox">
-                <div className="v7-ua-fsearch">
+              <div className="rb-ua-menu" role="listbox">
+                <div className="rb-ua-fsearch">
                   <Icon name="i-search" />
                   <UiInput
                     type="text"
@@ -284,10 +284,10 @@ export default function UsagePane({
                     onChange={(event) => setKeyQuery(event.target.value)}
                   />
                 </div>
-                <div className="v7-ua-flist">
+                <div className="rb-ua-flist">
                   <UiButton
                     type="button"
-                    className={`v7-ua-frow ${keyFilter === 'all' ? 'is-on' : ''}`}
+                    className={`rb-ua-frow ${keyFilter === 'all' ? 'is-on' : ''}`}
                     role="option"
                     aria-selected={keyFilter === 'all'}
                     onClick={() => {
@@ -295,9 +295,9 @@ export default function UsagePane({
                       setKeyOpen(false);
                     }}
                   >
-                    <span className="v7-ua-fnm">全部</span>
+                    <span className="rb-ua-fnm">全部</span>
                     {keyFilter === 'all' && (
-                      <Icon name="i-check" className="i-14 v7-ua-fck" />
+                      <Icon name="i-check" className="i-14 rb-ua-fck" />
                     )}
                   </UiButton>
                   {keyOptions.map((key) => {
@@ -306,7 +306,7 @@ export default function UsagePane({
                       <UiButton
                         key={key.id}
                         type="button"
-                        className={`v7-ua-frow ${active ? 'is-on' : ''}`}
+                        className={`rb-ua-frow ${active ? 'is-on' : ''}`}
                         role="option"
                         aria-selected={active}
                         onClick={() => {
@@ -314,30 +314,30 @@ export default function UsagePane({
                           setKeyOpen(false);
                         }}
                       >
-                        <span className="v7-ua-fnm">
+                        <span className="rb-ua-fnm">
                           {key.label || keyMaskLabel(key.key_masked)}
                         </span>
-                        <span className="v7-ua-fsub">
+                        <span className="rb-ua-fsub">
                           {keyMaskLabel(key.key_masked)}
                         </span>
                         {active && (
-                          <Icon name="i-check" className="i-14 v7-ua-fck" />
+                          <Icon name="i-check" className="i-14 rb-ua-fck" />
                         )}
                       </UiButton>
                     );
                   })}
                   {!keyOptions.length && (
-                    <div className="v7-ua-fempty">没有匹配项</div>
+                    <div className="rb-ua-fempty">没有匹配项</div>
                   )}
                 </div>
               </div>
             )}
           </div>
 
-          <div className="v7-ua-pillwrap" ref={modelRef}>
+          <div className="rb-ua-pillwrap" ref={modelRef}>
             <UiButton
               type="button"
-              className="v7-ua-pill"
+              className="rb-ua-pill"
               aria-haspopup="listbox"
               aria-expanded={modelOpen}
               onClick={() => {
@@ -345,18 +345,18 @@ export default function UsagePane({
                 setModelQuery('');
               }}
             >
-              <span className="v7-ua-pk">模型</span>
-              <span className="v7-ua-pdiv" />
-              <span className="v7-ua-pv">{modelText}</span>
-              <Icon name="i-chev-down" className="i-12 v7-filter-ico" />
+              <span className="rb-ua-pk">模型</span>
+              <span className="rb-ua-pdiv" />
+              <span className="rb-ua-pv">{modelText}</span>
+              <Icon name="i-chev-down" className="i-12 rb-filter-ico" />
             </UiButton>
             {modelOpen && (
               <div
-                className="v7-ua-menu"
+                className="rb-ua-menu"
                 role="listbox"
                 style={{ left: 'auto', right: 0 }}
               >
-                <div className="v7-ua-fsearch">
+                <div className="rb-ua-fsearch">
                   <Icon name="i-search" />
                   <UiInput
                     type="text"
@@ -366,10 +366,10 @@ export default function UsagePane({
                     onChange={(event) => setModelQuery(event.target.value)}
                   />
                 </div>
-                <div className="v7-ua-flist">
+                <div className="rb-ua-flist">
                   <UiButton
                     type="button"
-                    className={`v7-ua-frow ${modelFilter === 'all' ? 'is-on' : ''}`}
+                    className={`rb-ua-frow ${modelFilter === 'all' ? 'is-on' : ''}`}
                     role="option"
                     aria-selected={modelFilter === 'all'}
                     onClick={() => {
@@ -377,9 +377,9 @@ export default function UsagePane({
                       setModelOpen(false);
                     }}
                   >
-                    <span className="v7-ua-fnm">全部</span>
+                    <span className="rb-ua-fnm">全部</span>
                     {modelFilter === 'all' && (
-                      <Icon name="i-check" className="i-14 v7-ua-fck" />
+                      <Icon name="i-check" className="i-14 rb-ua-fck" />
                     )}
                   </UiButton>
                   {modelOptions.map((model) => {
@@ -388,7 +388,7 @@ export default function UsagePane({
                       <UiButton
                         key={model}
                         type="button"
-                        className={`v7-ua-frow ${active ? 'is-on' : ''}`}
+                        className={`rb-ua-frow ${active ? 'is-on' : ''}`}
                         role="option"
                         aria-selected={active}
                         onClick={() => {
@@ -396,15 +396,15 @@ export default function UsagePane({
                           setModelOpen(false);
                         }}
                       >
-                        <span className="v7-ua-fnm">{model}</span>
+                        <span className="rb-ua-fnm">{model}</span>
                         {active && (
-                          <Icon name="i-check" className="i-14 v7-ua-fck" />
+                          <Icon name="i-check" className="i-14 rb-ua-fck" />
                         )}
                       </UiButton>
                     );
                   })}
                   {!modelOptions.length && (
-                    <div className="v7-ua-fempty">没有匹配项</div>
+                    <div className="rb-ua-fempty">没有匹配项</div>
                   )}
                 </div>
               </div>
@@ -413,7 +413,7 @@ export default function UsagePane({
 
           <UiButton
             type="button"
-            className="v7-ua-clear"
+            className="rb-ua-clear"
             onClick={() => {
               setKeyFilter('all');
               setModelFilter('all');
@@ -424,11 +424,11 @@ export default function UsagePane({
         </div>
       </div>
 
-      <div className="v7-ua-sec">
-        <div className="v7-ua-card is-col">
-          <div className="v7-ua-chead">
-            <span className="v7-ua-chead-k">调用次数</span>
-            <span className="v7-ua-chead-v">{formatCount(total)}</span>
+      <div className="rb-ua-sec">
+        <div className="rb-ua-card is-col">
+          <div className="rb-ua-chead">
+            <span className="rb-ua-chead-k">调用次数</span>
+            <span className="rb-ua-chead-v">{formatCount(total)}</span>
           </div>
           <UsageChart
             points={chartPoints}

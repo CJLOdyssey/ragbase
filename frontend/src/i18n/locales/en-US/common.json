@@ -1,15 +1,11 @@
 {
   "common": {
     "all": "All",
-    "selectAll": "Select all",
     "close": "Close",
     "error": "An error occurred",
     "retry": "Retry",
     "reload": "Reload",
     "loading": "Loading...",
-    "connecting": "Reconnecting",
-    "show": "Show",
-    "hide": "Hide",
     "send": "Send",
     "cancel": "Cancel",
     "noData": "No data",
@@ -50,10 +46,7 @@
     "loginToManage": "Log in to manage",
     "login": "Log in"
   },
-  "app": {
-    "title": "RagBase",
-    "subtitle": "RAG Knowledge Q&A"
-  },
+  "app": {},
   "home": {
     "placeholder": "Ask the knowledge base — answers cite their sources…",
     "tryAsking": "Try asking",
@@ -117,7 +110,6 @@
     "sendResetCode": "Send reset code",
     "back": "Back",
     "resetFailed": "Reset failed",
-    "emailHint": "Enter your registered email and we will send a code",
     "resetDescription": "Enter your registered email to receive a verification code. We will use it to reset your password.",
     "resetTargetDescription": "You are resetting the password for <strong>{{email}}</strong>. Enter a new password.",
     "resetTargetAnnouncement": "Verification passed. You are resetting the password for {{email}}",
@@ -189,7 +181,6 @@
     "continuing": "Continuing…",
     "regenerate": "Regenerate",
     "interrupted": "Interrupted",
-    "system": "System",
     "thumbsUp": "Helpful",
     "thumbsDown": "Not helpful",
     "removeFeedback": "Remove feedback",

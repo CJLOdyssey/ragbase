@@ -94,7 +94,7 @@ describe('KbNewModal model fields', () => {
     );
     expect(
       Array.from(document.querySelectorAll('.kb-create__menu-icon')).every(
-        (icon) => icon.querySelector('svg, .v7-brand-raw'),
+        (icon) => icon.querySelector('svg, .rb-brand-raw'),
       ),
     ).toBe(true);
   });
@@ -234,6 +234,6 @@ describe('KbNewModal model fields', () => {
       ).toHaveLength(3),
     );
     const embedIcon = document.querySelectorAll('.kb-create__model-icon')[0];
-    expect(embedIcon?.querySelector('.v6-mark')).toBeTruthy();
+    expect(embedIcon?.querySelector('.rb-mark')).toBeTruthy();
   });
 });

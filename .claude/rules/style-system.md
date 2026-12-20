@@ -184,7 +184,7 @@ className="transition-colors duration-150 ease-out-quint"
 
 「§1 禁止新增全局 CSS 文件」条款的存量豁免(豁免清单单一事实源，ui.md 只引用本节不重复列)：
 
-- `frontend/src/components/settings/model-center/model-center.css` —— 模型中心共享布局类(`v6-view` / `v7-cols` / `v6-row` / `v7-toolbar` 等)，被模型/用量/API 密钥三页复用，拆分成本高于收益
+- `frontend/src/components/settings/model-center/model-center.css` —— 模型中心共享布局类(`rb-view` / `rb-cols` / `rb-row` / `rb-toolbar` 等)，被模型/用量/API 密钥三页复用，拆分成本高于收益
 - 已登记的共享布局类随上述文件豁免：凡被 2 个以上页面复用的类，随该文件一同豁免
 
 新增豁免 MUST 在本段登记，注明原因与登记日期；NEVER 新增豁免仅在代码注释里说明。

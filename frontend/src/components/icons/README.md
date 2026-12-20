@@ -29,7 +29,7 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 - **天然单色品牌**：OpenAI、Moonshot 使用 `Mono`，允许跟随主题文字色。
 - **本地品牌**：华为、小米 MiMo 使用 `brands/*.svg`，通过外层 `color` 指定品牌色。
 - **兜底**：未知/自定义供应商统一使用 Lucide `Box`，不再混用其它图形。
-- 尺寸：模型列表/下拉 18px，供应商选择主字段 20px；外层 `.v6-mark` 只负责槽位。
+- 尺寸：模型列表/下拉 18px，供应商选择主字段 20px；外层 `.rb-mark` 只负责槽位。
 
 > 不要将多色品牌统一替换为 Lobe `Mono`，也不要在外层设置 `fill: currentColor`，否则 DeepSeek 等彩色 Logo 会被压成单色。
 >

@@ -104,61 +104,61 @@ export function UsageDatePopover({
   const canGoNext = shiftMonth(calMonth, 1).getTime() < currentMonth.getTime();
 
   return (
-    <div className="v7-ua-datepop is-menu" role="dialog" aria-label="选择时间范围">
-      <div className="v7-ua-dquick">
+    <div className="rb-ua-datepop is-menu" role="dialog" aria-label="选择时间范围">
+      <div className="rb-ua-dquick">
         {PRESETS.map((item) => (
           <UiButton
             key={item.value}
             type="button"
-            className={`v7-ua-dqbtn ${preset === item.value ? 'is-on' : ''}`}
+            className={`rb-ua-dqbtn ${preset === item.value ? 'is-on' : ''}`}
             aria-pressed={preset === item.value}
             onClick={() => onPreset(item.value)}
           >
             <span>{item.label}</span>
             {preset === item.value && (
-              <Icon name="i-check" className="i-12 v7-ua-dck" />
+              <Icon name="i-check" className="i-12 rb-ua-dck" />
             )}
           </UiButton>
         ))}
         <UiButton
           type="button"
-          className={`v7-ua-dqbtn v7-ua-dqbtn-custom ${customEditing ? 'is-on' : ''}`}
+          className={`rb-ua-dqbtn rb-ua-dqbtn-custom ${customEditing ? 'is-on' : ''}`}
           aria-pressed={customEditing}
           onClick={onCustom}
         >
           <span>自定义</span>
           {preset === 'custom' && (
-            <Icon name="i-check" className="i-12 v7-ua-dck" />
+            <Icon name="i-check" className="i-12 rb-ua-dck" />
           )}
         </UiButton>
       </div>
 
-      <div className="v7-ua-dcals">
-        <div className="v7-ua-calwrap">
+      <div className="rb-ua-dcals">
+        <div className="rb-ua-calwrap">
           <UiButton
             type="button"
-            className="v7-ua-calnav"
+            className="rb-ua-calnav"
             aria-label="上个月"
             onClick={() => onMonth(shiftMonth(calMonth, -1))}
           >
             <Icon name="i-arrow-left" className="i-12" />
           </UiButton>
 
-          <div className="v7-ua-months">
+          <div className="rb-ua-months">
             {visibleMonths.map((month) => (
-              <div className="v7-ua-month" key={monthTitle(month)}>
-                <div className="v7-ua-mtitle">{monthTitle(month)}</div>
-                <div className="v7-ua-week" aria-hidden="true">
+              <div className="rb-ua-month" key={monthTitle(month)}>
+                <div className="rb-ua-mtitle">{monthTitle(month)}</div>
+                <div className="rb-ua-week" aria-hidden="true">
                   {WEEKDAYS.map((weekday) => (
                     <span key={weekday}>{weekday}</span>
                   ))}
                 </div>
-                <div className="v7-ua-grid">
+                <div className="rb-ua-grid">
                   {monthCells(month).map((cell, index) => {
                     if (!cell) {
                       return (
                         <span
-                          className="v7-ua-day is-blank"
+                          className="rb-ua-day is-blank"
                           key={`blank-${monthTitle(month)}-${index}`}
                         />
                       );
@@ -171,7 +171,7 @@ export function UsageDatePopover({
                         cell.date > customFrom &&
                         cell.date < customTo,
                     );
-                    const classes = ['v7-ua-day'];
+                    const classes = ['rb-ua-day'];
                     if (selected) classes.push('is-sel');
                     if (inRange) {
                       classes.push('is-in');
@@ -203,7 +203,7 @@ export function UsageDatePopover({
 
           <UiButton
             type="button"
-            className="v7-ua-calnav is-right"
+            className="rb-ua-calnav is-right"
             aria-label="下个月"
             disabled={!canGoNext}
             onClick={() => onMonth(shiftMonth(calMonth, 1))}
@@ -212,10 +212,10 @@ export function UsageDatePopover({
           </UiButton>
         </div>
 
-        <div className="v7-ua-datefoot">
+        <div className="rb-ua-datefoot">
           <UiButton
             type="button"
-            className="v6-btn v6-btn-primary v7-ua-dateapply"
+            className="rb-btn rb-btn-primary rb-ua-dateapply"
             disabled={!customFrom || !customTo || customFrom > customTo}
             onClick={onApply}
           >

@@ -1,6 +1,5 @@
 {
   "retrievalLogs": {
-    "subtitle": "Trace hits, latency, and sources for every retrieval — built for troubleshooting and quality review",
     "totalCount": "{{total}} records",
     "knowledgeBase": "Knowledge Base",
     "uncategorized": "Uncategorized",
@@ -73,14 +72,12 @@
     "query": "Query",
     "hitCount": "Hit Count",
     "latency": "Latency",
-    "sources": "Sources",
     "time": "Time",
     "noLogs": "No Retrieval Logs",
     "noLogsDesc": "Records will appear here after retrieval",
     "loadFailed": "Failed to load retrieval logs",
     "loadFailedDesc": "Network or service issue, please retry later",
     "detail": "Log Details",
-    "timeRange": "Time range",
     "last72h": "Last 72h"
   }
 }

@@ -1,7 +1,6 @@
 {
   "monitoring": {
     "title": "Quality Monitor",
-    "subtitle": "Monitor retrieval hit-rate, response latency and user feedback trends",
     "tabs": {
       "overview": "Overview",
       "conversion": "Conversion",
@@ -31,14 +30,6 @@
     "thresholdEmptyPct": "Max empty recall (%)",
     "thresholdP95": "P95 latency SLO (ms)",
     "thresholdGoodPct": "Min good rate (%)",
-    "retrieval": {
-      "title": "Retrieval Quality",
-      "requests": "Retrieval requests",
-      "emptyRecall": "Empty recall rate",
-      "p50": "Latency P50",
-      "p95": "Latency P95",
-      "p99": "Latency P99"
-    },
     "feedback": {
       "title": "Answer Good-Rate",
       "good": "Good",
@@ -48,9 +39,7 @@
       "coverage": "Rating coverage"
     },
     "alerts": {
-      "title": "Alerts",
       "none": "No alerts",
-      "breach": "Threshold breach",
       "empty_recall_high": "Empty recall rate {{current}} exceeds threshold {{threshold}}",
       "p95_latency_high": "Latency P95 {{current}} exceeds threshold {{threshold}}",
       "good_ratio_low": "Good rate {{current}} below threshold {{threshold}}",
@@ -74,7 +63,6 @@
       "thresholdsLine": "Current thresholds: empty recall ≤{{empty}}% · P95 ≤{{p95}}ms · good rate ≥{{good}}%"
     },
     "funnel": {
-      "title": "Retrieval funnel",
       "retrievalTitle": "Retrieval funnel (counts)",
       "feedbackTitle": "Feedback funnel (answer runs)",
       "queries": "Queries",
@@ -107,7 +95,6 @@
     },
     "kpiAvgHit": "Avg. hits",
     "kpiAvgLatency": "P50 latency",
-    "coverage": "Coverage",
     "sloAttain": "SLO met",
     "kpiGoodRate": "Good rate",
     "chartThreshold": "Threshold",
@@ -154,7 +141,6 @@
     "noDataLatest": "Latest activity: {{time}}. Try a longer window.",
     "viewRecent30d": "View last 30 days",
     "viewAllTime": "View all time",
-    "loading": "Loading…",
     "loadFailed": "Failed to load monitoring data",
     "chartCompositionTitle": "Feedback composition",
     "chartCompositionDesc": "Shows composition trends after retrievals and ratings are logged",

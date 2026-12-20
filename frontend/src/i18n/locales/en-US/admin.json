@@ -3,8 +3,6 @@
     "users": {
       "title": "User Management",
       "search": "Search users...",
-      "name": "Name",
-      "email": "Email",
       "role": "Role",
       "roleSelect": "Select role",
       "roleEditTitle": "Change Role",

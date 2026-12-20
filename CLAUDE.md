@@ -54,7 +54,7 @@ cd frontend && npm run build
 
 - MUST 本机后端启动走 `scripts/dev/run_api.py`——裸 uvicorn 会卡 WMI 初始化;`RAGBASE_WMI_WORKAROUND=0` 可关闭。
 - NEVER antd 基础控件直连(eslint no-restricted-imports 已锁);MUST 走 `@/ui/*` 原子入口。
-- MUST 模型中心样式挂 `.mc7-root` 前缀——其 `*` 规则是全局 reset,无前缀样式会被吃掉。
+- MUST 模型中心样式挂 `.mc-root` 前缀——其 `*` 规则是全局 reset,无前缀样式会被吃掉。
 
 ## 注释红线
 

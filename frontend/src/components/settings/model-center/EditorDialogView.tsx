@@ -37,9 +37,9 @@ function KeyMetaField({
 }) {
   if (mode === 'create') {
     return (
-      <div className="v6-key-meta">
+      <div className="rb-key-meta">
         <UiInput
-          className="v6-input v6-key-name-input"
+          className="rb-input rb-key-name-input"
           type="text"
           value={keyLabel}
           maxLength={64}
@@ -54,9 +54,9 @@ function KeyMetaField({
   }
   if (mode !== 'edit') return null;
   return (
-    <div className="v6-key-meta">
+    <div className="rb-key-meta">
       <span
-        className="v6-key-state"
+        className="rb-key-state"
         aria-label={`密钥名称 ${savedKeyLabel}，${
           savedKeyTail === '····' ? '无尾号' : `尾号 ${savedKeyTail}`
         }`}
@@ -66,7 +66,7 @@ function KeyMetaField({
       </span>
       <UiButton
         type="button"
-        className="v6-rename-btn is-quiet"
+        className="rb-rename-btn is-quiet"
         aria-label="测试密钥"
         disabled={keyTest.status === 'testing'}
         title="不依赖模型，只验证这把密钥能否连通"
@@ -97,7 +97,7 @@ export default function EditorDialogView({
 
   return (
     <div
-      className="v6-dialog"
+      className="rb-dialog"
       id="subForm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -105,19 +105,19 @@ export default function EditorDialogView({
     >
       <div
         ref={cardRef as RefObject<HTMLDivElement>}
-        className="v6-dialog-card mc7-editor-card"
+        className="rb-dialog-card mc-editor-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="formTitle"
         onKeyDown={handleCardKeyDown}
       >
-        <div className="v6-dialog-head">
-          <h3 className="v6-h3" id="formTitle">
+        <div className="rb-dialog-head">
+          <h3 className="rb-h3" id="formTitle">
             {mode === 'edit' ? '编辑模型' : '添加模型'}
           </h3>
           <UiButton
             type="button"
-            className="v6-dialog-close"
+            className="rb-dialog-close"
             aria-label="关闭"
             onClick={onClose}
           >
@@ -125,23 +125,23 @@ export default function EditorDialogView({
           </UiButton>
         </div>
 
-        <div className="mc7-form-wrap">
+        <div className="mc-form-wrap">
         <form
           ref={formRef as RefObject<HTMLFormElement>}
-          className="v6-form"
+          className="rb-form"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}
         >
-          <div className="v6-field">
-            <div className="v6-label-row">
-              <span className="v6-label">供应商</span>
+          <div className="rb-field">
+            <div className="rb-label-row">
+              <span className="rb-label">供应商</span>
             </div>
-            <div className="v6-sel-wrap" ref={providerRef as RefObject<HTMLDivElement>}>
+            <div className="rb-sel-wrap" ref={providerRef as RefObject<HTMLDivElement>}>
               <UiButton
                 type="button"
-                className="v6-sel"
+                className="rb-sel"
                 aria-haspopup="listbox"
                 aria-expanded={providerOpen}
                 onClick={() => {
@@ -150,12 +150,12 @@ export default function EditorDialogView({
                 }}
               >
                 <ProviderIcon provider={provider} size={20} />
-                <span className="v6-sel-v">{selectedProvider.label}</span>
-                <Icon name="i-chev-down" className="i-12 v6-sel-ico" />
+                <span className="rb-sel-v">{selectedProvider.label}</span>
+                <Icon name="i-chev-down" className="i-12 rb-sel-ico" />
               </UiButton>
               {providerOpen && (
-                <div className="v6-pop" role="listbox">
-                  <div className="v6-pop-search">
+                <div className="rb-pop" role="listbox">
+                  <div className="rb-pop-search">
                     <Icon name="i-search" className="i-13" />
                     <UiInput
                       type="text"
@@ -168,15 +168,15 @@ export default function EditorDialogView({
                       aria-label="搜索供应商"
                     />
                   </div>
-                  <div className="v6-pop-list">
+                  <div className="rb-pop-list">
                     {providerGroups.map((group) => (
                       <div key={group.name}>
-                        <div className="v6-pgroup">{group.name}</div>
+                        <div className="rb-pgroup">{group.name}</div>
                         {group.options.map((option) => (
                           <UiButton
                             key={option.key}
                             type="button"
-                            className={`v6-pitem ${normalizeProvider(provider) === option.key ? 'is-on' : ''}`}
+                            className={`rb-pitem ${normalizeProvider(provider) === option.key ? 'is-on' : ''}`}
                             role="option"
                             aria-selected={
                               normalizeProvider(provider) === option.key
@@ -208,13 +208,13 @@ export default function EditorDialogView({
                             }}
                           >
                             <ProviderIcon provider={option.key} size={18} />
-                            <span className="v6-pitem-name">
+                            <span className="rb-pitem-name">
                               {option.label}
                             </span>
                             {normalizeProvider(provider) === option.key && (
                               <Icon
                                 name="i-check"
-                                className="i-12 v6-pcheck"
+                                className="i-12 rb-pcheck"
                               />
                             )}
                           </UiButton>
@@ -222,7 +222,7 @@ export default function EditorDialogView({
                       </div>
                     ))}
                     {!filteredProviders.length && (
-                      <p className="v6-pop-empty">没有匹配的供应商</p>
+                      <p className="rb-pop-empty">没有匹配的供应商</p>
                     )}
                   </div>
                 </div>
@@ -230,12 +230,12 @@ export default function EditorDialogView({
             </div>
           </div>
 
-          <div className="v6-field">
-            <div className="v6-label-row">
-              <span className="v6-label">接口地址</span>
+          <div className="rb-field">
+            <div className="rb-label-row">
+              <span className="rb-label">接口地址</span>
             </div>
             <UiInput
-              className="v6-input"
+              className="rb-input"
               value={baseUrl}
               onChange={(event) => {
                 setBaseUrl(event.target.value);
@@ -254,9 +254,9 @@ export default function EditorDialogView({
             />
           </div>
 
-          <div className="v6-field">
-            <div className="v6-label-row">
-              <span className="v6-label">API Key</span>
+          <div className="rb-field">
+            <div className="rb-label-row">
+              <span className="rb-label">API Key</span>
               <KeyMetaField
                 mode={mode}
                 keyLabel={keyLabel}
@@ -270,7 +270,7 @@ export default function EditorDialogView({
             </div>
             {keyTest.status !== 'idle' ? (
               <p
-                className={`v6-keytest is-${keyTest.status}`}
+                className={`rb-keytest is-${keyTest.status}`}
                 role="status"
                 aria-live="polite"
               >
@@ -283,11 +283,11 @@ export default function EditorDialogView({
                 {keyTest.message}
               </p>
             ) : null}
-            <div className="v6-keyrow">
-              <div className="v6-keywrap">
+            <div className="rb-keyrow">
+              <div className="rb-keywrap">
                 <UiInput
                   ref={keyRef as RefObject<HTMLInputElement>}
-                  className="v6-input v6-input-key"
+                  className="rb-input rb-input-key"
                   type={showKey ? 'text' : 'password'}
                   value={apiKey}
                   aria-label="API Key"
@@ -307,7 +307,7 @@ export default function EditorDialogView({
                 />
                 <UiButton
                   type="button"
-                  className="v6-eye"
+                  className="rb-eye"
                   aria-label={showKey ? '隐藏 Key' : '显示 Key'}
                   onClick={() => setShowKey((current) => !current)}
                 >
@@ -316,7 +316,7 @@ export default function EditorDialogView({
               </div>
               <UiButton
                 type="button"
-                className={`v6-btn v6-btn-test ${test.status === 'testing' ? 'is-busy' : ''}`}
+                className={`rb-btn rb-btn-test ${test.status === 'testing' ? 'is-busy' : ''}`}
                 disabled={test.status === 'testing'}
                 onClick={() => void runTest()}
               >
@@ -325,18 +325,18 @@ export default function EditorDialogView({
               </UiButton>
             </div>
             {test.status !== 'idle' && (
-              <div className="v6-test" aria-live="polite">
+              <div className="rb-test" aria-live="polite">
                 {test.status === 'testing' && (
-                  <span className="v6-test-busy">{test.message}</span>
+                  <span className="rb-test-busy">{test.message}</span>
                 )}
                 {test.status === 'ok' && (
-                  <span className="v6-test-ok">
+                  <span className="rb-test-ok">
                     <Icon name="i-check" className="i-12" />
                     {test.message}
                   </span>
                 )}
                 {test.status === 'fail' && (
-                  <span className="v6-test-bad">
+                  <span className="rb-test-bad">
                     <Icon name="i-alert" className="i-12" />
                     {test.message}
                   </span>
@@ -345,12 +345,12 @@ export default function EditorDialogView({
             )}
           </div>
 
-          <div className="v6-field">
-            <div className="v6-label-row">
-              <span className="v6-label">模型名称</span>
+          <div className="rb-field">
+            <div className="rb-label-row">
+              <span className="rb-label">模型名称</span>
               <UiButton
                 type="button"
-                className="mc7-fetch-models"
+                className="mc-fetch-models"
                 onClick={() => void loadModels()}
                 disabled={fetchingModels}
               >
@@ -379,15 +379,15 @@ export default function EditorDialogView({
               }))}
               placeholder="选择模型"
               aria-label="模型名称"
-              className="mc7-model-select"
-              classNames={{ popup: { root: 'mc7-model-pop' } }}
+              className="mc-model-select"
+              classNames={{ popup: { root: 'mc-model-pop' } }}
               open={modelSelectOpen}
               loading={fetchingModels}
               showSearch
               optionFilterProp="label"
               suffixIcon={<Icon name="i-chev-down" className="i-12" />}
               removeIcon={
-                <span className="mc7-model-remove" title="移除模型">
+                <span className="mc-model-remove" title="移除模型">
                   <X size={12} strokeWidth={2} aria-hidden="true" />
                 </span>
               }
@@ -401,18 +401,18 @@ export default function EditorDialogView({
               }
             />
             {modelFetchError ? (
-              <p className="mc7-model-fetch-error" role="alert">
+              <p className="mc-model-fetch-error" role="alert">
                 {modelFetchError}
               </p>
             ) : null}
           </div>
 
-          <div className="v6-field">
-            <div className="v6-label-row">
-              <span className="v6-label">模型类型</span>
+          <div className="rb-field">
+            <div className="rb-label-row">
+              <span className="rb-label">模型类型</span>
             </div>
             <div
-              className="v7-seg is-sm is-5"
+              className="rb-seg is-sm is-5"
               role="group"
               aria-label="模型类型"
             >
@@ -420,7 +420,7 @@ export default function EditorDialogView({
                 <UiButton
                   key={item.value}
                   type="button"
-                  className={`v7-seg-btn ${type === item.value ? 'is-on' : ''}`}
+                  className={`rb-seg-btn ${type === item.value ? 'is-on' : ''}`}
                   aria-pressed={type === item.value}
                   onClick={() => changeType(item.value)}
                 >
@@ -432,7 +432,7 @@ export default function EditorDialogView({
 
           <EditorDialogAdvancedSection view={view} />
           {formError && (
-            <p className="mc7-form-error" role="alert">
+            <p className="mc-form-error" role="alert">
               <Icon name="i-alert" className="i-12" />
               {formError}
             </p>
@@ -441,12 +441,12 @@ export default function EditorDialogView({
           {scrollbar.visible ? (
             <div
               ref={railRef as RefObject<HTMLDivElement>}
-              className="mc7-scroll-rail"
+              className="mc-scroll-rail"
               aria-hidden="true"
               onPointerDown={jumpToTrackPoint}
             >
               <div
-                className="mc7-scroll-thumb"
+                className="mc-scroll-thumb"
                 style={{ top: `${scrollbar.top}px`, height: `${scrollbar.height}px` }}
                 onPointerDown={startThumbDrag}
                 onPointerMove={moveThumbDrag}
@@ -457,18 +457,18 @@ export default function EditorDialogView({
           ) : null}
         </div>
 
-        <div className="v6-foot">
-          <div className="v6-foot-ops">
+        <div className="rb-foot">
+          <div className="rb-foot-ops">
             <UiButton
               type="button"
-              className="v6-btn v6-btn-ghost"
+              className="rb-btn rb-btn-ghost"
               onClick={onClose}
             >
               取消
             </UiButton>
             <UiButton
               type="button"
-              className="v6-btn v6-btn-primary"
+              className="rb-btn rb-btn-primary"
               disabled={busy}
               onClick={() => void submit()}
             >

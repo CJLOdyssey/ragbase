@@ -14,7 +14,6 @@
     "nextPage": "下一页",
     "pageIndicator": "· 第 {{current}} / {{total}} 页",
     "download": "下载",
-    "indexFailed": "索引失败",
     "upload": {
       "button": "上传知识条目",
       "emptyFile": "「{{name}}」是空文件，无法导入。",
@@ -87,14 +86,7 @@
       "failed": "导入失败，请检查链接是否可访问"
     },
     "wizard": {
-      "title": "导入文件",
       "steps": {
-        "select": "选择文件",
-        "config": "参数设置",
-        "preview": "数据预览",
-        "confirm": "确认上传"
-      },
-      "titles": {
         "select": "选择文件",
         "config": "参数设置",
         "preview": "数据预览",
@@ -102,8 +94,6 @@
       },
       "select": {
         "dropTitle": "点击或拖动文件到此处上传",
-        "dropHint": "支持 PDF、Word、Excel、PPT、TXT、Markdown、CSV；单次最多 {{max}} 个文件，单个不超过 {{size}} MB，不支持整目录导入",
-        "uploaded": "已上传",
         "uploadFailed": "上传失败",
         "removeFailed": "删除文件失败，请重试",
         "tooMany": "单次最多 {{max}} 个文件，超出部分未加入本次导入。",
@@ -117,28 +107,20 @@
         "colSize": "文件大小",
         "imageHint": "图片（单张 ≤ {{max}} MB）仅作为文件存储，不参与索引"
       },
-      "config": {
-        "pdfEnhanced": "PDF 增强解析",
-        "processingMode": "处理方式",
-        "chunkCondition": "分块条件",
-        "overlap": "重叠字符数"
-      },
+      "config": {},
       "preview": {
         "chunkCountShort": "{{count}} 块",
         "loading": "正在解析并预览分块…",
         "failed": "文档解析失败，文件内容无法正常读取",
         "retry": "重试预览",
         "count": "共 {{count}} 个分块，最多展示 {{shown}} 个",
-        "textLength": "原文 {{length}} 字符",
         "badge": "预览",
-        "help": "预览不写入知识库，可反复查看",
         "fileList": "文件列表",
         "chunkPreview": "分块预览",
         "emptyTip": "点击左侧文件后进行预览"
       },
       "confirm": {
         "source": "来源名",
-        "size": "大小",
         "status": "状态",
         "action": "操作",
         "waiting": "等待中",
@@ -160,25 +142,15 @@
         "done": "完成",
         "close": "关闭",
         "exit": "退出"
-      },
-      "page": {
-        "breadcrumbLabel": "当前位置",
-        "current": "文件导入",
-        "expired": "上次导入的文件已不存在，请重新选择文件。",
-        "backToItems": "返回知识条目"
       }
     },
     "chunks": {
-      "button": "分块",
       "title": "分块预览",
       "empty": "暂无分块",
       "emptyDesc": "该知识条目尚未生成分块",
       "loading": "加载分块中…",
       "count": "共 {{count}} 个分块",
       "truncated": "仅显示前 {{count}} 个分块",
-      "toggle": "启用/停用",
-      "edit": "编辑分块",
-      "save": "保存",
       "saving": "保存中…",
       "addLabel": "手动追加分块",
       "addPlaceholder": "输入要追加的文本，保存后自动嵌入…",
@@ -216,16 +188,6 @@
       "delete": "删除",
       "tags": "标签"
     },
-    "section": {
-      "chunks": "分块预览"
-    },
-    "info": {
-      "format": "格式",
-      "size": "大小",
-      "status": "状态",
-      "chunks": "分块数",
-      "updated": "更新时间"
-    },
     "status": {
       "indexed": "已索引",
       "processing": "处理中",
@@ -237,14 +199,10 @@
       "total": "文件总数",
       "indexed": "已索引",
       "processing": "处理中",
-      "totalSize": "总大小",
       "unit": "个"
     },
     "toolbar": {
-      "searchPlaceholder": "请输入文件名",
-      "timeFrom": "开始时间",
-      "timeTo": "结束时间",
-      "clear": "清除"
+      "searchPlaceholder": "请输入文件名"
     },
     "filter": {
       "kb": "知识库",
@@ -256,12 +214,8 @@
       "timeToday": "今天",
       "time7d": "最近7天",
       "time30d": "最近30天",
-      "timeCustom": "自定义范围",
-      "clearAll": "清除全部"
+      "timeCustom": "自定义范围"
     },
-    "processing": "正在处理中，请稍候…",
-    "loading": "加载中…",
-    "chunkUnit": "块",
     "tags": {
       "title": "编辑标签",
       "settingsTitle": "标签设置",
@@ -294,7 +248,6 @@
       "searchPlaceholder": "搜索分块内容或标签…",
       "notFound": "资源不存在或已被删除",
       "openDetail": "点击查看详情",
-      "uncategorized": "未分类",
       "metaTitle": "元数据",
       "itemId": "条目 ID",
       "sourceType": "来源",
@@ -317,19 +270,16 @@
       "chunkDisabled": "已禁用",
       "openChunkEditor": "查看并编辑分块",
       "statsLine": "共 {{data}} 个分块，{{index}} 个已启用",
-      "exportJson": "JSON（含元数据）",
       "noSearchMatch": "没有匹配的分块",
       "allLoaded": "已加载全部",
       "partialInsert": "已插入 {{inserted}} 条，其余插入失败：{{message}}",
       "processModeQa": "QA 存储",
       "assignKbFirst": "请先归属知识库",
-      "unassign": "移出知识库",
       "sourceUrl": "网页链接",
       "sourceApi": "API",
       "chars": "{{count}} 字符",
       "startReindex": "开始重建索引",
-      "reindexHint": "参数默认取该文件上次导入时的设置；改动只作用于本次索引，不会修改知识库默认值。",
-      "hint": "标签在重新索引时写入分块，并可用于检索测试的标签过滤"
+      "reindexHint": "参数默认取该文件上次导入时的设置；改动只作用于本次索引，不会修改知识库默认值。"
     },
     "importPage": {
       "sourceTabsLabel": "导入来源",

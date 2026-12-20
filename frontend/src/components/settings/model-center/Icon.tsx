@@ -57,5 +57,5 @@ export function TypeBadge({
   purpose: string;
   label: string;
 }) {
-  return <span className={`v7-type is-${purpose}`}>{label}</span>;
+  return <span className={`rb-type is-${purpose}`}>{label}</span>;
 }

@@ -14,7 +14,6 @@
     "nextPage": "Next",
     "pageIndicator": "· Page {{current}} / {{total}}",
     "download": "Download",
-    "indexFailed": "Indexing failed",
     "upload": {
       "button": "Upload knowledge items",
       "emptyFile": "\"{{name}}\" is empty and cannot be imported.",
@@ -87,23 +86,14 @@
       "failed": "Import failed. Check if the URL is accessible."
     },
     "wizard": {
-      "title": "Import files",
       "steps": {
         "select": "Select files",
         "config": "Settings",
         "preview": "Preview",
         "confirm": "Confirm"
       },
-      "titles": {
-        "select": "Select files",
-        "config": "Settings",
-        "preview": "Preview",
-        "confirm": "Confirm upload"
-      },
       "select": {
         "dropTitle": "Click or drag files here to upload",
-        "dropHint": "PDF, Word, Excel, PPT, TXT, Markdown, CSV; up to {{max}} files per import, {{size}} MB each, folders not supported",
-        "uploaded": "Uploaded",
         "uploadFailed": "Upload failed",
         "removeFailed": "Failed to remove file. Please try again.",
         "tooMany": "Up to {{max}} files per import; the rest were not added.",
@@ -117,28 +107,20 @@
         "colSize": "File size",
         "imageHint": "Images (≤ {{max}} MB each) are stored as files and are not indexed"
       },
-      "config": {
-        "pdfEnhanced": "Enhanced PDF parsing",
-        "processingMode": "Processing mode",
-        "chunkCondition": "Chunking condition",
-        "overlap": "Overlap characters"
-      },
+      "config": {},
       "preview": {
         "chunkCountShort": "{{count}} chunks",
         "loading": "Parsing and previewing chunks…",
         "failed": "The document could not be parsed",
         "retry": "Retry preview",
         "count": "{{count}} chunks in total, showing up to {{shown}}",
-        "textLength": "{{length}} characters of source text",
         "badge": "Preview",
-        "help": "Preview does not write to the knowledge base; view it as often as needed",
         "fileList": "Files",
         "chunkPreview": "Chunk preview",
         "emptyTip": "Click a file on the left to preview"
       },
       "confirm": {
         "source": "Source",
-        "size": "Size",
         "status": "Status",
         "action": "Actions",
         "waiting": "Waiting",
@@ -160,25 +142,15 @@
         "done": "Done",
         "close": "Close",
         "exit": "Exit"
-      },
-      "page": {
-        "breadcrumbLabel": "Current location",
-        "current": "File import",
-        "expired": "The files from the previous import no longer exist — please choose files again",
-        "backToItems": "Back to knowledge items"
       }
     },
     "chunks": {
-      "button": "Chunks",
       "title": "Chunk Preview",
       "empty": "No chunks",
       "emptyDesc": "This knowledge item has no chunks yet",
       "loading": "Loading chunks…",
       "count": "{{count}} chunks",
       "truncated": "Showing first {{count}} chunks",
-      "toggle": "Enable/disable",
-      "edit": "Edit chunk",
-      "save": "Save",
       "saving": "Saving…",
       "addLabel": "Append manual chunk",
       "addPlaceholder": "Enter text to append — it will be embedded automatically on save…",
@@ -216,16 +188,6 @@
       "delete": "Delete",
       "tags": "Tags"
     },
-    "section": {
-      "chunks": "Chunks Preview"
-    },
-    "info": {
-      "format": "Format",
-      "size": "Size",
-      "status": "Status",
-      "chunks": "Chunks",
-      "updated": "Updated"
-    },
     "status": {
       "indexed": "Indexed",
       "processing": "Processing",
@@ -237,14 +199,10 @@
       "total": "Total files",
       "indexed": "Indexed",
       "processing": "Processing",
-      "totalSize": "Total size",
       "unit": "files"
     },
     "toolbar": {
-      "searchPlaceholder": "Enter file name",
-      "timeFrom": "From",
-      "timeTo": "To",
-      "clear": "Clear"
+      "searchPlaceholder": "Enter file name"
     },
     "filter": {
       "kb": "Knowledge base",
@@ -256,12 +214,8 @@
       "timeToday": "Today",
       "time7d": "Last 7 days",
       "time30d": "Last 30 days",
-      "timeCustom": "Custom",
-      "clearAll": "Clear all"
+      "timeCustom": "Custom"
     },
-    "processing": "Processing, please wait…",
-    "loading": "Loading…",
-    "chunkUnit": "chunks",
     "tags": {
       "title": "Edit tags",
       "settingsTitle": "Tag settings",
@@ -294,7 +248,6 @@
       "searchPlaceholder": "Search chunk text or tags…",
       "notFound": "Resource not found or deleted",
       "openDetail": "Click to view details",
-      "uncategorized": "Uncategorized",
       "metaTitle": "Metadata",
       "itemId": "Item ID",
       "sourceType": "Source",
@@ -317,19 +270,16 @@
       "chunkDisabled": "Disabled",
       "openChunkEditor": "View and edit chunk",
       "statsLine": "{{data}} total chunks, {{index}} enabled",
-      "exportJson": "JSON (with metadata)",
       "noSearchMatch": "No matching chunks",
       "allLoaded": "All chunks loaded",
       "partialInsert": "Inserted {{inserted}} chunk(s); remaining failed: {{message}}",
       "processModeQa": "QA Storage",
       "assignKbFirst": "Assign to a knowledge base first",
-      "unassign": "Remove from knowledge base",
       "sourceUrl": "Web Link",
       "sourceApi": "API",
       "chars": "{{count}} chars",
       "startReindex": "Start Reindexing",
-      "reindexHint": "Defaults come from the settings used for the previous import; changes apply only to this indexing run and do not modify knowledge base defaults.",
-      "hint": "Tags are written to chunks on reindexing and can be used for tag filtering in retrieval tests"
+      "reindexHint": "Defaults come from the settings used for the previous import; changes apply only to this indexing run and do not modify knowledge base defaults."
     },
     "importPage": {
       "sourceTabsLabel": "Import source",

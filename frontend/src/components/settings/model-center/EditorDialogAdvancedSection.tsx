@@ -101,11 +101,11 @@ export default function EditorDialogAdvancedSection({
 
   return (
     <>
-          <div className="v6-field">
-            <div className="v6-label-row">
-              <span className="v6-label">高级配置</span>
+          <div className="rb-field">
+            <div className="rb-label-row">
+              <span className="rb-label">高级配置</span>
             </div>
-            <div className="v6-caps" role="group" aria-label="高级配置">
+            <div className="rb-caps" role="group" aria-label="高级配置">
               {ADVANCED_CAPS.map((cap) => {
                 const checked = caps.includes(cap.key);
                 return (
@@ -118,34 +118,34 @@ export default function EditorDialogAdvancedSection({
                     aria-label={cap.label}
                     title={cap.note}
                     disabled={cap.available === false}
-                    className={`v6-check ${checked ? 'is-on' : ''} ${cap.available === false ? 'is-disabled' : ''}`}
+                    className={`rb-check ${checked ? 'is-on' : ''} ${cap.available === false ? 'is-disabled' : ''}`}
                     onClick={() => toggleCap(cap.key)}
                   >
-                    <span className="v6-check-box">
+                    <span className="rb-check-box">
                       {checked ? <Icon name="i-check" className="i-12" /> : null}
                     </span>
                     <span>{cap.label}</span>
                     {cap.available === false ? (
-                      <span className="v6-check-note">未接入</span>
+                      <span className="rb-check-note">未接入</span>
                     ) : null}
                   </UiButton>
                 );
               })}
             </div>
-            <div className="v6-caps-note">
+            <div className="rb-caps-note">
               标注“未接入”的能力与“未生效”的参数当前仅保存配置，不会影响运行时。
             </div>
           </div>
 
-          <div className="v6-field v6-ctx-field">
-            <div className="v6-ctx-col">
-              <span className="v6-label">输入上下文</span>
-              <div className="v6-chips" role="group" aria-label="输入上下文">
+          <div className="rb-field rb-ctx-field">
+            <div className="rb-ctx-col">
+              <span className="rb-label">输入上下文</span>
+              <div className="rb-chips" role="group" aria-label="输入上下文">
                 {INPUT_CONTEXT.map((value) => (
                   <UiButton
                     key={value}
                     type="button"
-                    className={`v6-chip ${ctxIn === value ? 'is-on' : ''}`}
+                    className={`rb-chip ${ctxIn === value ? 'is-on' : ''}`}
                     aria-pressed={ctxIn === value}
                     onClick={() => setCtxIn(value)}
                   >
@@ -154,14 +154,14 @@ export default function EditorDialogAdvancedSection({
                 ))}
               </div>
             </div>
-            <div className="v6-ctx-col">
-              <span className="v6-label">输出上下文</span>
-              <div className="v6-chips" role="group" aria-label="输出上下文">
+            <div className="rb-ctx-col">
+              <span className="rb-label">输出上下文</span>
+              <div className="rb-chips" role="group" aria-label="输出上下文">
                 {OUTPUT_CONTEXT.map((value) => (
                   <UiButton
                     key={value}
                     type="button"
-                    className={`v6-chip ${ctxOut === value ? 'is-on' : ''}`}
+                    className={`rb-chip ${ctxOut === value ? 'is-on' : ''}`}
                     aria-pressed={ctxOut === value}
                     onClick={() => setCtxOut(value)}
                   >
@@ -172,34 +172,34 @@ export default function EditorDialogAdvancedSection({
             </div>
           </div>
 
-          <div className="v6-field">
+          <div className="rb-field">
             <UiButton
               type="button"
-              className={`v7-adv ${showParams ? 'is-open' : ''}`}
+              className={`rb-adv ${showParams ? 'is-open' : ''}`}
               aria-expanded={showParams}
               onClick={() => setShowParams((current) => !current)}
             >
               <span>调用参数</span>
-              <span className="v7-adv-sub">
+              <span className="rb-adv-sub">
                 {PARAMS_BY_TYPE[type]
                   .slice(0, 4)
                   .map((param) => param.label)
                   .join(' / ')}
               </span>
-              <Icon name="i-chev-down" className="i-12 v7-adv-ico" />
+              <Icon name="i-chev-down" className="i-12 rb-adv-ico" />
             </UiButton>
             {showParams ? (
-              <div className="v7-params">
+              <div className="rb-params">
                 {PARAMS_BY_TYPE[type].map((param) => (
                   <label
                     key={param.key}
-                    className={`v7-pfield ${paramError === param.key ? 'is-invalid' : ''} ${param.available === false ? 'is-disabled' : ''}`}
+                    className={`rb-pfield ${paramError === param.key ? 'is-invalid' : ''} ${param.available === false ? 'is-disabled' : ''}`}
                     title={param.note}
                   >
-                    <span className="v7-pfield-label">
+                    <span className="rb-pfield-label">
                       {param.label}
                       {param.available === false ? (
-                        <span className="v7-pfield-note">未生效</span>
+                        <span className="rb-pfield-note">未生效</span>
                       ) : null}
                     </span>
                     <UiInput
@@ -210,7 +210,7 @@ export default function EditorDialogAdvancedSection({
                           ? 'text'
                           : 'decimal'
                       }
-                      className="v6-input v7-num"
+                      className="rb-input rb-num"
                       value={params[param.key] ?? param.defaultValue}
                       aria-invalid={paramError === param.key}
                       onChange={(event) => {
@@ -233,11 +233,11 @@ export default function EditorDialogAdvancedSection({
           </div>
 
           {canTest && type === 'tts' ? (
-            <div className="v6-field v6-audio-test">
-              <span className="v6-label">语音合成试听</span>
-              <div className="v6-audio-row">
+            <div className="rb-field rb-audio-test">
+              <span className="rb-label">语音合成试听</span>
+              <div className="rb-audio-row">
                 <UiInput
-                  className="v6-input"
+                  className="rb-input"
                   value={speechText}
                   maxLength={4096}
                   aria-label="试听文本"
@@ -245,7 +245,7 @@ export default function EditorDialogAdvancedSection({
                 />
                 <UiButton
                   type="button"
-                  className="v6-audio-action"
+                  className="rb-audio-action"
                   disabled={speechBusy || !speechText.trim()}
                   onClick={runSpeechTest}
                 >
@@ -254,22 +254,22 @@ export default function EditorDialogAdvancedSection({
               </div>
               {speechUrl ? (
                 <audio
-                  className="v6-audio-player"
+                  className="rb-audio-player"
                   controls
                   aria-label="语音合成试听音频"
                   src={speechUrl}
                 />
               ) : null}
-              {speechError ? <div className="v6-audio-error">{speechError}</div> : null}
+              {speechError ? <div className="rb-audio-error">{speechError}</div> : null}
             </div>
           ) : null}
 
           {canTest && type === 'asr' ? (
-            <div className="v6-field v6-audio-test">
-              <span className="v6-label">语音识别测试</span>
-              <div className="v6-audio-row">
+            <div className="rb-field rb-audio-test">
+              <span className="rb-label">语音识别测试</span>
+              <div className="rb-audio-row">
                 <UiInput
-                  className="v6-audio-file"
+                  className="rb-audio-file"
                   type="file"
                   accept="audio/*"
                   aria-label="语音识别音频"
@@ -277,20 +277,20 @@ export default function EditorDialogAdvancedSection({
                 />
                 <UiButton
                   type="button"
-                  className="v6-audio-action"
+                  className="rb-audio-action"
                   disabled={asrBusy || !asrFile}
                   onClick={runTranscriptionTest}
                 >
                   {asrBusy ? '转写中…' : '转写'}
                 </UiButton>
               </div>
-              {asrText ? <div className="v6-audio-result">{asrText}</div> : null}
-              {asrError ? <div className="v6-audio-error">{asrError}</div> : null}
+              {asrText ? <div className="rb-audio-result">{asrText}</div> : null}
+              {asrError ? <div className="rb-audio-error">{asrError}</div> : null}
             </div>
           ) : null}
 
           {mode === 'create' && (type === 'tts' || type === 'asr') ? (
-            <div className="v6-audio-tip">保存模型后可在编辑弹窗内试听或转写。</div>
+            <div className="rb-audio-tip">保存模型后可在编辑弹窗内试听或转写。</div>
           ) : null}
 
     </>

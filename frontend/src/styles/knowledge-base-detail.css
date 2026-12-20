@@ -794,7 +794,7 @@
   pointer-events: none;
   transform: translateY(-50%);
 }
-.kb-info__model-badge .v6-mark {
+.kb-info__model-badge .rb-mark {
   display: inline-flex;
   width: 16px;
   height: 16px;
@@ -804,16 +804,16 @@
   background: transparent;
   color: inherit;
 }
-.kb-info__model-badge .v6-mark .v7-brand,
-.kb-info__model-badge .v6-mark .v7-brand-raw,
-.kb-info__model-badge .v6-mark .v7-brand-raw svg {
+.kb-info__model-badge .rb-mark .rb-brand,
+.kb-info__model-badge .rb-mark .rb-brand-raw,
+.kb-info__model-badge .rb-mark .rb-brand-raw svg {
   display: block;
   width: 14px;
   height: 14px;
   color: inherit;
   fill: currentColor;
 }
-.kb-info__model-badge .v6-mark-txt {
+.kb-info__model-badge .rb-mark-txt {
   font-size: 10px;
   line-height: 1;
 }

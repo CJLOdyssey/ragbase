@@ -1,7 +1,6 @@
 {
   "monitoring": {
     "title": "质量监控",
-    "subtitle": "监控检索命中率、响应延迟与用户反馈趋势",
     "tabs": {
       "overview": "总览",
       "conversion": "转化分析",
@@ -31,14 +30,6 @@
     "thresholdEmptyPct": "空召回率上限（%）",
     "thresholdP95": "P95 延迟 SLO（毫秒）",
     "thresholdGoodPct": "最低好评率（%）",
-    "retrieval": {
-      "title": "检索质量",
-      "requests": "检索请求数",
-      "emptyRecall": "空召回率",
-      "p50": "延迟 P50",
-      "p95": "延迟 P95",
-      "p99": "延迟 P99"
-    },
     "feedback": {
       "title": "答案好评率",
       "good": "好评",
@@ -48,9 +39,7 @@
       "coverage": "评价覆盖"
     },
     "alerts": {
-      "title": "告警",
       "none": "当前无告警",
-      "breach": "阈值突破",
       "empty_recall_high": "空召回率 {{current}} 超过阈值 {{threshold}}",
       "p95_latency_high": "延迟 P95 {{current}} 超过阈值 {{threshold}}",
       "good_ratio_low": "好评率 {{current}} 低于阈值 {{threshold}}",
@@ -74,7 +63,6 @@
       "thresholdsLine": "当前阈值：空召回 ≤{{empty}}% · P95 ≤{{p95}}ms · 好评率 ≥{{good}}%"
     },
     "funnel": {
-      "title": "检索转化漏斗",
       "retrievalTitle": "检索漏斗（次数）",
       "feedbackTitle": "反馈漏斗（回答 run）",
       "queries": "总检索",
@@ -107,7 +95,6 @@
     },
     "kpiAvgHit": "平均命中数",
     "kpiAvgLatency": "P50 延迟",
-    "coverage": "覆盖率",
     "sloAttain": "SLO 达成",
     "kpiGoodRate": "好评率",
     "chartThreshold": "阈值",
@@ -154,7 +141,6 @@
     "noDataLatest": "最近一次数据在 {{time}}，可切换到更长的窗口查看。",
     "viewRecent30d": "查看近 30 天",
     "viewAllTime": "查看全部时间",
-    "loading": "加载中…",
     "loadFailed": "监控数据加载失败",
     "chartCompositionTitle": "反馈构成趋势",
     "chartCompositionDesc": "产生检索与评价后将在此显示构成变化",

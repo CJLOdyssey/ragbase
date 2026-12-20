@@ -9,7 +9,7 @@
   width: 100%;
 }
 
-/* 特异性 0,2,0：盖过模型中心的 `.mc7-root button`（0,1,1）form reset，
+/* 特异性 0,2,0：盖过模型中心的 `.mc-root button`（0,1,1）form reset，
    否则按钮与选中项的圆角会被压成直角。 */
 .ui-filter-menu .ui-filter-btn {
   box-sizing: border-box;
@@ -117,8 +117,8 @@
   flex: 1 1 auto;
 }
 
-.ui-filter-name .v6-mark,
-.ui-filter-mark .v6-mark {
+.ui-filter-name .rb-mark,
+.ui-filter-mark .rb-mark {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -126,19 +126,19 @@
   border-radius: 5px;
 }
 
-.ui-filter-name .v6-mark {
+.ui-filter-name .rb-mark {
   width: 18px;
   height: 18px;
 }
 
-.ui-filter-mark .v6-mark {
+.ui-filter-mark .rb-mark {
   width: 16px;
   height: 16px;
   border-radius: 4px;
 }
 
 /* 以下选择器统一带 .ui-filter-menu 前缀（0,2,0），用于盖过模型中心的
-   `.mc7-root * { padding:0; border:0 }` 与 `.mc7-root input { font-size:inherit }`，
+   `.mc-root * { padding:0; border:0 }` 与 `.mc-root input { font-size:inherit }`，
    否则弹层内边距、搜索框、分组分隔线在模型中心会被重置成贴边大字号。 */
 .ui-filter-menu .ui-filter-pop {
   position: absolute;
