@@ -8,18 +8,6 @@
   /* 底色交给 PageShell（灰框 + 白面板），这里不再自绘背景，
      否则面板圆角处会透出一层白色，灰框看上去缺角。 */
 }
-.kb-list-header {
-  display: grid;
-  grid-template-areas: 'title filters actions';
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 10px;
-}
-.kb-list-header__title {
-  grid-area: title;
-  white-space: nowrap;
-}
 .kb-list-header__filters {
   display: flex;
   min-width: 0;
@@ -42,12 +30,6 @@
   white-space: nowrap;
 }
 @media (max-width: 1099px) {
-  .kb-list-header {
-    grid-template-areas:
-      'title actions'
-      'filters filters';
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
   .kb-list-header__filters {
     flex-wrap: nowrap;
     overflow-x: auto;

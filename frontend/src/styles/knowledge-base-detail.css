@@ -232,44 +232,6 @@
   min-width: 0;
   flex: 1;
 }
-.kb-items-filter {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface-card);
-  padding: 0 10px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  font-size: 14px;
-  transition: border-color 0.1s;
-}
-.kb-items-filter:hover,
-.kb-items-filter:focus-within {
-  border-color: var(--color-accent-muted);
-}
-.kb-items-filter__prefix {
-  color: var(--color-text-muted);
-}
-.kb-items-filter__value {
-  overflow: hidden;
-  max-width: 110px;
-  color: var(--color-text-variant);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kb-items-filter select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
 .kb-items-btn {
   display: inline-flex;
   height: 36px;
@@ -287,15 +249,6 @@
     border-color 0.1s,
     color 0.1s;
 }
-.kb-items-btn--ghost {
-  border: 1px solid var(--color-accent-muted);
-  background: var(--color-surface-card);
-  color: var(--color-accent);
-}
-.kb-items-btn--ghost:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent-container);
-}
 .kb-items-btn--primary {
   border: 1px solid var(--color-accent);
   background: var(--color-accent);
@@ -311,37 +264,6 @@
 .kb-items-new {
   position: relative;
   flex-shrink: 0;
-}
-.kb-items-new__menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 30;
-  display: flex;
-  width: 156px;
-  flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-surface-card);
-  padding: 5px;
-  box-shadow: 0 12px 28px rgba(16, 24, 40, 0.16);
-}
-.kb-items-new__menu button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  padding: 9px 10px;
-  color: var(--color-text-variant);
-  cursor: pointer;
-  font-size: 13px;
-  text-align: left;
-}
-.kb-items-new__menu button:hover {
-  background: var(--color-surface-low);
-  color: var(--color-text);
 }
 /* ===== 文件表格 ===== */
 .kb-items-table-wrap {
@@ -409,27 +331,6 @@
   align-items: center;
   gap: 8px;
 }
-.kb-items-check {
-  display: flex;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px solid var(--color-border-strong);
-  border-radius: 4px;
-  background: var(--color-surface-card);
-  padding: 0;
-  color: transparent;
-  cursor: pointer;
-  transition:
-    background-color 0.1s,
-    border-color 0.1s,
-    color 0.1s;
-}
-.kb-items-check:hover {
-  border-color: var(--color-accent);
-}
 .kb-items-check.is-checked,
 .kb-items-check.is-indeterminate {
   border-color: var(--color-accent);
@@ -453,23 +354,6 @@
   color: var(--color-text);
   font-weight: 500;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.kb-items-file-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.kb-items-file-tag {
-  height: 18px;
-  border-radius: 4px;
-  background: var(--color-bg);
-  padding: 0 6px;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 18px;
   white-space: nowrap;
 }
 .kb-items-time {
@@ -516,24 +400,6 @@
   color: var(--color-danger);
 }
 /* 索引失败原因：预览弹窗顶部常驻，避免只靠 hover title 才能看到。 */
-.kb-items-index-error {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-danger-border);
-  border-radius: 8px;
-  background: var(--color-danger-tint);
-  color: var(--color-danger-strong);
-  font-size: 12px;
-  line-height: 1.6;
-  word-break: break-word;
-}
-.kb-items-index-error__label {
-  flex-shrink: 0;
-  font-weight: 600;
-}
 .kb-items-more {
   display: flex;
   width: 26px;
@@ -1111,10 +977,6 @@
     width: auto;
     min-width: 0;
     flex: 1 1 140px;
-  }
-  .kb-items-filter {
-    order: 3;
-    flex: 0 0 auto;
   }
   .kb-items-spacer {
     display: none;
