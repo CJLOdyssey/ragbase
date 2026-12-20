@@ -96,3 +96,58 @@ def test_force_chunk_nested_sections_respects_max_chunks():
         )
     assert len(chunks) == 5
     assert warn.called
+
+
+def test_stats_tracks_section_and_single_section_truncation():
+    """截断时 stats 记录上限与总节数（章节间与章节内两条路径）。"""
+    stats = {}
+    chunks = semantic_chunk(_big_doc(10), session_id="s", max_chunks=3, stats=stats)
+    assert len(chunks) == 3
+    assert stats == {"truncated": True, "max_chunks": 3, "total_sections": 10}
+
+    single = "## 单节\n" + " ".join(["内容"] * 50)
+    stats = {}
+    chunks = semantic_chunk(
+        single, session_id="s", chunk_size=5, overlap=0, max_chunks=2, stats=stats
+    )
+    assert len(chunks) == 2
+    assert stats == {"truncated": True, "max_chunks": 2, "total_sections": 1}
+
+    h_stats = {}
+    h_chunks = hierarchical_chunk(
+        "## 单节\n" + " ".join(["内容"] * 50),
+        session_id="s",
+        child_size=5,
+        child_overlap=0,
+        max_chunks=2,
+        stats=h_stats,
+    )
+    assert len(h_chunks) == 2
+    assert h_stats == {"truncated": True, "max_chunks": 2, "total_sections": 1}
+
+
+def test_hierarchical_char_stats_and_section_limit():
+    text = "## 一\n" + "中文内容很长" * 20 + "\n## 二\n" + "另一段内容" * 10
+    stats = {}
+    chunks = hierarchical_chunk(
+        text,
+        session_id="s",
+        child_size=10,
+        child_overlap=2,
+        max_chunks=3,
+        unit="char",
+        stats=stats,
+    )
+    assert len(chunks) == 3
+    assert stats["truncated"] is True
+
+    stats = {}
+    chunks = hierarchical_chunk(
+        "## 一\n甲\n## 二\n乙\n## 三\n丙",
+        session_id="s",
+        max_chunks=1,
+        unit="char",
+        stats=stats,
+    )
+    assert len(chunks) == 1
+    assert stats == {"truncated": True, "max_chunks": 1, "total_sections": 3}

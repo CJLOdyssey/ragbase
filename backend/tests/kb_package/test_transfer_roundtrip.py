@@ -237,3 +237,80 @@ async def test_verify_archive_rejects_tampered_checksum_and_traversal(tmp_path):
         zf.writestr("../evil.txt", "x")
     with pytest.raises(PackageError):
         verify_archive(trav)
+
+
+async def test_cleanup_expired_transfer_jobs_removes_files_and_marks_expired(_fake_env, tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    from kb_package.paths import cleanup_expired_transfer_jobs
+    from repository.kb_transfer_jobs import (
+        create_export_job,
+        create_import_job,
+        update_export_job,
+        update_import_job,
+    )
+
+    past = datetime.now(UTC) - timedelta(hours=1)
+
+    base = tmp_path
+    artifact = base / "artifact.zip"
+    artifact.write_bytes(b"zip")
+    export_job = await create_export_job("u-clean", "kb-clean", "archive", {})
+    await update_export_job(
+        export_job["id"],
+        status="ready",
+        expires_at=past,
+        artifact_path=str(artifact),
+    )
+
+    package = base / "pkg.zip"
+    package.write_bytes(b"zip")
+    errors = base / "errors.jsonl"
+    errors.write_text("{}\n", encoding="utf-8")
+    import_job = await create_import_job("u-clean", "pkg.zip", str(package), "sha", 3)
+    await update_import_job(
+        import_job["id"],
+        status="completed",
+        expires_at=past,
+        errors_path=str(errors),
+    )
+
+    active_pkg = base / "active.zip"
+    active_pkg.write_bytes(b"zip")
+    active_job = await create_import_job("u-clean", "active.zip", str(active_pkg), "sha", 3)
+    await update_import_job(active_job["id"], status="queued", expires_at=past)
+
+    result = await cleanup_expired_transfer_jobs()
+    assert result == {"exports": 1, "imports": 1}
+    assert not artifact.exists()
+    assert not package.exists()
+    assert not errors.exists()
+    assert active_pkg.exists()
+
+    assert (await get_export_job(export_job["id"], "u-clean"))["status"] == "expired"
+    assert (await get_import_job(import_job["id"], "u-clean"))["status"] == "expired"
+    assert (await get_import_job(active_job["id"], "u-clean"))["status"] == "queued"
+
+
+def test_transfer_path_helpers_and_expiry():
+    from datetime import UTC, datetime, timedelta
+
+    from kb_package.paths import (
+        as_aware,
+        export_artifact_path,
+        import_errors_path,
+        import_package_path,
+        is_expired,
+    )
+
+    assert as_aware(None) is None
+    assert as_aware("   ") is None
+    aware = as_aware("2026-01-01T00:00:00Z")
+    assert aware is not None and aware.tzinfo is not None
+    naive = as_aware(datetime(2026, 1, 1))
+    assert naive is not None and naive.tzinfo == UTC
+    assert is_expired(None) is False
+    assert is_expired(datetime.now(UTC) - timedelta(minutes=1)) is True
+    assert export_artifact_path("j1").name == "j1.zip"
+    assert import_package_path("j2").name == "j2.zip"
+    assert import_errors_path("j3").name == "j3.errors.jsonl"
