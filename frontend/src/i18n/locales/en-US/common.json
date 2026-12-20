@@ -60,7 +60,7 @@
     "kbCount": "{{n}} knowledge bases",
     "kbMenuHead": "Select knowledge bases",
     "kbMenuFoot": "{{selected}} selected / {{total}} total",
-    "modelFoot": "Switching the chat model does not affect built indexes: ingestion embeddings are fixed to bge-m3",
+    "modelFoot": "Switching the chat model does not affect built indexes: ingestion embeddings use the embedding model configured for the knowledge base",
     "maxFiles": "You can attach up to {{count}} files",
     "fileTooLarge": "\"{{name}}\" exceeds the 50MB limit",
     "fileTypeDenied": "File type not supported: \"{{name}}\"",

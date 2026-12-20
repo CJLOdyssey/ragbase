@@ -31,7 +31,7 @@ import { ModuleIcon, Search } from '@/components/icons/modules';
 - **兜底**：未知/自定义供应商统一使用 Lucide `Box`，不再混用其它图形。
 - 尺寸：模型列表/下拉 18px，供应商选择主字段 20px；外层 `.v6-mark` 只负责槽位。
 
-> 历史问题根因：模型中心曾统一引入 Lobe `Mono`，同时 CSS 设置了 `fill: currentColor`，导致 DeepSeek 等彩色 Logo 被压成单色。不要恢复这两条规则。
+> 不要将多色品牌统一替换为 Lobe `Mono`，也不要在外层设置 `fill: currentColor`，否则 DeepSeek 等彩色 Logo 会被压成单色。
 >
 > 当前没有 SVGR 管线；未来若引入 `vite-plugin-svgr`，`model/**` 必须关闭
 > `replaceAttrValues`/`removeFill` 等把品牌色替换成 `currentColor` 的规则。品牌 SVG

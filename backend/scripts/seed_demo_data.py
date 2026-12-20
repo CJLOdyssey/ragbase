@@ -359,7 +359,7 @@ DEPLOY_PARAS = [
     "步骤一：复制 .env.example 为 .env，填写 DATABASE_URL、REDIS_URL、KEY_VAULT_SECRET 与 JWT 密钥。",
     "步骤二：执行 docker compose up -d postgres redis，等待健康检查通过；再执行 alembic upgrade head。",
     "步骤三：启动 api、worker、beat 与 nginx；前端构建产物放置在 frontend/dist，由 nginx 托管。",
-    "回滚：保留上一版本镜像标签，使用 docker compose up -d --no-deps api 回退；数据库迁移需确认可向下兼容。",
+    "回滚：保留上一版本镜像标签，使用 docker compose up -d --no-deps api 回退；数据库迁移需确认可回滚。",
     "监控：/healthz 用于存活探针，/readyz 用于就绪探针；关键指标包括检索 P90 延迟、空召回率与 5xx 比例。",
 ]
 

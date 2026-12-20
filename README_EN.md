@@ -21,7 +21,7 @@ A knowledge base Q&A platform powered by Retrieval-Augmented Generation (RAG). U
 | Database | PostgreSQL + pgvector (HNSW) |
 | Frontend | React 18, Vite 6, TypeScript, Ant Design 6, Tailwind CSS 4 |
 | Charts | ECharts 6 |
-| Embedding | SiliconFlow BAAI/bge-m3 + bge-reranker-v2-m3 |
+| Model Access | Multi-provider API keys in Model Center; embedding, chat and rerank models selected per knowledge base/session |
 | i18n | i18next (zh-CN / en-US) |
 | Quality | ruff, mypy strict, pytest, vitest, ESLint |
 

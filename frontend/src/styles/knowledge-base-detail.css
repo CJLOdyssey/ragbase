@@ -503,8 +503,7 @@
   color: var(--color-success);
 }
 .kb-ds-status--training {
-  /* 原为 --color-accent-50（写死的近白蓝，无暗色覆盖）：暗色下整块近白，
-     改用品牌容器角色后随主题翻转，且与侧栏选中态同一套蓝。 */
+  /* 使用品牌容器角色，随主题翻转，并与侧栏选中态保持同一套蓝。 */
   background: var(--color-accent-container);
   color: var(--color-accent-on-tint);
 }

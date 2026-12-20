@@ -132,10 +132,6 @@ function logError(error: unknown) {
   Logger.error('App Error Boundary triggered', { error: error as Error });
 }
 
-function AppInit() {
-  return null;
-}
-
 function AuthGate({ children }: { children: ReactNode }) {
   const { loginModalOpen, closeLoginModal } = useAuth();
 
@@ -258,7 +254,6 @@ function ThemedApp() {
           <BrowserRouter>
             <ToastProvider>
               <AuthGate>
-                <AppInit />
                 <ErrorBoundary
                   FallbackComponent={Fallback}
                   onError={logError}

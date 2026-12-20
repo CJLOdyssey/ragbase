@@ -135,7 +135,7 @@ describe('KnowledgeItemDetailPage', { tags: ['unit'] }, () => {
     expect(mocks.listAllKnowledgeItemChunks).toHaveBeenCalledWith('a1');
     expect(screen.getByTestId('detail-export-action')).toHaveTextContent('导出分块');
     expect(screen.getByTestId('detail-retrain-action')).toHaveTextContent('调整训练参数');
-    expect(screen.getByTestId('detail-insert-action')).toHaveTextContent('插入数据');
+    expect(screen.getByTestId('detail-insert-action')).toHaveTextContent('插入分块');
     expect(screen.queryByTestId('detail-index-action')).toBeNull();
     expect(screen.queryByText('CHUNK')).toBeNull();
   });

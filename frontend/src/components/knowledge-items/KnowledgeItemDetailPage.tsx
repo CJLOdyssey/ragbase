@@ -27,7 +27,7 @@ import { StatusPill } from '../shared/list/badges';
 import { statusColor } from '../shared/statusColors';
 import ChunkCard from './ChunkCard';
 import KnowledgeItemInfoPanel from './KnowledgeItemInfoPanel';
-import InsertIndexModal from './InsertIndexModal';
+import ChunkEditorModal from './ChunkEditorModal';
 import { getKnowledgeItemStatus, hasActiveIndexStatus } from './knowledgeItemUtils';
 import { useToast } from '../../utils/useToast';
 
@@ -268,7 +268,7 @@ export default function KnowledgeItemDetailPage() {
           </div>
         </header>
 
-        {/* 统计行：组数据 / 状态 │ 搜索 */}
+        {/* 统计行：总分块 / 启用数 │ 搜索 */}
         <div className="flex shrink-0 items-center gap-2.5 pl-[7px] pt-[22px]">
           <List
             size={16}
@@ -348,14 +348,14 @@ export default function KnowledgeItemDetailPage() {
         className="w-[340px] 2xl:w-[397px]"
       />
 
-      <InsertIndexModal
+      <ChunkEditorModal
         open={insertOpen}
         onClose={() => setInsertOpen(false)}
         itemId={item.id}
         itemName={item.name}
         onDone={refresh}
       />
-      <InsertIndexModal
+      <ChunkEditorModal
         open={Boolean(editingChunk)}
         onClose={() => setEditingChunk(null)}
         itemId={item.id}

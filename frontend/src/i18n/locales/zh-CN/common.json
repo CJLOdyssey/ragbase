@@ -60,7 +60,7 @@
     "kbCount": "{{n}} 个知识库",
     "kbMenuHead": "选择知识库",
     "kbMenuFoot": "已选 {{selected}} / 共 {{total}}",
-    "modelFoot": "切换对话模型不影响已建索引：入库嵌入固定为 bge-m3",
+    "modelFoot": "切换对话模型不影响已建索引：入库嵌入使用知识库配置的嵌入模型",
     "maxFiles": "最多附加 {{count}} 个文件",
     "fileTooLarge": "\"{{name}}\" 超过 50MB 限制",
     "fileTypeDenied": "\"{{name}}\" 格式不支持",

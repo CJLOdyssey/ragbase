@@ -13,7 +13,7 @@ import {
 } from '@/data/knowledge_items';
 import type { KnowledgeItemChunk } from '../../api/client/knowledgeItems';
 import ChunkCard from './ChunkCard';
-import InsertIndexModal from './InsertIndexModal';
+import ChunkEditorModal from './ChunkEditorModal';
 import QaImportPanel from './QaImportPanel';
 import UiButton from '@/ui/button';
 import UiTextarea from '@/ui/textarea';
@@ -219,7 +219,7 @@ export default function KnowledgeItemChunksModal({
       )}
 
       {editingChunk && (
-        <InsertIndexModal
+        <ChunkEditorModal
           open={true}
           onClose={() => setEditingChunk(null)}
           itemId={knowledge_item.id}

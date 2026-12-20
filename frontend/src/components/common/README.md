@@ -24,7 +24,7 @@
 | 组件 | 入口 | 实现 | 默认行为 / 备注 |
 |---|---|---|---|
 | `AppSelect` | `app_select.tsx` | antd `Select` | `popupMatchSelectWidth = true`（弹层跟随触发器宽度），其余透传 |
-| `AppInput` / `AppTextArea` | `app_input.tsx` | antd `Input` / `Input.TextArea` | `invalid` → `status="error"`，与 `@/ui/input` 同名入参；`prefix` / `allowClear` / `size` 照旧可用 |
+| `AppInput` / `AppTextArea` | `app_input.tsx` | antd `Input` / `Input.TextArea` | `invalid` → `status="error"`，与 `@/ui/input` 同名入参；`prefix` / `allowClear` / `size` 同样可用 |
 | `AppTag` | `app_tag.tsx` | antd `Tag` | `tone`（neutral/info/success/warning/danger）映射预设色；需要自定义外观时传 `style`/`className`，此时不要传 `tone` |
 
 ## 原语层里和 AntD 对应的等价物

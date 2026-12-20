@@ -21,7 +21,7 @@
 | 数据库 | PostgreSQL + pgvector (HNSW) |
 | 前端 | React 18, Vite 6, TypeScript, Ant Design 6, Tailwind CSS 4 |
 | 图表 | ECharts 6 |
-| 向量模型 | SiliconFlow BAAI/bge-m3 + bge-reranker-v2-m3 |
+| 模型接入 | 模型中心配置多供应商 API Key；嵌入、对话与重排模型按知识库/会话选择 |
 | 国际化 | i18next（中文 / 英文） |
 | 质量 | ruff, mypy strict, pytest, vitest, ESLint |
 

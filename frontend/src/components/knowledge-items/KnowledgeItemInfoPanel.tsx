@@ -124,19 +124,19 @@ export default function KnowledgeItemInfoPanel({
         {/* 字段标签在这里统一降为常规字重 + 弱化色（对齐参考稿的「标签浅、值深」层级）；
             字段节拍 61px：标签 20 + 值 24 + 间距 11（补偿 Field 自带 6px gap）。 */}
         <div className="mt-[18px] flex flex-col gap-[11px] [&_label]:text-[16px] [&_label]:font-normal [&_label]:text-[var(--color-text-subtle)]">
-          <Field label={t('knowledgeItems.detail.collectionId')}>
+          <Field label={t('knowledgeItems.detail.itemId')}>
             <p className={`${valueCls} break-all font-mono`}>{item.id}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.dataSource')}>
+          <Field label={t('knowledgeItems.detail.sourceType')}>
             <p className={valueCls}>{sourceLabel}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.datasetName')}>
+          <Field label={t('knowledgeItems.detail.itemName')}>
             <p className={`${valueCls} break-words`}>{item.name}</p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.sourceSize')}>
+          <Field label={t('knowledgeItems.detail.fileSize')}>
             <p className={valueCls}>{formatSize(item.sizeBytes)}</p>
           </Field>
 
@@ -187,7 +187,7 @@ export default function KnowledgeItemInfoPanel({
             </p>
           </Field>
 
-          <Field label={t('knowledgeItems.detail.collectionTags')}>
+          <Field label={t('knowledgeItems.detail.tags')}>
             <p className={`${valueCls} break-words`}>
               {tags.length > 0 ? tags.join(', ') : '—'}
             </p>

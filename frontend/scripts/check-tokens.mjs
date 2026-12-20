@@ -5,8 +5,7 @@
 //   2. 色阶与对比度 —— 由 generate() 内联校验（单调性 + 32 组对比度）
 //   3. 裸 hex ratchet —— 不允许新增硬编码色值，只允许单调递减
 //
-// ratchet 说明：全项目尚有 240+ 处历史裸 hex（model-center、知识库详情等 CSS）。
-// 企业惯例不是"禁止"而是"冻结基线 + 只许降"，否则迁移会变成一次性大爆炸。
+// ratchet 说明：裸 hex 采用「冻结基线 + 只许降」策略，避免一次性迁移造成大范围返工。
 // 基线文件：design/token-baseline.json；用 --update-baseline 在数量下降后刷新。
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, resolve, relative } from 'node:path';

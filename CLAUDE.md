@@ -12,7 +12,7 @@
 | 数据/状态 | React Query · Zustand · Axios;API 门面统一 `frontend/src/data/` |
 | 质量门禁 | ruff · mypy strict · pytest · vitest · ESLint · Playwright |
 
-向量模型 SiliconFlow BAAI/bge-m3 + bge-reranker-v2-m3;嵌入/LLM/重排经模型中心 API Key 接入多供应商。
+嵌入/LLM/重排经模型中心 API Key 接入多供应商，模型按场景与知识库配置选择。
 
 ## 目录结构
 
